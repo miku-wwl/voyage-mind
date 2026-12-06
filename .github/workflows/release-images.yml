@@ -1,0 +1,94 @@
+name: VoyageMind Release Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact 40-character VoyageMind source commit to build
+        required: true
+        type: string
+      version:
+        description: Version that must match the checked-out VERSION file
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-images:
+    name: Build and export pinned release images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the requested source revision
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: ${{ inputs.revision }}
+          fetch-depth: 0
+
+      - name: Verify release source and version
+        shell: bash
+        env:
+          RELEASE_REVISION: ${{ inputs.revision }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$RELEASE_REVISION"
+          git merge-base --is-ancestor "$RELEASE_REVISION" origin/main
+          test "$(tr -d '\r\n' < VERSION)" = "$RELEASE_VERSION"
+          printf 'Release source: %s\nRelease version: %s\n' "$RELEASE_REVISION" "$RELEASE_VERSION"
+
+      - name: Build and export backend image
+        shell: bash
+        env:
+          RELEASE_REVISION: ${{ inputs.revision }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          docker build --platform=linux/amd64 \
+            --build-arg "VOYAGEMIND_VERSION=$RELEASE_VERSION" \
+            --build-arg "VOYAGEMIND_REVISION=$RELEASE_REVISION" \
+            --tag "voyagemind-backend:$RELEASE_VERSION" ./backend
+          actual=$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.source"}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.version"}}' "voyagemind-backend:$RELEASE_VERSION")
+          expected="linux/amd64 https://github.com/miku-wwl/voyage-mind $RELEASE_REVISION $RELEASE_VERSION"
+          test "$actual" = "$expected"
+          mkdir -p release-images
+          docker save "voyagemind-backend:$RELEASE_VERSION" | gzip -1 > "release-images/voyagemind-backend-$RELEASE_VERSION-$RELEASE_REVISION.tar.gz"
+
+      - name: Build and export frontend image
+        shell: bash
+        env:
+          RELEASE_REVISION: ${{ inputs.revision }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          docker build --platform=linux/amd64 \
+            --build-arg "VOYAGEMIND_VERSION=$RELEASE_VERSION" \
+            --build-arg "VOYAGEMIND_REVISION=$RELEASE_REVISION" \
+            --tag "voyagemind-frontend:$RELEASE_VERSION" ./frontend
+          actual=$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.source"}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.version"}}' "voyagemind-frontend:$RELEASE_VERSION")
+          expected="linux/amd64 https://github.com/miku-wwl/voyage-mind $RELEASE_REVISION $RELEASE_VERSION"
+          test "$actual" = "$expected"
+          docker save "voyagemind-frontend:$RELEASE_VERSION" | gzip -1 > "release-images/voyagemind-frontend-$RELEASE_VERSION-$RELEASE_REVISION.tar.gz"
+
+      - name: Check image archive integrity
+        shell: bash
+        env:
+          RELEASE_REVISION: ${{ inputs.revision }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gzip -t release-images/*.tar.gz
+          sha256sum release-images/*.tar.gz > release-images/SHA256SUMS.txt
+          cat release-images/SHA256SUMS.txt
+
+      - name: Upload release image archives
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: voyagemind-release-images-${{ inputs.version }}-${{ inputs.revision }}
+          path: release-images/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
