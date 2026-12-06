@@ -1,4 +1,4 @@
-FROM python:3.13.9-slim-trixie
+FROM python:3.13.9-slim-trixie AS build
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -7,24 +7,39 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN apt-get update \
-    && apt-get upgrade --no-install-recommends -y \
-    && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir uv==0.13.13 \
+RUN python -m pip install --no-cache-dir uv==0.13.13 \
     && uv sync --locked --no-dev
 
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
-COPY docker-entrypoint.sh /usr/local/bin/voyagemind-entrypoint
-RUN chmod 0755 /usr/local/bin/voyagemind-entrypoint \
-    && useradd --system --uid 10001 --create-home voyagemind \
-    && chown -R voyagemind:voyagemind /app
+COPY container-entrypoint.py ./container-entrypoint.py
+RUN mkdir -p /runtime/usr/local/bin /runtime/usr/local/lib \
+    && cp -a /usr/local/bin/python* /runtime/usr/local/bin/ \
+    && cp -a /usr/local/lib/libpython3.13.so* /runtime/usr/local/lib/ \
+    && cp -a /usr/local/lib/python3.13 /runtime/usr/local/lib/ \
+    && rm -rf /runtime/usr/local/lib/python3.13/site-packages \
+      /runtime/usr/local/lib/python3.13/ensurepip \
+      /runtime/usr/local/lib/python3.13/test \
+      /runtime/usr/local/lib/python3.13/idlelib \
+      /runtime/usr/local/lib/python3.13/turtledemo
 
-USER 10001:10001
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS runtime
+
+ENV PATH=/app/.venv/bin:/usr/local/bin \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+COPY --from=build /runtime/usr/local /usr/local
+COPY --from=build /app/.venv ./.venv
+COPY --from=build /app/alembic.ini ./alembic.ini
+COPY --from=build /app/migrations ./migrations
+COPY --from=build /app/app ./app
+COPY --from=build /app/container-entrypoint.py ./container-entrypoint.py
+
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=4s --start-period=30s --retries=4 \
-  CMD [".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+  CMD ["/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
 
-ENTRYPOINT ["voyagemind-entrypoint"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["/app/.venv/bin/python", "/app/container-entrypoint.py"]
