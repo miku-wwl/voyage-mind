@@ -36,6 +36,8 @@ import {
   type AgentEvent,
   type AgentRun,
   type Itinerary,
+  type LayeredMemory,
+  type MemoryEvaluation,
   type Place,
   type Preference,
   type SavedPlace,
@@ -179,26 +181,35 @@ function TripForm({ onSaved }: { onSaved: (trip: Trip, plan: boolean) => void })
   const preferences = useQuery({ queryKey: ['preferences'], queryFn: api.preferences })
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settings })
   const savedPlaces = useQuery({ queryKey: ['saved-places'], queryFn: () => api.savedPlaces() })
+  const layeredMemories = useQuery({ queryKey: ['memory-entries'], queryFn: api.memoryEntries })
   const preferencesApplied = useRef(false)
   useEffect(() => {
-    if (preferencesApplied.current || !preferences.data || !settings.data || !savedPlaces.data) return
+    if (preferencesApplied.current || !preferences.data || !settings.data || !savedPlaces.data || !layeredMemories.data) return
     preferencesApplied.current = true
     const confirmed = preferences.data.filter((item) => item.active && item.source_type === 'CONFIRMED_LONG_TERM_MEMORY')
     const values = new Map(confirmed.map((item) => [item.key, item.value]))
-    const rememberedDestinations = values.get('preferred_destinations')
+    const now = Date.now()
+    const currentLayered = layeredMemories.data.filter((item) => item.memory_type === 'SEMANTIC' && item.enabled && item.user_confirmed && (!item.expires_at || Date.parse(item.expires_at) > now))
+    const layeredGroups = new Map<string, LayeredMemory[]>()
+    for (const item of currentLayered) layeredGroups.set(item.key, [...(layeredGroups.get(item.key) ?? []), item])
+    const safeLayered = [...layeredGroups.values()].filter((items) => new Set(items.map((item) => JSON.stringify(item.value))).size === 1).flat()
+    const layeredValues = new Map(safeLayered.map((item) => [item.key, item.value]))
+    const rememberedDestinations = layeredValues.get('preferred_destinations') ?? values.get('preferred_destinations')
     const preferredDestinations = [
       ...(Array.isArray(rememberedDestinations) ? rememberedDestinations.filter((item): item is string => typeof item === 'string') : typeof rememberedDestinations === 'string' ? rememberedDestinations.split(',').map((item) => item.trim()).filter(Boolean) : []),
       ...savedPlaces.data.filter((item) => item.preference_type === 'PREFERRED').map((item) => item.place.city),
     ].filter((item, index, all) => all.findIndex((candidate) => candidate.toLocaleLowerCase() === item.toLocaleLowerCase()) === index)
-    const preferenceSnapshot = confirmed.filter((item) => item.key !== 'preferred_destinations').map((item) => `${item.key}=${JSON.stringify(item.value)}`)
+    const layeredKeys = new Set(safeLayered.map((item) => item.key))
+    const preferenceSnapshot = confirmed.filter((item) => item.key !== 'preferred_destinations' && !layeredKeys.has(item.key)).map((item) => `${item.key}=${JSON.stringify(item.value)}`)
+    preferenceSnapshot.push(...safeLayered.filter((item) => item.key !== 'preferred_destinations').map((item) => `${item.key}=${JSON.stringify(item.value)}`))
     if (preferredDestinations.length) preferenceSnapshot.push(`preferred_destinations=${JSON.stringify(preferredDestinations)}`)
     setExcluded(savedPlaces.data.filter((item) => item.preference_type === 'EXCLUDED').map((item) => item.place.city).join(', '))
     const stringValue = (key: string) => {
-      const value = values.get(key)
+      const value = layeredValues.get(key) ?? values.get(key)
       return typeof value === 'string' ? value : undefined
     }
     const numberValue = (key: string) => {
-      const value = values.get(key)
+      const value = layeredValues.get(key) ?? values.get(key)
       return typeof value === 'number' && Number.isFinite(value) ? value : undefined
     }
     const transportation = stringValue('preferred_transportation')
@@ -213,7 +224,7 @@ function TripForm({ onSaved }: { onSaved: (trip: Trip, plan: boolean) => void })
       max_walking_distance_km: numberValue('max_walking_distance_km') ?? current.max_walking_distance_km,
       confirmed_preferences: preferenceSnapshot,
     }))
-  }, [preferences.data, settings.data, savedPlaces.data])
+  }, [preferences.data, settings.data, savedPlaces.data, layeredMemories.data])
   const save = useMutation({
     mutationFn: async ({ plan }: { plan: boolean }) => {
       const created = await api.createTrip({
@@ -530,7 +541,164 @@ export function MemoryPage() {
         <Card><CardHeader><CardTitle>Stored preferences</CardTitle><CardDescription>Trip-only constraints and inferred values are visible but do not silently become long-term memory.</CardDescription></CardHeader><CardContent className='space-y-3'>{query.isPending ? <p className={muted}>Loading preferences…</p> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : !query.data.length ? <EmptyState title='No preferences saved' detail='You control what the local workspace remembers. A viewed or saved place alone does not create a preference.' /> : query.data.map((item) => <div className='flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between' key={item.id}><div className='min-w-0'><div className='flex flex-wrap items-center gap-2'><p className='font-medium'>{item.key}</p><StatusPill status={item.active ? 'completed' : 'draft'} /></div><p className='mt-1 break-words text-sm'>{typeof item.value === 'string' ? item.value : JSON.stringify(item.value)}</p><p className='mt-2 text-xs text-muted-foreground'>{item.source_type.replaceAll('_', ' ')} · updated {formatDate(item.updated_at)}</p></div><div className='flex shrink-0 items-center gap-2'><Button size='sm' variant='outline' onClick={() => edit(item)}>Edit</Button><Button size='sm' variant='outline' onClick={() => toggle.mutate(item)}>{item.active ? 'Disable' : 'Enable'}</Button><Button size='icon' variant='ghost' aria-label={`Delete ${item.key}`} onClick={() => remove.mutate(item.id)}><Trash2 className='text-destructive' /></Button></div></div>)}</CardContent></Card>
       </div>
       <Card><CardHeader><CardTitle>How preference memory is applied</CardTitle><CardDescription>Preference provenance remains visible to the agent and in the request snapshot.</CardDescription></CardHeader><CardContent><div className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>{memorySources.map((source) => <div key={source} className='rounded-lg border p-4'><p className='text-sm font-medium'>{source.replaceAll('_', ' ')}</p><p className='mt-2 text-xs leading-5 text-muted-foreground'>{source === 'CONFIRMED_LONG_TERM_MEMORY' ? 'Active values prefill new trip forms. You can override each value before saving.' : source === 'SINGLE_TRIP_CONSTRAINT' ? 'Applies to a single saved trip and is not reused for later trips.' : source === 'INFERRED_PREFERENCE' ? 'Stored as an inference and shown separately; it is not silently promoted.' : 'Explicit values remain visible, but only values you classify as confirmed long-term memory prefill later trips.'}</p></div>)}</div></CardContent></Card>
+      <LayeredMemoryPanel />
     </PageFrame>
+  )
+}
+
+const layeredMemoryTypes = ['EPISODIC', 'SEMANTIC', 'PROCEDURAL'] as const
+const layeredMemoryProvenance = ['USER_EXPLICIT', 'USER_CONFIRMED', 'AGENT_INFERRED', 'SYSTEM_OBSERVED', 'USER_FEEDBACK', 'IMPORT'] as const
+const memoryStrategies = ['NO_MEMORY', 'STRUCTURED_MEMORY', 'SEMANTIC_MEMORY', 'HYBRID_MEMORY'] as const
+const contextStrategies = ['FULL_HISTORY', 'SLIDING_WINDOW', 'RELEVANT_MEMORY_RETRIEVAL', 'STRUCTURED_COMPRESSION'] as const
+
+type MemoryDraft = {
+  memory_type: LayeredMemory['memory_type']
+  key: string
+  value: string
+  confidence: string
+  provenance: LayeredMemory['provenance']
+  user_confirmed: boolean
+  enabled: boolean
+  source_ref: string
+  tags: string
+  expires_at: string
+}
+
+const emptyMemoryDraft: MemoryDraft = {
+  memory_type: 'SEMANTIC', key: 'preferred_transportation', value: 'driving', confidence: '1',
+  provenance: 'USER_EXPLICIT', user_confirmed: true, enabled: true, source_ref: '', tags: '', expires_at: '',
+}
+
+function LayeredMemoryPanel() {
+  const client = useQueryClient()
+  const entries = useQuery({ queryKey: ['memory-entries'], queryFn: api.memoryEntries })
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<MemoryDraft>(emptyMemoryDraft)
+  const [previewGoal, setPreviewGoal] = useState('Plan a relaxed road trip to Rotorua.')
+  const [previewRequest, setPreviewRequest] = useState('{"budget_total_minor": 250000, "transportation": null}')
+  const [memoryStrategy, setMemoryStrategy] = useState<(typeof memoryStrategies)[number]>('HYBRID_MEMORY')
+  const [contextStrategy, setContextStrategy] = useState<(typeof contextStrategies)[number]>('STRUCTURED_COMPRESSION')
+  const [evaluation, setEvaluation] = useState<MemoryEvaluation | null>(null)
+  const [previewResult, setPreviewResult] = useState<Awaited<ReturnType<typeof api.previewMemoryContext>> | null>(null)
+
+  const refresh = () => void client.invalidateQueries({ queryKey: ['memory-entries'] })
+  const save = useMutation({
+    mutationFn: async () => {
+      let value: unknown = draft.value
+      try { value = JSON.parse(draft.value) as unknown } catch { /* plain text is a valid memory value */ }
+      const body = {
+        memory_type: draft.memory_type,
+        key: draft.key.trim(),
+        value,
+        confidence: Number(draft.confidence),
+        provenance: draft.provenance,
+        user_confirmed: draft.user_confirmed,
+        enabled: draft.enabled,
+        source_ref: draft.source_ref.trim() || null,
+        tags: draft.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+        expires_at: draft.expires_at ? `${draft.expires_at}T23:59:59+00:00` : null,
+      }
+      return editingId ? api.updateMemoryEntry(editingId, body) : api.createMemoryEntry(body)
+    },
+    onSuccess: () => { toast.success('Memory record saved.'); setEditingId(null); setDraft(emptyMemoryDraft); refresh() },
+    onError: (error) => toast.error(error.message),
+  })
+  const toggle = useMutation({
+    mutationFn: (entry: LayeredMemory) => api.updateMemoryEntry(entry.id, { enabled: !entry.enabled }),
+    onSuccess: refresh,
+    onError: (error) => toast.error(error.message),
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteMemoryEntry(id),
+    onSuccess: () => { toast.success('Memory record deleted.'); refresh() },
+    onError: (error) => toast.error(error.message),
+  })
+  const runEvaluation = useMutation({
+    mutationFn: api.evaluateMemoryContext,
+    onSuccess: (result) => { setEvaluation(result); toast.success('Offline memory comparison completed.') },
+    onError: (error) => toast.error(error.message),
+  })
+  const runPreview = () => {
+    let currentRequest: Record<string, unknown>
+    try {
+      const parsed: unknown = JSON.parse(previewRequest)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Current request must be a JSON object.')
+      currentRequest = parsed as Record<string, unknown>
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Current request JSON is invalid.')
+      return
+    }
+    api.previewMemoryContext({
+      goal: previewGoal,
+      current_request: currentRequest,
+      requested_preference_keys: ['preferred_transportation', 'travel_style', 'accommodation_preference', 'max_daily_driving_minutes', 'max_walking_distance_km'],
+      memory_strategy: memoryStrategy,
+      context_strategy: contextStrategy,
+      permissions: { may_book: false, may_pay: false, may_use_paid_api: false },
+      tool_sources: [],
+      task_state: { status: 'draft' },
+      token_budget: 4000,
+    }).then(setPreviewResult).catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Context preview failed.'))
+  }
+
+  const edit = (entry: LayeredMemory) => {
+    setEditingId(entry.id)
+    setDraft({
+      memory_type: entry.memory_type,
+      key: entry.key,
+      value: typeof entry.value === 'string' ? entry.value : JSON.stringify(entry.value, null, 2),
+      confidence: String(entry.confidence),
+      provenance: entry.provenance,
+      user_confirmed: entry.user_confirmed,
+      enabled: entry.enabled,
+      source_ref: entry.source_ref ?? '',
+      tags: entry.tags.join(', '),
+      expires_at: entry.expires_at?.slice(0, 10) ?? '',
+    })
+  }
+
+  return (
+    <section className='space-y-6'>
+      <Card>
+        <CardHeader><CardTitle>Layered memory records</CardTitle><CardDescription>Working memory is assembled per task. Episodic, semantic, and procedural records persist with confidence, provenance, confirmation, and expiry metadata.</CardDescription></CardHeader>
+        <CardContent className='grid gap-6 xl:grid-cols-[380px_1fr]'>
+          <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); save.mutate() }}>
+            <h3 className='font-medium'>{editingId ? 'Edit record' : 'Add record'}</h3>
+            <Field label='Memory type'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={draft.memory_type} onChange={(event) => setDraft({ ...draft, memory_type: event.target.value as MemoryDraft['memory_type'] })}>{layeredMemoryTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
+            <Field label='Key'><Input value={draft.key} onChange={(event) => setDraft({ ...draft, key: event.target.value })} required maxLength={120} /></Field>
+            <Field label='Value (JSON or plain text)'><Textarea rows={4} value={draft.value} onChange={(event) => setDraft({ ...draft, value: event.target.value })} required /></Field>
+            <div className='grid gap-3 sm:grid-cols-2'>
+              <Field label='Confidence (0–1)'><Input type='number' min='0' max='1' step='0.01' value={draft.confidence} onChange={(event) => setDraft({ ...draft, confidence: event.target.value })} required /></Field>
+              <Field label='Provenance'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={draft.provenance} onChange={(event) => setDraft({ ...draft, provenance: event.target.value as MemoryDraft['provenance'] })}>{layeredMemoryProvenance.map((source) => <option key={source}>{source}</option>)}</select></Field>
+            </div>
+            <Field label='Tags (comma separated)'><Input value={draft.tags} onChange={(event) => setDraft({ ...draft, tags: event.target.value })} /></Field>
+            <Field label='Source reference (optional)'><Input value={draft.source_ref} onChange={(event) => setDraft({ ...draft, source_ref: event.target.value })} maxLength={200} /></Field>
+            <Field label='Expires on (optional)'><Input type='date' value={draft.expires_at} onChange={(event) => setDraft({ ...draft, expires_at: event.target.value })} /></Field>
+            <div className='flex flex-wrap gap-4 text-sm'><label className='flex items-center gap-2'><input type='checkbox' checked={draft.user_confirmed} onChange={(event) => setDraft({ ...draft, user_confirmed: event.target.checked })} /> User confirmed</label><label className='flex items-center gap-2'><input type='checkbox' checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} /> Enabled</label></div>
+            <div className='flex gap-2'><Button type='submit' disabled={save.isPending}>{editingId ? 'Update memory' : 'Save memory'}</Button>{editingId && <Button type='button' variant='outline' onClick={() => { setEditingId(null); setDraft(emptyMemoryDraft) }}>Cancel</Button>}</div>
+          </form>
+          <div className='space-y-3'>
+            <h3 className='font-medium'>Stored records</h3>
+            {entries.isPending ? <p className={muted}>Loading memory records…</p> : entries.error ? <ErrorNotice error={entries.error} retry={() => void entries.refetch()} /> : !entries.data.length ? <EmptyState title='No layered memory records' detail='The existing preference store remains available above. Create a record here to explore episodic, semantic, and procedural memory.' /> : entries.data.map((entry) => <article className='rounded-lg border p-4' key={entry.id}>
+              <div className='flex flex-wrap items-start justify-between gap-3'><div className='min-w-0'><div className='flex flex-wrap items-center gap-2'><span className='rounded-full bg-muted px-2 py-0.5 text-xs'>{entry.memory_type}</span><p className='font-medium'>{entry.key}</p><span className={`rounded-full px-2 py-0.5 text-xs ${entry.enabled ? 'bg-emerald-500/10 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>{entry.enabled ? 'Enabled' : 'Disabled'}</span></div><pre className='mt-2 overflow-x-auto whitespace-pre-wrap break-words text-sm'>{JSON.stringify(entry.value, null, 2)}</pre><p className='mt-2 text-xs text-muted-foreground'>Confidence {entry.confidence.toFixed(2)} · {entry.provenance} · {entry.user_confirmed ? 'user confirmed' : 'not confirmed'}</p><p className='mt-1 text-xs text-muted-foreground'>Tags: {entry.tags.join(', ') || 'none'} · Expires: {entry.expires_at ? formatDate(entry.expires_at) : 'never'} · Updated {formatDate(entry.updated_at)}</p>{entry.source_ref && <p className='mt-1 break-all text-xs text-muted-foreground'>Source: {entry.source_ref}</p>}</div><div className='flex shrink-0 gap-2'><Button size='sm' variant='outline' onClick={() => edit(entry)}>Edit</Button><Button size='sm' variant='outline' onClick={() => toggle.mutate(entry)}>{entry.enabled ? 'Disable' : 'Enable'}</Button><Button size='sm' variant='ghost' onClick={() => remove.mutate(entry.id)}>Delete</Button></div></div>
+            </article>)}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Context preview</CardTitle><CardDescription>Compare memory retrieval and context shaping. Core request, constraints, permissions, source metadata, plan, and task state remain protected. Token count is an approximate character-based estimate.</CardDescription></CardHeader>
+        <CardContent className='grid gap-4 lg:grid-cols-2'>
+          <div className='space-y-3'><Field label='Current goal'><Textarea rows={2} value={previewGoal} onChange={(event) => setPreviewGoal(event.target.value)} /></Field><Field label='Current request (JSON)'><Textarea rows={4} value={previewRequest} onChange={(event) => setPreviewRequest(event.target.value)} /></Field><div className='grid gap-3 sm:grid-cols-2'><Field label='Memory strategy'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={memoryStrategy} onChange={(event) => setMemoryStrategy(event.target.value as typeof memoryStrategy)}>{memoryStrategies.map((strategy) => <option key={strategy}>{strategy}</option>)}</select></Field><Field label='Context strategy'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={contextStrategy} onChange={(event) => setContextStrategy(event.target.value as typeof contextStrategy)}>{contextStrategies.map((strategy) => <option key={strategy}>{strategy}</option>)}</select></Field></div><Button onClick={runPreview}>Build context preview</Button></div>
+          <div className='rounded-lg border p-4'>{previewResult ? <div className='space-y-3'><div><p className='font-medium'>Estimated {previewResult.estimated_tokens_char_over_4} tokens (characters ÷ 4)</p><p className='text-xs text-muted-foreground'>{previewResult.memory_strategy} · {previewResult.context_strategy} · {previewResult.embedding_method}</p></div><div><p className='text-sm font-medium'>Effective preferences</p><pre className='mt-1 overflow-x-auto whitespace-pre-wrap break-words text-xs'>{JSON.stringify(previewResult.effective_preferences, null, 2)}</pre></div><p className='text-xs'>Preservation checks: {Object.values(previewResult.preservation).every(Boolean) ? 'all passed' : 'review required'}</p>{previewResult.memory_conflicts.length > 0 && <p className='text-xs text-amber-700'>Conflicting memories require confirmation before use.</p>}</div> : <p className={muted}>Preview results will show applied preferences, conflicts, and preservation checks.</p>}</div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><div className='flex flex-wrap items-center justify-between gap-3'><div><CardTitle>Memory and context comparison</CardTitle><CardDescription>Frozen synthetic benchmark, 4 memory strategies × 4 context strategies, with no model calls.</CardDescription></div><Button onClick={() => runEvaluation.mutate()} disabled={runEvaluation.isPending}>{runEvaluation.isPending ? 'Evaluating…' : 'Run offline comparison'}</Button></div></CardHeader>
+        {evaluation && <CardContent className='space-y-3'><p className='break-all text-xs text-muted-foreground'>{evaluation.dataset_version} · {evaluation.dataset_scenario_count} scenarios · SHA-256 {evaluation.dataset_sha256} · {evaluation.retrieval_method} · live model {evaluation.live_model_validation}</p><div className='overflow-x-auto'><table className='w-full min-w-[900px] text-left text-xs'><thead><tr className='border-b text-muted-foreground'><th className='p-2'>Memory</th><th className='p-2'>Context</th><th className='p-2'>Task success</th><th className='p-2'>Recall</th><th className='p-2'>Retrieval accuracy</th><th className='p-2'>Irrelevant</th><th className='p-2'>Stale</th><th className='p-2'>Token reduction</th><th className='p-2'>Constraint preserved</th></tr></thead><tbody>{evaluation.summaries.map((row) => <tr key={`${row.memory_strategy}-${row.context_strategy}`} className='border-b'><td className='p-2'>{row.memory_strategy}</td><td className='p-2'>{row.context_strategy}</td><td className='p-2'>{(row.task_success_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.preference_recall * 100).toFixed(1)}%</td><td className='p-2'>{(row.retrieval_accuracy * 100).toFixed(1)}%</td><td className='p-2'>{(row.irrelevant_memory_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.stale_memory_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.mean_context_token_reduction_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.constraint_preservation_rate * 100).toFixed(1)}%</td></tr>)}</tbody></table></div></CardContent>}
+      </Card>
+    </section>
   )
 }
 

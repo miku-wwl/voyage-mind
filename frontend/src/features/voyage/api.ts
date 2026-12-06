@@ -203,6 +203,69 @@ export type Preference = {
   updated_at: string
 }
 
+export type LayeredMemory = {
+  id: string
+  memory_type: 'EPISODIC' | 'SEMANTIC' | 'PROCEDURAL'
+  key: string
+  value: unknown
+  confidence: number
+  provenance: 'USER_EXPLICIT' | 'USER_CONFIRMED' | 'AGENT_INFERRED' | 'SYSTEM_OBSERVED' | 'USER_FEEDBACK' | 'IMPORT'
+  user_confirmed: boolean
+  enabled: boolean
+  source_ref: string | null
+  tags: string[]
+  expires_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type MemoryEvaluationSummary = {
+  memory_strategy: string
+  context_strategy: string
+  scenario_count: number
+  task_success_rate: number
+  preference_recall: number
+  preference_satisfaction_rate: number | null
+  retrieval_accuracy: number
+  irrelevant_memory_rate: number
+  stale_memory_rate: number
+  stale_memory_exclusion_rate: number
+  constraint_preservation_rate: number
+  mean_context_token_reduction_rate: number
+  mean_context_tokens_char_over_4: number
+  mean_latency_ms: number
+  model_call_count: number
+  estimated_cost_usd: string
+  live_model_validation: string
+}
+
+export type MemoryEvaluation = {
+  run_id: string
+  dataset_version: string
+  dataset_sha256: string
+  dataset_scenario_count: number
+  retrieval_method: string
+  token_estimator: string
+  model_call_count: number
+  estimated_cost_usd: string
+  live_model_validation: string
+  summaries: MemoryEvaluationSummary[]
+  results: Array<Record<string, unknown>>
+}
+
+export type ContextPreview = {
+  context_strategy: string
+  memory_strategy: string
+  context: Record<string, unknown>
+  effective_preferences: Record<string, unknown>
+  memory_conflicts: Array<Record<string, unknown>>
+  preservation: Record<string, boolean>
+  estimated_tokens_char_over_4: number
+  token_budget: number
+  cost_status: string
+  embedding_method: string
+}
+
 export type EvaluationRun = {
   id: string
   dataset_version: string
@@ -333,6 +396,17 @@ export const api = {
   }) => request<Preference>('/preferences', { method: 'PUT', body: json(body) }),
   deletePreference: (id: string) =>
     request<void>(`/preferences/${id}`, { method: 'DELETE' }),
+  memoryEntries: () => request<LayeredMemory[]>('/memory/entries'),
+  createMemoryEntry: (body: Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>) =>
+    request<LayeredMemory>('/memory/entries', { method: 'POST', body: json(body) }),
+  updateMemoryEntry: (id: string, body: Partial<Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>>) =>
+    request<LayeredMemory>(`/memory/entries/${id}`, { method: 'PATCH', body: json(body) }),
+  deleteMemoryEntry: (id: string) =>
+    request<void>(`/memory/entries/${id}`, { method: 'DELETE' }),
+  previewMemoryContext: (body: Record<string, unknown>) =>
+    request<ContextPreview>('/memory/context-preview', { method: 'POST', body: json(body) }),
+  evaluateMemoryContext: () =>
+    request<MemoryEvaluation>('/memory/evaluate', { method: 'POST' }),
   settings: () => request<Settings>('/settings'),
   updateSettings: (body: { default_currency: string }) =>
     request<Preference>('/settings', { method: 'PUT', body: json(body) }),

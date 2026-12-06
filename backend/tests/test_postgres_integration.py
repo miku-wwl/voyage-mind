@@ -24,7 +24,7 @@ from app.config.settings import settings
 from app.domain.schemas import TripRequest
 from app.main import app
 from app.persistence.db import SessionLocal
-from app.persistence.models import AgentRun, ModelBudgetBatch, ModelCallAttempt, Trip
+from app.persistence.models import AgentRun, MemoryRecord, ModelBudgetBatch, ModelCallAttempt, Trip
 
 
 @pytest.fixture
@@ -322,3 +322,76 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
             session.execute(delete(AgentRun).where(AgentRun.id == run_id))
             session.execute(delete(Trip).where(Trip.id == trip_id))
             session.commit()
+
+
+@pytest.mark.integration
+def test_postgres_layered_memory_crud_context_override_and_offline_evaluation(
+    postgres_client: TestClient,
+) -> None:
+    client = postgres_client
+    response = client.post(
+        "/api/memory/entries",
+        json={
+            "memory_type": "SEMANTIC",
+            "key": "preferred_transportation",
+            "value": "driving",
+            "confidence": 0.93,
+            "provenance": "USER_CONFIRMED",
+            "user_confirmed": True,
+            "enabled": True,
+            "source_ref": "integration-test",
+            "tags": ["road trip", "car"],
+        },
+    )
+    assert response.status_code == 201, response.text
+    memory_id = UUID(response.json()["id"])
+
+    try:
+        entry = client.get(f"/api/memory/entries/{memory_id}")
+        assert entry.status_code == 200
+        assert entry.json()["confidence"] == 0.93
+        assert entry.json()["provenance"] == "USER_CONFIRMED"
+        assert entry.json()["user_confirmed"] is True
+
+        listing = client.get("/api/memory/entries?memory_type=SEMANTIC&include_disabled=false")
+        assert any(row["id"] == str(memory_id) for row in listing.json())
+
+        preview = client.post(
+            "/api/memory/context-preview",
+            json={
+                "goal": "Use public transit for the current city trip.",
+                "current_request": {"transportation": "public_transit", "budget_total_minor": 100000},
+                "requested_preference_keys": ["preferred_transportation"],
+                "memory_strategy": "HYBRID_MEMORY",
+                "context_strategy": "STRUCTURED_COMPRESSION",
+                "permissions": {"may_book": False},
+                "tool_sources": [{"tool": "route_lookup", "data_mode": "SIMULATED_DATA"}],
+                "task_state": {"status": "planning"},
+            },
+        )
+        assert preview.status_code == 200, preview.text
+        assert preview.json()["effective_preferences"]["preferred_transportation"] == "public_transit"
+        assert preview.json()["context"]["memories"] == []
+        assert all(preview.json()["preservation"].values())
+
+        disabled = client.patch(f"/api/memory/entries/{memory_id}", json={"enabled": False})
+        assert disabled.status_code == 200
+        assert disabled.json()["enabled"] is False
+        assert client.get(f"/api/memory/entries/{memory_id}").json()["enabled"] is False
+
+        evaluation = client.post("/api/memory/evaluate")
+        assert evaluation.status_code == 200, evaluation.text
+        assert evaluation.json()["dataset_version"] == "memory-context-v1"
+        assert evaluation.json()["dataset_scenario_count"] == 8
+        assert evaluation.json()["model_call_count"] == 0
+        assert evaluation.json()["live_model_validation"] == "NOT_TESTED"
+
+        deleted = client.delete(f"/api/memory/entries/{memory_id}")
+        assert deleted.status_code == 204
+        assert client.get(f"/api/memory/entries/{memory_id}").status_code == 404
+    finally:
+        with SessionLocal() as session:
+            record = session.get(MemoryRecord, memory_id)
+            if record:
+                session.delete(record)
+                session.commit()

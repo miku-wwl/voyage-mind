@@ -81,6 +81,28 @@ class UserPreference(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
 
+class MemoryRecord(Base):
+    __tablename__ = "memory_records"
+    __table_args__ = (
+        Index("ix_memory_records_type_enabled", "memory_type", "enabled"),
+        Index("ix_memory_records_key", "key"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    memory_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    key: Mapped[str] = mapped_column(String(120), nullable=False)
+    value_json: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    confidence: Mapped[Decimal] = mapped_column(Numeric(4, 3), nullable=False, default=Decimal("1.000"))
+    provenance: Mapped[str] = mapped_column(String(32), nullable=False)
+    user_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    source_ref: Mapped[str | None] = mapped_column(String(200))
+    tags_json: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
 class AgentRun(Base):
     __tablename__ = "agent_runs"
 
