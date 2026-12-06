@@ -26,6 +26,7 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [Reproducibility](REPRODUCIBILITY.md) records source and dataset hashes, run identifiers, and the offline command.
 - [v1.1.0 preflight](v1.1.0-preflight.md) records the Phase 0 repair, the verified checks, and the still-blocked live Gate A.
 - [v1.1.0 live smoke protocol](v1.1.0-live-smoke-protocol.md) preregisters the first pilot and records that its private failure-injection harness has fixture coverage; live execution still requires budget authorization and provider configuration.
+- [Stage-gated API budget proposal](LIVE_MODEL_EXPERIMENT_BUDGET.md) follows the required v1.1 through v2.0 order and keeps GPU, cloud training, and paid travel-provider calls outside the pending API budget.
 - [v1.0.0 evidence files](../../research/results/v1.0.0/README.md) index the retained scenario-level data and raw run exports.
 - [Research roadmap](../RESEARCH_ROADMAP.md) lists the ordered research phases.
 - [Full historical closure archive](https://github.com/miku-wwl/temp-temp/tree/def8fc7953ad458b678522afb97a41990afd5968/VoyageMind-v1.0.0-research-closure) remains in the read-only `temp-temp` snapshot at commit `def8fc7953ad458b678522afb97a41990afd5968`.
