@@ -211,9 +211,24 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Overview' }).waitFor()
-  const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
-  assert.equal(hasHorizontalOverflow, false, 'Mobile Overview should not overflow horizontally')
   await page.screenshot({ path: `${outputDir}/overview-mobile-light.png`, fullPage: true })
+  const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+  const overflowCandidates = hasHorizontalOverflow ? await page.evaluate(() => Array.from(document.querySelectorAll('body *')).map((element) => {
+    const rect = element.getBoundingClientRect()
+    const htmlElement = element
+    return {
+      tag: element.tagName,
+      id: htmlElement.id,
+      className: typeof htmlElement.className === 'string' ? htmlElement.className : '',
+      text: htmlElement.innerText?.trim().slice(0, 80),
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      width: Math.round(rect.width),
+      scrollWidth: htmlElement.scrollWidth,
+      clientWidth: htmlElement.clientWidth,
+    }
+  }).filter((element) => element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1).sort((a, b) => b.right - a.right).slice(0, 12)) : []
+  assert.equal(hasHorizontalOverflow, false, `Mobile Overview should not overflow horizontally: ${JSON.stringify(overflowCandidates)}`)
 
   assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(' | ')}`)
   await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId }, null, 2))
