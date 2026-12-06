@@ -169,8 +169,9 @@ try {
   assert.ok(preferences.some((item) => item.key === 'preferred_destinations' && item.active))
 
   await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Travel goal').fill('Draft a future trip using my confirmed destination preferences.')
   await page.getByRole('button', { name: 'Save as draft' }).click()
-  await page.waitForURL(/\/trips\/[0-9a-f-]+$/i)
+  await page.waitForURL(/\/trips\/[0-9a-f-]+$/i, { waitUntil: 'domcontentloaded' })
   const preferenceTripId = new URL(page.url()).pathname.split('/').at(-1)
   const preferenceTrip = await responseJson(`/trips/${preferenceTripId}`)
   assert.ok(preferenceTrip.request.confirmed_preferences.some((value) => value.includes('preferred_destinations')))
