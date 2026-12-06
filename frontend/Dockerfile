@@ -6,12 +6,17 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
+RUN libatomic_path="$(find /usr/lib -name libatomic.so.1 -print -quit)" \
+    && test -n "$libatomic_path" \
+    && mkdir -p "/runtime$(dirname "$libatomic_path")" \
+    && cp -L "$libatomic_path" "/runtime$libatomic_path"
 
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS runtime
 
 ENV NODE_ENV=production VOYAGEMIND_BACKEND_URL=http://backend:8000
 WORKDIR /app
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
+COPY --from=build /runtime/usr/lib/ /usr/lib/
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/serve.mjs ./serve.mjs
 
