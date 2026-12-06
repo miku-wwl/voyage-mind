@@ -41,6 +41,7 @@ ResearchStatus = Literal["completed", "failed", "skipped", "cancelled"]
 class DestinationResearchInput(BaseModel):
     goal: str = Field(max_length=2000)
     destination: str | None = Field(default=None, max_length=100)
+    must_visit: list[str] = Field(default_factory=list, max_length=11)
 
 
 class TransportationInput(BaseModel):
@@ -104,7 +105,7 @@ AGENT_CONTRACTS: dict[str, AgentContract] = {
         input_schema=DestinationResearchInput,
         output_schema=WorkerOutput,
         allowed_tools=("search_places", "search_destinations"),
-        context_scope=("goal", "destination"),
+        context_scope=("goal", "destination", "must_visit"),
         max_tool_calls_per_attempt=1,
         execution_budget="One tool call per attempt; at most one retry per pattern.",
         failure_policy="Return typed failure evidence; coordinator may retry once.",
@@ -329,6 +330,7 @@ def _context_for_role(role: str, request: TripRequest) -> dict[str, Any]:
         return DestinationResearchInput(
             goal=request.goal,
             destination=request.destination,
+            must_visit=list(request.must_visit),
         ).model_dump(mode="json")
     if role == "transportation":
         return TransportationInput(
@@ -566,6 +568,11 @@ def _candidate_cities(state: MultiAgentState) -> list[str]:
             candidates = [preferred, *[city for city in candidates if city != preferred]]
         except ValueError:
             pass
+    for required_city in request.must_visit:
+        try:
+            candidates.append(_canonical_city(required_city))
+        except ValueError:
+            continue
     return list(dict.fromkeys(city for city in candidates if city in CITY_POINTS))
 
 

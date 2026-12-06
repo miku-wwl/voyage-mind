@@ -187,6 +187,7 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
                 "split": scenario.get("split", "legacy"),
                 "category": scenario["category"],
                 "strategy": strategy,
+                "success": task_success,
                 "task_success": task_success,
                 "solver_outcome": result["solver_outcome"],
                 "expected_solver_outcomes": expected_outcomes,

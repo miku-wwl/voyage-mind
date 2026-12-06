@@ -57,7 +57,11 @@ def test_parallel_contexts_are_isolated_by_specialist() -> None:
     from app.agent.multi_agent import _context_for_role
 
     request = _request()
-    assert set(_context_for_role("destination_research", request)) == {"goal", "destination"}
+    assert set(_context_for_role("destination_research", request)) == {
+        "goal",
+        "destination",
+        "must_visit",
+    }
     assert set(_context_for_role("transportation", request)) == {
         "origin",
         "destination",
@@ -68,6 +72,22 @@ def test_parallel_contexts_are_isolated_by_specialist() -> None:
         "nights",
         "travellers",
     }
+
+
+@pytest.mark.parametrize("pattern", MULTI_AGENT_PATTERNS)
+def test_patterns_include_confirmed_must_visit_cities(pattern: str) -> None:
+    from app.evaluation.datasets import load_dataset
+
+    scenario = next(
+        item for item in load_dataset("planning-research-v1")["scenarios"]
+        if item["id"] == "dev-dynamic-replan-01"
+    )
+    request = TripRequest.model_validate(scenario["request"])
+    result = run_multi_agent_pattern(pattern, request, scenario)
+
+    assert result["status"] == "completed"
+    assert result["solver_outcome"] in {"OPTIMAL", "FEASIBLE"}
+    assert "Rotorua" in result["cities"]
 
 
 @pytest.mark.parametrize("pattern", MULTI_AGENT_PATTERNS)
@@ -239,6 +259,8 @@ def test_multi_agent_evaluation_uses_the_shared_frozen_dataset() -> None:
     assert summary["scenario_count"] == 72
     assert summary["dataset_sha256"] == dataset_sha256("planning-research-v1")
     assert len(report["results"]) == 72
+    assert summary["task_success_rate"] == 1.0
+    assert summary["hard_constraint_violation_rate"] == 0.0
     assert summary["shared_budget_per_scenario"]["workers_share_one_ledger"] is True
     assert summary["total_model_call_count"] == 0
     assert summary["live_model_validation"] == "NOT_TESTED"
