@@ -7,7 +7,12 @@ from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
 from app.agent.budget import conservative_input_token_estimate, estimated_cost_for_tokens
-from app.agent.provider import _extract_token_usage, live_model
+from app.agent.provider import (
+    _extract_provider_request_id,
+    _extract_token_usage,
+    _strip_provider_response_headers,
+    live_model,
+)
 from app.config.settings import Settings
 
 
@@ -86,6 +91,7 @@ def test_live_model_is_blocked_by_zero_budget_and_has_no_hidden_retries() -> Non
     )
 
     assert live_model(configured).max_retries == 0
+    assert live_model(configured).include_response_headers is True
 
 
 def test_blank_api_key_is_not_treated_as_configured() -> None:
@@ -106,3 +112,38 @@ def test_database_password_file_is_resolved_into_url(tmp_path) -> None:
 @pytest.mark.parametrize("metadata", [None, [], "not-a-mapping"])
 def test_malformed_response_metadata_does_not_break_usage_extraction(metadata: object) -> None:
     assert _extract_token_usage(SimpleNamespace(response_metadata=metadata)) is None
+
+
+def test_provider_request_id_extraction_keeps_only_the_correlation_id() -> None:
+    response = SimpleNamespace(
+        response_metadata={
+            "headers": {
+                "X-Request-ID": "req-safe-correlation-id",
+                "authorization": "must-not-be-recorded",
+            }
+        }
+    )
+
+    assert _extract_provider_request_id(response) == "req-safe-correlation-id"
+    assert _extract_provider_request_id(
+        SimpleNamespace(response_metadata={"headers": {"x-other-id": "not-a-request-id"}})
+    ) is None
+
+
+def test_provider_request_id_is_extracted_from_provider_errors() -> None:
+    assert _extract_provider_request_id(SimpleNamespace(request_id="req-error-correlation-id")) == (
+        "req-error-correlation-id"
+    )
+
+
+def test_provider_response_headers_are_removed_before_checkpointing() -> None:
+    response = SimpleNamespace(
+        response_metadata={
+            "headers": {"x-request-id": "req-safe-correlation-id", "x-provider-debug": "private"},
+            "finish_reason": "stop",
+        }
+    )
+
+    _strip_provider_response_headers(response)
+
+    assert response.response_metadata == {"finish_reason": "stop"}

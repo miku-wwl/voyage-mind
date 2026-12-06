@@ -50,6 +50,7 @@ def live_model(settings: Settings) -> ChatOpenAI:
         timeout=settings.timeout_seconds,
         max_retries=0,
         max_completion_tokens=settings.max_output_tokens,
+        include_response_headers=True,
     )
 
 
@@ -83,12 +84,20 @@ def propose_live_candidates(
     try:
         result = model.invoke(messages)
     except Exception as exc:
-        mark_model_call_unknown(attempt_id, exc.__class__.__name__)
+        mark_model_call_unknown(
+            attempt_id,
+            exc.__class__.__name__,
+            provider_request_id=_extract_provider_request_id(exc),
+        )
         raise RuntimeError(
             "Live structured-output request failed; its conservative cost reservation remains held as unknown."
         ) from None
     raw = result.get("raw") if isinstance(result, dict) else None
-    settle_model_call(attempt_id, _extract_token_usage(raw))
+    settle_model_call(
+        attempt_id,
+        _extract_token_usage(raw),
+        provider_request_id=_extract_provider_request_id(raw),
+    )
     if not isinstance(result, dict) or result.get("parsed") is None:
         parsing_error = result.get("parsing_error") if isinstance(result, dict) else None
         if parsing_error:
@@ -122,11 +131,23 @@ def invoke_live_agent(messages: Sequence[BaseMessage], settings: Settings, run_i
     try:
         response = model.invoke(messages)
     except Exception as exc:
-        mark_model_call_unknown(attempt_id, exc.__class__.__name__)
+        mark_model_call_unknown(
+            attempt_id,
+            exc.__class__.__name__,
+            provider_request_id=_extract_provider_request_id(exc),
+        )
         raise RuntimeError(
             "Live tool-selection request failed; its conservative cost reservation remains held as unknown."
         ) from None
-    settle_model_call(attempt_id, _extract_token_usage(response))
+    provider_request_id = _extract_provider_request_id(response)
+    settle_model_call(
+        attempt_id,
+        _extract_token_usage(response),
+        provider_request_id=provider_request_id,
+    )
+    _strip_provider_response_headers(response)
+    if provider_request_id and isinstance(response.response_metadata, dict):
+        response.response_metadata["provider_request_id"] = provider_request_id
     return response
 
 
@@ -156,6 +177,32 @@ def _extract_token_usage(message: Any) -> tuple[int, int] | None:
     ):
         return input_tokens, output_tokens
     return None
+
+
+def _extract_provider_request_id(message: Any) -> str | None:
+    """Keep only the provider request ID, never persist a complete header set."""
+    exception_request_id = getattr(message, "request_id", None)
+    if isinstance(exception_request_id, str) and exception_request_id.strip():
+        return exception_request_id.strip()[:200]
+
+    metadata_candidate = getattr(message, "response_metadata", None)
+    if not isinstance(metadata_candidate, Mapping):
+        return None
+    headers_candidate = metadata_candidate.get("headers")
+    if not isinstance(headers_candidate, Mapping):
+        return None
+    for key, value in headers_candidate.items():
+        if isinstance(key, str) and key.casefold() == "x-request-id":
+            if isinstance(value, str) and value.strip():
+                return value.strip()[:200]
+    return None
+
+
+def _strip_provider_response_headers(message: Any) -> None:
+    """Remove response headers before a provider message enters graph state/checkpoints."""
+    metadata = getattr(message, "response_metadata", None)
+    if isinstance(metadata, dict):
+        metadata.pop("headers", None)
 
 
 def fixture_agent_message(state: Mapping[str, Any]) -> AIMessage:

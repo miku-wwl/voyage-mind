@@ -34,6 +34,7 @@ from app.persistence.models import (
     Trip,
     TripRevision,
 )
+from app.planning.assessment import derive_feasibility_statuses
 from app.planning.optimizer import (
     NoFeasiblePlan,
     _canonical_city,
@@ -518,6 +519,13 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
             )
             expected_unverified = set(scenario.get("unverified_constraints", []))
             assessment_map = {item.get("name"): item.get("status") for item in constraint_assessments}
+            solver_status, model_feasibility_status, real_world_feasibility_status = (
+                derive_feasibility_statuses(
+                    solver_outcome,
+                    checks,
+                    constraint_assessments,
+                )
+            )
             unverified_preserved = (
                 all(assessment_map.get(name) == "UNVERIFIED" for name in expected_unverified)
                 if expected_unverified
@@ -561,6 +569,9 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                         if solver_outcome in {"OPTIMAL", "FEASIBLE"}
                         else "no_candidate",
                         "solver_outcome": solver_outcome,
+                        "solver_status": solver_status,
+                        "model_feasibility_status": model_feasibility_status,
+                        "real_world_feasibility_status": real_world_feasibility_status,
                     },
                     {
                         "sequence": 2,

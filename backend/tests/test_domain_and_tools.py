@@ -56,6 +56,7 @@ def test_south_island_destination_query_returns_only_south_island_rows() -> None
 def test_route_geometry_is_explicitly_a_straight_line_illustration() -> None:
     route = route_options("Christchurch", "Lake Tekapo", "driving")
 
+    assert route["availability_status"] == "UNVERIFIED"
     assert route["route_type"] == "STRAIGHT_LINE_ILLUSTRATION"
     assert route["geometry"]["properties"]["route_type"] == "STRAIGHT_LINE_ILLUSTRATION"
     assert "not a routed road geometry" in route["geometry"]["properties"]["notice"]

@@ -1,14 +1,90 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
+from typing import Any, Literal
 
 from app.domain.schemas import (
     ConstraintAssessment,
     ConstraintCheck,
     DailyItinerary,
+    ModelFeasibilityStatus,
+    RealWorldFeasibilityStatus,
     SolverOutcome,
+    SolverStatus,
     TripRequest,
 )
+
+_TRANSPORT_TERMS = r"(?:transport(?:ation)?|transit|bus|train|ferry|flight|service(?:s)?)"
+_AVAILABILITY_TERMS = r"(?:available|availability|operate|operating|operates|run|runs|running|schedule|schedules|timetable|timetables|confirmed|confirm|disruption|cancelled|cancellation)"
+_TRANSPORT_AVAILABILITY_PATTERN = re.compile(
+    rf"\b{_TRANSPORT_TERMS}\b.{{0,120}}\b{_AVAILABILITY_TERMS}\b"
+    rf"|\b{_AVAILABILITY_TERMS}\b.{{0,120}}\b{_TRANSPORT_TERMS}\b",
+    re.IGNORECASE,
+)
+
+
+def transport_availability_requested(request: TripRequest) -> bool:
+    """Return whether the request needs date-specific transport evidence."""
+    if request.transportation in {"public_transit", "flight", "mixed"}:
+        return True
+    request_text = f"{request.goal}\n{request.additional_requirements}"
+    return bool(_TRANSPORT_AVAILABILITY_PATTERN.search(request_text))
+
+
+def derive_feasibility_statuses(
+    solver_outcome: str | None,
+    checks: Sequence[ConstraintCheck | Mapping[str, Any]],
+    assessments: Sequence[ConstraintAssessment | Mapping[str, Any]],
+) -> tuple[SolverStatus, ModelFeasibilityStatus, RealWorldFeasibilityStatus]:
+    """Report solver search, independent model validation, and real-world evidence separately."""
+    outcome: SolverOutcome
+    if solver_outcome == "OPTIMAL":
+        outcome = "OPTIMAL"
+    elif solver_outcome == "FEASIBLE":
+        outcome = "FEASIBLE"
+    elif solver_outcome == "INFEASIBLE":
+        outcome = "INFEASIBLE"
+    elif solver_outcome == "TIMEOUT":
+        outcome = "TIMEOUT"
+    elif solver_outcome == "INSUFFICIENT_DATA":
+        outcome = "INSUFFICIENT_DATA"
+    else:
+        outcome = "UNKNOWN"
+    solver_status: SolverStatus
+    if outcome == "OPTIMAL":
+        solver_status = "SOLVER_OPTIMAL"
+    elif outcome == "FEASIBLE":
+        solver_status = "SOLVER_FEASIBLE"
+    else:
+        solver_status = outcome
+
+    def field(value: Any, name: str) -> Any:
+        return value.get(name) if isinstance(value, Mapping) else getattr(value, name, None)
+
+    failed_checks = any(field(check, "passed") is not True for check in checks)
+    has_unknown_evidence = any(field(item, "status") == "UNVERIFIED" for item in assessments)
+
+    if outcome == "INSUFFICIENT_DATA":
+        model_status: ModelFeasibilityStatus = "INSUFFICIENT_DATA"
+        real_world_status: RealWorldFeasibilityStatus = "INSUFFICIENT_DATA"
+    elif outcome == "INFEASIBLE" or failed_checks or any(
+        field(item, "status") == "VIOLATED" and field(item, "hard") is not False
+        for item in assessments
+    ):
+        model_status = "MODEL_INFEASIBLE"
+        real_world_status = "NOT_ASSESSED"
+    elif outcome in {"OPTIMAL", "FEASIBLE"}:
+        model_status = "MODEL_FEASIBLE"
+        real_world_status = (
+            "REAL_WORLD_FEASIBILITY_UNVERIFIED"
+            if has_unknown_evidence
+            else "REAL_WORLD_FEASIBILITY_VERIFIED"
+        )
+    else:
+        model_status = "NOT_EVALUATED"
+        real_world_status = "NOT_ASSESSED"
+    return solver_status, model_status, real_world_status
 
 
 def assess_request_constraints(
@@ -29,7 +105,28 @@ def assess_request_constraints(
         for check in checks
     ]
     requirements = request.additional_requirements.strip()
-    lowered = requirements.casefold()
+    request_text = f"{request.goal}\n{requirements}"
+    lowered = request_text.casefold()
+
+    route_availability_statuses = {day.route_availability_status for day in days}
+    transport_availability_required = transport_availability_requested(request)
+    if not transport_availability_required:
+        transport_assessment_status: Literal["SATISFIED", "VIOLATED", "UNVERIFIED", "NOT_APPLICABLE"] = "NOT_APPLICABLE"
+        transport_detail = "No timetable-based transport availability check was requested."
+    elif "UNAVAILABLE" in route_availability_statuses:
+        transport_assessment_status = "VIOLATED"
+        transport_detail = "At least one selected route candidate is explicitly marked unavailable."
+    elif (
+        "CONFIRMED" in route_availability_statuses
+        and route_availability_statuses.issubset({"CONFIRMED", "NOT_APPLICABLE"})
+    ):
+        transport_assessment_status = "SATISFIED"
+        transport_detail = "Each selected route with a transport leg has provider-confirmed availability."
+    else:
+        transport_assessment_status = "UNVERIFIED"
+        transport_detail = (
+            "The request requires transport availability evidence for its travel dates, but the selected route candidates have no timetable or provider confirmation."
+        )
 
     result.extend(
         [
@@ -97,16 +194,14 @@ def assess_request_constraints(
             ),
             ConstraintAssessment(
                 name="transport_availability",
-                status=(
-                    "UNVERIFIED"
-                    if request.transportation in {"public_transit", "flight", "mixed"}
-                    else "NOT_APPLICABLE"
-                ),
+                status=transport_assessment_status,
                 hard=True,
-                detail=(
-                    "The simulated transport estimate does not verify live schedules, service availability, or disruptions."
-                    if request.transportation in {"public_transit", "flight", "mixed"}
-                    else "No timetable-based transport availability check was requested."
+                detail=transport_detail,
+                evidence=(
+                    [f"route_candidate_availability:{status.casefold()}" for status in sorted(route_availability_statuses)]
+                    or ["no_route_candidate"]
+                    if transport_availability_required
+                    else []
                 ),
             ),
             ConstraintAssessment(

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Literal
 
 from ortools.sat.python import cp_model
 
@@ -16,7 +17,7 @@ from app.domain.schemas import (
     TripItinerary,
     TripRequest,
 )
-from app.planning.assessment import assess_request_constraints
+from app.planning.assessment import assess_request_constraints, derive_feasibility_statuses
 from app.tools.simulated_environment import (
     CITY_POINTS,
     normalize_city,
@@ -63,11 +64,21 @@ class Route:
     driving_minutes: int
     cost_minor: int
     geometry: dict
+    availability_status: Literal["CONFIRMED", "UNVERIFIED", "UNAVAILABLE", "NOT_APPLICABLE"]
 
 
 def _route(origin: str, destination: str, transportation: str) -> Route:
     if origin.casefold() == destination.casefold():
-        return Route(origin, destination, 0, 0, 0, 0, {"type": "FeatureCollection", "features": []})
+        return Route(
+            origin,
+            destination,
+            0,
+            0,
+            0,
+            0,
+            {"type": "FeatureCollection", "features": []},
+            "NOT_APPLICABLE",
+        )
     raw = route_options(origin, destination, transportation)
     return Route(
         origin=raw["origin"],
@@ -83,6 +94,7 @@ def _route(origin: str, destination: str, transportation: str) -> Route:
         ),
         cost_minor=raw["estimated_cost_minor"],
         geometry=raw["geometry"],
+        availability_status=raw["availability_status"],
     )
 
 
@@ -412,6 +424,7 @@ def optimize_itinerary(
                 travel_minutes=route.travel_minutes,
                 driving_minutes=route.driving_minutes,
                 driving_distance_m=route.distance_m,
+                route_availability_status=route.availability_status,
                 estimated_budget_minor=route.cost_minor + ACTIVITY_COST_MINOR + nightly_cost,
             )
         )
@@ -445,16 +458,21 @@ def optimize_itinerary(
 
     computed_total = sum(day.estimated_budget_minor for day in daily)
     checks = validate_itinerary(request, daily, computed_total)
+    assessments = assess_request_constraints(request, daily, checks, solver_outcome)
+    solver_status, model_feasibility_status, real_world_feasibility_status = (
+        derive_feasibility_statuses(solver_outcome, checks, assessments)
+    )
     return TripItinerary(
         summary=f"{days}-day simulated plan with {len(set(selected))} reference city stop(s).",
         days=daily,
         total_budget_minor=computed_total,
         currency=request.currency,
         constraint_checks=checks,
-        constraint_assessments=assess_request_constraints(
-            request, daily, checks, solver_outcome
-        ),
+        constraint_assessments=assessments,
         solver_outcome=solver_outcome,
+        solver_status=solver_status,
+        model_feasibility_status=model_feasibility_status,
+        real_world_feasibility_status=real_world_feasibility_status,
         assumptions=[
             "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
             "Only city reference coordinates are provided; confirm specific venues independently.",
@@ -521,6 +539,17 @@ def validate_itinerary(
             ),
         )
     )
+    unavailable_routes = [
+        day.day for day in days if day.route_availability_status == "UNAVAILABLE"
+    ]
+    if unavailable_routes:
+        checks.append(
+            ConstraintCheck(
+                name="transport_candidate_availability",
+                passed=False,
+                detail=f"Selected route candidates are unavailable on itinerary day(s): {unavailable_routes}.",
+            )
+        )
     daily_total = sum(day.estimated_budget_minor for day in days)
     accounting_ok = daily_total == total_budget_minor
     checks.append(

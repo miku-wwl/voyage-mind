@@ -17,6 +17,7 @@ from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
 from app.evaluation.trajectory import build_evaluation_trajectory
 from app.learning.reward import compute_reward
+from app.planning.assessment import derive_feasibility_statuses
 from app.planning.optimizer import SolverConfiguration, _canonical_city, _confirmed_preferred_cities
 
 DEFAULT_TOOL_BUDGET = 8
@@ -127,6 +128,13 @@ def evaluate_multi_agent_dataset(
         expected_unverified = set(scenario.get("unverified_constraints", []))
         assessments = result.get("constraint_assessments", [])
         assessment_map = {item.get("name"): item.get("status") for item in assessments}
+        solver_status, model_feasibility_status, real_world_feasibility_status = (
+            derive_feasibility_statuses(
+                result.get("solver_outcome"),
+                result.get("validation_results", []),
+                assessments,
+            )
+        )
         unknown_preserved = (
             all(assessment_map.get(name) == "UNVERIFIED" for name in expected_unverified)
             if expected_unverified
@@ -211,6 +219,9 @@ def evaluate_multi_agent_dataset(
             "scorable_offline": scorable_offline,
             "hard_constraint_violation": hard_constraint_violation,
             "solver_outcome": result.get("solver_outcome"),
+            "solver_status": solver_status,
+            "model_feasibility_status": model_feasibility_status,
+            "real_world_feasibility_status": real_world_feasibility_status,
             "expected_solver_outcomes": expected_outcomes,
             "infeasible_detection_correct": outcome_correct,
             "unverified_constraints_preserved": unknown_preserved,
