@@ -78,7 +78,7 @@ try {
   assert.match(persistedEvents, /event: tool\.call/)
   assert.match(persistedEvents, /event: validation\.completed/)
 
-  await page.reload({ waitUntil: 'networkidle' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: 'Daily itinerary' }).waitFor()
   await page.getByText('Connected to persisted SSE').waitFor()
   await page.getByRole('heading', { name: 'Accommodation estimates' }).waitFor()
@@ -90,7 +90,7 @@ try {
   await page.getByRole('button', { name: 'Save revision & replan' }).click()
   await page.getByText('New revision saved and planning restarted.').waitFor({ timeout: 20_000 })
   const revisedTrip = await waitForTripStatus(tripId, 'planned', 2)
-  await page.reload({ waitUntil: 'networkidle' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByText('Revision 1').waitFor()
   await page.getByText('Revision 2').waitFor()
   assert.equal(revisedTrip.current_revision, 2)
