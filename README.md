@@ -1,4 +1,4 @@
-# VoyageMind v0.5.0 Candidate
+# VoyageMind v1.0.0
 
 **Autonomous Travel Planning Agent — research-ready product foundation**
 
@@ -31,7 +31,7 @@ To stop the application, use `docker compose down`. This leaves the database vol
 
 ## Run the published images
 
-The v0.1.1 release Compose file runs the published backend and frontend images without local source, Python, or Node.js. It uses a separate named PostgreSQL volume and binds the UI to `127.0.0.1:4173`. Create a local secret file once, keep it for future restarts, then start the stack:
+The v1.0.0 release Compose file runs the published backend and frontend images without local source, Python, or Node.js. It uses a separate named PostgreSQL volume and binds the UI to `127.0.0.1:4173`. Create a local secret file once, keep it for future restarts, then start the stack:
 
 ```powershell
 New-Item -ItemType Directory -Force secrets | Out-Null
@@ -43,7 +43,7 @@ if (-not (Test-Path -LiteralPath 'secrets/postgres_password.txt')) {
 docker compose -f compose.release.yml up -d
 ```
 
-The password file is ignored by Git and mounted read-only into PostgreSQL and the backend. The manifest pins the public v0.1.1 backend and frontend images to their verified OCI index digests. Fixture Model, simulated travel data, and USD 0 model caps remain the defaults. If another local VoyageMind stack already uses port 4173, set `$env:VOYAGEMIND_FRONTEND_PORT = '4174'` before starting this one. The external model API key and positive cost limits are optional backend-only settings. To stop the stack without erasing its PostgreSQL volume, run `docker compose -f compose.release.yml down`; do not add `-v` unless you intend to delete that database.
+The password file is ignored by Git and mounted read-only into PostgreSQL and the backend. The manifest pins the public v1.0.0 backend (`sha256:f1345db943cdd1ae5dcdbfbc3587bb574c70ff3555fde9a950fec44529c50901`) and frontend (`sha256:c295c57cbffa3cc88531f9eade9ce459e2d38381a64d3e9e3c427ab1fc7ec54a`) images by their verified OCI manifest digests. Both images target `linux/amd64` and identify source revision `43c71711281d2bfcd38fb93eb9ca77c3cbf37938`. Fixture Model, simulated travel data, and USD 0 model caps remain the defaults. If another local VoyageMind stack already uses port 4173, set `$env:VOYAGEMIND_FRONTEND_PORT = '4174'` before starting this one. The external model API key and positive cost limits are optional backend-only settings. To stop the stack without erasing its PostgreSQL volume, run `docker compose -f compose.release.yml down`; do not add `-v` unless you intend to delete that database.
 
 ## Runtime and data limits
 

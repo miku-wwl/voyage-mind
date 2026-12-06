@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           gzip -t release-images/*.tar.gz
-          sha256sum release-images/*.tar.gz > release-images/SHA256SUMS.txt
+          (cd release-images && sha256sum *.tar.gz > SHA256SUMS.txt)
           cat release-images/SHA256SUMS.txt
 
       - name: Upload release image archives
