@@ -12,15 +12,19 @@ const consoleErrors = []
 page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
 page.on('pageerror', (error) => consoleErrors.push(error.message))
 
-async function waitForTripStatus(tripId, status) {
-  const tripHandle = await page.waitForFunction(async ({ tripId: id, status: expected }) => {
-    const response = await fetch(`/api/trips/${id}`, { cache: 'no-store' })
-    if (!response.ok) return false
-    const trip = await response.json()
-    if (trip.status !== expected) return false
-    return expected !== 'planned' || (Array.isArray(trip.itinerary?.days) && trip.itinerary.days.length > 0) ? trip : false
-  }, { tripId, status }, { timeout: 120_000 })
-  return tripHandle.jsonValue()
+async function waitForTripStatus(tripId, status, revision = 1) {
+  const deadline = Date.now() + 120_000
+  let lastTrip = null
+  while (Date.now() < deadline) {
+    lastTrip = await page.evaluate(async (id) => {
+      const response = await fetch(`/api/trips/${id}`, { cache: 'no-store' })
+      return response.ok ? response.json() : null
+    }, tripId)
+    const itineraryReady = status !== 'planned' || (Array.isArray(lastTrip?.itinerary?.days) && lastTrip.itinerary.days.length > 0)
+    if (lastTrip?.status === status && lastTrip.current_revision === revision && itineraryReady) return lastTrip
+    await page.waitForTimeout(300)
+  }
+  throw new Error(`Timed out waiting for trip ${tripId} to reach ${status} at revision ${revision}; last state: ${JSON.stringify({ status: lastTrip?.status, revision: lastTrip?.current_revision, has_itinerary: Boolean(lastTrip?.itinerary) })}`)
 }
 
 async function responseJson(path) {
@@ -52,20 +56,7 @@ try {
   await page.waitForURL(/\/trips\/[0-9a-f-]+\?workspace=1/i)
   const tripId = new URL(page.url()).pathname.split('/').at(-1)
   assert.ok(tripId)
-  const observedTrip = await waitForTripStatus(tripId, 'planned')
-
-  const initialTrip = await responseJson(`/trips/${tripId}`)
-  if (observedTrip.itinerary && !initialTrip.itinerary) {
-    const runs = await responseJson(`/runs?trip_id=${tripId}`)
-    const revisions = await responseJson(`/trips/${tripId}/revisions`)
-    console.error(JSON.stringify({
-      diagnostic: 'Trip lost its itinerary between API reads',
-      observed: { status: observedTrip.status, revision: observedTrip.current_revision, days: observedTrip.itinerary.days.length },
-      current: { status: initialTrip.status, revision: initialTrip.current_revision, itinerary: initialTrip.itinerary },
-      runs: runs.items.map((run) => ({ id: run.id, status: run.status, revision: run.trip_revision, failure_reason: run.failure_reason })),
-      revisions: revisions.map((revision) => ({ revision_number: revision.revision_number, has_itinerary: Boolean(revision.itinerary) })),
-    }))
-  }
+  const initialTrip = await waitForTripStatus(tripId, 'planned')
   assert.equal(initialTrip.current_revision, 1)
   assert.ok(initialTrip.itinerary, 'Planned trip should include its persisted itinerary')
   assert.equal(initialTrip.itinerary.days.length, 3)
@@ -98,15 +89,10 @@ try {
   await page.getByLabel('Budget (NZD)').fill('3500')
   await page.getByRole('button', { name: 'Save revision & replan' }).click()
   await page.getByText('New revision saved and planning restarted.').waitFor({ timeout: 20_000 })
-  await page.waitForFunction(async (id) => {
-    const response = await fetch(`/api/trips/${id}`, { cache: 'no-store' })
-    const trip = await response.json()
-    return trip.current_revision === 2 && trip.status === 'planned' && Array.isArray(trip.itinerary?.days) && trip.itinerary.days.length > 0
-  }, tripId, { timeout: 120_000 })
+  const revisedTrip = await waitForTripStatus(tripId, 'planned', 2)
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByText('Revision 1').waitFor()
   await page.getByText('Revision 2').waitFor()
-  const revisedTrip = await responseJson(`/trips/${tripId}`)
   assert.equal(revisedTrip.current_revision, 2)
   assert.equal(revisedTrip.request.budget_total_minor, 350000)
   assert.equal((await responseJson(`/trips/${tripId}/revisions`)).length, 2)
@@ -124,9 +110,8 @@ try {
   await page.waitForURL(/\/trips\/[0-9a-f-]+\?workspace=1/i)
   const infeasibleTripId = new URL(page.url()).pathname.split('/').at(-1)
   assert.ok(infeasibleTripId)
-  await waitForTripStatus(infeasibleTripId, 'infeasible')
+  const infeasibleTrip = await waitForTripStatus(infeasibleTripId, 'infeasible')
   await page.getByText('No feasible plan').waitFor()
-  const infeasibleTrip = await responseJson(`/trips/${infeasibleTripId}`)
   assert.equal(infeasibleTrip.status, 'infeasible')
   const infeasibleRuns = await responseJson(`/runs?trip_id=${infeasibleTripId}`)
   assert.equal(infeasibleRuns.items[0].status, 'failed')
