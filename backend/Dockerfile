@@ -14,7 +14,11 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
 COPY container-entrypoint.py ./container-entrypoint.py
-RUN mkdir -p /runtime/usr/local/bin /runtime/usr/local/lib \
+RUN libffi_path="$(find /usr/lib -name libffi.so.8 -print -quit)" \
+    && test -n "$libffi_path" \
+    && mkdir -p "/runtime$(dirname "$libffi_path")" \
+    && cp -L "$libffi_path" "/runtime$libffi_path" \
+    && mkdir -p /runtime/usr/local/bin /runtime/usr/local/lib \
     && cp -a /usr/local/bin/python* /runtime/usr/local/bin/ \
     && cp -a /usr/local/lib/libpython3.13.so* /runtime/usr/local/lib/ \
     && cp -a /usr/local/lib/python3.13 /runtime/usr/local/lib/ \
@@ -32,6 +36,7 @@ ENV PATH=/app/.venv/bin:/usr/local/bin \
 
 WORKDIR /app
 COPY --from=build /runtime/usr/local /usr/local
+COPY --from=build /runtime/usr/lib/ /usr/lib/
 COPY --from=build /app/.venv ./.venv
 COPY --from=build /app/alembic.ini ./alembic.ini
 COPY --from=build /app/migrations ./migrations
