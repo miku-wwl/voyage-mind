@@ -205,6 +205,13 @@ try {
   assert.equal(evaluation.summary.scenario_count, 30)
   assert.equal(evaluation.results.length, 30)
   assert.ok(evaluation.results.every((result) => result.metrics.task_success))
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForFunction(() => {
+    const latestRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('nz-reference-v1'))
+    return latestRun?.textContent?.includes('completed') && latestRun.textContent.includes('30 scenarios')
+  }, undefined, { timeout: 30_000 })
+  await page.locator('button').filter({ hasText: 'nz-reference-v1' }).first().click()
+  await page.getByText(`${evaluation.dataset_version} · ${evaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
   await page.getByText(evaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/evaluation-desktop-light.png`, fullPage: true })
 
