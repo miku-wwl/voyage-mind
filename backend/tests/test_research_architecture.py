@@ -14,7 +14,7 @@ from app.evaluation.datasets import dataset_sha256, load_dataset
 from app.main import app
 from app.persistence.db import get_db
 from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary
-from scripts.evaluate_planning_research import execute_scenario
+from scripts.evaluate_planning_research import execute_scenario, has_hard_constraint_violation
 
 
 def test_original_reference_dataset_is_frozen() -> None:
@@ -155,6 +155,14 @@ def test_reproducibility_runner_labels_missing_dates_as_insufficient_data() -> N
     )
 
     assert result["solver_outcome"] == "INSUFFICIENT_DATA"
+
+
+def test_infeasibility_diagnostics_are_not_candidate_constraint_violations() -> None:
+    diagnostic_only = {"cities": [], "checks": [{"name": "route_feasibility", "passed": False}]}
+    invalid_candidate = {"cities": ["Rotorua"], "checks": [{"name": "budget_compliance", "passed": False}]}
+
+    assert has_hard_constraint_violation(diagnostic_only) is False
+    assert has_hard_constraint_violation(invalid_candidate) is True
 
 
 def test_solver_reports_only_a_solver_proven_status() -> None:

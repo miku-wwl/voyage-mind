@@ -85,6 +85,11 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
         }
 
 
+def has_hard_constraint_violation(result: dict[str, Any]) -> bool:
+    """Count violations only when a candidate itinerary was actually produced."""
+    return bool(result["cities"]) and any(not check["passed"] for check in result["checks"])
+
+
 def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str, Any]:
     dataset = load_dataset(dataset_version)
     source_sha = current_source_sha()
@@ -152,7 +157,7 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
                 "task_success": task_success,
                 "solver_outcome": result["solver_outcome"],
                 "expected_solver_outcomes": expected_outcomes,
-                "hard_constraint_violation": any(value is False for value in check_map.values()),
+                "hard_constraint_violation": has_hard_constraint_violation(result),
                 "budget_compliance": check_map.get("budget_compliance"),
                 "time_feasibility": check_map.get("daily_driving_limit"),
                 "route_feasibility": check_map.get("route_feasibility", check_map.get("daily_driving_limit")),
