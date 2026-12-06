@@ -243,6 +243,72 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
         for row in parallel_data["results"]
     )
 
+    v2_run_ids = []
+    for strategy in ("DETERMINISTIC_OR_TOOLS_BASELINE", "LANGGRAPH_FIXTURE_AGENT"):
+        v2_evaluation = client.post(
+            "/api/evaluations",
+            json={
+                "dataset_version": "planning-research-v2",
+                "strategy": strategy,
+                "configuration": {"selected_split": "VALIDATION"},
+            },
+        )
+        assert v2_evaluation.status_code == 202, v2_evaluation.text
+        v2_run_id = v2_evaluation.json()["id"]
+        v2_run_ids.append(v2_run_id)
+        v2_result = client.get(f"/api/evaluations/{v2_run_id}")
+        assert v2_result.status_code == 200, v2_result.text
+        v2_data = v2_result.json()
+        assert v2_data["status"] == "completed", v2_data.get("failure_reason")
+        assert v2_data["manifest"]["configuration"]["selected_split"] == "VALIDATION"
+        assert v2_data["summary"]["selected_split"] == "VALIDATION"
+        assert v2_data["summary"]["selected_scenario_count"] == 34
+        assert v2_data["summary"]["scored_scenario_count"] == 26
+        assert v2_data["summary"]["not_tested_scenario_count"] == 8
+        assert v2_data["summary"]["known_limitations"]
+        assert v2_data["manifest"]["executed"]["known_limitations"]
+        assert len(v2_data["results"]) == 34
+        fixture_row = next(
+            row
+            for row in v2_data["results"]
+            if row["metrics"].get("scorable_offline")
+        )
+        assert fixture_row["metrics"]["trajectory"]["task"]["scenario_id"] == fixture_row["scenario_id"]
+        assert fixture_row["metrics"]["trajectory"]["agent_configuration"]["strategy"] == strategy
+        assert fixture_row["metrics"]["trajectory"]["state_transitions"]
+
+        json_export = client.get(f"/api/evaluations/{v2_run_id}/export.json")
+        assert json_export.status_code == 200
+        assert json_export.json()["manifest"]["configuration"]["selected_split"] == "VALIDATION"
+        assert len(json_export.json()["results"]) == 34
+        csv_export = client.get(f"/api/evaluations/{v2_run_id}/export.csv")
+        assert csv_export.status_code == 200
+        assert "dataset_sha256" in csv_export.text.splitlines()[0]
+        assert len(csv_export.text.splitlines()) == 35
+
+    paired_comparison = client.post("/api/evaluations/compare", json={"run_ids": v2_run_ids})
+    assert paired_comparison.status_code == 200, paired_comparison.text
+    paired_data = paired_comparison.json()
+    assert paired_data["dataset_version"] == "planning-research-v2"
+    assert paired_data["scenario_count"] == 26
+    assert paired_data["comparisons_to_first_run"][0]["total_scenario_count"] == 34
+
+    different_split = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v2",
+            "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+            "configuration": {"selected_split": "DEVELOPMENT"},
+        },
+    )
+    assert different_split.status_code == 202, different_split.text
+    different_split_compare = client.post(
+        "/api/evaluations/compare",
+        json={"run_ids": [v2_run_ids[0], different_split.json()["id"]]},
+    )
+    assert different_split_compare.status_code == 422
+    assert "same non-empty scorable scenario set" in different_split_compare.json()["detail"]
+
     # A new request/session reads persisted JSONB state rather than process memory.
     assert client.get(f"/api/trips/{trip_id}").json()["current_revision"] == 2
 

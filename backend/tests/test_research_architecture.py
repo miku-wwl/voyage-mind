@@ -10,7 +10,8 @@ from app.agent.strategies import strategy_catalog
 from app.api.services import _run_fixture_evaluation_scenario
 from app.config.settings import Settings
 from app.domain.schemas import TripRequest
-from app.evaluation.datasets import dataset_sha256, load_dataset
+from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
+from app.evaluation.dspy_optimization import build_dspy_optimization_plan
 from app.main import app
 from app.persistence.db import get_db
 from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary
@@ -75,6 +76,182 @@ def test_planning_research_dataset_has_disjoint_splits_and_auditable_labels() ->
             revised = optimize_itinerary(TripRequest.model_validate(scenario["replan_request"]))
             closed_place = scenario["environment_change"]["place"]
             assert closed_place not in {day.city for day in revised.days}, scenario["id"]
+
+
+def test_fixture_run_records_observable_trajectory_without_raw_messages() -> None:
+    dataset = load_dataset("planning-research-v2")
+    scenario = next(
+        item
+        for item in dataset["scenarios"]
+        if item["split"] == "VALIDATION" and item["research_status"] == "SCORABLE_OFFLINE"
+    )
+    result = _run_fixture_evaluation_scenario(scenario, TripRequest.model_validate(scenario["request"]))
+
+    assert result["trajectory_events"]
+    assert all("messages" not in event and "reasoning" not in event for event in result["trajectory_events"])
+
+
+def test_planning_research_v2_has_disjoint_splits_and_correct_solver_labels() -> None:
+    dataset = load_dataset("planning-research-v2")
+    scenarios = dataset["scenarios"]
+    splits = ("TRAIN", "DEVELOPMENT", "VALIDATION", "HELD_OUT_TEST")
+
+    assert len(scenarios) == 136
+    assert len({scenario["id"] for scenario in scenarios}) == len(scenarios)
+    assert len({scenario["request"]["goal"] for scenario in scenarios}) == len(scenarios)
+    assert len({scenario["leakage_group"] for scenario in scenarios}) == len(scenarios)
+    assert dataset_sha256("planning-research-v2") == (
+        "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d"
+    )
+    assert {
+        split: sum(scenario["split"] == split for scenario in scenarios)
+        for split in splits
+    } == {split: 34 for split in splits}
+    assert all(
+        {scenario["split"] for scenario in scenarios if scenario["category"] == category} == set(splits)
+        for category in {scenario["category"] for scenario in scenarios}
+    )
+    assert dataset["methodology"]["source_datasets_preserved"] == [
+        "nz-reference-v1",
+        "planning-research-v1",
+    ]
+    groups_by_split = {
+        split: {scenario["leakage_group"] for scenario in scenarios if scenario["split"] == split}
+        for split in splits
+    }
+    for index, left in enumerate(splits):
+        for right in splits[index + 1 :]:
+            assert groups_by_split[left].isdisjoint(groups_by_split[right])
+
+    for scenario in scenarios:
+        request = TripRequest.model_validate(scenario["request"])
+        try:
+            outcome = optimize_itinerary(request).solver_outcome
+        except NoFeasiblePlan as error:
+            outcome = error.outcome
+        assert outcome in scenario["expected_solver_outcomes"], scenario["id"]
+
+
+def test_v2_all_evaluations_seal_the_held_out_test_split() -> None:
+    dataset = load_dataset("planning-research-v2")
+
+    selected = select_evaluation_scenarios(dataset, "ALL")
+
+    assert len(selected) == 102
+    assert {scenario["split"] for scenario in selected} == {
+        "TRAIN",
+        "DEVELOPMENT",
+        "VALIDATION",
+    }
+    with pytest.raises(ValueError, match="HELD_OUT_TEST is sealed"):
+        select_evaluation_scenarios(dataset, "HELD_OUT_TEST")
+
+
+def test_live_model_evaluation_is_rejected_without_spending() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/evaluations",
+            json={
+                "dataset_version": "planning-research-v2",
+                "strategy": "LANGGRAPH_FIXTURE_AGENT",
+                "configuration": {"model_mode": "LIVE_MODEL"},
+            },
+        )
+
+    assert response.status_code == 409
+    assert "PENDING_AUTHORIZATION" in response.json()["detail"]
+
+
+def test_held_out_evaluation_is_rejected_until_candidate_freeze() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/evaluations",
+            json={
+                "dataset_version": "planning-research-v2",
+                "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+                "configuration": {"selected_split": "HELD_OUT_TEST"},
+            },
+        )
+
+    assert response.status_code == 409
+    assert "HELD_OUT_TEST is sealed" in response.json()["detail"]
+
+
+def test_dspy_plan_is_zero_call_and_excludes_validation_and_test_examples() -> None:
+    plan = build_dspy_optimization_plan()
+    dataset = load_dataset("planning-research-v2")
+    scenario_ids = {
+        split: {
+            scenario["id"]
+            for scenario in dataset["scenarios"]
+            if scenario["split"] == split
+        }
+        for split in ("TRAIN", "DEVELOPMENT", "VALIDATION", "HELD_OUT_TEST")
+    }
+
+    assert plan["status"] == "PENDING_AUTHORIZATION"
+    assert plan["execution_status"] == "NOT_EXECUTED"
+    assert plan["live_model_calls"] == 0
+    assert plan["estimated_cost_usd"] == "0"
+    assert set(plan["train_scenario_ids"]) == scenario_ids["TRAIN"]
+    assert set(plan["development_scenario_ids"]) == scenario_ids["DEVELOPMENT"]
+    assert not (set(plan["train_scenario_ids"]) & scenario_ids["HELD_OUT_TEST"])
+    assert plan["validation_scenario_ids_in_plan"] is False
+    assert plan["held_out_scenario_ids_in_plan"] is False
+
+
+def test_dspy_plan_rejects_cross_split_leakage_groups(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.evaluation import dspy_optimization
+
+    dataset = load_dataset("planning-research-v2")
+    rows = [dict(scenario) for scenario in dataset["scenarios"]]
+    train = next(row for row in rows if row["split"] == "TRAIN")
+    development = next(row for row in rows if row["split"] == "DEVELOPMENT")
+    train["leakage_group"] = development["leakage_group"]
+    monkeypatch.setattr(dspy_optimization, "load_dataset", lambda _version: dataset | {"scenarios": rows})
+
+    with pytest.raises(ValueError, match="leakage groups must be disjoint"):
+        dspy_optimization.build_dspy_optimization_plan()
+
+
+def test_dspy_example_builder_filters_unscorable_scenarios_and_protects_test_split() -> None:
+    pytest.importorskip("dspy")
+    from app.evaluation.dspy_optimization import build_dspy_examples
+
+    train_examples = build_dspy_examples("planning-research-v2", "TRAIN")
+    validation_examples = build_dspy_examples(
+        "planning-research-v2", "VALIDATION", candidate_frozen=True
+    )
+
+    assert len(train_examples) == 26
+    assert len(validation_examples) == 26
+    with pytest.raises(ValueError, match="only after the candidate prompt is frozen"):
+        build_dspy_examples("planning-research-v2", "VALIDATION")
+    with pytest.raises(ValueError, match="cannot read HELD_OUT_TEST"):
+        build_dspy_examples("planning-research-v2", "HELD_OUT_TEST", candidate_frozen=True)
+
+
+def test_dspy_budget_guard_rejects_before_the_provider_call() -> None:
+    pytest.importorskip("dspy")
+    from decimal import Decimal
+
+    from app.evaluation.dspy_optimization import build_budget_guarded_dspy_lm
+
+    lm = build_budget_guarded_dspy_lm(
+        model="openai/gpt-5.4-mini-2026-03-17",
+        api_key="test-only-not-a-real-key",
+        api_base="https://api.openai.com/v1",
+        max_model_calls=1,
+        cost_budget_usd=Decimal("0.000000000001"),
+        input_usd_per_million_tokens=Decimal("0.75"),
+        output_usd_per_million_tokens=Decimal("4.50"),
+        max_output_tokens=16_000,
+    )
+
+    with pytest.raises(RuntimeError, match="cost budget exhausted before provider request"):
+        lm("synthetic prompt that cannot fit in the configured budget")
+
+    assert lm.budget_snapshot()["model_call_count"] == 0
 
 
 def test_fixture_dataset_records_recovery_and_non_recovery() -> None:

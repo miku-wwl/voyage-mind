@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from app.agent.multi_agent import MULTI_AGENT_PATTERNS
-from app.evaluation.datasets import dataset_sha256, load_dataset
+from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
 from app.evaluation.multi_agent import evaluate_multi_agent_dataset
 
 
@@ -46,6 +46,12 @@ def _write_csv(path: Path, results: list[dict[str, Any]]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare bounded offline multi-agent orchestration patterns.")
     parser.add_argument("--dataset", default="planning-research-v1")
+    parser.add_argument(
+        "--split",
+        type=str.upper,
+        choices=("ALL", "TRAIN", "DEVELOPMENT", "VALIDATION", "HELD_OUT_TEST"),
+        default="ALL",
+    )
     parser.add_argument("--output-dir", required=True)
     arguments = parser.parse_args()
     output_dir = Path(arguments.output_dir)
@@ -54,13 +60,20 @@ def main() -> None:
     # Importing the existing baseline here keeps the multi-agent runtime independent of API services.
     from scripts.evaluate_planning_research import current_source_sha, evaluate
 
-    source_sha = current_source_sha()
     dataset = load_dataset(arguments.dataset)
+    selected_scenarios = select_evaluation_scenarios(dataset, arguments.split)
+    source_sha = current_source_sha()
     strategies: dict[str, dict[str, Any]] = {}
-    baseline = evaluate(arguments.dataset, "LANGGRAPH_FIXTURE_AGENT", None)
+    baseline_split = None if arguments.split == "ALL" else arguments.split
+    baseline = evaluate(arguments.dataset, "LANGGRAPH_FIXTURE_AGENT", baseline_split)
     strategies["LANGGRAPH_FIXTURE_AGENT"] = baseline
     for pattern in MULTI_AGENT_PATTERNS:
-        report = evaluate_multi_agent_dataset(arguments.dataset, pattern, source_git_sha=source_sha)
+        report = evaluate_multi_agent_dataset(
+            arguments.dataset,
+            pattern,
+            source_git_sha=source_sha,
+            selected_split=arguments.split,
+        )
         strategies[pattern] = {**report["summary"], "results": report["results"]}
 
     comparison = {
@@ -69,24 +82,28 @@ def main() -> None:
         "dataset_version": arguments.dataset,
         "dataset_sha256": dataset_sha256(arguments.dataset),
         "dataset_license": dataset["license"],
-        "scenario_count": len(dataset["scenarios"]),
+        "dataset_scenario_count": len(dataset["scenarios"]),
+        "selected_split": arguments.split,
+        "selected_scenario_count": len(selected_scenarios),
         "live_model_validation": "NOT_TESTED",
         "model_call_count": 0,
         "estimated_cost_usd": "NOT_APPLICABLE_NO_MODEL_CALL",
         "strategies": strategies,
     }
-    json_path = output_dir / "v0.4.0-multi-agent-comparison.json"
+    json_path = output_dir / f"v0.6.0-agent-optimization-{arguments.split.lower()}-comparison.json"
     json_path.write_text(json.dumps(comparison, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     summary_rows = []
     for name, report in strategies.items():
         summary = report.get("summary", report)
         summary_rows.append({"strategy": name, **summary})
-    summary_csv = output_dir / "v0.4.0-multi-agent-summary.csv"
+    summary_csv = output_dir / f"v0.6.0-agent-optimization-{arguments.split.lower()}-summary.csv"
     with summary_csv.open("w", encoding="utf-8-sig", newline="") as handle:
         columns = [
             "strategy",
             "scenario_count",
+            "scored_scenario_count",
+            "not_tested_scenario_count",
             "task_success_rate",
             "hard_constraint_violation_rate",
             "failure_recovery_rate",
@@ -115,14 +132,16 @@ def main() -> None:
         for report in strategies.values()
         for result in report.get("results", [])
     ]
-    _write_csv(output_dir / "v0.4.0-multi-agent-scenario-results.csv", results)
+    _write_csv(output_dir / f"v0.6.0-agent-optimization-{arguments.split.lower()}-scenario-results.csv", results)
     print(
         json.dumps(
             {
                 "status": "completed",
                 "dataset": arguments.dataset,
                 "dataset_sha256": dataset_sha256(arguments.dataset),
-                "scenarios": len(dataset["scenarios"]),
+                "dataset_scenarios": len(dataset["scenarios"]),
+                "selected_split": arguments.split,
+                "selected_scenarios": len(selected_scenarios),
                 "strategy_count": len(strategies),
                 "source_git_sha": source_sha,
                 "json": str(json_path),

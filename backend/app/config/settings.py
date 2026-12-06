@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     max_tool_calls: int = 8
     timeout_seconds: int = 60
     max_output_tokens: int = 1200
+    solver_time_limit_seconds: float = 2.0
+    solver_workers: int = 1
+    solver_random_seed: int = 0
     max_cost_usd: Decimal = Decimal("0")
     max_batch_cost_usd: Decimal = Decimal("0")
     budget_batch_id: str = Field(default="voyagemind-default", min_length=1, max_length=120)
@@ -103,6 +106,27 @@ class Settings(BaseSettings):
     def validate_positive_limits(cls, value: int) -> int:
         if value <= 0:
             raise ValueError("Runtime limits must be positive")
+        return value
+
+    @field_validator("solver_time_limit_seconds")
+    @classmethod
+    def validate_solver_time_limit(cls, value: float) -> float:
+        if not 0 < value <= 10:
+            raise ValueError("Solver time limit must be greater than zero and at most 10 seconds")
+        return value
+
+    @field_validator("solver_workers")
+    @classmethod
+    def validate_solver_workers(cls, value: int) -> int:
+        if not 1 <= value <= 4:
+            raise ValueError("Solver worker count must be between 1 and 4")
+        return value
+
+    @field_validator("solver_random_seed")
+    @classmethod
+    def validate_solver_random_seed(cls, value: int) -> int:
+        if not 0 <= value <= 2_147_483_647:
+            raise ValueError("Solver random seed must be a non-negative 32-bit integer")
         return value
 
     @field_validator("browser_allowed_origins")

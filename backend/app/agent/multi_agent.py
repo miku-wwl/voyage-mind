@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from app.domain.schemas import TripItinerary, TripRequest
 from app.planning.optimizer import (
     NoFeasiblePlan,
+    SolverConfiguration,
     _canonical_city,
     optimize_itinerary,
     validate_itinerary,
@@ -304,6 +305,7 @@ class MultiAgentState(TypedDict, total=False):
     request: dict[str, Any]
     scenario: dict[str, Any]
     budget: SharedExecutionBudget
+    solver_configuration: SolverConfiguration
     worker_results: Annotated[list[dict[str, Any]], add]
     pending_workers: list[str]
     active_worker: str
@@ -622,7 +624,11 @@ def _budget_optimizer_node(state: MultiAgentState) -> dict[str, Any]:
         }
     )
     try:
-        itinerary = optimize_itinerary(request, candidates)
+        itinerary = optimize_itinerary(
+            request,
+            candidates,
+            solver_configuration=state.get("solver_configuration") or SolverConfiguration(),
+        )
         return {
             "candidate_cities": candidates,
             "itinerary": itinerary.model_dump(mode="json"),
@@ -881,6 +887,7 @@ def run_multi_agent_pattern(
     worker_timeout_ms: int = 5_000,
     batch_ledger: SharedBatchLedger | None = None,
     cancel_check: Callable[[], bool] | None = None,
+    solver_configuration: SolverConfiguration | None = None,
 ) -> dict[str, Any]:
     if pattern not in MULTI_AGENT_PATTERNS:
         raise ValueError(f"Unknown multi-agent pattern: {pattern}")
@@ -933,6 +940,7 @@ def run_multi_agent_pattern(
         "request": request.model_dump(mode="json"),
         "scenario": scenario or {},
         "budget": budget,
+        "solver_configuration": solver_configuration or SolverConfiguration(),
         "worker_results": [],
         "status": "running",
         "failure_reason": None,

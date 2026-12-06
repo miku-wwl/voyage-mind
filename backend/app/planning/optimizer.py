@@ -27,6 +27,21 @@ from app.tools.simulated_environment import (
 ACTIVITY_COST_MINOR = 2_500
 
 
+@dataclass(frozen=True)
+class SolverConfiguration:
+    time_limit_seconds: float = 2.0
+    workers: int = 1
+    random_seed: int = 0
+
+    def __post_init__(self) -> None:
+        if not 0 < self.time_limit_seconds <= 10:
+            raise ValueError("Solver time limit must be greater than zero and at most 10 seconds")
+        if not 1 <= self.workers <= 4:
+            raise ValueError("Solver worker count must be between 1 and 4")
+        if not 0 <= self.random_seed <= 2_147_483_647:
+            raise ValueError("Solver random seed must be a non-negative 32-bit integer")
+
+
 class NoFeasiblePlan(ValueError):
     def __init__(
         self,
@@ -103,6 +118,8 @@ def optimize_itinerary(
     request: TripRequest,
     candidate_cities: list[str] | None = None,
     accommodation_nightly_minor: int | None = None,
+    *,
+    solver_configuration: SolverConfiguration | None = None,
 ) -> TripItinerary:
     """Choose a deterministic day-by-day route using OR-Tools CP-SAT."""
     days = request.days
@@ -303,10 +320,11 @@ def optimize_itinerary(
     preference_reward = sum(80_000 * unique_city[city] for city in preferred_cities)
     model.minimize(sum(route_cost_terms) - variety_reward - preference_reward)
 
+    config = solver_configuration or SolverConfiguration()
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 2.0
-    solver.parameters.num_search_workers = 1
-    solver.parameters.random_seed = 0
+    solver.parameters.max_time_in_seconds = config.time_limit_seconds
+    solver.parameters.num_search_workers = config.workers
+    solver.parameters.random_seed = config.random_seed
     status = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         outcome: SolverOutcome = (

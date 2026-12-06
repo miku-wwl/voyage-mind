@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, cast
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -54,6 +55,36 @@ class SettingsWrite(BaseModel):
     default_currency: str = Field(pattern=r"^[A-Z]{3}$")
 
 
+class SolverConfiguration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    time_limit_seconds: float = Field(default=2.0, gt=0, le=10)
+    workers: int = Field(default=1, ge=1, le=4)
+    random_seed: int = Field(default=0, ge=0, le=2_147_483_647)
+
+
+class EvaluationConfiguration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model_mode: Literal["FIXTURE_MODEL", "LIVE_MODEL"] = "FIXTURE_MODEL"
+    model_identifier: str = Field(default="fixture-nz-travel-v1", min_length=1, max_length=120)
+    prompt_version: str = Field(default="voyagemind-single-agent-v1", min_length=1, max_length=120)
+    memory_strategy: Literal["NOT_APPLIED"] = "NOT_APPLIED"
+    context_strategy: Literal["NOT_APPLIED"] = "NOT_APPLIED"
+    tool_mode: Literal["SIMULATED_DATA", "LIVE_READ_ONLY_DATA"] = "SIMULATED_DATA"
+    multi_agent_pattern: Literal[
+        "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "MULTI_AGENT_PARALLEL_RESEARCH",
+    ] | None = None
+    selected_split: Literal["ALL", "TRAIN", "DEVELOPMENT", "VALIDATION", "HELD_OUT_TEST"] = "ALL"
+    solver: SolverConfiguration = Field(default_factory=SolverConfiguration)
+    max_steps: int = Field(default=12, ge=1, le=40)
+    max_tool_calls: int = Field(default=8, ge=1, le=32)
+    token_budget: int = Field(default=0, ge=0, le=1_000_000)
+    cost_budget_usd: Decimal = Field(default=Decimal("0"), ge=0, le=Decimal("999999.999999"))
+
+
 class EvaluationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -65,11 +96,40 @@ class EvaluationCreate(BaseModel):
         "MULTI_AGENT_SUPERVISOR_WORKERS",
         "MULTI_AGENT_PARALLEL_RESEARCH",
     ] = "DETERMINISTIC_OR_TOOLS_BASELINE"
+    configuration: EvaluationConfiguration = Field(default_factory=EvaluationConfiguration)
 
     @model_validator(mode="after")
     def validate_multi_agent_dataset(self) -> "EvaluationCreate":
-        if self.strategy.startswith("MULTI_AGENT_") and self.dataset_version != "planning-research-v1":
-            raise ValueError("Multi-agent patterns require the shared planning-research-v1 dataset.")
+        if self.strategy.startswith("MULTI_AGENT_") and self.dataset_version not in {
+            "planning-research-v1",
+            "planning-research-v2",
+        }:
+            raise ValueError("Multi-agent patterns require planning-research-v1 or planning-research-v2.")
+        if self.strategy.startswith("MULTI_AGENT_"):
+            if self.configuration.multi_agent_pattern not in {None, self.strategy}:
+                raise ValueError("multi_agent_pattern must match the selected evaluation strategy.")
+            self.configuration.multi_agent_pattern = cast(
+                Literal[
+                    "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+                    "MULTI_AGENT_SUPERVISOR_WORKERS",
+                    "MULTI_AGENT_PARALLEL_RESEARCH",
+                ],
+                self.strategy,
+            )
+        elif self.configuration.multi_agent_pattern is not None:
+            raise ValueError("multi_agent_pattern is only valid for a multi-agent strategy.")
+        return self
+
+
+class EvaluationCompare(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    run_ids: list[UUID] = Field(min_length=2, max_length=8)
+
+    @model_validator(mode="after")
+    def validate_unique_runs(self) -> "EvaluationCompare":
+        if len(self.run_ids) != len(set(self.run_ids)):
+            raise ValueError("run_ids must be unique")
         return self
 
 

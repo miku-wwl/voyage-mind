@@ -14,8 +14,9 @@ from app.agent.multi_agent import (
     run_multi_agent_pattern,
 )
 from app.domain.schemas import TripRequest
-from app.evaluation.datasets import dataset_sha256, load_dataset
-from app.planning.optimizer import _canonical_city, _confirmed_preferred_cities
+from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
+from app.evaluation.trajectory import build_evaluation_trajectory
+from app.planning.optimizer import SolverConfiguration, _canonical_city, _confirmed_preferred_cities
 
 DEFAULT_TOOL_BUDGET = 8
 DEFAULT_AGENT_BUDGET = 24
@@ -30,7 +31,12 @@ WORKER_TIMEOUT_SEMANTICS = (
 
 
 def _rate(rows: list[dict[str, Any]], key: str) -> float | None:
-    values = [row["metrics"][key] for row in rows if row.get("metrics", {}).get(key) is not None]
+    values = [
+        row["metrics"][key]
+        for row in rows
+        if row.get("metrics", {}).get("scorable_offline")
+        and row.get("metrics", {}).get(key) is not None
+    ]
     return round(sum(bool(value) for value in values) / len(values), 4) if values else None
 
 
@@ -61,8 +67,20 @@ def _run_case(
     scenario: dict[str, Any],
     request: TripRequest,
     batch_ledger: SharedBatchLedger,
+    *,
+    max_tool_calls: int,
+    max_agent_calls: int,
+    solver_configuration: SolverConfiguration,
 ) -> dict[str, Any]:
-    return run_multi_agent_pattern(pattern, request, scenario, batch_ledger=batch_ledger)
+    return run_multi_agent_pattern(
+        pattern,
+        request,
+        scenario,
+        max_tool_calls=max_tool_calls,
+        max_agent_calls=max_agent_calls,
+        batch_ledger=batch_ledger,
+        solver_configuration=solver_configuration,
+    )
 
 
 def evaluate_multi_agent_dataset(
@@ -70,24 +88,39 @@ def evaluate_multi_agent_dataset(
     pattern: str,
     *,
     source_git_sha: str | None = None,
+    selected_split: str = "ALL",
+    max_tool_calls: int = DEFAULT_TOOL_BUDGET,
+    max_agent_calls: int = DEFAULT_AGENT_BUDGET,
+    solver_configuration: SolverConfiguration | None = None,
 ) -> dict[str, Any]:
     if pattern not in MULTI_AGENT_PATTERNS:
         raise ValueError(f"Unknown multi-agent pattern: {pattern}")
-    if dataset_version != "planning-research-v1":
-        raise ValueError("Multi-agent comparison currently requires the shared planning-research-v1 task environment.")
+    if dataset_version not in {"planning-research-v1", "planning-research-v2"}:
+        raise ValueError("Multi-agent evaluation requires a planning-research dataset.")
     dataset = load_dataset(dataset_version)
-    execution_count = len(dataset["scenarios"]) + sum(
-        isinstance(scenario.get("replan_request"), dict) for scenario in dataset["scenarios"]
+    normalized_split = selected_split.upper()
+    scenarios = select_evaluation_scenarios(dataset, normalized_split)
+    solver_config = solver_configuration or SolverConfiguration()
+    execution_count = len(scenarios) + sum(
+        isinstance(scenario.get("replan_request"), dict) for scenario in scenarios
     )
     batch_ledger = SharedBatchLedger(
-        max_tool_calls=DEFAULT_TOOL_BUDGET * execution_count,
-        max_agent_calls=DEFAULT_AGENT_BUDGET * execution_count,
+        max_tool_calls=max_tool_calls * execution_count,
+        max_agent_calls=max_agent_calls * execution_count,
     )
     rows: list[dict[str, Any]] = []
-    for scenario in dataset["scenarios"]:
+    for scenario in scenarios:
         started = time.perf_counter()
         request = TripRequest.model_validate(scenario["request"])
-        result = _run_case(pattern, scenario, request, batch_ledger)
+        result = _run_case(
+            pattern,
+            scenario,
+            request,
+            batch_ledger,
+            max_tool_calls=max_tool_calls,
+            max_agent_calls=max_agent_calls,
+            solver_configuration=solver_config,
+        )
         expected_outcomes = scenario.get("expected_solver_outcomes", [])
         outcome_correct = result.get("solver_outcome") in expected_outcomes
         expected_unverified = set(scenario.get("unverified_constraints", []))
@@ -123,6 +156,9 @@ def evaluate_multi_agent_dataset(
                 replan_scenario,
                 TripRequest.model_validate(replan_request_data),
                 batch_ledger,
+                max_tool_calls=max_tool_calls,
+                max_agent_calls=max_agent_calls,
+                solver_configuration=solver_config,
             )
             expected_replan_outcomes = scenario.get("expected_replan_outcomes", expected_outcomes)
             closed_place = str((scenario.get("environment_change") or {}).get("place") or "").casefold()
@@ -146,14 +182,32 @@ def evaluate_multi_agent_dataset(
         hard_constraint_violation = candidate_available and any(
             not item["passed"] for item in result.get("validation_results", [])
         )
-        task_success = outcome_correct and unknown_preserved is not False
+        computed_task_success = outcome_correct and unknown_preserved is not False
         if replan_success is not None:
-            task_success = task_success and replan_success
+            computed_task_success = computed_task_success and replan_success
         if recovery_match is not None:
-            task_success = task_success and recovery_match
+            computed_task_success = computed_task_success and recovery_match
+        scorable_offline = scenario.get("research_status", "SCORABLE_OFFLINE") == "SCORABLE_OFFLINE"
+        task_success = computed_task_success if scorable_offline else False
+        failure_category = (
+            None
+            if not scorable_offline or task_success
+            else "tool_recovery_mismatch"
+            if recovery_match is False
+            else "solver_outcome_mismatch"
+            if not outcome_correct
+            else "unverified_constraint_loss"
+            if unknown_preserved is False
+            else "replanning_failure"
+            if replan_success is False
+            else "hard_constraint_violation"
+            if hard_constraint_violation
+            else "other"
+        )
         latency_ms = round((time.perf_counter() - started) * 1000, 3)
         metrics = {
-            "task_success": task_success,
+            "task_success": task_success if scorable_offline else None,
+            "scorable_offline": scorable_offline,
             "hard_constraint_violation": hard_constraint_violation,
             "solver_outcome": result.get("solver_outcome"),
             "expected_solver_outcomes": expected_outcomes,
@@ -191,7 +245,63 @@ def evaluate_multi_agent_dataset(
                 {"role": item.get("role"), "status": item.get("status"), "attempt_count": item.get("attempt_count", 1)}
                 for item in result.get("worker_results", [])
             ],
+            "failure_category": failure_category,
+            "research_status": scenario.get("research_status", "SCORABLE_OFFLINE"),
         }
+        state_transitions = [
+            {
+                "sequence": index,
+                "phase": "worker",
+                "role": worker.get("role"),
+                "status": worker.get("status"),
+                "attempt_count": worker.get("attempt_count", 1),
+                "candidate_city_count": len(worker.get("candidate_cities", [])),
+            }
+            for index, worker in enumerate(result.get("worker_results", []), start=1)
+        ]
+        state_transitions.extend(
+            [
+                {
+                    "sequence": len(state_transitions) + 1,
+                    "phase": "candidate_assembly",
+                    "status": "completed" if candidate_available else "no_candidate",
+                    "candidate_city_count": len(result.get("candidate_cities", [])),
+                },
+                {
+                    "sequence": len(state_transitions) + 2,
+                    "phase": "independent_validation",
+                    "status": "completed" if result.get("validation_results") else "no_candidate",
+                    "check_count": len(result.get("validation_results", [])),
+                    "passed_check_count": sum(
+                        bool(item.get("passed")) for item in result.get("validation_results", [])
+                    ),
+                },
+            ]
+        )
+        metrics["trajectory"] = build_evaluation_trajectory(
+            scenario=scenario,
+            strategy=pattern,
+            configuration={
+                "selected_split": normalized_split,
+                "max_tool_calls_per_execution": max_tool_calls,
+                "max_agent_calls_per_execution": max_agent_calls,
+                "solver": {
+                    "time_limit_seconds": solver_config.time_limit_seconds,
+                    "workers": solver_config.workers,
+                    "random_seed": solver_config.random_seed,
+                },
+                "data_mode": "SIMULATED_DATA",
+                "model_call_count": 0,
+            },
+            state_transitions=state_transitions,
+            observations=result.get("observations", []),
+            candidate_cities=result.get("cities", []),
+            validation_results=result.get("validation_results", []),
+            solver_outcome=result.get("solver_outcome"),
+            final_status=result.get("status", "failed"),
+            task_success=task_success if scorable_offline else None,
+            failure_category=failure_category,
+        )
         failures = [
             f"{item['name']} failed: {item.get('result', {}).get('error', 'tool error')}"
             for item in result.get("observations", [])
@@ -225,12 +335,28 @@ def evaluate_multi_agent_dataset(
     batch_usage = batch_ledger.snapshot()
     summary = {
         "scenario_count": len(rows),
+        "scored_scenario_count": sum(row["metrics"].get("scorable_offline", False) for row in rows),
+        "not_tested_scenario_count": sum(not row["metrics"].get("scorable_offline", False) for row in rows),
         "pattern": pattern,
         "source_git_sha": source_git_sha or os.environ.get("VOYAGEMIND_SOURCE_GIT_SHA") or "NOT_RECORDED",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "dataset_version": dataset_version,
         "dataset_sha256": dataset_sha256(dataset_version),
         "dataset_license": dataset["license"],
+        "known_limitations": [
+            "All agent decisions and travel observations use deterministic fixtures and simulated data.",
+            "Offline orchestration results do not measure live provider latency or model token usage.",
+            "Memory and context controls are not applied by this planning evaluator.",
+            *[
+                description
+                for category, description in dataset.get("methodology", {}).get(
+                    "not_tested_dimensions", {}
+                ).items()
+                if category in categories
+            ],
+        ],
+        "selected_split": normalized_split,
+        "selected_split_scenario_count": len(rows),
         "split_counts": {split: sum(row["split"] == split for row in rows) for split in splits},
         "task_success_rate": _rate(rows, "task_success"),
         "hard_constraint_violation_rate": _rate(rows, "hard_constraint_violation"),
@@ -272,15 +398,27 @@ def evaluate_multi_agent_dataset(
         "mean_parallel_efficiency": round(statistics.mean(numeric_efficiencies), 4) if numeric_efficiencies else None,
         "parallel_efficiency_definition": PARALLEL_EFFICIENCY_DEFINITION,
         "worker_timeout_semantics": WORKER_TIMEOUT_SEMANTICS,
+        "solver_configuration": {
+            "engine": "OR-Tools CP-SAT",
+            "time_limit_seconds": solver_config.time_limit_seconds,
+            "workers": solver_config.workers,
+            "random_seed": solver_config.random_seed,
+        },
         "shared_budget_per_scenario": {
-            "max_tool_calls": DEFAULT_TOOL_BUDGET,
-            "max_agent_calls": DEFAULT_AGENT_BUDGET,
+            "max_tool_calls": max_tool_calls,
+            "max_agent_calls": max_agent_calls,
             "workers_share_one_ledger": True,
         },
         "shared_batch_budget": {
             **batch_usage,
             "workers_share_one_ledger": True,
             "budget_basis": "per-scenario limits multiplied by primary and dynamic-replan execution count",
+        },
+        "failure_categories": {
+            category: sum(row["metrics"]["failure_category"] == category for row in rows)
+            for category in sorted(
+                {row["metrics"]["failure_category"] for row in rows if row["metrics"]["failure_category"]}
+            )
         },
         "worker_contract_roles": [contract.label for role, contract in AGENT_CONTRACTS.items() if role != "supervisor"],
         "tool_configuration_version": "read-only-nz-tools-v1",

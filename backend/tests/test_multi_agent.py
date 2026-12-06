@@ -19,7 +19,7 @@ from app.agent.multi_agent import (
 from app.api.schemas import EvaluationCreate
 from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256
-from app.evaluation.multi_agent import evaluate_multi_agent_dataset
+from app.evaluation.multi_agent import _rate, evaluate_multi_agent_dataset
 from app.tools.registry import TOOL_REGISTRY
 
 
@@ -32,6 +32,15 @@ def _request() -> TripRequest:
         end_date=date(2027, 1, 11),
         budget_total_minor=300_000,
     )
+
+
+def test_multi_agent_aggregate_excludes_unscorable_scenarios() -> None:
+    rows = [
+        {"metrics": {"scorable_offline": True, "task_success": True}},
+        {"metrics": {"scorable_offline": False, "task_success": False}},
+    ]
+
+    assert _rate(rows, "task_success") == 1.0
 
 
 def test_agent_contracts_define_scopes_tools_budgets_and_completion() -> None:
@@ -274,6 +283,29 @@ def test_multi_agent_evaluation_uses_the_shared_frozen_dataset() -> None:
     )
     assert summary["total_tool_call_count"] == sum(row["metrics"]["tool_call_count"] for row in report["results"])
     assert summary["total_agent_call_count"] == sum(row["metrics"]["agent_call_count"] for row in report["results"])
+
+
+def test_multi_agent_research_v2_marks_unavailable_dimensions_not_tested() -> None:
+    report = evaluate_multi_agent_dataset(
+        "planning-research-v2",
+        SUPERVISOR_WORKERS,
+        selected_split="VALIDATION",
+    )
+
+    assert report["summary"]["scenario_count"] == 34
+    assert report["summary"]["scored_scenario_count"] == 26
+    assert report["summary"]["not_tested_scenario_count"] == 8
+    not_tested = [
+        row for row in report["results"] if row["metrics"]["research_status"].startswith("NOT_TESTED")
+    ]
+    assert len(not_tested) == 8
+    assert all(row["metrics"]["task_success"] is None for row in not_tested)
+    assert all(row["success"] is False for row in not_tested)
+    trajectory = next(row["metrics"]["trajectory"] for row in report["results"] if row["metrics"]["scorable_offline"])
+    assert trajectory["agent_configuration"]["strategy"] == SUPERVISOR_WORKERS
+    assert trajectory["state_transitions"]
+    assert trajectory["validation"]
+    assert trajectory["reasoning_capture"].startswith("observable summaries only")
 
 
 def test_multi_agent_api_requires_shared_planning_dataset() -> None:

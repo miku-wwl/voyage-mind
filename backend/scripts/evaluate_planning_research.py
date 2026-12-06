@@ -14,7 +14,8 @@ from uuid import uuid4
 
 from app.api.services import _run_fixture_evaluation_scenario
 from app.domain.schemas import TripRequest
-from app.evaluation.datasets import dataset_sha256, load_dataset
+from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
+from app.evaluation.trajectory import build_evaluation_trajectory
 from app.planning.optimizer import (
     NoFeasiblePlan,
     _canonical_city,
@@ -53,6 +54,7 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
         return {
             "solver_outcome": solver_outcome,
             "success_status": result.get("status") == "completed",
+            "final_status": result.get("status", "failed"),
             "checks": checks,
             "assessments": assessments,
             "cities": cities,
@@ -61,6 +63,7 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
             "agent_call_count": int(result.get("step", 0)),
             "fixture_decision_step_count": int(result.get("step", 0)),
             "observations": result.get("observations", []),
+            "trajectory_events": result.get("trajectory_events", []),
             "failure_reason": result.get("failure_reason"),
         }
     try:
@@ -77,6 +80,7 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
             "agent_call_count": 0,
             "fixture_decision_step_count": 0,
             "observations": [],
+            "trajectory_events": [],
             "failure_reason": None,
         }
     except NoFeasiblePlan as error:
@@ -91,6 +95,7 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
             "agent_call_count": 0,
             "fixture_decision_step_count": 0,
             "observations": [],
+            "trajectory_events": [],
             "failure_reason": str(error),
         }
 
@@ -124,8 +129,9 @@ def candidate_constraint_check(
 
 def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str, Any]:
     dataset = load_dataset(dataset_version)
+    normalized_split = split.upper() if split else "ALL"
+    selected = select_evaluation_scenarios(dataset, normalized_split)
     source_sha = current_source_sha()
-    selected = [item for item in dataset["scenarios"] if split is None or item.get("split") == split]
     rows: list[dict[str, Any]] = []
     for scenario in selected:
         started = time.perf_counter()
@@ -164,11 +170,69 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
                 and closed_place not in {city.casefold() for city in replan_result["cities"]}
             )
 
-        task_success = outcome_correct and unknown_preserved is not False
+        computed_task_success = outcome_correct and unknown_preserved is not False
         if replan_success is not None:
-            task_success = task_success and replan_success
+            computed_task_success = computed_task_success and replan_success
         if expected_recovery_match is not None:
-            task_success = task_success and expected_recovery_match
+            computed_task_success = computed_task_success and expected_recovery_match
+        research_status = scenario.get("research_status", "SCORABLE_OFFLINE")
+        scorable_offline = research_status == "SCORABLE_OFFLINE"
+        task_success = computed_task_success if scorable_offline else False
+        failure_category = (
+            None
+            if not scorable_offline or task_success
+            else "tool_recovery_mismatch"
+            if expected_recovery_match is False
+            else "solver_outcome_mismatch"
+            if not outcome_correct
+            else "unverified_constraint_loss"
+            if unknown_preserved is False
+            else "replanning_failure"
+            if replan_success is False
+            else "hard_constraint_violation"
+            if has_hard_constraint_violation(result)
+            else "other"
+        )
+        trajectory_events = result.get("trajectory_events", [])
+        if not trajectory_events:
+            trajectory_events = [
+                {
+                    "sequence": 1,
+                    "phase": "solver",
+                    "status": "completed" if outcome_correct else "outcome_mismatch",
+                    "solver_outcome": result["solver_outcome"],
+                },
+                {
+                    "sequence": 2,
+                    "phase": "independent_validation",
+                    "status": "completed" if result["checks"] else "no_candidate",
+                    "check_count": len(result["checks"]),
+                    "passed_check_count": sum(bool(item.get("passed")) for item in result["checks"]),
+                },
+            ]
+        trajectory = build_evaluation_trajectory(
+            scenario=scenario,
+            strategy=strategy,
+            configuration={
+                "selected_split": normalized_split,
+                "solver": {"engine": "OR-Tools CP-SAT", "time_limit_seconds": 2, "workers": 1, "random_seed": 0},
+                "model_mode": "FIXTURE_MODEL" if strategy == "LANGGRAPH_FIXTURE_AGENT" else "NOT_USED",
+                "model_identifier": "fixture-nz-travel-v1" if strategy == "LANGGRAPH_FIXTURE_AGENT" else "NOT_USED",
+                "model_call_count": 0,
+                "data_mode": "SIMULATED_DATA",
+            },
+            state_transitions=trajectory_events,
+            observations=result["observations"],
+            candidate_cities=result["cities"],
+            validation_results=result["checks"],
+            solver_outcome=result["solver_outcome"],
+            final_status=result.get(
+                "final_status",
+                "completed" if result["solver_outcome"] in expected_outcomes else "failed",
+            ),
+            task_success=task_success if scorable_offline else None,
+            failure_category=failure_category,
+        )
         check_map = {item["name"]: item["passed"] for item in result["checks"]}
         preferred_cities = _confirmed_preferred_cities(request)
         preference_satisfaction = None
@@ -188,7 +252,11 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
                 "category": scenario["category"],
                 "strategy": strategy,
                 "success": task_success,
-                "task_success": task_success,
+                "task_success": task_success if scorable_offline else None,
+                "scorable_offline": scorable_offline,
+                "research_status": research_status,
+                "failure_category": failure_category,
+                "trajectory": trajectory,
                 "solver_outcome": result["solver_outcome"],
                 "expected_solver_outcomes": expected_outcomes,
                 "hard_constraint_violation": has_hard_constraint_violation(result),
@@ -223,12 +291,22 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
         )
 
     def rate(field: str, subset: list[dict[str, Any]]) -> float | None:
-        measured = [row[field] for row in subset if row[field] is not None]
+        measured = [
+            row[field]
+            for row in subset
+            if row["scorable_offline"] and row[field] is not None
+        ]
         return round(sum(bool(value) for value in measured) / len(measured), 4) if measured else None
 
     splits = sorted({row["split"] for row in rows})
     categories = sorted({row["category"] for row in rows})
     latencies = [float(row["latency_ms"]) for row in rows]
+    untested_dimensions = dataset.get("methodology", {}).get("not_tested_dimensions", {})
+    selected_untested_dimensions = {
+        category: untested_dimensions[category]
+        for category in categories
+        if category in untested_dimensions
+    }
     return {
         "run_id": str(uuid4()),
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -236,6 +314,13 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
         "dataset_version": dataset_version,
         "dataset_sha256": dataset_sha256(dataset_version),
         "dataset_license": dataset["license"],
+        "known_limitations": [
+            "Route, schedule, cost, and provider observations in this evaluator are simulated.",
+            "Fixture decisions are not live LLM quality or billing evidence.",
+            "Memory and context controls are not applied by this planning evaluator.",
+            *selected_untested_dimensions.values(),
+        ],
+        "not_tested_dimensions": selected_untested_dimensions,
         "strategy": strategy,
         "strategy_scope": (
             "Deterministic OR-Tools; no model calls."
@@ -248,8 +333,15 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
         "tool_configuration_version": "read-only-nz-tools-v1",
         "solver_configuration": {"engine": "OR-Tools CP-SAT", "time_limit_seconds": 2, "workers": 1, "random_seed": 0},
         "scenario_count": len(rows),
+        "scored_scenario_count": sum(row["scorable_offline"] for row in rows),
+        "not_tested_scenario_count": sum(not row["scorable_offline"] for row in rows),
+        "selected_split": normalized_split,
         "split_counts": {name: sum(row["split"] == name for row in rows) for name in splits},
         "task_success_rate": rate("task_success", rows),
+        "failure_categories": {
+            category: sum(row["failure_category"] == category for row in rows)
+            for category in sorted({row["failure_category"] for row in rows if row["failure_category"]})
+        },
         "hard_constraint_violation_rate": rate("hard_constraint_violation", rows),
         "budget_compliance_rate": rate("budget_compliance", rows),
         "time_feasibility_rate": rate("time_feasibility", rows),
@@ -296,7 +388,11 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run offline VoyageMind planning research evaluations.")
     parser.add_argument("--dataset", default="planning-research-v1")
-    parser.add_argument("--split", choices=("development", "validation", "held_out_test"))
+    parser.add_argument(
+        "--split",
+        type=str.upper,
+        choices=("ALL", "TRAIN", "DEVELOPMENT", "VALIDATION", "HELD_OUT_TEST"),
+    )
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--strategy", choices=STRATEGIES + ("both",), default="both")
     arguments = parser.parse_args()

@@ -19,7 +19,7 @@ span_exporter = InMemorySpanExporter()
 tracer_provider = TracerProvider()
 tracer_provider.add_span_processor(SimpleSpanProcessor(span_exporter))
 trace.set_tracer_provider(tracer_provider)
-tracer = trace.get_tracer("voyagemind.api", "0.5.0")
+tracer = trace.get_tracer("voyagemind.api", "0.6.0")
 
 
 @asynccontextmanager
@@ -32,7 +32,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="VoyageMind API",
     summary="Local-first autonomous travel planning research runtime",
-    version="0.5.0",
+    version="0.6.0",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     lifespan=lifespan,

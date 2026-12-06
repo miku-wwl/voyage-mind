@@ -18,3 +18,4 @@ backend/.venv/
 frontend/.vite/
 frontend/.tanstack/
 frontend/coverage/
+/work/

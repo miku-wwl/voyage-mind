@@ -204,6 +204,7 @@ class EvaluationRun(Base):
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     dataset_version: Mapped[str] = mapped_column(String(80), nullable=False)
     strategy: Mapped[str] = mapped_column(String(80), nullable=False)
+    manifest_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="running")
     summary_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     failure_reason: Mapped[str | None] = mapped_column(String(1000))

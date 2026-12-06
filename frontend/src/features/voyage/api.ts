@@ -273,6 +273,26 @@ export type EvaluationStrategy =
   | 'MULTI_AGENT_SUPERVISOR_WORKERS'
   | 'MULTI_AGENT_PARALLEL_RESEARCH'
 
+export type EvaluationSplit =
+  | 'ALL'
+  | 'TRAIN'
+  | 'DEVELOPMENT'
+  | 'VALIDATION'
+  | 'HELD_OUT_TEST'
+
+export type EvaluationConfiguration = {
+  selected_split: EvaluationSplit
+  max_steps: number
+  max_tool_calls: number
+  token_budget: number
+  cost_budget_usd: string
+  solver: {
+    time_limit_seconds: number
+    workers: number
+    random_seed: number
+  }
+}
+
 export type EvaluationRun = {
   id: string
   dataset_version: string
@@ -280,6 +300,8 @@ export type EvaluationRun = {
   status: string
   summary: {
     scenario_count?: number
+    scored_scenario_count?: number
+    not_tested_scenario_count?: number
     task_success_rate?: number
     hard_constraint_satisfaction_rate?: number
     budget_compliance_rate?: number
@@ -294,6 +316,7 @@ export type EvaluationRun = {
     dataset_sha256?: string
     [key: string]: unknown
   } | null
+  manifest?: Record<string, unknown>
   failure_reason: string | null
   started_at: string
   finished_at: string | null
@@ -304,6 +327,30 @@ export type EvaluationRun = {
     metrics: Record<string, unknown>
     failure_details: string[]
     latency_ms: number
+  }>
+}
+
+export type EvaluationComparison = {
+  dataset_version: string
+  dataset_sha256: string
+  comparison_type: string
+  statistical_significance: string
+  scenario_count: number
+  scored_scenario_count: number
+  comparisons_to_first_run: Array<{
+    baseline_run_id: string
+    candidate_run_id: string
+    baseline_strategy: string
+    candidate_strategy: string
+    scenario_count: number
+    total_scenario_count: number
+    scored_scenario_count: number
+    baseline_task_success_rate: number
+    candidate_task_success_rate: number
+    task_success_rate_delta: number
+    paired_improvements: number
+    paired_regressions: number
+    paired_ties: number
   }>
 }
 
@@ -468,9 +515,29 @@ export const api = {
   evaluations: () => request<{ items: EvaluationRun[] }>('/evaluations'),
   createEvaluation: (
     strategy: EvaluationStrategy,
-    datasetVersion: 'nz-reference-v1' | 'planning-research-v1' = 'nz-reference-v1',
-  ) => request<EvaluationRun>('/evaluations', { method: 'POST', body: json({ dataset_version: datasetVersion, strategy }) }),
+    datasetVersion: 'nz-reference-v1' | 'planning-research-v1' | 'planning-research-v2' = 'nz-reference-v1',
+    configuration?: Partial<EvaluationConfiguration>,
+  ) => request<EvaluationRun>('/evaluations', {
+    method: 'POST',
+    body: json({
+      dataset_version: datasetVersion,
+      strategy,
+      configuration: {
+        selected_split: 'ALL',
+        max_steps: 12,
+        max_tool_calls: 8,
+        token_budget: 0,
+        cost_budget_usd: '0',
+        solver: { time_limit_seconds: 2, workers: 1, random_seed: 0 },
+        ...configuration,
+      },
+    }),
+  }),
   evaluation: (id: string) => request<EvaluationRun>(`/evaluations/${id}`),
+  compareEvaluations: (runIds: string[]) =>
+    request<EvaluationComparison>('/evaluations/compare', { method: 'POST', body: json({ run_ids: runIds }) }),
+  evaluationExportUrl: (id: string, format: 'json' | 'csv') =>
+    `/api/evaluations/${id}/export.${format}`,
 }
 
 export function money(minor: number, currency = 'NZD'): string {

@@ -23,7 +23,12 @@ from app.agent.state import AgentState
 from app.config.settings import Settings
 from app.config.settings import settings as default_settings
 from app.domain.schemas import TripItinerary, TripRequest
-from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary, validate_itinerary
+from app.planning.optimizer import (
+    NoFeasiblePlan,
+    SolverConfiguration,
+    optimize_itinerary,
+    validate_itinerary,
+)
 from app.tools.registry import TOOL_DATA_MODES, TOOL_REGISTRY
 from app.tools.simulated_environment import CITY_POINTS
 
@@ -198,7 +203,15 @@ def build_graph(
             return {}
         request = TripRequest.model_validate(state["request"])
         try:
-            itinerary = optimize_itinerary(request, state.get("candidate_cities"))
+            itinerary = optimize_itinerary(
+                request,
+                state.get("candidate_cities"),
+                solver_configuration=SolverConfiguration(
+                    time_limit_seconds=settings.solver_time_limit_seconds,
+                    workers=settings.solver_workers,
+                    random_seed=settings.solver_random_seed,
+                ),
+            )
             emit(
                 "solver.completed",
                 "optimize",
