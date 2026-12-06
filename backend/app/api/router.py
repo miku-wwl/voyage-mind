@@ -1,19 +1,24 @@
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import json
+import os
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.agent.strategies import strategy_catalog
 from app.api.schemas import (
+    EvaluationCompare,
     EvaluationCreate,
     PreferenceWrite,
     SavedPlaceCreate,
@@ -23,12 +28,17 @@ from app.api.schemas import (
 from app.api.services import run_agent_task, run_evaluation_task
 from app.config.settings import settings
 from app.domain.schemas import SettingsOut, TripCreate, TripRequest
+from app.evaluation.datasets import ALLOWED_DATASETS, load_dataset, select_evaluation_scenarios
+from app.memory.context import ContextBudgetExceeded, build_context_preview
+from app.memory.evaluation import evaluate_memory_context_dataset
+from app.memory.schemas import ContextPreviewRequest, MemoryCreate, MemoryType, MemoryUpdate
 from app.persistence.db import SessionLocal, get_db
 from app.persistence.models import (
     AgentEvent,
     AgentRun,
     EvaluationResult,
     EvaluationRun,
+    MemoryRecord,
     ModelBudgetBatch,
     ModelCallAttempt,
     SavedPlace,
@@ -53,6 +63,24 @@ def _trip_response(trip: Trip) -> dict[str, Any]:
         "itinerary": trip.itinerary_json,
         "created_at": trip.created_at.isoformat(),
         "updated_at": trip.updated_at.isoformat(),
+    }
+
+
+def _memory_response(memory: MemoryRecord) -> dict[str, Any]:
+    return {
+        "id": str(memory.id),
+        "memory_type": memory.memory_type,
+        "key": memory.key,
+        "value": memory.value_json,
+        "confidence": float(memory.confidence),
+        "provenance": memory.provenance,
+        "user_confirmed": memory.user_confirmed,
+        "enabled": memory.enabled,
+        "source_ref": memory.source_ref,
+        "tags": memory.tags_json,
+        "expires_at": memory.expires_at.isoformat() if memory.expires_at else None,
+        "created_at": memory.created_at.isoformat(),
+        "updated_at": memory.updated_at.isoformat(),
     }
 
 
@@ -155,6 +183,12 @@ def health(session: Session = Depends(get_db)) -> dict[str, str]:
         return {"status": "healthy", "database": "postgresql"}
     except Exception as exc:
         raise HTTPException(status_code=503, detail="PostgreSQL is unavailable") from exc
+
+
+@router.get("/strategies")
+def list_agent_strategies() -> list[dict[str, object]]:
+    """Describe executable and planned strategies without implying live validation."""
+    return strategy_catalog(settings)
 
 
 @router.get("/overview")
@@ -604,7 +638,8 @@ def get_settings(session: Session = Depends(get_db)) -> dict[str, Any]:
     batch = session.get(ModelBudgetBatch, settings.budget_batch_id)
     effective_batch_cap = min(batch.cap_usd, settings.max_batch_cost_usd) if batch else settings.max_batch_cost_usd
     return SettingsOut(
-        agent_mode="LIVE_MODEL" if settings.model_provider == "OPENAI_COMPATIBLE" else "FIXTURE_MODEL",
+        model_mode=settings.model_mode,
+        agent_mode=settings.model_mode,
         model_provider=settings.model_provider,
         model_name=settings.model_name,
         live_model_ready=settings.model_provider == "OPENAI_COMPATIBLE" and live_configured,
@@ -649,11 +684,39 @@ def create_evaluation(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    if body.dataset_version != "nz-reference-v1":
+    if body.dataset_version not in ALLOWED_DATASETS:
         raise HTTPException(404, detail="Evaluation dataset version is not available")
+    configuration = body.configuration
+    if configuration.model_mode == "LIVE_MODEL":
+        raise HTTPException(409, detail="PENDING_AUTHORIZATION: live-model evaluation requires a separately authorized API budget.")
+    if configuration.tool_mode == "LIVE_READ_ONLY_DATA":
+        raise HTTPException(409, detail="Live travel tools are evaluated separately and cannot be merged into planning runs.")
+    if body.strategy == "LANGGRAPH_FIXTURE_AGENT":
+        if configuration.model_identifier != "fixture-nz-travel-v1":
+            raise HTTPException(422, detail="This evaluation currently supports fixture-nz-travel-v1 only.")
+        if configuration.prompt_version != "voyagemind-single-agent-v1":
+            raise HTTPException(422, detail="The selected prompt version is not implemented by this strategy.")
+    try:
+        dataset = load_dataset(body.dataset_version)
+    except ValueError as exc:
+        raise HTTPException(404, detail="Evaluation dataset version is not available") from exc
+    selected = configuration.selected_split
+    try:
+        select_evaluation_scenarios(dataset, selected)
+    except ValueError as exc:
+        if "HELD_OUT_TEST is sealed" in str(exc):
+            raise HTTPException(409, detail=str(exc)) from exc
+        raise HTTPException(422, detail=str(exc)) from exc
+    source_git_sha = os.environ.get("VOYAGEMIND_SOURCE_GIT_SHA") or os.environ.get("GITHUB_SHA") or "NOT_RECORDED"
     evaluation = EvaluationRun(
         dataset_version=body.dataset_version,
         strategy=body.strategy,
+        manifest_json={
+            "configuration": configuration.model_dump(mode="json"),
+            "source_git_sha": source_git_sha,
+            "status": "QUEUED",
+            "budget_scope": "offline fixture/deterministic run; no live model or travel provider",
+        },
         status="running",
     )
     session.add(evaluation)
@@ -686,6 +749,159 @@ def get_evaluation(evaluation_run_id: UUID, session: Session = Depends(get_db)) 
     return payload
 
 
+@router.get("/evaluations/{evaluation_run_id}/export.json")
+def export_evaluation_json(evaluation_run_id: UUID, session: Session = Depends(get_db)) -> JSONResponse:
+    evaluation = session.get(EvaluationRun, evaluation_run_id)
+    if not evaluation:
+        raise HTTPException(404, detail="Evaluation run not found")
+    rows = session.scalars(
+        select(EvaluationResult)
+        .where(EvaluationResult.evaluation_run_id == evaluation_run_id)
+        .order_by(EvaluationResult.scenario_id)
+    ).all()
+    payload = _evaluation_summary(evaluation)
+    payload["results"] = [
+        {
+            "id": str(row.id),
+            "scenario_id": row.scenario_id,
+            "success": row.success,
+            "metrics": row.metrics_json,
+            "failure_details": row.failure_details,
+            "latency_ms": row.latency_ms,
+        }
+        for row in rows
+    ]
+    return JSONResponse(
+        payload,
+        headers={"Content-Disposition": f'attachment; filename="evaluation-{evaluation_run_id}.json"'},
+    )
+
+
+@router.get("/evaluations/{evaluation_run_id}/export.csv")
+def export_evaluation_csv(evaluation_run_id: UUID, session: Session = Depends(get_db)) -> Response:
+    evaluation = session.get(EvaluationRun, evaluation_run_id)
+    if not evaluation:
+        raise HTTPException(404, detail="Evaluation run not found")
+    rows = session.scalars(
+        select(EvaluationResult)
+        .where(EvaluationResult.evaluation_run_id == evaluation_run_id)
+        .order_by(EvaluationResult.scenario_id)
+    ).all()
+    summary = evaluation.summary_json or {}
+    stream = io.StringIO(newline="")
+    fields = (
+        "run_id",
+        "dataset_version",
+        "dataset_sha256",
+        "source_git_sha",
+        "strategy",
+        "scenario_id",
+        "success",
+        "latency_ms",
+        "failure_category",
+        "metrics_json",
+        "failure_details_json",
+    )
+    writer = csv.DictWriter(stream, fieldnames=fields)
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(
+            {
+                "run_id": str(evaluation.id),
+                "dataset_version": evaluation.dataset_version,
+                "dataset_sha256": summary.get("dataset_sha256", ""),
+                "source_git_sha": summary.get("source_git_sha", ""),
+                "strategy": evaluation.strategy,
+                "scenario_id": row.scenario_id,
+                "success": row.success,
+                "latency_ms": row.latency_ms,
+                "failure_category": row.metrics_json.get("failure_category", ""),
+                "metrics_json": json.dumps(row.metrics_json, ensure_ascii=False, sort_keys=True),
+                "failure_details_json": json.dumps(row.failure_details, ensure_ascii=False),
+            }
+        )
+    return Response(
+        stream.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="evaluation-{evaluation_run_id}.csv"'},
+    )
+
+
+@router.post("/evaluations/compare")
+def compare_evaluations(body: EvaluationCompare, session: Session = Depends(get_db)) -> dict[str, Any]:
+    runs = session.scalars(select(EvaluationRun).where(EvaluationRun.id.in_(body.run_ids))).all()
+    by_id = {row.id: row for row in runs}
+    if len(by_id) != len(body.run_ids):
+        raise HTTPException(404, detail="One or more evaluation runs were not found")
+    ordered = [by_id[run_id] for run_id in body.run_ids]
+    if any(row.status != "completed" for row in ordered):
+        raise HTTPException(409, detail="All compared evaluation runs must be completed")
+    dataset_versions = {row.dataset_version for row in ordered}
+    dataset_hashes = {(row.summary_json or {}).get("dataset_sha256") for row in ordered}
+    if len(dataset_versions) != 1 or len(dataset_hashes) != 1:
+        raise HTTPException(422, detail="Compared runs must use the same dataset version and content hash")
+    results_by_run: dict[UUID, dict[str, bool]] = {}
+    total_rows_by_run: dict[UUID, int] = {}
+    for run in ordered:
+        rows = session.scalars(
+            select(EvaluationResult).where(EvaluationResult.evaluation_run_id == run.id)
+        ).all()
+        total_rows_by_run[run.id] = len(rows)
+        results_by_run[run.id] = {
+            row.scenario_id: row.success
+            for row in rows
+            if row.metrics_json.get(
+                "scorable_offline",
+                row.metrics_json.get("research_status", "SCORABLE_OFFLINE") == "SCORABLE_OFFLINE",
+            )
+        }
+    scenario_ids = set(results_by_run[ordered[0].id])
+    if not scenario_ids or any(set(results_by_run[row.id]) != scenario_ids for row in ordered[1:]):
+        raise HTTPException(422, detail="Compared runs must contain the same non-empty scorable scenario set")
+    baseline = ordered[0]
+    baseline_results = results_by_run[baseline.id]
+    comparisons = []
+    for candidate in ordered[1:]:
+        candidate_results = results_by_run[candidate.id]
+        improved = sum(not baseline_results[scenario_id] and candidate_results[scenario_id] for scenario_id in scenario_ids)
+        regressed = sum(baseline_results[scenario_id] and not candidate_results[scenario_id] for scenario_id in scenario_ids)
+        comparisons.append(
+            {
+                "baseline_run_id": str(baseline.id),
+                "candidate_run_id": str(candidate.id),
+                "baseline_strategy": baseline.strategy,
+                "candidate_strategy": candidate.strategy,
+                "scenario_count": len(scenario_ids),
+                "total_scenario_count": total_rows_by_run[baseline.id],
+                "scored_scenario_count": len(scenario_ids),
+                "baseline_task_success_rate": round(sum(baseline_results.values()) / len(scenario_ids), 4),
+                "candidate_task_success_rate": round(sum(candidate_results.values()) / len(scenario_ids), 4),
+                "task_success_rate_delta": round((sum(candidate_results.values()) - sum(baseline_results.values())) / len(scenario_ids), 4),
+                "paired_improvements": improved,
+                "paired_regressions": regressed,
+                "paired_ties": len(scenario_ids) - improved - regressed,
+            }
+        )
+    return {
+        "dataset_version": ordered[0].dataset_version,
+        "dataset_sha256": next(iter(dataset_hashes)),
+        "comparison_type": "DESCRIPTIVE_PAIRED_SCENARIO_COMPARISON",
+        "statistical_significance": "NOT_COMPUTED",
+        "scenario_count": len(scenario_ids),
+        "scored_scenario_count": len(scenario_ids),
+        "runs": [
+            {
+                "id": str(row.id),
+                "strategy": row.strategy,
+                "summary": row.summary_json,
+                "configuration": (row.manifest_json or {}).get("configuration", {}),
+            }
+            for row in ordered
+        ],
+        "comparisons_to_first_run": comparisons,
+    }
+
+
 def _saved_place_response(row: SavedPlace) -> dict[str, Any]:
     return {
         "id": str(row.id),
@@ -715,8 +931,117 @@ def _evaluation_summary(row: EvaluationRun) -> dict[str, Any]:
         "dataset_version": row.dataset_version,
         "strategy": row.strategy,
         "status": row.status,
+        "manifest": row.manifest_json,
         "summary": row.summary_json,
         "failure_reason": row.failure_reason,
         "started_at": row.started_at.isoformat(),
         "finished_at": row.finished_at.isoformat() if row.finished_at else None,
     }
+
+
+@router.get("/memory/entries")
+def list_memory_entries(
+    memory_type: MemoryType | None = None,
+    include_disabled: bool = True,
+    session: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    statement = select(MemoryRecord)
+    if memory_type:
+        statement = statement.where(MemoryRecord.memory_type == memory_type)
+    if not include_disabled:
+        statement = statement.where(MemoryRecord.enabled.is_(True))
+    rows = session.scalars(statement.order_by(MemoryRecord.updated_at.desc())).all()
+    return [_memory_response(row) for row in rows]
+
+
+@router.get("/memory/entries/{memory_id}")
+def get_memory_entry(memory_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
+    memory = session.get(MemoryRecord, memory_id)
+    if not memory:
+        raise HTTPException(404, detail="Memory entry not found")
+    return _memory_response(memory)
+
+
+@router.post("/memory/entries", status_code=201)
+def create_memory_entry(body: MemoryCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
+    memory = MemoryRecord(
+        memory_type=body.memory_type,
+        key=body.key.strip(),
+        value_json=body.value,
+        confidence=Decimal(str(body.confidence)),
+        provenance=body.provenance,
+        user_confirmed=body.user_confirmed,
+        enabled=body.enabled,
+        source_ref=body.source_ref,
+        tags_json=body.tags,
+        expires_at=body.expires_at,
+    )
+    session.add(memory)
+    session.commit()
+    session.refresh(memory)
+    return _memory_response(memory)
+
+
+@router.patch("/memory/entries/{memory_id}")
+def update_memory_entry(
+    memory_id: UUID,
+    body: MemoryUpdate,
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    memory = session.get(MemoryRecord, memory_id)
+    if not memory:
+        raise HTTPException(404, detail="Memory entry not found")
+    update = body.model_dump(exclude_unset=True)
+    attribute_names = {
+        "memory_type": "memory_type",
+        "key": "key",
+        "value": "value_json",
+        "confidence": "confidence",
+        "provenance": "provenance",
+        "user_confirmed": "user_confirmed",
+        "enabled": "enabled",
+        "source_ref": "source_ref",
+        "tags": "tags_json",
+        "expires_at": "expires_at",
+    }
+    for field, value in update.items():
+        if value is None and field not in {"value", "source_ref", "expires_at", "tags"}:
+            continue
+        if field == "tags" and value is None:
+            value = []
+        if field == "confidence" and value is not None:
+            value = Decimal(str(value))
+        setattr(memory, attribute_names[field], value)
+    session.commit()
+    session.refresh(memory)
+    return _memory_response(memory)
+
+
+@router.delete("/memory/entries/{memory_id}", status_code=204)
+def delete_memory_entry(memory_id: UUID, session: Session = Depends(get_db)) -> None:
+    memory = session.get(MemoryRecord, memory_id)
+    if not memory:
+        raise HTTPException(404, detail="Memory entry not found")
+    session.delete(memory)
+    session.commit()
+
+
+@router.post("/memory/context-preview")
+def preview_memory_context(
+    body: ContextPreviewRequest,
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    rows = session.scalars(select(MemoryRecord)).all()
+    records = [_memory_response(row) for row in rows]
+    try:
+        return build_context_preview(body, records)
+    except ContextBudgetExceeded as exc:
+        raise HTTPException(
+            422,
+            detail={"message": str(exc), "estimated_tokens": exc.estimated_tokens, "token_budget": exc.token_budget},
+        ) from exc
+
+
+@router.post("/memory/evaluate")
+def evaluate_memory_context() -> dict[str, Any]:
+    return evaluate_memory_context_dataset()

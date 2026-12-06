@@ -1,0 +1,321 @@
+from __future__ import annotations
+
+import threading
+import time
+from datetime import date
+
+import pytest
+
+from app.agent.multi_agent import (
+    AGENT_CONTRACTS,
+    MULTI_AGENT_PATTERNS,
+    PARALLEL_RESEARCH_WORKERS,
+    SEQUENTIAL_SPECIALISTS,
+    SUPERVISOR_WORKERS,
+    SharedBatchLedger,
+    SharedExecutionBudget,
+    run_multi_agent_pattern,
+)
+from app.api.schemas import EvaluationCreate
+from app.domain.schemas import TripRequest
+from app.evaluation.datasets import dataset_sha256
+from app.evaluation.multi_agent import _rate, evaluate_multi_agent_dataset
+from app.tools.registry import TOOL_REGISTRY
+
+
+def _request() -> TripRequest:
+    return TripRequest(
+        goal="Plan two days from Auckland to Rotorua under NZD 3,000.",
+        origin="Auckland",
+        destination="Rotorua",
+        start_date=date(2027, 1, 10),
+        end_date=date(2027, 1, 11),
+        budget_total_minor=300_000,
+    )
+
+
+def test_multi_agent_aggregate_excludes_unscorable_scenarios() -> None:
+    rows = [
+        {"metrics": {"scorable_offline": True, "task_success": True}},
+        {"metrics": {"scorable_offline": False, "task_success": False}},
+    ]
+
+    assert _rate(rows, "task_success") == 1.0
+
+
+def test_agent_contracts_define_scopes_tools_budgets_and_completion() -> None:
+    for role, contract in AGENT_CONTRACTS.items():
+        assert contract.role == role
+        assert contract.input_schema
+        assert contract.output_schema
+        assert contract.execution_budget
+        assert contract.failure_policy
+        assert contract.completion_condition
+    assert set(AGENT_CONTRACTS["transportation"].allowed_tools) == {
+        "get_route_options",
+        "search_flights",
+    }
+    assert AGENT_CONTRACTS["transportation"].context_scope == (
+        "origin",
+        "destination",
+        "transportation",
+    )
+
+
+def test_parallel_contexts_are_isolated_by_specialist() -> None:
+    from app.agent.multi_agent import _context_for_role
+
+    request = _request()
+    assert set(_context_for_role("destination_research", request)) == {
+        "goal",
+        "destination",
+        "must_visit",
+    }
+    assert set(_context_for_role("transportation", request)) == {
+        "origin",
+        "destination",
+        "transportation",
+    }
+    assert set(_context_for_role("accommodation", request)) == {
+        "destination",
+        "nights",
+        "travellers",
+    }
+
+
+@pytest.mark.parametrize("pattern", MULTI_AGENT_PATTERNS)
+def test_patterns_include_confirmed_must_visit_cities(pattern: str) -> None:
+    from app.evaluation.datasets import load_dataset
+
+    scenario = next(
+        item for item in load_dataset("planning-research-v1")["scenarios"]
+        if item["id"] == "dev-dynamic-replan-01"
+    )
+    request = TripRequest.model_validate(scenario["request"])
+    result = run_multi_agent_pattern(pattern, request, scenario)
+
+    assert result["status"] == "completed"
+    assert result["solver_outcome"] in {"OPTIMAL", "FEASIBLE"}
+    assert "Rotorua" in result["cities"]
+
+
+@pytest.mark.parametrize("pattern", MULTI_AGENT_PATTERNS)
+def test_each_pattern_assembles_and_independently_validates_candidate(pattern: str) -> None:
+    result = run_multi_agent_pattern(pattern, _request())
+
+    assert result["status"] == "completed"
+    assert result["solver_outcome"] in {"OPTIMAL", "FEASIBLE"}
+    assert result["cities"]
+    assert result["validation_results"]
+    assert all(item["passed"] for item in result["validation_results"])
+    assert result["model_call_count"] == 0
+    assert result["tool_call_count"] <= 8
+    assert result["agent_call_count"] <= 24
+
+
+def test_supervisor_skips_unneeded_workers_and_uses_one_shared_tool_budget() -> None:
+    request = _request().model_copy(update={"origin": None})
+    result = run_multi_agent_pattern(
+        SUPERVISOR_WORKERS,
+        request,
+        max_tool_calls=2,
+        max_agent_calls=24,
+    )
+
+    assert result["status"] == "completed"
+    assert result["tool_call_count"] == 2
+    assert result["specialist_call_count"] == 2
+    assert result["tool_call_count"] <= 2
+    assert "transportation" not in {item["role"] for item in result["worker_results"]}
+
+
+def test_sequential_retry_recovers_injected_transient_failure() -> None:
+    scenario = {
+        "failure_injection": {"tool_name": "search_places", "fail_count": 1},
+    }
+    result = run_multi_agent_pattern(SEQUENTIAL_SPECIALISTS, _request(), scenario)
+    attempts = [item for item in result["observations"] if item["name"] == "search_places"]
+
+    assert [item["status"] for item in attempts] == ["failed", "succeeded"]
+    assert result["duplicate_tool_call_count"] == 1
+    assert result["tool_call_count"] == 4
+
+
+def test_supervisor_failure_recovery_respects_retry_bound() -> None:
+    scenario = {
+        "failure_injection": {"tool_name": "get_route_options", "fail_count": 3},
+    }
+    result = run_multi_agent_pattern(SUPERVISOR_WORKERS, _request(), scenario)
+    attempts = [item for item in result["observations"] if item["name"] == "get_route_options"]
+
+    assert [item["status"] for item in attempts] == ["failed", "failed"]
+    assert result["duplicate_tool_call_count"] == 1
+    assert result["tool_call_count"] <= 8
+
+
+def test_workers_share_the_batch_budget_across_execution_ledgers() -> None:
+    ledger = SharedBatchLedger(max_tool_calls=1, max_agent_calls=1)
+    first = SharedExecutionBudget(8, 24, 16, 5000, batch_ledger=ledger)
+    second = SharedExecutionBudget(8, 24, 16, 5000, batch_ledger=ledger)
+
+    assert first.reserve_agent_call("destination_research")
+    assert first.reserve_tool_call()
+    assert not second.reserve_agent_call("transportation")
+    assert not second.reserve_tool_call()
+    assert ledger.snapshot() == {
+        "max_tool_calls": 1,
+        "max_agent_calls": 1,
+        "tool_call_count": 1,
+        "agent_call_count": 1,
+        "execution_count": 0,
+    }
+
+
+def test_parallel_pattern_runs_worker_tool_calls_concurrently(monkeypatch: pytest.MonkeyPatch) -> None:
+    names = ("search_places", "get_route_options", "search_accommodation")
+    for name in names:
+        tool = TOOL_REGISTRY[name]
+        original = tool.func
+
+        def delayed(*args, _original=original, **kwargs):
+            time.sleep(0.04)
+            return _original(*args, **kwargs)
+
+        monkeypatch.setattr(tool, "func", delayed)
+
+    result = run_multi_agent_pattern(PARALLEL_RESEARCH_WORKERS, _request())
+
+    assert result["status"] == "completed"
+    assert len([item for item in result["observations"] if item["status"] == "succeeded"]) == 3
+    assert result["parallel_efficiency"] is not None
+    assert result["parallel_efficiency"] > 0.55
+
+
+def test_cancellation_before_start_does_not_dispatch_workers() -> None:
+    result = run_multi_agent_pattern(PARALLEL_RESEARCH_WORKERS, _request(), cancel_check=lambda: True)
+
+    assert result["status"] == "cancelled"
+    assert result["tool_call_count"] == 0
+    assert result["agent_call_count"] == 0
+
+
+def test_worker_timeout_is_reported_as_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = TOOL_REGISTRY["search_places"]
+    original = tool.func
+    release = threading.Event()
+    started = threading.Event()
+
+    def slow(*args, **kwargs):
+        started.set()
+        release.wait(timeout=1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tool, "func", slow)
+    started_at = time.perf_counter()
+    try:
+        result = run_multi_agent_pattern(
+            SEQUENTIAL_SPECIALISTS,
+            _request(),
+            max_tool_calls=4,
+            worker_timeout_ms=10,
+        )
+    finally:
+        release.set()
+    assert started.wait(timeout=0.2)
+    place_attempts = [item for item in result["observations"] if item["name"] == "search_places"]
+
+    assert len(place_attempts) == 2
+    assert all("timeout" in item["result"]["error"].lower() for item in place_attempts)
+    assert time.perf_counter() - started_at < 0.2
+
+
+def test_cancellation_interrupts_wait_for_a_running_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = TOOL_REGISTRY["search_places"]
+    original = tool.func
+    release = threading.Event()
+    started = threading.Event()
+    cancelled = threading.Event()
+
+    def slow(*args, **kwargs):
+        started.set()
+        release.wait(timeout=1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tool, "func", slow)
+    def cancel_after_tool_starts() -> None:
+        started.wait()
+        cancelled.set()
+
+    timer = threading.Thread(target=cancel_after_tool_starts, daemon=True)
+    timer.start()
+    started_at = time.perf_counter()
+    try:
+        result = run_multi_agent_pattern(
+            SEQUENTIAL_SPECIALISTS,
+            _request(),
+            worker_timeout_ms=2_000,
+            cancel_check=cancelled.is_set,
+        )
+    finally:
+        release.set()
+        timer.join(timeout=0.5)
+    assert started.is_set()
+    assert result["status"] == "cancelled"
+    assert time.perf_counter() - started_at < 0.5
+    assert result["tool_call_count"] == 1
+
+
+def test_multi_agent_evaluation_uses_the_shared_frozen_dataset() -> None:
+    report = evaluate_multi_agent_dataset("planning-research-v1", SUPERVISOR_WORKERS)
+    summary = report["summary"]
+
+    assert summary["scenario_count"] == 72
+    assert summary["dataset_sha256"] == dataset_sha256("planning-research-v1")
+    assert len(report["results"]) == 72
+    assert summary["task_success_rate"] == 1.0
+    assert summary["hard_constraint_violation_rate"] == 0.0
+    assert summary["shared_budget_per_scenario"]["workers_share_one_ledger"] is True
+    assert summary["total_model_call_count"] == 0
+    assert summary["live_model_validation"] == "NOT_TESTED"
+    assert "cannot forcibly stop" in summary["worker_timeout_semantics"]
+    batch_budget = summary["shared_batch_budget"]
+    assert batch_budget["workers_share_one_ledger"] is True
+    assert batch_budget["tool_call_count"] == summary["total_tool_call_count"]
+    assert batch_budget["agent_call_count"] == summary["total_agent_call_count"]
+    assert batch_budget["execution_count"] == 72 + sum(
+        row["metrics"]["replanning_success"] is not None for row in report["results"]
+    )
+    assert summary["total_tool_call_count"] == sum(row["metrics"]["tool_call_count"] for row in report["results"])
+    assert summary["total_agent_call_count"] == sum(row["metrics"]["agent_call_count"] for row in report["results"])
+
+
+def test_multi_agent_research_v2_marks_unavailable_dimensions_not_tested() -> None:
+    report = evaluate_multi_agent_dataset(
+        "planning-research-v2",
+        SUPERVISOR_WORKERS,
+        selected_split="VALIDATION",
+    )
+
+    assert report["summary"]["scenario_count"] == 34
+    assert report["summary"]["scored_scenario_count"] == 26
+    assert report["summary"]["not_tested_scenario_count"] == 8
+    not_tested = [
+        row for row in report["results"] if row["metrics"]["research_status"].startswith("NOT_TESTED")
+    ]
+    assert len(not_tested) == 8
+    assert all(row["metrics"]["task_success"] is None for row in not_tested)
+    assert all(row["success"] is False for row in not_tested)
+    trajectory = next(row["metrics"]["trajectory"] for row in report["results"] if row["metrics"]["scorable_offline"])
+    assert trajectory["agent_configuration"]["strategy"] == SUPERVISOR_WORKERS
+    assert trajectory["state_transitions"]
+    assert trajectory["validation"]
+    assert trajectory["reasoning_capture"].startswith("observable summaries only")
+
+
+def test_multi_agent_api_requires_shared_planning_dataset() -> None:
+    assert EvaluationCreate(
+        dataset_version="planning-research-v1",
+        strategy=PARALLEL_RESEARCH_WORKERS,
+    ).strategy == PARALLEL_RESEARCH_WORKERS
+    with pytest.raises(ValueError, match="planning-research-v1"):
+        EvaluationCreate(dataset_version="nz-reference-v1", strategy=PARALLEL_RESEARCH_WORKERS)

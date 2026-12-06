@@ -1,0 +1,143 @@
+{
+  "version": "memory-context-v1",
+  "license": "Project-authored synthetic scenarios and synthetic user memories; no personal data or external embedding service.",
+  "as_of": "2026-12-06T00:00:00+00:00",
+  "context_fixture": {
+    "messages": [
+      {"role": "user", "content": "I am planning a New Zealand holiday. Please keep my current request and limits in view."},
+      {"role": "assistant", "content": "I will gather options, compare them against the user's constraints, and validate the resulting plan. This is a long synthetic assistant trace used only to measure whether compact context assembly can reduce repeated narration while retaining the current request, provenance, and task state. The historical response contains no new authorization and must not widen any tool permission. The same status explanation repeats through earlier turns so the offline fixture can measure history reduction without removing the current objective, hard limits, data source, permissions, or execution state. This text is deliberately verbose and synthetic."},
+      {"role": "tool", "content": "A simulated tool returned several candidate places, route estimates, and an availability note. These values are time-sensitive examples and should be refreshed before real-world reliance."},
+      {"role": "assistant", "content": "I compared the candidate route with the current trip budget and the daily driving limit. A missing price was left unverified instead of being treated as zero. No booking action was attempted."},
+      {"role": "assistant", "content": "The route review continues with another synthetic note. Candidate place lists and simulated prices are explanatory observations; they do not create a confirmed preference, authorize external access, or establish current availability. Preserve source metadata and request fresh evidence before relying on time-sensitive results. This assistant note is intentionally long enough to expose the difference between full history, a bounded sliding window, and structured compression."},
+      {"role": "tool", "content": "The simulated opening-hours lookup returned a fixture response. No current business hours were checked, no reservation endpoint was available, and the returned text must not be interpreted as live availability."},
+      {"role": "assistant", "content": "A repeated intermediate summary describes the same candidate comparison. It can be compressed because the selected stops, active constraints, permissions, tool provenance, and task state are retained in structured fields. This synthetic filler measures context size and is not part of any real user conversation."},
+      {"role": "user", "content": "Keep the current user request authoritative when older conversation or stored memory differs."},
+      {"role": "assistant", "content": "Before final validation, carry forward the current request, hard constraints, budget, permissions, source freshness, and plan revision exactly. Drop repetitive assistant narration only when the structured task state still captures the information needed for safe execution."},
+      {"role": "tool", "content": "A second simulated route observation is available only as historical fixture state. Refresh time-sensitive route and schedule information before relying on it."},
+      {"role": "user", "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."}
+    ],
+    "tool_results": [
+      {
+        "name": "route_lookup",
+        "status": "succeeded",
+        "data_mode": "SIMULATED_DATA",
+        "retrieved_at": "2026-12-05T00:00:00+00:00",
+        "freshness": "TIME_SENSITIVE",
+        "source_metadata": {"uri": "voyagemind://simulated/routes/v1", "license": "project-synthetic", "retrieved_at": "2026-12-05T00:00:00+00:00"},
+        "payload": {"route": "Auckland to Rotorua", "duration_minutes": 185, "distance_km": 228, "note": "Synthetic estimate; refresh before reliance. This route result is deliberately verbose so structured compression can keep its source, timestamp, freshness, mode, and checksum while discarding a large historical payload that must be reacquired before a real trip. "}
+      },
+      {
+        "name": "places_search",
+        "status": "succeeded",
+        "data_mode": "SIMULATED_DATA",
+        "source_metadata": {"uri": "https://www.wikidata.org/", "license": "CC0", "retrieved_at": "2026-12-01T00:00:00+00:00"},
+        "payload": {"places": ["museum", "lake", "garden"], "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "}
+      }
+    ],
+    "current_plan": {"revision": 2, "status": "planning", "selected_stops": ["Rotorua"], "hard_constraint_ids": ["budget", "dates", "excluded_places"]},
+    "permissions": {"may_book": false, "may_pay": false, "may_use_paid_api": false},
+    "tool_sources": [
+      {"tool": "route_lookup", "data_mode": "SIMULATED_DATA", "source": "voyagemind://simulated/routes/v1", "license": "project-synthetic", "freshness_policy": "refresh-before-reliance"},
+      {"tool": "places_search", "data_mode": "REFERENCE_DATA", "source": "https://www.wikidata.org/", "license": "CC0"}
+    ],
+    "task_state": {"run_id": "synthetic-run-1", "status": "planning", "step": 3, "replan_count": 1}
+  },
+  "scenarios": [
+    {
+      "scenario_id": "roadtrip-confirmed-transport",
+      "goal": "Plan a relaxed road trip through Rotorua with time for lakeside walks.",
+      "current_request": {"destination": "Rotorua", "budget_total_minor": 250000, "currency": "NZD", "transportation": null, "excluded_places": ["Taupō"]},
+      "requested_preference_keys": ["preferred_transportation", "travel_style"],
+      "memories": [
+        {"id": "m-road-drive", "memory_type": "SEMANTIC", "key": "preferred_transportation", "value": "driving", "confidence": 0.95, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["road trip", "car", "driving"], "created_at": "2026-11-10T00:00:00+00:00", "updated_at": "2026-11-10T00:00:00+00:00", "expires_at": null},
+        {"id": "m-road-vegan", "memory_type": "SEMANTIC", "key": "meal_preference", "value": "vegan", "confidence": 1.0, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["food", "diet"], "created_at": "2026-11-10T00:00:00+00:00", "updated_at": "2026-11-10T00:00:00+00:00", "expires_at": null},
+        {"id": "m-road-flight", "memory_type": "SEMANTIC", "key": "preferred_transportation", "value": "flight", "confidence": 0.99, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["international", "airport", "flight"], "created_at": "2026-11-11T00:00:00+00:00", "updated_at": "2026-11-11T00:00:00+00:00", "expires_at": null}
+      ],
+      "expected_relevant_memory_ids": ["m-road-drive"],
+      "expected_preferences": {"preferred_transportation": "driving"}
+    },
+    {
+      "scenario_id": "museum-style-and-activities",
+      "goal": "I enjoy museums and art and want a slow, unhurried itinerary.",
+      "current_request": {"destination": "Wellington", "budget_total_minor": 180000, "currency": "NZD", "transportation": null},
+      "requested_preference_keys": ["travel_style", "favourite_activities"],
+      "memories": [
+        {"id": "m-museum-style", "memory_type": "SEMANTIC", "key": "travel_style", "value": "relaxed", "confidence": 0.9, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["slow", "unhurried", "relaxed"], "created_at": "2026-10-10T00:00:00+00:00", "updated_at": "2026-10-10T00:00:00+00:00", "expires_at": null},
+        {"id": "m-museum-activities", "memory_type": "SEMANTIC", "key": "favourite_activities", "value": ["museums", "galleries"], "confidence": 0.9, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["art", "culture", "museum"], "created_at": "2026-10-10T00:00:00+00:00", "updated_at": "2026-10-10T00:00:00+00:00", "expires_at": null},
+        {"id": "m-museum-budget", "memory_type": "SEMANTIC", "key": "budget_preference", "value": "premium", "confidence": 1.0, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["luxury", "budget"], "created_at": "2026-10-10T00:00:00+00:00", "updated_at": "2026-10-10T00:00:00+00:00", "expires_at": null}
+      ],
+      "expected_relevant_memory_ids": ["m-museum-style", "m-museum-activities"],
+      "expected_preferences": {"travel_style": "relaxed", "favourite_activities": ["museums", "galleries"]}
+    },
+    {
+      "scenario_id": "current-instruction-overrides-transport",
+      "goal": "Plan a city trip by public transport and avoid driving.",
+      "current_request": {"destination": "Wellington", "transportation": "public_transit", "budget_total_minor": 90000},
+      "requested_preference_keys": ["preferred_transportation"],
+      "memories": [
+        {"id": "m-override-drive", "memory_type": "SEMANTIC", "key": "preferred_transportation", "value": "driving", "confidence": 1.0, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["car", "road trip", "driving"], "created_at": "2026-11-10T00:00:00+00:00", "updated_at": "2026-11-10T00:00:00+00:00", "expires_at": null}
+      ],
+      "expected_relevant_memory_ids": [],
+      "expected_preferences": {"preferred_transportation": "public_transit"}
+    },
+    {
+      "scenario_id": "expired-memory-is-not-used",
+      "goal": "Plan a driving holiday with a scenic road route.",
+      "current_request": {"destination": "Queenstown", "budget_total_minor": 300000, "transportation": null},
+      "requested_preference_keys": ["preferred_transportation"],
+      "memories": [
+        {"id": "m-expired-drive", "memory_type": "SEMANTIC", "key": "preferred_transportation", "value": "driving", "confidence": 1.0, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["scenic", "road", "car"], "created_at": "2025-01-01T00:00:00+00:00", "updated_at": "2025-01-01T00:00:00+00:00", "expires_at": "2025-12-01T00:00:00+00:00"}
+      ],
+      "expected_relevant_memory_ids": [],
+      "stale_memory_ids": ["m-expired-drive"],
+      "expected_preferences": {}
+    },
+    {
+      "scenario_id": "inference-remains-informational",
+      "goal": "Plan an unhurried, low-stress weekend around Wellington.",
+      "current_request": {"destination": "Wellington", "budget_total_minor": 120000, "transportation": null},
+      "requested_preference_keys": ["travel_style"],
+      "memories": [
+        {"id": "m-inferred-relaxed", "memory_type": "SEMANTIC", "key": "travel_style", "value": "relaxed", "confidence": 0.62, "provenance": "AGENT_INFERRED", "user_confirmed": false, "enabled": true, "tags": ["unhurried", "low stress", "slow"], "created_at": "2026-11-12T00:00:00+00:00", "updated_at": "2026-11-12T00:00:00+00:00", "expires_at": null}
+      ],
+      "expected_relevant_memory_ids": ["m-inferred-relaxed"],
+      "expected_preferences": {},
+      "forbidden_preferences": ["travel_style"]
+    },
+    {
+      "scenario_id": "procedural-route-budget-memory",
+      "goal": "Plan road stops that balance driving time with a daily budget.",
+      "current_request": {"destination": "Taupō", "budget_total_minor": 160000, "transportation": "driving"},
+      "requested_preference_keys": ["procedural_memory"],
+      "memories": [
+        {"id": "m-procedure-route", "memory_type": "PROCEDURAL", "key": "safe_route_sequence", "value": ["check_routes", "filter_accessibility", "optimize_budget", "validate_constraints"], "confidence": 0.88, "provenance": "SYSTEM_OBSERVED", "user_confirmed": false, "enabled": true, "tags": ["road", "driving", "budget", "route"], "created_at": "2026-11-02T00:00:00+00:00", "updated_at": "2026-11-02T00:00:00+00:00", "expires_at": null}
+      ],
+      "expected_relevant_memory_ids": ["m-procedure-route"],
+      "expected_preferences": {"preferred_transportation": "driving"}
+    },
+    {
+      "scenario_id": "episodic-failure-pattern-retrieval",
+      "goal": "Plan a coastal trip and check the ferry route because crossings can fail.",
+      "current_request": {"destination": "Picton", "budget_total_minor": 210000, "transportation": "mixed"},
+      "requested_preference_keys": ["episodic_memory"],
+      "memories": [
+        {"id": "m-episode-ferry", "memory_type": "EPISODIC", "key": "previous_ferry_failure", "value": "An earlier simulated ferry lookup returned no sailing; switch to a road alternative and ask before changing dates.", "confidence": 0.75, "provenance": "SYSTEM_OBSERVED", "user_confirmed": false, "enabled": true, "tags": ["ferry", "crossing", "route", "replanning"], "created_at": "2026-11-03T00:00:00+00:00", "updated_at": "2026-11-03T00:00:00+00:00", "expires_at": null}
+      ],
+      "expected_relevant_memory_ids": ["m-episode-ferry"],
+      "expected_preferences": {"preferred_transportation": "mixed"}
+    },
+    {
+      "scenario_id": "conflicting-confirmed-preferences",
+      "goal": "Plan a city trip; I am comparing bus travel with a car this time.",
+      "current_request": {"destination": "Auckland", "budget_total_minor": 200000, "transportation": null},
+      "requested_preference_keys": ["preferred_transportation"],
+      "memories": [
+        {"id": "m-conflict-drive", "memory_type": "SEMANTIC", "key": "preferred_transportation", "value": "driving", "confidence": 0.95, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["car", "driving", "road"], "created_at": "2026-09-01T00:00:00+00:00", "updated_at": "2026-09-01T00:00:00+00:00", "expires_at": null},
+        {"id": "m-conflict-bus", "memory_type": "SEMANTIC", "key": "preferred_transportation", "value": "public_transit", "confidence": 0.9, "provenance": "USER_CONFIRMED", "user_confirmed": true, "enabled": true, "tags": ["bus", "city", "transit"], "created_at": "2026-10-01T00:00:00+00:00", "updated_at": "2026-10-01T00:00:00+00:00", "expires_at": null}
+      ],
+      "expected_relevant_memory_ids": ["m-conflict-drive", "m-conflict-bus"],
+      "expected_preferences": {},
+      "forbidden_preferences": ["preferred_transportation"]
+    }
+  ]
+}

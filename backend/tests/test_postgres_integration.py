@@ -24,7 +24,7 @@ from app.config.settings import settings
 from app.domain.schemas import TripRequest
 from app.main import app
 from app.persistence.db import SessionLocal
-from app.persistence.models import AgentRun, ModelBudgetBatch, ModelCallAttempt, Trip
+from app.persistence.models import AgentRun, MemoryRecord, ModelBudgetBatch, ModelCallAttempt, Trip
 
 
 @pytest.fixture
@@ -165,11 +165,149 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert fixture_data["summary"]["model_provider"] == "FIXTURE_MODEL"
     assert fixture_data["summary"]["scenario_count"] == 30
     assert fixture_data["summary"]["replanning_success_rate"] == 1.0
+
+    research_evaluation = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v1",
+            "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+        },
+    )
+    assert research_evaluation.status_code == 202, research_evaluation.text
+    research_result = client.get(f"/api/evaluations/{research_evaluation.json()['id']}")
+    assert research_result.status_code == 200
+    research_data = research_result.json()
+    assert research_data["status"] == "completed", research_data.get("failure_reason")
+    assert research_data["summary"]["scenario_count"] == 72
+    assert len(research_data["results"]) == 72
+    assert research_data["summary"]["dataset_sha256"] == (
+        "7bb1f57235ce7e307d38e9728b54e3f1c246085c7b125e13a40357cca90d519b"
+    )
+    assert research_data["summary"]["dataset_split_counts"] == {
+        "development": 24,
+        "held_out_test": 24,
+        "validation": 24,
+    }
+    assert research_data["summary"]["live_model_validation"] == "NOT_TESTED"
+
+    fixture_research_evaluation = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v1",
+            "strategy": "LANGGRAPH_FIXTURE_AGENT",
+        },
+    )
+    assert fixture_research_evaluation.status_code == 202, fixture_research_evaluation.text
+    fixture_research_result = client.get(f"/api/evaluations/{fixture_research_evaluation.json()['id']}")
+    assert fixture_research_result.status_code == 200
+    fixture_research_data = fixture_research_result.json()
+    assert fixture_research_data["status"] == "completed", fixture_research_data.get("failure_reason")
+    assert fixture_research_data["summary"]["scenario_count"] == 72
+    assert len(fixture_research_data["results"]) == 72
+    assert fixture_research_data["summary"]["dataset_sha256"] == research_data["summary"]["dataset_sha256"]
+    assert fixture_research_data["summary"]["task_success_rate"] == 1.0
+    assert fixture_research_data["summary"]["expected_tool_recovery_accuracy"] == 1.0
+    assert fixture_research_data["summary"]["unverified_constraint_preservation_rate"] == 1.0
+    assert fixture_research_data["summary"]["replanning_success_rate"] == 1.0
+    assert fixture_research_data["summary"]["insufficient_data_detection_rate"] == 1.0
     assert fixture_data["summary"]["tool_recovery_rate"] == 1.0
     recovery_rows = [row for row in fixture_data["results"] if row["scenario_id"].startswith("recovery-")]
     assert len(recovery_rows) == 3
     assert all(row["success"] and row["metrics"]["tool_call_count"] >= 4 for row in recovery_rows)
     assert all(row["metrics"]["task_success"] for row in fixture_data["results"])
+
+    parallel_evaluation = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v1",
+            "strategy": "MULTI_AGENT_PARALLEL_RESEARCH",
+        },
+    )
+    assert parallel_evaluation.status_code == 202, parallel_evaluation.text
+    parallel_result = client.get(f"/api/evaluations/{parallel_evaluation.json()['id']}")
+    assert parallel_result.status_code == 200
+    parallel_data = parallel_result.json()
+    assert parallel_data["status"] == "completed", parallel_data.get("failure_reason")
+    assert parallel_data["summary"]["scenario_count"] == 72
+    assert parallel_data["summary"]["dataset_sha256"] == research_data["summary"]["dataset_sha256"]
+    assert parallel_data["summary"]["total_model_call_count"] == 0
+    assert parallel_data["summary"]["shared_budget_per_scenario"]["workers_share_one_ledger"] is True
+    assert parallel_data["summary"]["shared_batch_budget"]["workers_share_one_ledger"] is True
+    assert parallel_data["summary"]["shared_batch_budget"]["tool_call_count"] == parallel_data["summary"]["total_tool_call_count"]
+    assert parallel_data["summary"]["shared_batch_budget"]["agent_call_count"] == parallel_data["summary"]["total_agent_call_count"]
+    assert len(parallel_data["results"]) == 72
+    assert all(
+        row["metrics"]["model_call_count"] == 0
+        and row["metrics"]["tool_call_count"] <= 8
+        and row["metrics"]["agent_call_count"] <= 24
+        for row in parallel_data["results"]
+    )
+
+    v2_run_ids = []
+    for strategy in ("DETERMINISTIC_OR_TOOLS_BASELINE", "LANGGRAPH_FIXTURE_AGENT"):
+        v2_evaluation = client.post(
+            "/api/evaluations",
+            json={
+                "dataset_version": "planning-research-v2",
+                "strategy": strategy,
+                "configuration": {"selected_split": "VALIDATION"},
+            },
+        )
+        assert v2_evaluation.status_code == 202, v2_evaluation.text
+        v2_run_id = v2_evaluation.json()["id"]
+        v2_run_ids.append(v2_run_id)
+        v2_result = client.get(f"/api/evaluations/{v2_run_id}")
+        assert v2_result.status_code == 200, v2_result.text
+        v2_data = v2_result.json()
+        assert v2_data["status"] == "completed", v2_data.get("failure_reason")
+        assert v2_data["manifest"]["configuration"]["selected_split"] == "VALIDATION"
+        assert v2_data["summary"]["selected_split"] == "VALIDATION"
+        assert v2_data["summary"]["selected_scenario_count"] == 34
+        assert v2_data["summary"]["scored_scenario_count"] == 26
+        assert v2_data["summary"]["not_tested_scenario_count"] == 8
+        assert v2_data["summary"]["known_limitations"]
+        assert v2_data["manifest"]["executed"]["known_limitations"]
+        assert len(v2_data["results"]) == 34
+        fixture_row = next(
+            row
+            for row in v2_data["results"]
+            if row["metrics"].get("scorable_offline")
+        )
+        assert fixture_row["metrics"]["trajectory"]["task"]["scenario_id"] == fixture_row["scenario_id"]
+        assert fixture_row["metrics"]["trajectory"]["agent_configuration"]["strategy"] == strategy
+        assert fixture_row["metrics"]["trajectory"]["state_transitions"]
+
+        json_export = client.get(f"/api/evaluations/{v2_run_id}/export.json")
+        assert json_export.status_code == 200
+        assert json_export.json()["manifest"]["configuration"]["selected_split"] == "VALIDATION"
+        assert len(json_export.json()["results"]) == 34
+        csv_export = client.get(f"/api/evaluations/{v2_run_id}/export.csv")
+        assert csv_export.status_code == 200
+        assert "dataset_sha256" in csv_export.text.splitlines()[0]
+        assert len(csv_export.text.splitlines()) == 35
+
+    paired_comparison = client.post("/api/evaluations/compare", json={"run_ids": v2_run_ids})
+    assert paired_comparison.status_code == 200, paired_comparison.text
+    paired_data = paired_comparison.json()
+    assert paired_data["dataset_version"] == "planning-research-v2"
+    assert paired_data["scenario_count"] == 26
+    assert paired_data["comparisons_to_first_run"][0]["total_scenario_count"] == 34
+
+    different_split = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v2",
+            "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+            "configuration": {"selected_split": "DEVELOPMENT"},
+        },
+    )
+    assert different_split.status_code == 202, different_split.text
+    different_split_compare = client.post(
+        "/api/evaluations/compare",
+        json={"run_ids": [v2_run_ids[0], different_split.json()["id"]]},
+    )
+    assert different_split_compare.status_code == 422
+    assert "same non-empty scorable scenario set" in different_split_compare.json()["detail"]
 
     # A new request/session reads persisted JSONB state rather than process memory.
     assert client.get(f"/api/trips/{trip_id}").json()["current_revision"] == 2
@@ -277,3 +415,76 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
             session.execute(delete(AgentRun).where(AgentRun.id == run_id))
             session.execute(delete(Trip).where(Trip.id == trip_id))
             session.commit()
+
+
+@pytest.mark.integration
+def test_postgres_layered_memory_crud_context_override_and_offline_evaluation(
+    postgres_client: TestClient,
+) -> None:
+    client = postgres_client
+    response = client.post(
+        "/api/memory/entries",
+        json={
+            "memory_type": "SEMANTIC",
+            "key": "preferred_transportation",
+            "value": "driving",
+            "confidence": 0.93,
+            "provenance": "USER_CONFIRMED",
+            "user_confirmed": True,
+            "enabled": True,
+            "source_ref": "integration-test",
+            "tags": ["road trip", "car"],
+        },
+    )
+    assert response.status_code == 201, response.text
+    memory_id = UUID(response.json()["id"])
+
+    try:
+        entry = client.get(f"/api/memory/entries/{memory_id}")
+        assert entry.status_code == 200
+        assert entry.json()["confidence"] == 0.93
+        assert entry.json()["provenance"] == "USER_CONFIRMED"
+        assert entry.json()["user_confirmed"] is True
+
+        listing = client.get("/api/memory/entries?memory_type=SEMANTIC&include_disabled=false")
+        assert any(row["id"] == str(memory_id) for row in listing.json())
+
+        preview = client.post(
+            "/api/memory/context-preview",
+            json={
+                "goal": "Use public transit for the current city trip.",
+                "current_request": {"transportation": "public_transit", "budget_total_minor": 100000},
+                "requested_preference_keys": ["preferred_transportation"],
+                "memory_strategy": "HYBRID_MEMORY",
+                "context_strategy": "STRUCTURED_COMPRESSION",
+                "permissions": {"may_book": False},
+                "tool_sources": [{"tool": "route_lookup", "data_mode": "SIMULATED_DATA"}],
+                "task_state": {"status": "planning"},
+            },
+        )
+        assert preview.status_code == 200, preview.text
+        assert preview.json()["effective_preferences"]["preferred_transportation"] == "public_transit"
+        assert preview.json()["context"]["memories"] == []
+        assert all(preview.json()["preservation"].values())
+
+        disabled = client.patch(f"/api/memory/entries/{memory_id}", json={"enabled": False})
+        assert disabled.status_code == 200
+        assert disabled.json()["enabled"] is False
+        assert client.get(f"/api/memory/entries/{memory_id}").json()["enabled"] is False
+
+        evaluation = client.post("/api/memory/evaluate")
+        assert evaluation.status_code == 200, evaluation.text
+        assert evaluation.json()["dataset_version"] == "memory-context-v1"
+        assert evaluation.json()["dataset_scenario_count"] == 8
+        assert evaluation.json()["model_call_count"] == 0
+        assert evaluation.json()["live_model_validation"] == "NOT_TESTED"
+
+        deleted = client.delete(f"/api/memory/entries/{memory_id}")
+        assert deleted.status_code == 204
+        assert client.get(f"/api/memory/entries/{memory_id}").status_code == 404
+    finally:
+        with SessionLocal() as session:
+            record = session.get(MemoryRecord, memory_id)
+            if record:
+                session.delete(record)
+                session.commit()

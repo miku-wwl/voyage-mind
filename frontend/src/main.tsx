@@ -8,6 +8,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
+import { WorkspaceModeProvider } from './context/workspace-mode-provider'
 // Generated Routes
 import { routeTree } from './routeTree.gen'
 // Styles
@@ -48,7 +49,9 @@ if (!rootElement.innerHTML) {
         <ThemeProvider>
           <FontProvider>
             <DirectionProvider>
-              <RouterProvider router={router} />
+              <WorkspaceModeProvider>
+                <RouterProvider router={router} />
+              </WorkspaceModeProvider>
             </DirectionProvider>
           </FontProvider>
         </ThemeProvider>

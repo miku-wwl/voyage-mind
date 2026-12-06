@@ -10,26 +10,30 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from app.api.learning import router as learning_router
+from app.api.providers import router as providers_router
 from app.api.router import router
 from app.config.settings import settings
+from app.tools.providers import close_travel_providers
 
 span_exporter = InMemorySpanExporter()
 tracer_provider = TracerProvider()
 tracer_provider.add_span_processor(SimpleSpanProcessor(span_exporter))
 trace.set_tracer_provider(tracer_provider)
-tracer = trace.get_tracer("voyagemind.api", "0.1.0")
+tracer = trace.get_tracer("voyagemind.api", "1.0.0")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     yield
+    close_travel_providers()
     tracer_provider.shutdown()
 
 
 app = FastAPI(
     title="VoyageMind API",
     summary="Local-first autonomous travel planning research runtime",
-    version="0.1.0",
+    version="1.0.0",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
@@ -42,6 +46,8 @@ app.add_middleware(
     allow_headers=["Content-Type", "Last-Event-ID", "X-Request-ID"],
 )
 app.include_router(router, prefix="/api")
+app.include_router(providers_router, prefix="/api")
+app.include_router(learning_router, prefix="/api")
 
 
 @app.middleware("http")

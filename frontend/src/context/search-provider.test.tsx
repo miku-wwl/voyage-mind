@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, type RenderResult } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { SearchProvider } from '@/context/search-provider'
+import { WorkspaceModeProvider } from '@/context/workspace-mode-provider'
 
 const COMMAND_MENU_PLACEHOLDER = 'Type a command or search...'
 
@@ -24,8 +25,13 @@ vi.mock('@/context/theme-provider', () => ({
 
 type ShortcutModifier = 'Control' | 'Meta'
 
-async function renderWithSearchProvider() {
-  return await render(<SearchProvider>{null}</SearchProvider>)
+async function renderWithSearchProvider(mode: 'product' | 'research' = 'product') {
+  document.cookie = `voyagemind_workspace_mode=${mode}; path=/`
+  return await render(
+    <WorkspaceModeProvider>
+      <SearchProvider>{null}</SearchProvider>
+    </WorkspaceModeProvider>
+  )
 }
 
 /**
@@ -118,7 +124,7 @@ describe('SearchProvider and CommandMenu', () => {
   })
 
   it('navigates to an agent route from the grouped command menu', async () => {
-    const screen = await renderWithSearchProvider()
+    const screen = await renderWithSearchProvider('research')
     const { getByPlaceholder } = screen
 
     await openCommandPalette(screen)

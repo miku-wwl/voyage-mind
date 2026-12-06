@@ -1,7 +1,7 @@
 {
   "name": "voyagemind-frontend",
   "private": false,
-  "version": "0.1.1",
+  "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && tsc -b",
+    "build": "vite build && tsc -b && pnpm licenses list --prod --json | node scripts/generate-third-party-notices.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "format:check": "prettier --check .",

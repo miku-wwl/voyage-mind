@@ -1,7 +1,8 @@
-import { Children, cloneElement, isValidElement, lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { Children, cloneElement, isValidElement, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { useWorkspaceMode } from '@/context/use-workspace-mode'
 import {
   Activity,
   Archive,
@@ -24,6 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import { Header } from '@/components/layout/header'
+import { createDemoTripRequest } from './demo-templates'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -35,9 +37,13 @@ import {
   money,
   type AgentEvent,
   type AgentRun,
+  type EvaluationStrategy,
   type Itinerary,
+  type LayeredMemory,
+  type MemoryEvaluation,
   type Place,
   type Preference,
+  type ProviderObservation,
   type SavedPlace,
   type Trip,
   type TripRequest,
@@ -115,17 +121,18 @@ function MetricCard({ label, value, hint, icon: Icon }: { label: string; value: 
 }
 
 export function OverviewPage() {
+  const { mode } = useWorkspaceMode()
   const overview = useQuery({ queryKey: ['overview'], queryFn: api.overview, refetchInterval: 5000 })
   const trips = useQuery({ queryKey: ['trips'], queryFn: () => api.trips() })
-  if (overview.isPending) return <PageFrame title='Overview' description='Your local travel research workspace'><LoadingCard /></PageFrame>
+  if (overview.isPending) return <PageFrame title='Overview' description='Your local travel planning workspace'><LoadingCard /></PageFrame>
   if (overview.error) return <PageFrame title='Overview'><ErrorNotice error={overview.error} retry={() => void overview.refetch()} /></PageFrame>
   const data = overview.data
   const latestTrips = trips.data?.items.slice(0, 4) ?? []
   return (
-    <PageFrame title='Overview' description='A clear view of trips, agent runs, and research results' action={<Button asChild><Link to='/new-trip'><Plus /> Create new trip</Link></Button>}>
+    <PageFrame title='Overview' description='A clear view of trips, planning activity, and recorded results' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}><Plus /> Create new trip</Link></Button>}>
       <div className='flex flex-col justify-between gap-4 rounded-2xl border bg-gradient-to-br from-card to-muted/30 p-6 md:flex-row md:items-center md:p-8'>
-        <div className='max-w-2xl'><p className='mb-2 text-sm font-medium text-primary'>VoyageMind · Local research mode</p><h2 className='text-2xl font-semibold tracking-tight md:text-3xl'>Plan with constraints. Verify every estimate.</h2><p className='mt-3 text-sm leading-6 text-muted-foreground'>Create a trip request and let the LangGraph runtime gather simulated travel options, solve a route, and check the result against your constraints.</p></div>
-        <div className='flex shrink-0 flex-col gap-2 sm:flex-row'><Button asChild><Link to='/new-trip'>Start a trip <ArrowRight /></Link></Button><Button asChild variant='outline'><Link to='/agent-activity'>View agent activity</Link></Button></div>
+        <div className='max-w-2xl'><p className='mb-2 text-sm font-medium text-primary'>VoyageMind · Local {mode} mode</p><h2 className='text-2xl font-semibold tracking-tight md:text-3xl'>Plan with constraints. Verify every estimate.</h2><p className='mt-3 text-sm leading-6 text-muted-foreground'>Create a trip request and let the LangGraph runtime gather simulated travel options, solve a route, and check the result against your constraints.</p></div>
+        <div className='flex shrink-0 flex-col gap-2 sm:flex-row'><Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Start a trip <ArrowRight /></Link></Button><Button asChild variant='outline'><Link to='/agent-activity'>View agent activity</Link></Button></div>
       </div>
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
         <MetricCard label='Active trips' value={data.active_trips} hint='Drafts and current planning work' icon={MapPin} />
@@ -137,7 +144,7 @@ export function OverviewPage() {
         <Card className='min-w-0'><CardHeader><CardTitle>My trips</CardTitle><CardDescription>Recent requests saved to PostgreSQL</CardDescription></CardHeader><CardContent className='space-y-3'>
           {trips.isPending && <p className={muted}>Loading trips…</p>}
           {trips.error && <ErrorNotice error={trips.error} retry={() => void trips.refetch()} />}
-          {!trips.isPending && !trips.error && latestTrips.length === 0 && <EmptyState title='Your first trip starts here' detail='Save a request to keep its constraints and planning history together.' action={<Button asChild size='sm'><Link to='/new-trip'>Create a trip</Link></Button>} />}
+          {!trips.isPending && !trips.error && latestTrips.length === 0 && <EmptyState title='Your first trip starts here' detail='Save a request to keep its constraints and planning history together.' action={<Button asChild size='sm'><Link to='/new-trip' search={{ demo: undefined }}>Create a trip</Link></Button>} />}
           {latestTrips.map((trip) => <TripRow key={trip.id} trip={trip} />)}
           {(trips.data?.total ?? 0) > 4 && <Button asChild size='sm' variant='ghost'><Link to='/trips'>View all trips <ArrowRight /></Link></Button>}
         </CardContent></Card>
@@ -172,33 +179,55 @@ function defaultTripRequest(): TripRequest {
   }
 }
 
-function TripForm({ onSaved }: { onSaved: (trip: Trip, plan: boolean) => void }) {
-  const [form, setForm] = useState<TripRequest>(defaultTripRequest)
-  const [mustVisit, setMustVisit] = useState('')
-  const [excluded, setExcluded] = useState('')
+function mergePreferenceSnapshot(template: string[], saved: string[]): string[] {
+  const byKey = new Map<string, string>()
+  for (const item of [...template, ...saved]) {
+    const separator = item.indexOf('=')
+    if (separator > 0) byKey.set(item.slice(0, separator), item)
+  }
+  return [...byKey.values()]
+}
+
+function TripForm({ onSaved, initialRequest, applyStoredPreferences = true }: { onSaved: (trip: Trip, plan: boolean) => void; initialRequest?: TripRequest; applyStoredPreferences?: boolean }) {
+  const [form, setForm] = useState<TripRequest>(() => initialRequest ?? defaultTripRequest())
+  const [mustVisit, setMustVisit] = useState(() => initialRequest?.must_visit.join(', ') ?? '')
+  const [excluded, setExcluded] = useState(() => initialRequest?.excluded_places.join(', ') ?? '')
   const preferences = useQuery({ queryKey: ['preferences'], queryFn: api.preferences })
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settings })
   const savedPlaces = useQuery({ queryKey: ['saved-places'], queryFn: () => api.savedPlaces() })
+  const layeredMemories = useQuery({ queryKey: ['memory-entries'], queryFn: api.memoryEntries })
   const preferencesApplied = useRef(false)
   useEffect(() => {
-    if (preferencesApplied.current || !preferences.data || !settings.data || !savedPlaces.data) return
+    if (!applyStoredPreferences) {
+      preferencesApplied.current = true
+      return
+    }
+    if (preferencesApplied.current || !preferences.data || !settings.data || !savedPlaces.data || !layeredMemories.data) return
     preferencesApplied.current = true
     const confirmed = preferences.data.filter((item) => item.active && item.source_type === 'CONFIRMED_LONG_TERM_MEMORY')
     const values = new Map(confirmed.map((item) => [item.key, item.value]))
-    const rememberedDestinations = values.get('preferred_destinations')
+    const now = Date.now()
+    const currentLayered = layeredMemories.data.filter((item) => item.memory_type === 'SEMANTIC' && item.enabled && item.user_confirmed && (!item.expires_at || Date.parse(item.expires_at) > now))
+    const layeredGroups = new Map<string, LayeredMemory[]>()
+    for (const item of currentLayered) layeredGroups.set(item.key, [...(layeredGroups.get(item.key) ?? []), item])
+    const safeLayered = [...layeredGroups.values()].filter((items) => new Set(items.map((item) => JSON.stringify(item.value))).size === 1).flat()
+    const layeredValues = new Map(safeLayered.map((item) => [item.key, item.value]))
+    const rememberedDestinations = layeredValues.get('preferred_destinations') ?? values.get('preferred_destinations')
     const preferredDestinations = [
       ...(Array.isArray(rememberedDestinations) ? rememberedDestinations.filter((item): item is string => typeof item === 'string') : typeof rememberedDestinations === 'string' ? rememberedDestinations.split(',').map((item) => item.trim()).filter(Boolean) : []),
       ...savedPlaces.data.filter((item) => item.preference_type === 'PREFERRED').map((item) => item.place.city),
     ].filter((item, index, all) => all.findIndex((candidate) => candidate.toLocaleLowerCase() === item.toLocaleLowerCase()) === index)
-    const preferenceSnapshot = confirmed.filter((item) => item.key !== 'preferred_destinations').map((item) => `${item.key}=${JSON.stringify(item.value)}`)
+    const layeredKeys = new Set(safeLayered.map((item) => item.key))
+    const preferenceSnapshot = confirmed.filter((item) => item.key !== 'preferred_destinations' && !layeredKeys.has(item.key)).map((item) => `${item.key}=${JSON.stringify(item.value)}`)
+    preferenceSnapshot.push(...safeLayered.filter((item) => item.key !== 'preferred_destinations').map((item) => `${item.key}=${JSON.stringify(item.value)}`))
     if (preferredDestinations.length) preferenceSnapshot.push(`preferred_destinations=${JSON.stringify(preferredDestinations)}`)
     setExcluded(savedPlaces.data.filter((item) => item.preference_type === 'EXCLUDED').map((item) => item.place.city).join(', '))
     const stringValue = (key: string) => {
-      const value = values.get(key)
+      const value = layeredValues.get(key) ?? values.get(key)
       return typeof value === 'string' ? value : undefined
     }
     const numberValue = (key: string) => {
-      const value = values.get(key)
+      const value = layeredValues.get(key) ?? values.get(key)
       return typeof value === 'number' && Number.isFinite(value) ? value : undefined
     }
     const transportation = stringValue('preferred_transportation')
@@ -211,9 +240,9 @@ function TripForm({ onSaved }: { onSaved: (trip: Trip, plan: boolean) => void })
       accommodation_preference: stringValue('accommodation_preference') ?? current.accommodation_preference,
       max_daily_driving_minutes: numberValue('max_daily_driving_minutes') ?? current.max_daily_driving_minutes,
       max_walking_distance_km: numberValue('max_walking_distance_km') ?? current.max_walking_distance_km,
-      confirmed_preferences: preferenceSnapshot,
+      confirmed_preferences: mergePreferenceSnapshot(current.confirmed_preferences, preferenceSnapshot),
     }))
-  }, [preferences.data, settings.data, savedPlaces.data])
+  }, [applyStoredPreferences, preferences.data, settings.data, savedPlaces.data, layeredMemories.data])
   const save = useMutation({
     mutationFn: async ({ plan }: { plan: boolean }) => {
       const created = await api.createTrip({
@@ -278,7 +307,7 @@ function TripForm({ onSaved }: { onSaved: (trip: Trip, plan: boolean) => void })
         </CardContent></Card>
       </div>
       <aside className='space-y-4 xl:sticky xl:top-20 xl:self-start'>
-        <Card><CardHeader><CardTitle>Before planning</CardTitle><CardDescription>VoyageMind v0.1 local research mode</CardDescription></CardHeader><CardContent className='space-y-4 text-sm'>
+        <Card><CardHeader><CardTitle>Before planning</CardTitle><CardDescription>VoyageMind v0.9 local product mode</CardDescription></CardHeader><CardContent className='space-y-4 text-sm'>
           <InfoLine label='Model' value='Fixture Model · deterministic' />
           <InfoLine label='Travel data' value='Static NZ references + simulated estimates' />
           <InfoLine label='Budget' value='No paid API calls' />
@@ -303,8 +332,12 @@ function InfoLine({ label, value }: { label: string; value: string }) {
   return <div className='flex items-start justify-between gap-4 border-b pb-3 last:border-0 last:pb-0'><span className='text-muted-foreground'>{label}</span><span className='text-right font-medium'>{value}</span></div>
 }
 
-export function NewTripPage() {
-  return <PageFrame title='New trip' description='Turn a travel goal into a verifiable request'><TripForm onSaved={(trip, plan) => { window.location.assign(`/trips/${trip.id}${plan ? '?workspace=1' : ''}`) }} /></PageFrame>
+export function NewTripPage({ demo }: { demo?: string }) {
+  const initialRequest = useMemo(() => createDemoTripRequest(demo), [demo])
+  return <PageFrame title='New trip' description='Turn a travel goal into a verifiable request'>
+    {demo && initialRequest && <div className='rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm'><span className='font-medium'>Demo template loaded.</span> Review every constraint, then choose whether to save and run the local fixture planner. No model provider is called.</div>}
+    <TripForm key={demo ?? 'blank'} initialRequest={initialRequest} applyStoredPreferences={!initialRequest || demo === 'personalized'} onSaved={(trip, plan) => { window.location.assign(`/trips/${trip.id}${plan ? '?workspace=1' : ''}`) }} />
+  </PageFrame>
 }
 
 export function TripsPage() {
@@ -315,13 +348,13 @@ export function TripsPage() {
   const archive = useMutation({ mutationFn: ({ id, archived }: { id: string; archived: boolean }) => api.archiveTrip(id, archived), onSuccess: (_trip, variables) => { toast.success(variables.archived ? 'Trip archived.' : 'Trip restored.'); void client.invalidateQueries({ queryKey: ['trips'] }) }, onError: (error) => toast.error(error.message) })
   const remove = useMutation({ mutationFn: (id: string) => api.deleteTrip(id), onSuccess: () => { toast.success('Trip deleted.'); void client.invalidateQueries({ queryKey: ['trips'] }) }, onError: (error) => toast.error(error.message) })
   return (
-    <PageFrame title='My trips' description='Search, revise, archive, and remove saved requests' action={<Button asChild><Link to='/new-trip'><Plus /> New trip</Link></Button>}>
+    <PageFrame title='My trips' description='Search, revise, archive, and remove saved requests' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}><Plus /> New trip</Link></Button>}>
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
         <div className='relative max-w-md flex-1'><Search className='absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground' /><Input className='pl-9' value={search} onChange={(event) => setSearch(event.target.value)} placeholder='Search trips' aria-label='Search trips' /></div>
         <label className='flex items-center gap-2 text-sm text-muted-foreground'><input type='checkbox' checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} /> Show archived</label>
         <span className='text-sm text-muted-foreground'>{query.data?.total ?? 0} trips</span>
       </div>
-        {query.isPending ? <LoadingCard label='Loading saved trips…' /> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : query.data.items.length === 0 ? <EmptyState title={search ? 'No matching trips' : 'No trips saved yet'} detail={search ? 'Try a different search term.' : 'Create a trip to save its constraints and planning history in PostgreSQL.'} action={!search && <Button asChild><Link to='/new-trip'>Create your first trip</Link></Button>} /> : <div className='space-y-3'>{query.data.items.map((trip) => <TripRow key={trip.id} trip={trip} trailing={<>{<Button size='sm' variant='ghost' onClick={() => archive.mutate({ id: trip.id, archived: !trip.archived })} disabled={archive.isPending}>{trip.archived ? <RefreshCw /> : <Archive />} {trip.archived ? 'Restore' : 'Archive'}</Button>}<Button size='sm' variant='ghost' className='text-destructive hover:text-destructive' onClick={() => { if (window.confirm(`Delete “${trip.title}” and its saved history? This cannot be undone.`)) remove.mutate(trip.id) }} disabled={remove.isPending}><Trash2 /> Delete</Button></>} />)}</div>}
+        {query.isPending ? <LoadingCard label='Loading saved trips…' /> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : query.data.items.length === 0 ? <EmptyState title={search ? 'No matching trips' : 'No trips saved yet'} detail={search ? 'Try a different search term.' : 'Create a trip to save its constraints and planning history in PostgreSQL.'} action={!search && <Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Create your first trip</Link></Button>} /> : <div className='space-y-3'>{query.data.items.map((trip) => <TripRow key={trip.id} trip={trip} trailing={<>{<Button size='sm' variant='ghost' onClick={() => archive.mutate({ id: trip.id, archived: !trip.archived })} disabled={archive.isPending}>{trip.archived ? <RefreshCw /> : <Archive />} {trip.archived ? 'Restore' : 'Archive'}</Button>}<Button size='sm' variant='ghost' className='text-destructive hover:text-destructive' onClick={() => { if (window.confirm(`Delete “${trip.title}” and its saved history? This cannot be undone.`)) remove.mutate(trip.id) }} disabled={remove.isPending}><Trash2 /> Delete</Button></>} />)}</div>}
     </PageFrame>
   )
 }
@@ -408,6 +441,8 @@ function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
       <Card><CardHeader><CardTitle>Accommodation estimates</CardTitle><CardDescription>One synthetic central stay estimate per planned overnight stop; not inventory or availability.</CardDescription></CardHeader><CardContent className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>{itinerary.days.filter((day) => day.accommodation).map((day) => <div key={day.day} className='rounded-lg border p-4'><div className='flex items-center justify-between gap-2'><p className='font-medium'>Night after Day {day.day}</p><span className='text-xs text-muted-foreground'>{day.accommodation?.data_mode}</span></div><p className='mt-2 text-sm'>{day.accommodation?.name} · {day.accommodation?.city}</p><p className='mt-1 text-xs text-muted-foreground'>{money(day.accommodation?.nightly_cost_minor ?? 0, itinerary.currency)} per night · {day.accommodation?.source.license}</p></div>)}{itinerary.days.every((day) => !day.accommodation) && <p className={muted}>No overnight stays in this itinerary.</p>}</CardContent></Card>
       <Card><CardHeader><div className='flex flex-wrap items-center justify-between gap-2'><div><CardTitle>Daily itinerary</CardTitle><CardDescription>{itinerary.summary}</CardDescription></div><select className='h-9 rounded-md border border-input bg-background px-3 text-sm' value={selectedDay ?? ''} onChange={(event) => setSelectedDay(event.target.value ? Number(event.target.value) : null)} aria-label='Filter itinerary by day'><option value=''>All days</option>{itinerary.days.map((day) => <option value={day.day} key={day.day}>Day {day.day}</option>)}</select></div></CardHeader><CardContent className='space-y-4'>{days.map((day) => <article key={day.day} className='grid gap-4 rounded-xl border p-4 sm:grid-cols-[120px_1fr]'><div><p className='font-semibold'>Day {day.day}</p><p className='mt-1 text-xs text-muted-foreground'>{formatDate(day.date)}</p><p className='mt-3 text-xs text-muted-foreground'>{day.city}</p></div><div className='relative space-y-3 border-l pl-5'>{day.activities.map((activity, index) => <div className='relative rounded-lg bg-muted/40 p-3' key={`${day.day}-${index}`}><span className='absolute -left-[1.58rem] top-4 size-2.5 rounded-full border-2 border-background bg-primary' /><div className='flex flex-wrap items-center justify-between gap-2'><p className='font-medium'>{activity.title}</p><span className='text-xs text-muted-foreground'>{activity.start_time} · {activity.duration_minutes} min</span></div><p className='mt-1 text-sm text-muted-foreground'>{activity.description}</p><p className='mt-2 text-xs text-muted-foreground'>Activity estimate {money(activity.estimated_cost_minor, itinerary.currency)} · {activity.data_mode}</p></div>)}<div className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground'><span><Clock3 className='mr-1 inline size-3.5' />{day.travel_minutes} min travel</span><span>{(day.driving_distance_m / 1000).toFixed(0)} km illustrative distance</span><span className='font-medium text-foreground'>{money(day.estimated_budget_minor, itinerary.currency)} day estimate</span></div></div></article>)}</CardContent></Card>
       <div className='grid gap-4 lg:grid-cols-2'>
+        {itinerary.solver_outcome && <Card><CardHeader><CardTitle>Solver outcome</CardTitle><CardDescription>The solver status describes the configured model and its available estimates.</CardDescription></CardHeader><CardContent><span className='rounded border px-2 py-1 font-mono text-sm'>{itinerary.solver_outcome}</span></CardContent></Card>}
+        {itinerary.constraint_assessments?.length ? <Card><CardHeader><CardTitle>Constraint evidence</CardTitle><CardDescription>Unknown or unavailable evidence stays explicit.</CardDescription></CardHeader><CardContent className='space-y-2'>{itinerary.constraint_assessments.map((assessment) => <div className='flex flex-wrap items-start justify-between gap-3 rounded-md border p-3' key={assessment.name}><div><p className='text-sm font-medium'>{assessment.name.replaceAll('_', ' ')}</p><p className='mt-1 text-xs text-muted-foreground'>{assessment.detail}</p></div><span className='rounded border px-2 py-1 font-mono text-[10px] tracking-wide'>{assessment.status}</span></div>)}</CardContent></Card> : null}
         <Card><CardHeader><CardTitle>Constraint checks</CardTitle><CardDescription>Independent validation results returned by the backend</CardDescription></CardHeader><CardContent className='space-y-2'>{itinerary.constraint_checks.map((check) => <div className='flex gap-3 rounded-md border p-3' key={check.name}><span className={`mt-0.5 flex size-5 items-center justify-center rounded-full ${check.passed ? 'bg-emerald-500/10 text-emerald-600' : 'bg-destructive/10 text-destructive'}`}>{check.passed ? <Check className='size-3.5' /> : <X className='size-3.5' />}</span><div><p className='text-sm font-medium'>{check.name.replaceAll('_', ' ')}</p><p className='mt-1 text-xs text-muted-foreground'>{check.detail}</p></div></div>)}</CardContent></Card>
         <Card><CardHeader><CardTitle>Sources and assumptions</CardTitle><CardDescription>Provenance and known limits</CardDescription></CardHeader><CardContent className='space-y-4'><section><h3 className='mb-2 text-sm font-medium'>Sources</h3>{itinerary.sources.map((source) => <p key={source.uri} className='break-all text-xs text-muted-foreground'><a className='underline' href={source.uri} target='_blank' rel='noreferrer'>{source.title}<ExternalLink className='ml-1 inline size-3' /></a> · {source.license} · Retrieved {formatDate(source.retrieved_at)}</p>)}</section><section><h3 className='mb-2 text-sm font-medium'>Assumptions</h3><ul className='list-disc space-y-1 pl-5 text-xs text-muted-foreground'>{[...itinerary.assumptions, ...itinerary.limitations].map((item, index) => <li key={index}>{item}</li>)}</ul></section></CardContent></Card>
       </div>
@@ -483,7 +518,7 @@ export function AgentActivityPage() {
     <PageFrame title='Agent activity' description='Inspect persisted run state, tool calls, validation, and failures'>
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'><MetricCard label='Runs loaded' value={items.length} icon={Activity} /><MetricCard label='Completed' value={items.filter((item) => item.status === 'completed').length} icon={Check} /><MetricCard label='Fixture runs' value={items.filter((item) => item.fixture_mode).length} hint='No API token usage is reported' icon={Compass} /><MetricCard label='Failed' value={items.filter((item) => item.status === 'failed').length} icon={CircleAlert} /></div>
       <Card><CardHeader><div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'><div><CardTitle>Agent runs</CardTitle><CardDescription>Run metadata from PostgreSQL; fixture token and cost fields remain empty.</CardDescription></div><select className='h-9 rounded-md border border-input bg-background px-3 text-sm' value={status} onChange={(event) => setStatus(event.target.value)} aria-label='Filter agent runs'><option value=''>All statuses</option>{['queued', 'running', 'completed', 'failed', 'cancelled', 'awaiting_clarification'].map((value) => <option key={value}>{value}</option>)}</select></div></CardHeader><CardContent>
-        {runs.isPending ? <LoadingCard label='Loading run history…' /> : runs.error ? <ErrorNotice error={runs.error} retry={() => void runs.refetch()} /> : items.length === 0 ? <EmptyState title='No runs to inspect' detail='Start planning a saved trip to create a real agent run record.' action={<Button asChild><Link to='/new-trip'>Create a trip</Link></Button>} /> : <div className='overflow-x-auto'><table className='w-full min-w-[760px] text-left text-sm'><thead className='border-b text-xs text-muted-foreground'><tr>{['Trip / run', 'Strategy', 'Provider', 'Status', 'Tools', 'Latency', 'Tokens / cost', 'Validation'].map((column) => <th className='px-3 py-3 font-medium' key={column}>{column}</th>)}</tr></thead><tbody>{items.map((run) => <tr key={run.id} className='border-b last:border-0'><td className='px-3 py-3'><Link className='font-medium hover:underline' to='/trips/$tripId' params={{ tripId: run.trip_id }}>Trip {run.trip_id.slice(0, 8)} <ExternalLink className='ml-1 inline size-3' /></Link><p className='mt-1 font-mono text-xs text-muted-foreground'>{run.id.slice(0, 12)} · rev {run.trip_revision}</p></td><td className='px-3 py-3'>{run.strategy}</td><td className='px-3 py-3'>{run.model_provider}<p className='text-xs text-muted-foreground'>{run.model_name}</p></td><td className='px-3 py-3'><StatusPill status={run.status} /></td><td className='px-3 py-3'>{run.tool_call_count}</td><td className='px-3 py-3'>{run.latency_ms === null ? '—' : `${run.latency_ms} ms`}</td><td className='px-3 py-3'>{run.input_tokens === null ? 'n/a' : `${run.input_tokens} in / ${run.output_tokens ?? 0} out`}<p className='text-xs text-muted-foreground'>{run.estimated_cost_usd === null ? 'not reported' : `$${run.estimated_cost_usd.toFixed(4)}`}</p></td><td className='px-3 py-3'>{run.validation.length ? `${run.validation.filter((check) => check.passed).length}/${run.validation.length} passed` : '—'}{run.failure_reason && <p className='max-w-48 truncate text-xs text-destructive' title={run.failure_reason}>{run.failure_reason}</p>}</td></tr>)}</tbody></table></div>}
+        {runs.isPending ? <LoadingCard label='Loading run history…' /> : runs.error ? <ErrorNotice error={runs.error} retry={() => void runs.refetch()} /> : items.length === 0 ? <EmptyState title='No runs to inspect' detail='Start planning a saved trip to create a real agent run record.' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Create a trip</Link></Button>} /> : <div className='overflow-x-auto'><table className='w-full min-w-[760px] text-left text-sm'><thead className='border-b text-xs text-muted-foreground'><tr>{['Trip / run', 'Strategy', 'Provider', 'Status', 'Tools', 'Latency', 'Tokens / cost', 'Validation'].map((column) => <th className='px-3 py-3 font-medium' key={column}>{column}</th>)}</tr></thead><tbody>{items.map((run) => <tr key={run.id} className='border-b last:border-0'><td className='px-3 py-3'><Link className='font-medium hover:underline' to='/trips/$tripId' params={{ tripId: run.trip_id }}>Trip {run.trip_id.slice(0, 8)} <ExternalLink className='ml-1 inline size-3' /></Link><p className='mt-1 font-mono text-xs text-muted-foreground'>{run.id.slice(0, 12)} · rev {run.trip_revision}</p></td><td className='px-3 py-3'>{run.strategy}</td><td className='px-3 py-3'>{run.model_provider}<p className='text-xs text-muted-foreground'>{run.model_name}</p></td><td className='px-3 py-3'><StatusPill status={run.status} /></td><td className='px-3 py-3'>{run.tool_call_count}</td><td className='px-3 py-3'>{run.latency_ms === null ? '—' : `${run.latency_ms} ms`}</td><td className='px-3 py-3'>{run.input_tokens === null ? 'n/a' : `${run.input_tokens} in / ${run.output_tokens ?? 0} out`}<p className='text-xs text-muted-foreground'>{run.estimated_cost_usd === null ? 'not reported' : `$${run.estimated_cost_usd.toFixed(4)}`}</p></td><td className='px-3 py-3'>{run.validation.length ? `${run.validation.filter((check) => check.passed).length}/${run.validation.length} passed` : '—'}{run.failure_reason && <p className='max-w-48 truncate text-xs text-destructive' title={run.failure_reason}>{run.failure_reason}</p>}</td></tr>)}</tbody></table></div>}
       </CardContent></Card>
     </PageFrame>
   )
@@ -528,7 +563,164 @@ export function MemoryPage() {
         <Card><CardHeader><CardTitle>Stored preferences</CardTitle><CardDescription>Trip-only constraints and inferred values are visible but do not silently become long-term memory.</CardDescription></CardHeader><CardContent className='space-y-3'>{query.isPending ? <p className={muted}>Loading preferences…</p> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : !query.data.length ? <EmptyState title='No preferences saved' detail='You control what the local workspace remembers. A viewed or saved place alone does not create a preference.' /> : query.data.map((item) => <div className='flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between' key={item.id}><div className='min-w-0'><div className='flex flex-wrap items-center gap-2'><p className='font-medium'>{item.key}</p><StatusPill status={item.active ? 'completed' : 'draft'} /></div><p className='mt-1 break-words text-sm'>{typeof item.value === 'string' ? item.value : JSON.stringify(item.value)}</p><p className='mt-2 text-xs text-muted-foreground'>{item.source_type.replaceAll('_', ' ')} · updated {formatDate(item.updated_at)}</p></div><div className='flex shrink-0 items-center gap-2'><Button size='sm' variant='outline' onClick={() => edit(item)}>Edit</Button><Button size='sm' variant='outline' onClick={() => toggle.mutate(item)}>{item.active ? 'Disable' : 'Enable'}</Button><Button size='icon' variant='ghost' aria-label={`Delete ${item.key}`} onClick={() => remove.mutate(item.id)}><Trash2 className='text-destructive' /></Button></div></div>)}</CardContent></Card>
       </div>
       <Card><CardHeader><CardTitle>How preference memory is applied</CardTitle><CardDescription>Preference provenance remains visible to the agent and in the request snapshot.</CardDescription></CardHeader><CardContent><div className='grid gap-3 md:grid-cols-2 xl:grid-cols-4'>{memorySources.map((source) => <div key={source} className='rounded-lg border p-4'><p className='text-sm font-medium'>{source.replaceAll('_', ' ')}</p><p className='mt-2 text-xs leading-5 text-muted-foreground'>{source === 'CONFIRMED_LONG_TERM_MEMORY' ? 'Active values prefill new trip forms. You can override each value before saving.' : source === 'SINGLE_TRIP_CONSTRAINT' ? 'Applies to a single saved trip and is not reused for later trips.' : source === 'INFERRED_PREFERENCE' ? 'Stored as an inference and shown separately; it is not silently promoted.' : 'Explicit values remain visible, but only values you classify as confirmed long-term memory prefill later trips.'}</p></div>)}</div></CardContent></Card>
+      <LayeredMemoryPanel />
     </PageFrame>
+  )
+}
+
+const layeredMemoryTypes = ['EPISODIC', 'SEMANTIC', 'PROCEDURAL'] as const
+const layeredMemoryProvenance = ['USER_EXPLICIT', 'USER_CONFIRMED', 'AGENT_INFERRED', 'SYSTEM_OBSERVED', 'USER_FEEDBACK', 'IMPORT'] as const
+const memoryStrategies = ['NO_MEMORY', 'STRUCTURED_MEMORY', 'SEMANTIC_MEMORY', 'HYBRID_MEMORY'] as const
+const contextStrategies = ['FULL_HISTORY', 'SLIDING_WINDOW', 'RELEVANT_MEMORY_RETRIEVAL', 'STRUCTURED_COMPRESSION'] as const
+
+type MemoryDraft = {
+  memory_type: LayeredMemory['memory_type']
+  key: string
+  value: string
+  confidence: string
+  provenance: LayeredMemory['provenance']
+  user_confirmed: boolean
+  enabled: boolean
+  source_ref: string
+  tags: string
+  expires_at: string
+}
+
+const emptyMemoryDraft: MemoryDraft = {
+  memory_type: 'SEMANTIC', key: 'preferred_transportation', value: 'driving', confidence: '1',
+  provenance: 'USER_EXPLICIT', user_confirmed: true, enabled: true, source_ref: '', tags: '', expires_at: '',
+}
+
+function LayeredMemoryPanel() {
+  const client = useQueryClient()
+  const entries = useQuery({ queryKey: ['memory-entries'], queryFn: api.memoryEntries })
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<MemoryDraft>(emptyMemoryDraft)
+  const [previewGoal, setPreviewGoal] = useState('Plan a relaxed road trip to Rotorua.')
+  const [previewRequest, setPreviewRequest] = useState('{"budget_total_minor": 250000, "transportation": null}')
+  const [memoryStrategy, setMemoryStrategy] = useState<(typeof memoryStrategies)[number]>('HYBRID_MEMORY')
+  const [contextStrategy, setContextStrategy] = useState<(typeof contextStrategies)[number]>('STRUCTURED_COMPRESSION')
+  const [evaluation, setEvaluation] = useState<MemoryEvaluation | null>(null)
+  const [previewResult, setPreviewResult] = useState<Awaited<ReturnType<typeof api.previewMemoryContext>> | null>(null)
+
+  const refresh = () => void client.invalidateQueries({ queryKey: ['memory-entries'] })
+  const save = useMutation({
+    mutationFn: async () => {
+      let value: unknown = draft.value
+      try { value = JSON.parse(draft.value) as unknown } catch { /* plain text is a valid memory value */ }
+      const body = {
+        memory_type: draft.memory_type,
+        key: draft.key.trim(),
+        value,
+        confidence: Number(draft.confidence),
+        provenance: draft.provenance,
+        user_confirmed: draft.user_confirmed,
+        enabled: draft.enabled,
+        source_ref: draft.source_ref.trim() || null,
+        tags: draft.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+        expires_at: draft.expires_at ? `${draft.expires_at}T23:59:59+00:00` : null,
+      }
+      return editingId ? api.updateMemoryEntry(editingId, body) : api.createMemoryEntry(body)
+    },
+    onSuccess: () => { toast.success('Memory record saved.'); setEditingId(null); setDraft(emptyMemoryDraft); refresh() },
+    onError: (error) => toast.error(error.message),
+  })
+  const toggle = useMutation({
+    mutationFn: (entry: LayeredMemory) => api.updateMemoryEntry(entry.id, { enabled: !entry.enabled }),
+    onSuccess: refresh,
+    onError: (error) => toast.error(error.message),
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteMemoryEntry(id),
+    onSuccess: () => { toast.success('Memory record deleted.'); refresh() },
+    onError: (error) => toast.error(error.message),
+  })
+  const runEvaluation = useMutation({
+    mutationFn: api.evaluateMemoryContext,
+    onSuccess: (result) => { setEvaluation(result); toast.success('Offline memory comparison completed.') },
+    onError: (error) => toast.error(error.message),
+  })
+  const runPreview = () => {
+    let currentRequest: Record<string, unknown>
+    try {
+      const parsed: unknown = JSON.parse(previewRequest)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Current request must be a JSON object.')
+      currentRequest = parsed as Record<string, unknown>
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Current request JSON is invalid.')
+      return
+    }
+    api.previewMemoryContext({
+      goal: previewGoal,
+      current_request: currentRequest,
+      requested_preference_keys: ['preferred_transportation', 'travel_style', 'accommodation_preference', 'max_daily_driving_minutes', 'max_walking_distance_km'],
+      memory_strategy: memoryStrategy,
+      context_strategy: contextStrategy,
+      permissions: { may_book: false, may_pay: false, may_use_paid_api: false },
+      tool_sources: [],
+      task_state: { status: 'draft' },
+      token_budget: 4000,
+    }).then(setPreviewResult).catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Context preview failed.'))
+  }
+
+  const edit = (entry: LayeredMemory) => {
+    setEditingId(entry.id)
+    setDraft({
+      memory_type: entry.memory_type,
+      key: entry.key,
+      value: typeof entry.value === 'string' ? entry.value : JSON.stringify(entry.value, null, 2),
+      confidence: String(entry.confidence),
+      provenance: entry.provenance,
+      user_confirmed: entry.user_confirmed,
+      enabled: entry.enabled,
+      source_ref: entry.source_ref ?? '',
+      tags: entry.tags.join(', '),
+      expires_at: entry.expires_at?.slice(0, 10) ?? '',
+    })
+  }
+
+  return (
+    <section className='space-y-6'>
+      <Card>
+        <CardHeader><CardTitle>Layered memory records</CardTitle><CardDescription>Working memory is assembled per task. Episodic, semantic, and procedural records persist with confidence, provenance, confirmation, and expiry metadata.</CardDescription></CardHeader>
+        <CardContent className='grid gap-6 xl:grid-cols-[380px_1fr]'>
+          <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); save.mutate() }}>
+            <h3 className='font-medium'>{editingId ? 'Edit record' : 'Add record'}</h3>
+            <Field label='Memory type'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={draft.memory_type} onChange={(event) => setDraft({ ...draft, memory_type: event.target.value as MemoryDraft['memory_type'] })}>{layeredMemoryTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
+            <Field label='Key'><Input value={draft.key} onChange={(event) => setDraft({ ...draft, key: event.target.value })} required maxLength={120} /></Field>
+            <Field label='Value (JSON or plain text)'><Textarea rows={4} value={draft.value} onChange={(event) => setDraft({ ...draft, value: event.target.value })} required /></Field>
+            <div className='grid gap-3 sm:grid-cols-2'>
+              <Field label='Confidence (0–1)'><Input type='number' min='0' max='1' step='0.01' value={draft.confidence} onChange={(event) => setDraft({ ...draft, confidence: event.target.value })} required /></Field>
+              <Field label='Provenance'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={draft.provenance} onChange={(event) => setDraft({ ...draft, provenance: event.target.value as MemoryDraft['provenance'] })}>{layeredMemoryProvenance.map((source) => <option key={source}>{source}</option>)}</select></Field>
+            </div>
+            <Field label='Tags (comma separated)'><Input value={draft.tags} onChange={(event) => setDraft({ ...draft, tags: event.target.value })} /></Field>
+            <Field label='Source reference (optional)'><Input value={draft.source_ref} onChange={(event) => setDraft({ ...draft, source_ref: event.target.value })} maxLength={200} /></Field>
+            <Field label='Expires on (optional)'><Input type='date' value={draft.expires_at} onChange={(event) => setDraft({ ...draft, expires_at: event.target.value })} /></Field>
+            <div className='flex flex-wrap gap-4 text-sm'><label className='flex items-center gap-2'><input type='checkbox' checked={draft.user_confirmed} onChange={(event) => setDraft({ ...draft, user_confirmed: event.target.checked })} /> User confirmed</label><label className='flex items-center gap-2'><input type='checkbox' checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} /> Enabled</label></div>
+            <div className='flex gap-2'><Button type='submit' disabled={save.isPending}>{editingId ? 'Update memory' : 'Save memory'}</Button>{editingId && <Button type='button' variant='outline' onClick={() => { setEditingId(null); setDraft(emptyMemoryDraft) }}>Cancel</Button>}</div>
+          </form>
+          <div className='space-y-3'>
+            <h3 className='font-medium'>Stored records</h3>
+            {entries.isPending ? <p className={muted}>Loading memory records…</p> : entries.error ? <ErrorNotice error={entries.error} retry={() => void entries.refetch()} /> : !entries.data.length ? <EmptyState title='No layered memory records' detail='The existing preference store remains available above. Create a record here to explore episodic, semantic, and procedural memory.' /> : entries.data.map((entry) => <article className='rounded-lg border p-4' key={entry.id}>
+              <div className='flex flex-wrap items-start justify-between gap-3'><div className='min-w-0'><div className='flex flex-wrap items-center gap-2'><span className='rounded-full bg-muted px-2 py-0.5 text-xs'>{entry.memory_type}</span><p className='font-medium'>{entry.key}</p><span className={`rounded-full px-2 py-0.5 text-xs ${entry.enabled ? 'bg-emerald-500/10 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>{entry.enabled ? 'Enabled' : 'Disabled'}</span></div><pre className='mt-2 overflow-x-auto whitespace-pre-wrap break-words text-sm'>{JSON.stringify(entry.value, null, 2)}</pre><p className='mt-2 text-xs text-muted-foreground'>Confidence {entry.confidence.toFixed(2)} · {entry.provenance} · {entry.user_confirmed ? 'user confirmed' : 'not confirmed'}</p><p className='mt-1 text-xs text-muted-foreground'>Tags: {entry.tags.join(', ') || 'none'} · Expires: {entry.expires_at ? formatDate(entry.expires_at) : 'never'} · Updated {formatDate(entry.updated_at)}</p>{entry.source_ref && <p className='mt-1 break-all text-xs text-muted-foreground'>Source: {entry.source_ref}</p>}</div><div className='flex shrink-0 gap-2'><Button size='sm' variant='outline' onClick={() => edit(entry)}>Edit</Button><Button size='sm' variant='outline' onClick={() => toggle.mutate(entry)}>{entry.enabled ? 'Disable' : 'Enable'}</Button><Button size='sm' variant='ghost' onClick={() => remove.mutate(entry.id)}>Delete</Button></div></div>
+            </article>)}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Context preview</CardTitle><CardDescription>Compare memory retrieval and context shaping. Core request, constraints, permissions, source metadata, plan, and task state remain protected. Token count is an approximate character-based estimate.</CardDescription></CardHeader>
+        <CardContent className='grid gap-4 lg:grid-cols-2'>
+          <div className='min-w-0 space-y-3'><Field label='Current goal'><Textarea className='min-w-0' rows={2} value={previewGoal} onChange={(event) => setPreviewGoal(event.target.value)} /></Field><Field label='Current request (JSON)'><Textarea className='min-w-0' rows={4} value={previewRequest} onChange={(event) => setPreviewRequest(event.target.value)} /></Field><div className='grid gap-3 sm:grid-cols-2'><Field label='Memory strategy'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={memoryStrategy} onChange={(event) => setMemoryStrategy(event.target.value as typeof memoryStrategy)}>{memoryStrategies.map((strategy) => <option key={strategy}>{strategy}</option>)}</select></Field><Field label='Context strategy'><select className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={contextStrategy} onChange={(event) => setContextStrategy(event.target.value as typeof contextStrategy)}>{contextStrategies.map((strategy) => <option key={strategy}>{strategy}</option>)}</select></Field></div><Button onClick={runPreview}>Build context preview</Button></div>
+          <div className='min-w-0 rounded-lg border p-4'>{previewResult ? <div className='space-y-3'><div><p className='font-medium'>Estimated {previewResult.estimated_tokens_char_over_4} tokens (characters ÷ 4)</p><p className='text-xs text-muted-foreground'>{previewResult.memory_strategy} · {previewResult.context_strategy} · {previewResult.embedding_method}</p></div><div><p className='text-sm font-medium'>Effective preferences</p><pre className='mt-1 overflow-x-auto whitespace-pre-wrap break-words text-xs'>{JSON.stringify(previewResult.effective_preferences, null, 2)}</pre></div><p className='text-xs'>Preservation checks: {Object.values(previewResult.preservation).every(Boolean) ? 'all passed' : 'review required'}</p>{previewResult.memory_conflicts.length > 0 && <p className='text-xs text-amber-700'>Conflicting memories require confirmation before use.</p>}</div> : <p className={muted}>Preview results will show applied preferences, conflicts, and preservation checks.</p>}</div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><div className='flex flex-wrap items-center justify-between gap-3'><div><CardTitle>Memory and context comparison</CardTitle><CardDescription>Frozen synthetic benchmark, 4 memory strategies × 4 context strategies, with no model calls.</CardDescription></div><Button onClick={() => runEvaluation.mutate()} disabled={runEvaluation.isPending}>{runEvaluation.isPending ? 'Evaluating…' : 'Run offline comparison'}</Button></div></CardHeader>
+        {evaluation && <CardContent className='space-y-3'><p className='break-all text-xs text-muted-foreground'>{evaluation.dataset_version} · {evaluation.dataset_scenario_count} scenarios · SHA-256 {evaluation.dataset_sha256} · {evaluation.retrieval_method} · live model {evaluation.live_model_validation}</p><div className='overflow-x-auto'><table className='w-full min-w-[900px] text-left text-xs'><thead><tr className='border-b text-muted-foreground'><th className='p-2'>Memory</th><th className='p-2'>Context</th><th className='p-2'>Task success</th><th className='p-2'>Recall</th><th className='p-2'>Retrieval accuracy</th><th className='p-2'>Irrelevant</th><th className='p-2'>Stale</th><th className='p-2'>Token reduction</th><th className='p-2'>Constraint preserved</th></tr></thead><tbody>{evaluation.summaries.map((row) => <tr key={`${row.memory_strategy}-${row.context_strategy}`} className='border-b'><td className='p-2'>{row.memory_strategy}</td><td className='p-2'>{row.context_strategy}</td><td className='p-2'>{(row.task_success_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.preference_recall * 100).toFixed(1)}%</td><td className='p-2'>{(row.retrieval_accuracy * 100).toFixed(1)}%</td><td className='p-2'>{(row.irrelevant_memory_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.stale_memory_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.mean_context_token_reduction_rate * 100).toFixed(1)}%</td><td className='p-2'>{(row.constraint_preservation_rate * 100).toFixed(1)}%</td></tr>)}</tbody></table></div></CardContent>}
+      </Card>
+    </section>
   )
 }
 
@@ -545,19 +737,27 @@ export function EvaluationPage() {
   const client = useQueryClient()
   const query = useQuery({ queryKey: ['evaluations'], queryFn: api.evaluations, refetchInterval: (current) => current.state.data?.items.some((item) => item.status === 'running') ? 1500 : false })
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [strategy, setStrategy] = useState<'DETERMINISTIC_OR_TOOLS_BASELINE' | 'LANGGRAPH_FIXTURE_AGENT'>('DETERMINISTIC_OR_TOOLS_BASELINE')
+  const [strategy, setStrategy] = useState<EvaluationStrategy>('DETERMINISTIC_OR_TOOLS_BASELINE')
+  const [datasetVersion, setDatasetVersion] = useState<'nz-reference-v1' | 'planning-research-v1'>('nz-reference-v1')
+  const isMultiAgentPattern = strategy.startsWith('MULTI_AGENT_')
   const selected = useQuery({ queryKey: ['evaluation', selectedId], queryFn: () => api.evaluation(selectedId!), enabled: Boolean(selectedId), refetchInterval: (current) => current.state.data?.status === 'running' ? 1000 : false })
-  const run = useMutation({ mutationFn: () => api.createEvaluation(strategy), onSuccess: (result) => { setSelectedId(result.id); toast.success('Evaluation run started.'); void client.invalidateQueries({ queryKey: ['evaluations'] }) }, onError: (error) => toast.error(error.message) })
+  const run = useMutation({ mutationFn: () => api.createEvaluation(strategy, datasetVersion), onSuccess: (result) => { setSelectedId(result.id); toast.success('Evaluation run started.'); void client.invalidateQueries({ queryKey: ['evaluations'] }) }, onError: (error) => toast.error(error.message) })
   const runs = query.data?.items ?? []
+  const selectedStatus = selected.data?.status
+  useEffect(() => {
+    if (selectedStatus === 'completed' || selectedStatus === 'failed') {
+      void client.invalidateQueries({ queryKey: ['evaluations'] })
+    }
+  }, [client, selectedStatus])
   return (
-    <PageFrame title='Evaluation' description='Run and inspect the versioned NZ research scenarios' action={<div className='flex flex-wrap items-center gap-2'><label className='sr-only' htmlFor='evaluation-strategy'>Evaluation strategy</label><select id='evaluation-strategy' aria-label='Evaluation strategy' className='h-10 rounded-md border border-input bg-background px-3 text-sm' value={strategy} onChange={(event) => setStrategy(event.target.value as typeof strategy)}><option value='DETERMINISTIC_OR_TOOLS_BASELINE'>Deterministic OR-Tools baseline</option><option value='LANGGRAPH_FIXTURE_AGENT'>LangGraph Fixture Agent</option></select><Button onClick={() => run.mutate()} disabled={run.isPending}><Play /> {run.isPending ? 'Starting…' : 'Run evaluation'}</Button></div>}>
-      <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm'><p className='font-medium'>{strategy === 'DETERMINISTIC_OR_TOOLS_BASELINE' ? 'Deterministic OR-Tools baseline' : 'LangGraph Fixture Agent'}</p><p className='mt-1 text-muted-foreground'>{strategy === 'DETERMINISTIC_OR_TOOLS_BASELINE' ? 'This run evaluates the solver directly without model decisions or tool calls.' : 'This run executes the LangGraph Fixture Agent, registered tools, and the independent solver. Synthetic transient tool failures are injected only in the designated recovery scenarios.'} Both modes use project-authored scenarios and simulated travel estimates. Fixture outcomes do not measure live LLM capability.</p></div>
+    <PageFrame title='Evaluation' description='Compare deterministic, fixture, and offline multi-agent patterns on versioned tasks' action={<div className='flex flex-wrap items-center gap-2'><label className='sr-only' htmlFor='evaluation-dataset'>Evaluation dataset</label><select id='evaluation-dataset' aria-label='Evaluation dataset' className='h-10 rounded-md border border-input bg-background px-3 text-sm' value={datasetVersion} onChange={(event) => setDatasetVersion(event.target.value as typeof datasetVersion)}><option value='nz-reference-v1' disabled={isMultiAgentPattern}>NZ reference · 30 scenarios</option><option value='planning-research-v1'>Planning research · 72 scenarios</option></select><label className='sr-only' htmlFor='evaluation-strategy'>Evaluation strategy</label><select id='evaluation-strategy' aria-label='Evaluation strategy' className='h-10 max-w-64 rounded-md border border-input bg-background px-3 text-sm' value={strategy} onChange={(event) => { const next = event.target.value as EvaluationStrategy; setStrategy(next); if (next.startsWith('MULTI_AGENT_')) setDatasetVersion('planning-research-v1') }}><option value='DETERMINISTIC_OR_TOOLS_BASELINE'>Deterministic OR-Tools baseline</option><option value='LANGGRAPH_FIXTURE_AGENT'>LangGraph Fixture Agent</option><option value='MULTI_AGENT_SEQUENTIAL_SPECIALISTS'>Multi-agent · Sequential specialists (offline)</option><option value='MULTI_AGENT_SUPERVISOR_WORKERS'>Multi-agent · Supervisor and workers (offline)</option><option value='MULTI_AGENT_PARALLEL_RESEARCH'>Multi-agent · Parallel research (offline)</option></select><Button onClick={() => run.mutate()} disabled={run.isPending}><Play /> {run.isPending ? 'Starting…' : 'Run evaluation'}</Button></div>}>
+      <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm'><p className='font-medium'>{isMultiAgentPattern ? strategy.replace('MULTI_AGENT_', '').replaceAll('_', ' ') : strategy === 'DETERMINISTIC_OR_TOOLS_BASELINE' ? 'Deterministic OR-Tools baseline' : 'LangGraph Fixture Agent'}</p><p className='mt-1 text-muted-foreground'>{strategy === 'DETERMINISTIC_OR_TOOLS_BASELINE' ? 'This run evaluates the solver directly without model decisions or tool calls.' : strategy === 'LANGGRAPH_FIXTURE_AGENT' ? 'This run executes the single-agent LangGraph fixture, registered tools, and the independent solver.' : 'This run uses bounded deterministic specialist workers on the same 72 planning scenarios. Workers share one per-scenario agent and tool budget; results remain fixture-only with no model calls.'} All strategies use project-authored scenarios and simulated travel estimates. Synthetic tool failures appear only in designated recovery cases; live-model capability is not tested.</p></div>
       <div className='grid gap-6 xl:grid-cols-[0.8fr_1.2fr]'>
         <Card><CardHeader><CardTitle>Evaluation runs</CardTitle><CardDescription>Persisted results from PostgreSQL</CardDescription></CardHeader><CardContent className='space-y-3'>{query.isPending ? <p className={muted}>Loading evaluation runs…</p> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : runs.length === 0 ? <EmptyState title='No baseline runs yet' detail='Start the nz-reference-v1 evaluation to record reproducible results.' /> : runs.map((item) => <button key={item.id} onClick={() => setSelectedId(item.id)} className={`w-full rounded-lg border p-4 text-left transition-colors hover:bg-accent ${selectedId === item.id ? 'border-primary' : ''}`}><div className='flex items-center justify-between gap-2'><p className='font-medium'>{item.dataset_version}</p><StatusPill status={item.status} /></div><p className='mt-2 text-xs text-muted-foreground'>{item.summary?.scenario_count ?? '—'} scenarios · {item.summary?.task_success_rate === undefined ? 'pending' : `${Math.round(Number(item.summary.task_success_rate) * 100)}% expected-feasibility match`}</p><p className='mt-1 text-xs text-muted-foreground'>{formatDate(item.started_at)}</p></button>)}</CardContent></Card>
         <Card><CardHeader><CardTitle>Scenario results</CardTitle><CardDescription>{selected.data ? `${selected.data.dataset_version} · ${selected.data.strategy}` : 'Select an evaluation run'}</CardDescription></CardHeader><CardContent>
           {selected.isPending && selectedId ? <p className={muted}>Loading scenario results…</p> : selected.error ? <ErrorNotice error={selected.error} retry={() => void selected.refetch()} /> : !selected.data ? <EmptyState title='Choose a run' detail='Scenario-level metrics and failure details will appear here.' /> : selected.data.status === 'running' ? <LoadingCard label='Evaluation is running; results will appear as it finishes…' /> : selected.data.status === 'failed' ? <ErrorNotice error={new Error(selected.data.failure_reason || 'Evaluation failed.')} /> : <div className='space-y-4'>
-          {selected.data.summary && <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>{Object.entries(selected.data.summary).filter(([key]) => key.endsWith('_rate') || key === 'mean_latency_ms').map(([key, value]) => <div className='rounded-lg border p-3' key={key}><p className='text-xs text-muted-foreground'>{key.replace(/_/g, ' ')}</p><p className='mt-1 text-xl font-semibold'>{typeof value === 'number' && key.endsWith('_rate') ? `${Math.round(value * 100)}%` : `${value}${key === 'mean_latency_ms' ? ' ms' : ''}`}</p></div>)}</div>}
-            {!selected.data.results?.length ? <EmptyState title='No scenario rows' detail='The run did not return scenario results.' /> : <div className='space-y-3'>{selected.data.results.map((result) => <article key={result.id} className='rounded-lg border p-4'><div className='flex flex-wrap items-center justify-between gap-2'><h3 className='font-medium'>{result.scenario_id}</h3><span className={`text-xs font-medium ${result.success ? 'text-emerald-600' : 'text-destructive'}`}>{result.success ? 'Expected result matched' : 'Expected result not matched'}</span></div><div className='mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4'>{Object.entries(result.metrics).filter(([key]) => ['hard_constraint_satisfaction', 'budget_compliance', 'time_feasibility', 'route_feasibility', 'preference_satisfaction', 'tool_call_count', 'latency_ms'].includes(key)).map(([key, value]) => <div className='rounded bg-muted/60 p-2' key={key}><p className='text-[11px] text-muted-foreground'>{key.replaceAll('_', ' ')}</p><p className='mt-1 text-xs font-medium'>{value === null ? 'N/A' : typeof value === 'boolean' ? value ? 'Pass' : 'Fail' : key === 'latency_ms' ? `${value} ms` : String(value)}</p></div>)}</div>{result.failure_details.length > 0 && <details className='mt-3 rounded-md bg-destructive/5 p-3'><summary className='cursor-pointer text-xs font-medium text-destructive'>Failure details ({result.failure_details.length})</summary><ul className='mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground'>{result.failure_details.map((detail, index) => <li key={index}>{detail}</li>)}</ul></details>}</article>)}</div>}
+          {selected.data.summary && <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>{Object.entries(selected.data.summary).filter(([key]) => key.endsWith('_rate') || ['mean_latency_ms', 'mean_tool_call_count', 'mean_duplicate_tool_call_count', 'mean_agent_call_count', 'mean_synthetic_context_token_estimate', 'mean_parallel_efficiency'].includes(key)).map(([key, value]) => <div className='rounded-lg border p-3' key={key}><p className='text-xs text-muted-foreground'>{key.replace(/_/g, ' ')}</p><p className='mt-1 text-xl font-semibold'>{typeof value === 'number' && (key.endsWith('_rate') || key === 'mean_parallel_efficiency') ? `${(value * 100).toFixed(1)}%` : `${value}${key === 'mean_latency_ms' ? ' ms' : ''}`}</p></div>)}</div>}
+            {!selected.data.results?.length ? <EmptyState title='No scenario rows' detail='The run did not return scenario results.' /> : <div className='space-y-3'>{selected.data.results.map((result) => <article key={result.id} className='rounded-lg border p-4'><div className='flex flex-wrap items-center justify-between gap-2'><h3 className='font-medium'>{result.scenario_id}</h3><span className={`text-xs font-medium ${result.success ? 'text-emerald-600' : 'text-destructive'}`}>{result.success ? 'Expected result matched' : 'Expected result not matched'}</span></div><div className='mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4'>{Object.entries(result.metrics).filter(([key]) => ['hard_constraint_satisfaction', 'budget_compliance', 'time_feasibility', 'route_feasibility', 'preference_satisfaction', 'tool_call_count', 'duplicate_tool_call_count', 'agent_call_count', 'specialist_call_count', 'supervisor_turn_count', 'model_call_count', 'synthetic_context_token_estimate', 'parallel_efficiency', 'latency_ms'].includes(key)).map(([key, value]) => <div className='rounded bg-muted/60 p-2' key={key}><p className='text-[11px] text-muted-foreground'>{key.replaceAll('_', ' ')}</p><p className='mt-1 text-xs font-medium'>{value === null ? 'N/A' : typeof value === 'boolean' ? value ? 'Pass' : 'Fail' : key === 'latency_ms' ? `${value} ms` : key === 'parallel_efficiency' && typeof value === 'number' ? `${(value * 100).toFixed(1)}%` : String(value)}</p></div>)}</div>{result.failure_details.length > 0 && <details className='mt-3 rounded-md bg-destructive/5 p-3'><summary className='cursor-pointer text-xs font-medium text-destructive'>Failure details ({result.failure_details.length})</summary><ul className='mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground'>{result.failure_details.map((detail, index) => <li key={index}>{detail}</li>)}</ul></details>}</article>)}</div>}
           </div>}
         </CardContent></Card>
       </div>
@@ -576,7 +776,7 @@ export function SettingsPage() {
     <PageFrame title='Settings' description='Review the active research configuration and local appearance'>
       {query.isPending ? <LoadingCard label='Loading settings…' /> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : <div className='grid gap-6 xl:grid-cols-2'>
         <Card><CardHeader><CardTitle>Agent runtime</CardTitle><CardDescription>Read-only runtime limits are managed through environment configuration.</CardDescription></CardHeader><CardContent className='space-y-4'>
-          <InfoLine label='Agent mode' value={query.data.agent_mode} /><InfoLine label='Model provider' value={query.data.model_provider} /><InfoLine label='Live model ready' value={query.data.live_model_ready ? 'Yes' : 'No'} /><InfoLine label='Model name' value={query.data.model_name} /><InfoLine label='Travel data mode' value={query.data.data_mode} /><InfoLine label='Max graph steps' value={String(query.data.max_steps)} /><InfoLine label='Max tool calls' value={String(query.data.max_tool_calls)} /><InfoLine label='Timeout' value={`${query.data.timeout_seconds} seconds`} /><InfoLine label='Max output tokens' value={String(query.data.max_output_tokens)} /><InfoLine label='Per-run estimated cost cap' value={`USD ${query.data.model_run_cost_cap_usd}`} /><InfoLine label='Batch estimated cost cap' value={`USD ${query.data.model_batch_cost_cap_usd}`} /><InfoLine label='Batch ID' value={query.data.model_batch_id} /><InfoLine label='Batch estimated usage' value={`USD ${query.data.model_batch_estimated_cost_usd}`} /><InfoLine label='Batch reserved' value={`USD ${query.data.model_batch_reserved_cost_usd}`} /><InfoLine label='Batch unknown hold' value={`USD ${query.data.model_batch_unknown_cost_usd}`} /><InfoLine label='Pricing version' value={query.data.model_pricing_version ?? 'Not configured'} />
+          <InfoLine label='Model mode' value={query.data.model_mode} /><InfoLine label='Agent mode (legacy)' value={query.data.agent_mode} /><InfoLine label='Model provider' value={query.data.model_provider} /><InfoLine label='Live model ready' value={query.data.live_model_ready ? 'Yes' : 'No'} /><InfoLine label='Model name' value={query.data.model_name} /><InfoLine label='Travel data mode' value={query.data.data_mode} /><InfoLine label='Max graph steps' value={String(query.data.max_steps)} /><InfoLine label='Max tool calls' value={String(query.data.max_tool_calls)} /><InfoLine label='Timeout' value={`${query.data.timeout_seconds} seconds`} /><InfoLine label='Max output tokens' value={String(query.data.max_output_tokens)} /><InfoLine label='Per-run estimated cost cap' value={`USD ${query.data.model_run_cost_cap_usd}`} /><InfoLine label='Batch estimated cost cap' value={`USD ${query.data.model_batch_cost_cap_usd}`} /><InfoLine label='Batch ID' value={query.data.model_batch_id} /><InfoLine label='Batch estimated usage' value={`USD ${query.data.model_batch_estimated_cost_usd}`} /><InfoLine label='Batch reserved' value={`USD ${query.data.model_batch_reserved_cost_usd}`} /><InfoLine label='Batch unknown hold' value={`USD ${query.data.model_batch_unknown_cost_usd}`} /><InfoLine label='Pricing version' value={query.data.model_pricing_version ?? 'Not configured'} />
           {query.data.live_model_blockers.length > 0 && <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground'><p className='font-medium text-foreground'>Live model is not ready</p><ul className='mt-2 list-disc space-y-1 pl-4'>{query.data.live_model_blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul></div>}
           <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground'>Model caps are enforced with local estimates and do not guarantee the provider invoice. Confirmed billing is not available in VoyageMind. Calls require both positive caps and a versioned input/output price card. API keys stay in the backend environment and are never returned to this browser.</div>
         </CardContent></Card>
@@ -585,6 +785,132 @@ export function SettingsPage() {
           <Card><CardHeader><CardTitle>Data and privacy</CardTitle><CardDescription>Local research workspace boundaries</CardDescription></CardHeader><CardContent className='space-y-2 text-sm text-muted-foreground'><p>Trips, preferences, tool call summaries, evaluation results and graph checkpoints are stored in PostgreSQL.</p><p>Static city coordinates carry Wikidata CC0 provenance. Route durations, accommodation and activities are deterministic simulated estimates.</p><p>Fixture runs report no model token usage or cost. No booking or payment action exists in this version.</p></CardContent></Card>
         </div>
       </div>}
+    </PageFrame>
+  )
+}
+
+function ProviderObservationCard({ title, observation }: { title: string; observation?: ProviderObservation }) {
+  if (!observation) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{observation.availability} · {observation.data_mode} · {observation.freshness}</CardDescription>
+      </CardHeader>
+      <CardContent className='space-y-2 text-sm'>
+        {observation.error && <p className='rounded-md border border-amber-500/30 bg-amber-500/5 p-3'>{observation.error.message}</p>}
+        <p className='text-xs text-muted-foreground'>{observation.source_title} · {observation.license} · Retrieved {observation.retrieved_at ?? 'not available'}</p>
+        <p className='text-xs text-muted-foreground'>{observation.attribution} · Cache {observation.cache_hit ? `hit (${observation.cache_age_seconds ?? 0}s)` : `${observation.cache_ttl_seconds}s TTL`}</p>
+        <pre className='max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs'>{JSON.stringify(observation.data ?? observation.error, null, 2)}</pre>
+      </CardContent>
+    </Card>
+  )
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  min?: number
+  max?: number
+}) {
+  return (
+    <label className={fieldLabel}>
+      {label}
+      <Input type='number' step='any' min={min} max={max} required value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  )
+}
+
+export function ReadOnlyToolsPage() {
+  const catalog = useQuery({ queryKey: ['providers'], queryFn: api.providers })
+  const [placeQuery, setPlaceQuery] = useState('Auckland, New Zealand')
+  const [weatherLatitude, setWeatherLatitude] = useState('-36.8509')
+  const [weatherLongitude, setWeatherLongitude] = useState('174.7645')
+  const [forecastDays, setForecastDays] = useState('3')
+  const [originLatitude, setOriginLatitude] = useState('-36.8509')
+  const [originLongitude, setOriginLongitude] = useState('174.7645')
+  const [destinationLatitude, setDestinationLatitude] = useState('-37.7870')
+  const [destinationLongitude, setDestinationLongitude] = useState('175.2793')
+  const enabled = catalog.data?.live_provider_calls_enabled === true
+  const geocode = useMutation({ mutationFn: api.geocode, onError: (error) => toast.error(error.message) })
+  const route = useMutation({ mutationFn: api.routeLookup, onError: (error) => toast.error(error.message) })
+  const weather = useMutation({ mutationFn: api.weatherLookup, onError: (error) => toast.error(error.message) })
+  const callDisabled = !enabled || catalog.isPending
+
+  return (
+    <PageFrame title='Read-only travel tools' description='Provider policy, explicit live lookups, and traceable data modes'>
+      {catalog.isPending ? <LoadingCard label='Loading provider catalog…' /> : catalog.error ? <ErrorNotice error={catalog.error} retry={() => void catalog.refetch()} /> : <>
+        <div className='rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm'>
+          <p className='font-medium'>External requests are {enabled ? 'enabled by server configuration' : 'disabled'}.</p>
+          <p className='mt-1 text-muted-foreground'>{catalog.data.notice} Each live query below runs only after you submit it. Do not send a home address, private trip details, or other confidential location data. Results remain in the browser response and short-lived server memory; they are not saved to trip records.</p>
+          <p className='mt-2 text-xs text-muted-foreground'>Model mode: {catalog.data.model_mode} · Travel data mode: {catalog.data.data_mode}. These settings are independent; a fixture model can use live read-only data, and a live model can use simulated data.</p>
+        </div>
+        <div className='grid gap-4 lg:grid-cols-3'>
+          {catalog.data.providers.map((provider) => <Card key={provider.id}>
+            <CardHeader><CardTitle>{provider.id.replaceAll('_', ' ')}</CardTitle><CardDescription>{provider.capabilities.join(' · ')}</CardDescription></CardHeader>
+            <CardContent className='space-y-2 text-sm'>
+              <p><span className='font-medium'>Status:</span> {provider.enabled ? 'Enabled' : 'Disabled'} · {provider.mode}</p>
+              <p><span className='font-medium'>License:</span> {provider.license}</p>
+              <p><span className='font-medium'>Use:</span> {provider.commercial_use}</p>
+              <p><span className='font-medium'>Limits:</span> {provider.rate_limit}</p>
+              <p><span className='font-medium'>In-memory cache TTL:</span> {provider.cache_ttl_seconds}s</p>
+              <a className='inline-flex items-center gap-1 text-primary underline' href={provider.terms_url} target='_blank' rel='noreferrer'>Provider terms and policy <ExternalLink className='size-3.5' /></a>
+            </CardContent>
+          </Card>)}
+        </div>
+        <div className='grid gap-6 xl:grid-cols-2'>
+          <Card>
+            <CardHeader><CardTitle>Geocode a public place</CardTitle><CardDescription>One explicit Nominatim search; no keystroke autocomplete.</CardDescription></CardHeader>
+            <CardContent>
+              <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); geocode.mutate(placeQuery) }}>
+                <label className={fieldLabel} htmlFor='provider-place-query'>Public city or place name</label>
+                <Input id='provider-place-query' value={placeQuery} maxLength={150} onChange={(event) => setPlaceQuery(event.target.value)} />
+                <p className='text-xs text-muted-foreground'>Nominatim's public service has a strict maximum of 1 request per second for this application, requires attribution and caching, and asks that personal or confidential data not be submitted. See its policy above.</p>
+                <Button type='submit' disabled={callDisabled || geocode.isPending || !placeQuery.trim()}><Search />{geocode.isPending ? 'Searching…' : 'Search provider'}</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <ProviderObservationCard title='Geocoding observation' observation={geocode.data} />
+          <Card>
+            <CardHeader><CardTitle>Driving route</CardTitle><CardDescription>WGS84 coordinates are sent to the public OSRM demo service.</CardDescription></CardHeader>
+            <CardContent>
+              <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); route.mutate({ origin_latitude: Number(originLatitude), origin_longitude: Number(originLongitude), destination_latitude: Number(destinationLatitude), destination_longitude: Number(destinationLongitude) }) }}>
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  <NumberField label='Route origin latitude' value={originLatitude} onChange={setOriginLatitude} min={-90} max={90} />
+                  <NumberField label='Route origin longitude' value={originLongitude} onChange={setOriginLongitude} min={-180} max={180} />
+                  <NumberField label='Route destination latitude' value={destinationLatitude} onChange={setDestinationLatitude} min={-90} max={90} />
+                  <NumberField label='Route destination longitude' value={destinationLongitude} onChange={setDestinationLongitude} min={-180} max={180} />
+                </div>
+                <p className='text-xs text-muted-foreground'>The demo is for reasonable non-commercial use, at no more than 1 request per second, with no uptime guarantee. Returned road geometry is provider data, not the app's straight-line illustration.</p>
+                <Button type='submit' disabled={callDisabled || route.isPending}><MapPin />{route.isPending ? 'Routing…' : 'Get route'}</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <ProviderObservationCard title='Route observation' observation={route.data} />
+          <Card>
+            <CardHeader><CardTitle>Weather forecast</CardTitle><CardDescription>Forecast for coordinates and a bounded 1–7 day window.</CardDescription></CardHeader>
+            <CardContent>
+              <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); weather.mutate({ latitude: Number(weatherLatitude), longitude: Number(weatherLongitude), forecast_days: Number(forecastDays) }) }}>
+                <div className='grid gap-3 sm:grid-cols-3'>
+                  <NumberField label='Latitude' value={weatherLatitude} onChange={setWeatherLatitude} min={-90} max={90} />
+                  <NumberField label='Longitude' value={weatherLongitude} onChange={setWeatherLongitude} min={-180} max={180} />
+                  <NumberField label='Forecast days' value={forecastDays} onChange={setForecastDays} min={1} max={7} />
+                </div>
+                <p className='text-xs text-muted-foreground'>Open-Meteo's free endpoint is limited to non-commercial evaluation and prototyping, has no uptime guarantee, and requires CC BY 4.0 attribution. Forecasts are model estimates, not guarantees.</p>
+                <Button type='submit' disabled={callDisabled || weather.isPending}><Compass />{weather.isPending ? 'Loading…' : 'Get forecast'}</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <ProviderObservationCard title='Forecast observation' observation={weather.data} />
+        </div>
+      </>}
     </PageFrame>
   )
 }

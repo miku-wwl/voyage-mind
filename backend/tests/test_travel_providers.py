@@ -1,0 +1,320 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.providers import get_travel_providers
+from app.config.settings import Settings
+from app.main import app
+from app.tools.providers import TravelProviderRegistry, _ProcessRateLimiter
+
+
+def _live_settings(**overrides: Any) -> Settings:
+    return Settings(data_mode="LIVE_READ_ONLY_DATA", live_data_enabled=True, **overrides)
+
+
+def _no_wait_limiter() -> _ProcessRateLimiter:
+    ticks = iter(range(1000))
+    return _ProcessRateLimiter(monotonic=lambda: float(next(ticks)), sleep=lambda _delay: None)
+
+
+def test_live_provider_requests_are_disabled_without_both_explicit_switches() -> None:
+    called = False
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(200, json=[])
+
+    registry = TravelProviderRegistry(
+        Settings(data_mode="LIVE_READ_ONLY_DATA", live_data_enabled=False),
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        limiter=_no_wait_limiter(),
+    )
+
+    result = registry.geocode("Auckland, New Zealand")
+
+    assert result.availability == "DISABLED"
+    assert result.data_mode == "LIVE_READ_ONLY_DATA"
+    assert result.error is not None and result.error.code == "live_provider_disabled"
+    assert called is False
+
+
+def test_read_only_provider_api_preserves_explicit_disabled_and_live_observations() -> None:
+    offline_registry = TravelProviderRegistry(
+        Settings(), httpx.Client(transport=httpx.MockTransport(lambda _request: httpx.Response(200, json=[])))
+    )
+    app.dependency_overrides[get_travel_providers] = lambda: offline_registry
+    try:
+        with TestClient(app) as client:
+            catalog = client.get("/api/providers")
+            disabled = client.post("/api/providers/geocode", json={"query": "Auckland, New Zealand"})
+    finally:
+        app.dependency_overrides.pop(get_travel_providers, None)
+
+    assert catalog.status_code == 200
+    assert catalog.json()["live_provider_calls_enabled"] is False
+    assert disabled.status_code == 200
+    assert disabled.json()["availability"] == "DISABLED"
+    assert disabled.json()["data_mode"] == "SIMULATED_DATA"
+
+    live_registry = TravelProviderRegistry(
+        _live_settings(),
+        httpx.Client(
+            transport=httpx.MockTransport(
+                lambda _request: httpx.Response(
+                    200,
+                    json=[{"place_id": 1, "name": "Auckland", "display_name": "Auckland", "lat": "-36.85", "lon": "174.76"}],
+                )
+            )
+        ),
+        limiter=_no_wait_limiter(),
+    )
+    app.dependency_overrides[get_travel_providers] = lambda: live_registry
+    try:
+        with TestClient(app) as client:
+            live = client.post("/api/providers/geocode", json={"query": "Auckland, New Zealand"})
+    finally:
+        app.dependency_overrides.pop(get_travel_providers, None)
+
+    assert live.status_code == 200
+    assert live.json()["data_mode"] == "LIVE_READ_ONLY_DATA"
+    assert live.json()["data"][0]["name"] == "Auckland"
+
+
+def test_nominatim_provenance_request_parameters_and_cache_are_preserved() -> None:
+    requests: list[httpx.Request] = []
+    now = datetime(2026, 12, 7, tzinfo=timezone.utc)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json=[
+                {
+                    "place_id": 123,
+                    "name": "Auckland",
+                    "display_name": "Auckland, Auckland Region, New Zealand",
+                    "lat": "-36.8509",
+                    "lon": "174.7645",
+                    "osm_type": "relation",
+                    "osm_id": 426331,
+                    "category": "boundary",
+                    "type": "administrative",
+                }
+            ],
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    registry = TravelProviderRegistry(_live_settings(), client, limiter=_no_wait_limiter(), now=lambda: now)
+
+    first = registry.geocode("Auckland, New Zealand", max_results=3)
+    cached = registry.geocode("Auckland, New Zealand", max_results=3)
+
+    assert len(requests) == 1
+    assert requests[0].headers["user-agent"].startswith("VoyageMind/1.0.0")
+    assert requests[0].url.params["format"] == "jsonv2"
+    assert requests[0].url.params["limit"] == "3"
+    assert first.data_mode == "LIVE_READ_ONLY_DATA"
+    assert first.availability == "AVAILABLE"
+    assert first.data[0]["latitude"] == pytest.approx(-36.8509)
+    assert first.license == "OpenStreetMap data under ODbL"
+    assert first.attribution.startswith("© OpenStreetMap contributors")
+    assert first.cache_hit is False
+    assert cached.cache_hit is True
+    assert cached.freshness == "CACHED_FRESH"
+    assert cached.cache_age_seconds == 0
+
+
+def test_osrm_route_returns_actual_geometry_and_explicit_units() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "/route/v1/driving/174.76,-36.85;175.28,-37.78" in str(request.url)
+        assert request.url.params["geometries"] == "geojson"
+        assert request.url.params["overview"] == "simplified"
+        return httpx.Response(
+            200,
+            json={
+                "code": "Ok",
+                "routes": [
+                    {
+                        "distance": 103_250.5,
+                        "duration": 5_412.1,
+                        "geometry": {"type": "LineString", "coordinates": [[174.76, -36.85], [175.28, -37.78]]},
+                    }
+                ],
+            },
+        )
+
+    registry = TravelProviderRegistry(
+        _live_settings(), httpx.Client(transport=httpx.MockTransport(handler)), limiter=_no_wait_limiter()
+    )
+    result = registry.route((-36.85, 174.76), (-37.78, 175.28))
+
+    assert result.availability == "AVAILABLE"
+    assert result.data["route_type"] == "REAL_ROUTED_GEOMETRY"
+    assert result.data["distance_m"] == 103_250
+    assert result.data["duration_seconds"] == 5_412
+    assert len(result.data["geometry"]["coordinates"]) == 2
+    assert result.data["geometry_status"] == "COMPLETE"
+    assert result.coordinates == {
+        "origin_latitude": -36.85,
+        "origin_longitude": 174.76,
+        "destination_latitude": -37.78,
+        "destination_longitude": 175.28,
+    }
+
+
+def test_osrm_oversized_geometry_is_omitted_with_distance_time_only_label() -> None:
+    coordinates = [[174.76 + index / 100_000, -36.85] for index in range(1501)]
+    registry = TravelProviderRegistry(
+        _live_settings(),
+        httpx.Client(
+            transport=httpx.MockTransport(
+                lambda _request: httpx.Response(
+                    200,
+                    json={
+                        "code": "Ok",
+                        "routes": [
+                            {
+                                "distance": 50_000,
+                                "duration": 3600,
+                                "geometry": {"type": "LineString", "coordinates": coordinates},
+                            }
+                        ],
+                    },
+                )
+            )
+        ),
+        limiter=_no_wait_limiter(),
+    )
+
+    result = registry.route((-36.85, 174.76), (-37.0, 175.0))
+
+    assert result.data["geometry"] is None
+    assert result.data["geometry_truncated"] is True
+    assert result.data["geometry_status"] == "OMITTED_RESPONSE_POINT_LIMIT"
+    assert result.data["route_type"] == "REAL_ROUTE_DISTANCE_TIME_ONLY"
+    assert "only the routed distance and duration" in result.data["geometry_notice"]
+    assert result.coordinates == {
+        "origin_latitude": -36.85,
+        "origin_longitude": 174.76,
+        "destination_latitude": -37.0,
+        "destination_longitude": 175.0,
+    }
+
+
+def test_weather_forecast_has_units_window_and_failure_is_sanitized() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "latitude": -36.85,
+                "longitude": 174.76,
+                "elevation": 24,
+                "timezone": "Pacific/Auckland",
+                "daily": {
+                    "time": ["2026-12-07", "2026-12-08"],
+                    "weather_code": [2, 61],
+                    "temperature_2m_max": [21.1, 20.4],
+                    "temperature_2m_min": [14.5, 15.1],
+                    "precipitation_probability_max": [10, 55],
+                },
+            },
+        )
+
+    registry = TravelProviderRegistry(
+        _live_settings(), httpx.Client(transport=httpx.MockTransport(handler)), limiter=_no_wait_limiter()
+    )
+    result = registry.weather(-36.85, 174.76, forecast_days=2)
+
+    assert result.data_mode == "LIVE_READ_ONLY_DATA"
+    assert result.forecast_window == {"start": "2026-12-07", "end": "2026-12-08"}
+    assert result.units["temperature"] == "°C"
+    assert result.data["daily"][1]["precipitation_probability_max"] == 55
+    assert result.license == "CC BY 4.0"
+
+    failed = TravelProviderRegistry(
+        _live_settings(),
+        httpx.Client(transport=httpx.MockTransport(lambda _request: httpx.Response(503, text="secret upstream detail"))),
+        limiter=_no_wait_limiter(),
+    ).weather(-36.85, 174.76)
+    assert failed.availability == "UNAVAILABLE"
+    assert failed.error is not None and failed.error.code == "http_503"
+    assert "secret upstream detail" not in failed.model_dump_json()
+
+
+def test_coordinate_and_forecast_bounds_fail_before_network() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        raise AssertionError("invalid input must not make a network request")
+
+    registry = TravelProviderRegistry(
+        _live_settings(), httpx.Client(transport=httpx.MockTransport(handler)), limiter=_no_wait_limiter()
+    )
+    with pytest.raises(ValueError, match="valid WGS84"):
+        registry.weather(91, 174)
+    with pytest.raises(ValueError, match="forecast_days"):
+        registry.weather(-36.85, 174.76, forecast_days=8)
+
+
+def test_legacy_model_provider_and_browser_allowlist_validation() -> None:
+    assert Settings(model_provider="OPENAI_COMPATIBLE").model_mode == "LIVE_MODEL"
+    with pytest.raises(ValueError, match="loopback HTTP origins"):
+        Settings(browser_allowed_origins=["https://example.com"])
+
+
+def test_provider_catalog_discloses_mode_terms_and_evaluation_bounds() -> None:
+    catalog = TravelProviderRegistry(Settings()).catalog()
+
+    assert catalog["model_mode"] == "FIXTURE_MODEL"
+    assert catalog["data_mode"] == "SIMULATED_DATA"
+    assert catalog["live_provider_calls_enabled"] is False
+    by_id = {provider["id"]: provider for provider in catalog["providers"]}
+    assert set(by_id) == {"nominatim", "osrm_demo", "open_meteo"}
+    assert all(provider["enabled"] is False for provider in by_id.values())
+    assert "commercial" in by_id["open_meteo"]["commercial_use"]
+
+
+def test_model_and_data_modes_are_independent_with_legacy_mapping(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("VOYAGEMIND_MODEL_MODE", raising=False)
+    monkeypatch.delenv("VOYAGEMIND_MODEL_PROVIDER", raising=False)
+
+    fixture_with_live_data = Settings(
+        model_mode="FIXTURE_MODEL", data_mode="LIVE_READ_ONLY_DATA", live_data_enabled=True
+    )
+    live_model_with_simulation = Settings(model_mode="LIVE_MODEL", data_mode="SIMULATED_DATA")
+    legacy_live_model = Settings(model_provider="OPENAI_COMPATIBLE")
+
+    assert fixture_with_live_data.model_mode == "FIXTURE_MODEL"
+    assert fixture_with_live_data.model_provider == "FIXTURE_MODEL"
+    assert live_model_with_simulation.model_mode == "LIVE_MODEL"
+    assert live_model_with_simulation.model_provider == "OPENAI_COMPATIBLE"
+    assert live_model_with_simulation.data_mode == "SIMULATED_DATA"
+    assert legacy_live_model.model_mode == "LIVE_MODEL"
+
+
+def test_cache_expires_at_provider_ttl() -> None:
+    requests = 0
+    now = datetime(2026, 12, 7, tzinfo=timezone.utc)
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        return httpx.Response(200, json=[])
+
+    clock = [now]
+    registry = TravelProviderRegistry(
+        _live_settings(),
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        limiter=_no_wait_limiter(),
+        now=lambda: clock[0],
+    )
+    registry.geocode("Rotorua, New Zealand")
+    clock[0] += timedelta(days=2)
+    expired = registry.geocode("Rotorua, New Zealand")
+
+    assert requests == 2
+    assert expired.cache_hit is False

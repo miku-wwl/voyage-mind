@@ -11,10 +11,12 @@ from app.domain.schemas import (
     ConstraintCheck,
     DailyItinerary,
     ItineraryActivity,
+    SolverOutcome,
     SourceReference,
     TripItinerary,
     TripRequest,
 )
+from app.planning.assessment import assess_request_constraints
 from app.tools.simulated_environment import (
     CITY_POINTS,
     normalize_city,
@@ -25,10 +27,31 @@ from app.tools.simulated_environment import (
 ACTIVITY_COST_MINOR = 2_500
 
 
+@dataclass(frozen=True)
+class SolverConfiguration:
+    time_limit_seconds: float = 2.0
+    workers: int = 1
+    random_seed: int = 0
+
+    def __post_init__(self) -> None:
+        if not 0 < self.time_limit_seconds <= 10:
+            raise ValueError("Solver time limit must be greater than zero and at most 10 seconds")
+        if not 1 <= self.workers <= 4:
+            raise ValueError("Solver worker count must be between 1 and 4")
+        if not 0 <= self.random_seed <= 2_147_483_647:
+            raise ValueError("Solver random seed must be a non-negative 32-bit integer")
+
+
 class NoFeasiblePlan(ValueError):
-    def __init__(self, reason: str, checks: list[ConstraintCheck] | None = None):
+    def __init__(
+        self,
+        reason: str,
+        checks: list[ConstraintCheck] | None = None,
+        outcome: SolverOutcome = "UNKNOWN",
+    ):
         super().__init__(reason)
         self.checks = checks or []
+        self.outcome = outcome
 
 
 @dataclass(frozen=True)
@@ -95,13 +118,21 @@ def optimize_itinerary(
     request: TripRequest,
     candidate_cities: list[str] | None = None,
     accommodation_nightly_minor: int | None = None,
+    *,
+    solver_configuration: SolverConfiguration | None = None,
 ) -> TripItinerary:
     """Choose a deterministic day-by-day route using OR-Tools CP-SAT."""
     days = request.days
     if not days:
-        raise NoFeasiblePlan("Start and end dates are required before planning can continue.")
+        raise NoFeasiblePlan(
+            "Start and end dates are required before planning can continue.",
+            outcome="INSUFFICIENT_DATA",
+        )
     if not request.destination:
-        raise NoFeasiblePlan("A destination is required before planning can continue.")
+        raise NoFeasiblePlan(
+            "A destination is required before planning can continue.",
+            outcome="INSUFFICIENT_DATA",
+        )
 
     destination_query = request.destination
     try:
@@ -117,6 +148,7 @@ def optimize_itinerary(
         raise NoFeasiblePlan(
             f"Required destination {CITY_POINTS[target_city]['name']} is excluded by the request.",
             [ConstraintCheck(name="excluded_places", passed=False, detail="The requested destination is also excluded.")],
+            outcome="INFEASIBLE",
         )
 
     candidates = candidate_cities or list(CITY_POINTS)
@@ -134,14 +166,20 @@ def optimize_itinerary(
     if target_city and target_city not in keys:
         keys.insert(0, target_city)
     if not keys:
-        raise NoFeasiblePlan("No destination in the reference catalog satisfies the request.")
+        raise NoFeasiblePlan(
+            "No destination in the reference catalog satisfies the request.",
+            outcome="INSUFFICIENT_DATA",
+        )
 
     origin_key = None
     if request.origin:
         try:
             origin_key = _canonical_city(request.origin)
         except ValueError:
-            raise NoFeasiblePlan(f"Origin {request.origin!r} is not in the reference catalog.")
+            raise NoFeasiblePlan(
+                f"Origin {request.origin!r} is not in the reference catalog.",
+                outcome="INSUFFICIENT_DATA",
+            )
 
     # A region (e.g. South Island) keeps the tool's returned candidate set. A named
     # city is a hard destination, while later days may visit nearby catalog cities.
@@ -188,6 +226,7 @@ def optimize_itinerary(
                 raise NoFeasiblePlan(
                     "The first transfer exceeds the requested daily driving limit.",
                     [ConstraintCheck(name="route_feasibility", passed=False, detail=f"First transfer requires {direct_route.driving_minutes} simulated driving minutes; limit is {request.max_daily_driving_minutes}.")],
+                    outcome="INFEASIBLE",
                 )
             minimum_nightly = min(nightly_stay_costs.values()) if nightly_stay_costs else 0
             minimum_required = direct_route.cost_minor + minimum_nightly * max(0, days - 1) + ACTIVITY_COST_MINOR * days
@@ -195,6 +234,7 @@ def optimize_itinerary(
                 raise NoFeasiblePlan(
                     "The minimum simulated transfer, stay, and activity estimate exceeds the requested budget.",
                     [ConstraintCheck(name="budget_compliance", passed=False, detail=f"Minimum modeled estimate is {minimum_required} minor units; budget is {request.budget_total_minor}.")],
+                    outcome="INFEASIBLE",
                 )
         for city in keys:
             route = get_route(origin_key, city)
@@ -236,9 +276,15 @@ def optimize_itinerary(
         try:
             required_key = _canonical_city(required)
         except ValueError:
-            raise NoFeasiblePlan(f"Required place {required!r} is not in the reference catalog.")
+            raise NoFeasiblePlan(
+                f"Required place {required!r} is not in the reference catalog.",
+                outcome="INSUFFICIENT_DATA",
+            )
         if required_key not in keys:
-            raise NoFeasiblePlan(f"Required place {required!r} was excluded or unavailable.")
+            raise NoFeasiblePlan(
+                f"Required place {required!r} was excluded or unavailable.",
+                outcome="INFEASIBLE",
+            )
         model.add(sum(visit[(day, required_key)] for day in range(days)) >= 1)
 
     route_cost_terms = []
@@ -274,17 +320,30 @@ def optimize_itinerary(
     preference_reward = sum(80_000 * unique_city[city] for city in preferred_cities)
     model.minimize(sum(route_cost_terms) - variety_reward - preference_reward)
 
+    config = solver_configuration or SolverConfiguration()
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 2.0
-    solver.parameters.num_search_workers = 1
-    solver.parameters.random_seed = 0
+    solver.parameters.max_time_in_seconds = config.time_limit_seconds
+    solver.parameters.num_search_workers = config.workers
+    solver.parameters.random_seed = config.random_seed
     status = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        outcome: SolverOutcome = (
+            "INFEASIBLE"
+            if status == cp_model.INFEASIBLE
+            else "TIMEOUT"
+            if status == cp_model.UNKNOWN and solver.wall_time >= 1.9
+            else "UNKNOWN"
+        )
         checks = [
             ConstraintCheck(name="route_feasibility", passed=False, detail="No route sequence fits the daily travel limit."),
             ConstraintCheck(name="budget_compliance", passed=False, detail="No route sequence fits within the requested budget."),
         ]
-        raise NoFeasiblePlan("The solver found no feasible route under the hard constraints.", checks)
+        raise NoFeasiblePlan(
+            "The solver did not produce a feasible route under the hard constraints.",
+            checks,
+            outcome=outcome,
+        )
+    solver_outcome: SolverOutcome = "OPTIMAL" if status == cp_model.OPTIMAL else "FEASIBLE"
 
     selected = [next(city for city in keys if solver.value(visit[(day, city)])) for day in range(days)]
     routes: list[Route] = []
@@ -392,6 +451,10 @@ def optimize_itinerary(
         total_budget_minor=computed_total,
         currency=request.currency,
         constraint_checks=checks,
+        constraint_assessments=assess_request_constraints(
+            request, daily, checks, solver_outcome
+        ),
+        solver_outcome=solver_outcome,
         assumptions=[
             "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
             "Only city reference coordinates are provided; confirm specific venues independently.",

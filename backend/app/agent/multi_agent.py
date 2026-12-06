@@ -1,0 +1,983 @@
+from __future__ import annotations
+
+import json
+import math
+import threading
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
+from dataclasses import dataclass, field
+from operator import add
+from typing import Annotated, Any, Callable, Literal, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field
+
+from app.domain.schemas import TripItinerary, TripRequest
+from app.planning.optimizer import (
+    NoFeasiblePlan,
+    SolverConfiguration,
+    _canonical_city,
+    optimize_itinerary,
+    validate_itinerary,
+)
+from app.tools.registry import TOOL_DATA_MODES, TOOL_REGISTRY
+from app.tools.simulated_environment import CITY_POINTS, normalize_city
+
+SEQUENTIAL_SPECIALISTS = "MULTI_AGENT_SEQUENTIAL_SPECIALISTS"
+SUPERVISOR_WORKERS = "MULTI_AGENT_SUPERVISOR_WORKERS"
+PARALLEL_RESEARCH_WORKERS = "MULTI_AGENT_PARALLEL_RESEARCH"
+MULTI_AGENT_PATTERNS = (SEQUENTIAL_SPECIALISTS, SUPERVISOR_WORKERS, PARALLEL_RESEARCH_WORKERS)
+RESEARCH_ROLES = ("destination_research", "transportation", "accommodation")
+_TOOL_EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="voyagemind-multi-agent-tool")
+MultiAgentPattern = Literal[
+    "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+    "MULTI_AGENT_SUPERVISOR_WORKERS",
+    "MULTI_AGENT_PARALLEL_RESEARCH",
+]
+ResearchStatus = Literal["completed", "failed", "skipped", "cancelled"]
+
+
+class DestinationResearchInput(BaseModel):
+    goal: str = Field(max_length=2000)
+    destination: str | None = Field(default=None, max_length=100)
+    must_visit: list[str] = Field(default_factory=list, max_length=11)
+
+
+class TransportationInput(BaseModel):
+    origin: str | None = Field(default=None, max_length=100)
+    destination: str | None = Field(default=None, max_length=100)
+    transportation: str
+
+
+class AccommodationInput(BaseModel):
+    destination: str | None = Field(default=None, max_length=100)
+    nights: int | None = Field(default=None, ge=0, le=30)
+    travellers: int = Field(ge=1, le=12)
+
+
+class DeterministicStageInput(BaseModel):
+    request: dict[str, Any]
+    candidate_cities: list[str] = Field(default_factory=list)
+    worker_evidence: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class WorkerOutput(BaseModel):
+    role: str
+    status: ResearchStatus
+    candidate_cities: list[str] = Field(default_factory=list)
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    tool_observations: list[dict[str, Any]] = Field(default_factory=list)
+    error: str | None = None
+    attempt_count: int = 0
+
+
+@dataclass(frozen=True)
+class AgentContract:
+    role: str
+    label: str
+    input_schema: type[BaseModel]
+    output_schema: type[BaseModel]
+    allowed_tools: tuple[str, ...]
+    context_scope: tuple[str, ...]
+    max_tool_calls_per_attempt: int
+    execution_budget: str
+    failure_policy: str
+    completion_condition: str
+
+
+AGENT_CONTRACTS: dict[str, AgentContract] = {
+    "supervisor": AgentContract(
+        role="supervisor",
+        label="Supervisor Agent",
+        input_schema=DeterministicStageInput,
+        output_schema=WorkerOutput,
+        allowed_tools=(),
+        context_scope=("trip request summary", "worker status", "shared budget"),
+        max_tool_calls_per_attempt=0,
+        execution_budget="One shared per-scenario agent and tool ledger.",
+        failure_policy="Stop dispatching when cancelled or the shared agent budget is exhausted.",
+        completion_condition="All selected worker tasks have completed, failed, or been retried once.",
+    ),
+    "destination_research": AgentContract(
+        role="destination_research",
+        label="Destination Research Agent",
+        input_schema=DestinationResearchInput,
+        output_schema=WorkerOutput,
+        allowed_tools=("search_places", "search_destinations"),
+        context_scope=("goal", "destination", "must_visit"),
+        max_tool_calls_per_attempt=1,
+        execution_budget="One tool call per attempt; at most one retry per pattern.",
+        failure_policy="Return typed failure evidence; coordinator may retry once.",
+        completion_condition="A bounded reference search returns candidate place IDs or an explicit empty result.",
+    ),
+    "transportation": AgentContract(
+        role="transportation",
+        label="Transportation Agent",
+        input_schema=TransportationInput,
+        output_schema=WorkerOutput,
+        allowed_tools=("get_route_options", "search_flights"),
+        context_scope=("origin", "destination", "transportation"),
+        max_tool_calls_per_attempt=1,
+        execution_budget="One tool call per attempt; at most one retry per pattern.",
+        failure_policy="Skip when endpoints are missing; otherwise return error evidence for one bounded retry.",
+        completion_condition="One deterministic reference route or simulated flight estimate is recorded.",
+    ),
+    "accommodation": AgentContract(
+        role="accommodation",
+        label="Accommodation Agent",
+        input_schema=AccommodationInput,
+        output_schema=WorkerOutput,
+        allowed_tools=("search_accommodation",),
+        context_scope=("destination", "nights", "travellers"),
+        max_tool_calls_per_attempt=1,
+        execution_budget="One tool call per attempt; at most one retry per pattern.",
+        failure_policy="Skip when destination or dates are missing; otherwise return error evidence for one bounded retry.",
+        completion_condition="A synthetic accommodation estimate or explicit skip is recorded.",
+    ),
+    "budget_optimization": AgentContract(
+        role="budget_optimization",
+        label="Budget and Optimization Agent",
+        input_schema=DeterministicStageInput,
+        output_schema=WorkerOutput,
+        allowed_tools=(),
+        context_scope=("full structured trip constraints", "candidate city IDs", "research summaries"),
+        max_tool_calls_per_attempt=0,
+        execution_budget="One shared solver invocation; no model or external tool call.",
+        failure_policy="Return solver infeasibility or insufficient-data diagnostics without relaxing constraints.",
+        completion_condition="OR-Tools returns a candidate or a typed non-feasible outcome.",
+    ),
+    "itinerary_assembly": AgentContract(
+        role="itinerary_assembly",
+        label="Itinerary Assembly Agent",
+        input_schema=DeterministicStageInput,
+        output_schema=WorkerOutput,
+        allowed_tools=(),
+        context_scope=("solver itinerary", "worker evidence and source metadata"),
+        max_tool_calls_per_attempt=0,
+        execution_budget="One deterministic evidence merge; no model or external tool call.",
+        failure_policy="Keep solver output immutable if evidence cannot be merged.",
+        completion_condition="One assembled candidate retains the solver's original constraints and provenance.",
+    ),
+    "independent_validation": AgentContract(
+        role="independent_validation",
+        label="Independent Validation Agent",
+        input_schema=DeterministicStageInput,
+        output_schema=WorkerOutput,
+        allowed_tools=(),
+        context_scope=("original request", "assembled itinerary"),
+        max_tool_calls_per_attempt=0,
+        execution_budget="One deterministic validator invocation; no model or external tool call.",
+        failure_policy="Fail closed when a hard-constraint check fails.",
+        completion_condition="Every modeled hard-constraint check passes, or failures are returned.",
+    ),
+}
+
+
+@dataclass
+class SharedBatchLedger:
+    max_tool_calls: int
+    max_agent_calls: int
+    tool_call_count: int = 0
+    agent_call_count: int = 0
+    execution_count: int = 0
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def begin_execution(self) -> None:
+        with self.lock:
+            self.execution_count += 1
+
+    def reserve_tool_call(self) -> bool:
+        with self.lock:
+            if self.tool_call_count >= self.max_tool_calls:
+                return False
+            self.tool_call_count += 1
+            return True
+
+    def reserve_agent_call(self) -> bool:
+        with self.lock:
+            if self.agent_call_count >= self.max_agent_calls:
+                return False
+            self.agent_call_count += 1
+            return True
+
+    def has_tool_capacity(self) -> bool:
+        with self.lock:
+            return self.tool_call_count < self.max_tool_calls
+
+    def has_agent_capacity(self) -> bool:
+        with self.lock:
+            return self.agent_call_count < self.max_agent_calls
+
+    def snapshot(self) -> dict[str, int]:
+        with self.lock:
+            return {
+                "max_tool_calls": self.max_tool_calls,
+                "max_agent_calls": self.max_agent_calls,
+                "tool_call_count": self.tool_call_count,
+                "agent_call_count": self.agent_call_count,
+                "execution_count": self.execution_count,
+            }
+
+
+@dataclass
+class SharedExecutionBudget:
+    max_tool_calls: int
+    max_agent_calls: int
+    max_supervisor_turns: int
+    worker_timeout_ms: int
+    batch_ledger: SharedBatchLedger | None = field(default=None, repr=False)
+    simulated_tool_failures: dict[str, int] = field(default_factory=dict)
+    cancel_check: Callable[[], bool] = field(default=lambda: False, repr=False)
+    tool_call_count: int = 0
+    agent_call_count: int = 0
+    specialist_call_count: int = 0
+    supervisor_turn_count: int = 0
+    context_char_count: int = 0
+    worker_intervals: list[tuple[str, int, int]] = field(default_factory=list)
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def reserve_agent_call(self, role: str) -> bool:
+        with self.lock:
+            if self.cancel_check() or self.agent_call_count >= self.max_agent_calls:
+                return False
+            if role == "supervisor" and self.supervisor_turn_count >= self.max_supervisor_turns:
+                return False
+            if self.batch_ledger is not None and not self.batch_ledger.reserve_agent_call():
+                return False
+            self.agent_call_count += 1
+            if role in RESEARCH_ROLES:
+                self.specialist_call_count += 1
+            if role == "supervisor":
+                self.supervisor_turn_count += 1
+            return True
+
+    def reserve_tool_call(self) -> bool:
+        with self.lock:
+            if self.cancel_check() or self.tool_call_count >= self.max_tool_calls:
+                return False
+            if self.batch_ledger is not None and not self.batch_ledger.reserve_tool_call():
+                return False
+            self.tool_call_count += 1
+            return True
+
+    def consume_simulated_failure(self, tool_name: str) -> bool:
+        with self.lock:
+            remaining = self.simulated_tool_failures.get(tool_name, 0)
+            if remaining <= 0:
+                return False
+            self.simulated_tool_failures[tool_name] = remaining - 1
+            return True
+
+    def has_tool_capacity(self) -> bool:
+        with self.lock:
+            local_capacity = self.tool_call_count < self.max_tool_calls
+        return local_capacity and (self.batch_ledger is None or self.batch_ledger.has_tool_capacity())
+
+    def has_agent_capacity(self) -> bool:
+        with self.lock:
+            local_capacity = self.agent_call_count < self.max_agent_calls
+        return local_capacity and (self.batch_ledger is None or self.batch_ledger.has_agent_capacity())
+
+    def add_context(self, payload: dict[str, Any]) -> None:
+        serialized = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+        with self.lock:
+            self.context_char_count += len(serialized)
+
+    def record_worker_interval(self, role: str, started_ns: int, finished_ns: int) -> None:
+        with self.lock:
+            self.worker_intervals.append((role, started_ns, finished_ns))
+
+    def parallel_efficiency(self) -> float | None:
+        intervals = [(start, finish) for _role, start, finish in self.worker_intervals if finish > start]
+        if len(intervals) < 2:
+            return None
+        total_service_ns = sum(finish - start for start, finish in intervals)
+        wall_ns = max(finish for _start, finish in intervals) - min(start for start, _finish in intervals)
+        if wall_ns <= 0:
+            return None
+        return round(min(1.0, total_service_ns / (wall_ns * len(intervals))), 4)
+
+
+class MultiAgentState(TypedDict, total=False):
+    pattern: str
+    request: dict[str, Any]
+    scenario: dict[str, Any]
+    budget: SharedExecutionBudget
+    solver_configuration: SolverConfiguration
+    worker_results: Annotated[list[dict[str, Any]], add]
+    pending_workers: list[str]
+    active_worker: str
+    processed_worker_results: int
+    retry_counts: dict[str, int]
+    route_next: str
+    candidate_cities: list[str]
+    observations: list[dict[str, Any]]
+    itinerary: dict[str, Any]
+    solver_outcome: str
+    validation_results: list[dict[str, Any]]
+    constraint_assessments: list[dict[str, Any]]
+    status: str
+    failure_reason: str | None
+    assembly: dict[str, Any]
+
+
+def _json_dump(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def _context_for_role(role: str, request: TripRequest) -> dict[str, Any]:
+    if role == "destination_research":
+        return DestinationResearchInput(
+            goal=request.goal,
+            destination=request.destination,
+            must_visit=list(request.must_visit),
+        ).model_dump(mode="json")
+    if role == "transportation":
+        return TransportationInput(
+            origin=request.origin,
+            destination=request.destination,
+            transportation=request.transportation,
+        ).model_dump(mode="json")
+    if role == "accommodation":
+        nights = request.days - 1 if request.days is not None else None
+        return AccommodationInput(
+            destination=request.destination,
+            nights=nights,
+            travellers=request.travellers,
+        ).model_dump(mode="json")
+    raise ValueError(f"No isolated context schema for research role {role!r}")
+
+
+def _tool_for_role(role: str, context: dict[str, Any]) -> tuple[str | None, dict[str, Any], str | None]:
+    if role == "destination_research":
+        destination = context.get("destination")
+        if isinstance(destination, str) and destination.strip():
+            try:
+                normalize_city(destination)
+                return "search_places", {"city": destination}, None
+            except ValueError:
+                return "search_destinations", {"query": destination[:100], "max_results": 11}, None
+        goal = str(context.get("goal") or "New Zealand")
+        return "search_destinations", {"query": goal[:100], "max_results": 11}, None
+    if role == "transportation":
+        origin = context.get("origin")
+        destination = context.get("destination")
+        if not origin or not destination:
+            return None, {}, "Origin or destination is missing; transport research was skipped."
+        if context.get("transportation") == "flight":
+            return "search_flights", {"origin": origin, "destination": destination}, None
+        return "get_route_options", {
+            "origin": origin,
+            "destination": destination,
+            "transportation": context.get("transportation", "driving"),
+        }, None
+    if role == "accommodation":
+        destination = context.get("destination")
+        nights = context.get("nights")
+        travellers = context.get("travellers")
+        if not destination or nights is None:
+            return None, {}, "Destination or dates are missing; accommodation research was skipped."
+        return "search_accommodation", {
+            "destination": destination,
+            "nights": nights,
+            "travellers": travellers,
+        }, None
+    raise ValueError(f"Unknown specialist role {role!r}")
+
+
+def _source_from_result(result: Any) -> dict[str, Any]:
+    if isinstance(result, dict):
+        source = result.get("source")
+        if isinstance(source, dict):
+            return source
+        for value in result.values():
+            found = _source_from_result(value)
+            if found.get("uri") != "local://voyagemind/simulated-environment/v1":
+                return found
+    if isinstance(result, list):
+        for value in result:
+            found = _source_from_result(value)
+            if found.get("uri") != "local://voyagemind/simulated-environment/v1":
+                return found
+    return {
+        "uri": "local://voyagemind/simulated-environment/v1",
+        "title": "VoyageMind local deterministic simulation",
+        "license": "Project-authored synthetic data",
+    }
+
+
+def _candidate_ids(role: str, result: Any) -> list[str]:
+    if role != "destination_research":
+        return []
+    values = result if isinstance(result, list) else [result]
+    candidates: list[str] = []
+    for value in values:
+        if isinstance(value, dict) and isinstance(value.get("id"), str):
+            try:
+                candidates.append(_canonical_city(value["id"]))
+            except ValueError:
+                continue
+    return list(dict.fromkeys(candidates))
+
+
+def _invoke_tool(
+    role: str,
+    tool_name: str,
+    arguments: dict[str, Any],
+    budget: SharedExecutionBudget,
+    attempt: int,
+) -> dict[str, Any]:
+    contract = AGENT_CONTRACTS[role]
+    if tool_name not in contract.allowed_tools:
+        raise PermissionError(f"{contract.label} is not allowed to call {tool_name!r}.")
+    started = time.perf_counter_ns()
+    status = "succeeded"
+    result: Any
+    if not budget.reserve_tool_call():
+        status = "failed"
+        result = {"error": "Shared tool-call budget exhausted or run cancelled."}
+    elif budget.consume_simulated_failure(tool_name):
+        status = "failed"
+        result = {"error": "Injected deterministic transient tool failure."}
+    else:
+        tool = TOOL_REGISTRY.get(tool_name)
+        try:
+            if tool is None:
+                raise ValueError(f"Tool {tool_name!r} is not registered")
+            future = _TOOL_EXECUTOR.submit(tool.invoke, arguments)
+            deadline = time.monotonic() + max(0, budget.worker_timeout_ms) / 1000
+            while True:
+                if budget.cancel_check():
+                    future.cancel()
+                    status = "failed"
+                    result = {"error": "Run cancelled while awaiting the worker tool result."}
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    future.cancel()
+                    status = "failed"
+                    result = {"error": f"Worker tool exceeded {budget.worker_timeout_ms} ms timeout."}
+                    break
+                try:
+                    raw = future.result(timeout=min(remaining, 0.025))
+                    result = json.loads(raw) if isinstance(raw, str) else raw
+                    break
+                except FutureTimeoutError:
+                    if future.done():
+                        raise
+        except Exception as exc:  # tool errors remain data; no command or external action is executed
+            status = "failed"
+            result = {"error": str(exc) or exc.__class__.__name__}
+    finished = time.perf_counter_ns()
+    duration_ms = (finished - started) / 1_000_000
+    return {
+        "name": tool_name,
+        "arguments": arguments,
+        "result": result,
+        "status": status,
+        "duration_ms": round(duration_ms, 3),
+        "data_mode": TOOL_DATA_MODES.get(tool_name, "SIMULATED_DATA"),
+        "source": _source_from_result(result),
+        "role": role,
+        "attempt": attempt,
+        "started_ns": started,
+        "finished_ns": finished,
+    }
+
+
+def _run_research_worker(
+    role: str,
+    request_data: dict[str, Any],
+    budget: SharedExecutionBudget,
+) -> dict[str, Any]:
+    if role not in RESEARCH_ROLES:
+        raise ValueError(f"Unknown research worker role {role!r}")
+    started_ns = time.perf_counter_ns()
+    if budget.cancel_check():
+        return WorkerOutput(role=role, status="cancelled", error="Run cancelled at worker boundary.").model_dump()
+    if not budget.reserve_agent_call(role):
+        return WorkerOutput(role=role, status="failed", error="Shared agent-call budget exhausted.").model_dump()
+    request = TripRequest.model_validate(request_data)
+    context = _context_for_role(role, request)
+    _tool_context = AGENT_CONTRACTS[role].input_schema.model_validate(context).model_dump(mode="json")
+    tool_name, arguments, skipped_reason = _tool_for_role(role, _tool_context)
+    if skipped_reason:
+        output = WorkerOutput(role=role, status="skipped", error=skipped_reason)
+        budget.add_context({"role": role, "input": _tool_context, "output": output.model_dump(mode="json")})
+        budget.record_worker_interval(role, started_ns, time.perf_counter_ns())
+        return output.model_dump(mode="json")
+    if tool_name is None:
+        output = WorkerOutput(role=role, status="failed", error="No permitted tool was selected.")
+        budget.add_context({"role": role, "input": _tool_context, "output": output.model_dump(mode="json")})
+        budget.record_worker_interval(role, started_ns, time.perf_counter_ns())
+        return output.model_dump(mode="json")
+
+    observation = _invoke_tool(role, tool_name, arguments, budget, attempt=1)
+    result = observation.get("result")
+    candidates = _candidate_ids(role, result) if observation["status"] == "succeeded" else []
+    error = str(result.get("error")) if isinstance(result, dict) and result.get("error") else None
+    output = WorkerOutput(
+        role=role,
+        status="completed" if observation["status"] == "succeeded" else "failed",
+        candidate_cities=candidates,
+        evidence=[{"tool": tool_name, "result": result, "source": observation["source"]}],
+        tool_observations=[observation],
+        error=error,
+        attempt_count=1,
+    )
+    budget.add_context({"role": role, "input": _tool_context, "output": output.model_dump(mode="json")})
+    budget.record_worker_interval(role, started_ns, time.perf_counter_ns())
+    return output.model_dump(mode="json")
+
+
+def _execute_with_retry(
+    role: str,
+    request_data: dict[str, Any],
+    budget: SharedExecutionBudget,
+) -> list[dict[str, Any]]:
+    outputs = [_run_research_worker(role, request_data, budget)]
+    if (
+        outputs[0]["status"] == "failed"
+        and not budget.cancel_check()
+        and budget.has_tool_capacity()
+        and budget.has_agent_capacity()
+    ):
+        retry = _run_research_worker(role, request_data, budget)
+        retry["attempt_count"] = 2
+        outputs.append(retry)
+    return outputs
+
+
+def _candidate_cities(state: MultiAgentState) -> list[str]:
+    request = TripRequest.model_validate(state["request"])
+    worker_results = state.get("worker_results", [])
+    destinations: list[str] = next(
+        (result.get("candidate_cities", []) for result in worker_results if result.get("role") == "destination_research"),
+        [],
+    )
+    candidates = [city for city in destinations if city in CITY_POINTS]
+    if not candidates:
+        # Keep the established deterministic candidate policy when research returns no usable ID.
+        from app.agent.runtime import _fixture_candidates
+
+        observations = [item for result in worker_results for item in result.get("tool_observations", [])]
+        candidates = _fixture_candidates(request, observations)
+    if request.destination:
+        try:
+            preferred = _canonical_city(request.destination)
+            candidates = [preferred, *[city for city in candidates if city != preferred]]
+        except ValueError:
+            pass
+    for required_city in request.must_visit:
+        try:
+            candidates.append(_canonical_city(required_city))
+        except ValueError:
+            continue
+    return list(dict.fromkeys(city for city in candidates if city in CITY_POINTS))
+
+
+def _flatten_observations(worker_results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        observation
+        for result in worker_results
+        for observation in result.get("tool_observations", [])
+    ]
+
+
+def _budget_optimizer_node(state: MultiAgentState) -> dict[str, Any]:
+    budget = state["budget"]
+    if budget.cancel_check():
+        return {"status": "cancelled", "failure_reason": "Run cancelled before deterministic optimization."}
+    if not budget.reserve_agent_call("budget_optimization"):
+        return {"status": "failed", "failure_reason": "Shared agent-call budget exhausted before optimization."}
+    request = TripRequest.model_validate(state["request"])
+    missing = [
+        name
+        for name, value in (
+            ("destination", request.destination),
+            ("start_date", request.start_date),
+            ("end_date", request.end_date),
+        )
+        if not value
+    ]
+    if missing:
+        return {
+            "candidate_cities": _candidate_cities(state),
+            "solver_outcome": "INSUFFICIENT_DATA",
+            "status": "awaiting_clarification",
+            "failure_reason": f"Required trip details are missing: {', '.join(missing)}.",
+            "validation_results": [],
+            "constraint_assessments": [],
+        }
+    candidates = _candidate_cities(state)
+    budget.add_context(
+        {
+            "role": "budget_optimization",
+            "request": request.model_dump(mode="json"),
+            "candidate_cities": candidates,
+            "worker_summaries": [
+                {"role": item.get("role"), "status": item.get("status"), "candidate_cities": item.get("candidate_cities", [])}
+                for item in state.get("worker_results", [])
+            ],
+        }
+    )
+    try:
+        itinerary = optimize_itinerary(
+            request,
+            candidates,
+            solver_configuration=state.get("solver_configuration") or SolverConfiguration(),
+        )
+        return {
+            "candidate_cities": candidates,
+            "itinerary": itinerary.model_dump(mode="json"),
+            "solver_outcome": itinerary.solver_outcome or "FEASIBLE",
+            "constraint_assessments": [item.model_dump(mode="json") for item in itinerary.constraint_assessments],
+            "status": "assembling",
+            "failure_reason": None,
+        }
+    except NoFeasiblePlan as exc:
+        return {
+            "candidate_cities": candidates,
+            "itinerary": {},
+            "solver_outcome": exc.outcome,
+            "validation_results": [item.model_dump(mode="json") for item in exc.checks],
+            "constraint_assessments": [],
+            "status": "failed",
+            "failure_reason": str(exc),
+        }
+
+
+def _itinerary_assembly_node(state: MultiAgentState) -> dict[str, Any]:
+    budget = state["budget"]
+    if budget.cancel_check():
+        return {"status": "cancelled", "failure_reason": "Run cancelled before itinerary assembly."}
+    if state.get("status") != "assembling" or not state.get("itinerary"):
+        return {}
+    if not budget.reserve_agent_call("itinerary_assembly"):
+        return {"status": "failed", "failure_reason": "Shared agent-call budget exhausted during assembly."}
+    itinerary = TripItinerary.model_validate(state["itinerary"])
+    evidence = [
+        {"role": item.get("role"), "status": item.get("status"), "evidence": item.get("evidence", [])}
+        for item in state.get("worker_results", [])
+    ]
+    sources: dict[str, dict[str, Any]] = {}
+    for observation in _flatten_observations(state.get("worker_results", [])):
+        source = observation.get("source")
+        if isinstance(source, dict) and isinstance(source.get("uri"), str):
+            sources[source["uri"]] = source
+    merged_sources = list(itinerary.sources)
+    known_sources = {source.uri for source in merged_sources}
+    for source in sources.values():
+        if source["uri"] not in known_sources:
+            try:
+                from app.domain.schemas import SourceReference
+
+                merged_sources.append(SourceReference.model_validate(source))
+                known_sources.add(source["uri"])
+            except (ValueError, TypeError):
+                continue
+    assembled = itinerary.model_copy(
+        update={
+            "sources": merged_sources,
+            "assumptions": [
+                *itinerary.assumptions,
+                f"Candidate assembled with {state['pattern']} using bounded offline specialist workers.",
+            ],
+            "limitations": [
+                *itinerary.limitations,
+                "Specialist travel evidence is static reference or synthetic data; it is not live inventory.",
+            ],
+        }
+    )
+    budget.add_context({"role": "itinerary_assembly", "evidence": evidence, "itinerary": assembled.model_dump(mode="json")})
+    return {
+        "itinerary": assembled.model_dump(mode="json"),
+        "assembly": {"worker_roles": [item.get("role") for item in state.get("worker_results", [])], "source_count": len(merged_sources)},
+        "status": "validating",
+    }
+
+
+def _independent_validation_node(state: MultiAgentState) -> dict[str, Any]:
+    budget = state["budget"]
+    if budget.cancel_check():
+        return {"status": "cancelled", "failure_reason": "Run cancelled before independent validation."}
+    if state.get("status") != "validating" or not state.get("itinerary"):
+        return {}
+    if not budget.reserve_agent_call("independent_validation"):
+        return {"status": "failed", "failure_reason": "Shared agent-call budget exhausted before validation."}
+    request = TripRequest.model_validate(state["request"])
+    itinerary = TripItinerary.model_validate(state["itinerary"])
+    checks = validate_itinerary(request, itinerary.days, itinerary.total_budget_minor)
+    check_results = [item.model_dump(mode="json") for item in checks]
+    failures = [item["detail"] for item in check_results if not item["passed"]]
+    budget.add_context({"role": "independent_validation", "request": request.model_dump(mode="json"), "checks": check_results})
+    return {
+        "validation_results": check_results,
+        "status": "failed" if failures else "completed",
+        "failure_reason": "; ".join(failures) if failures else None,
+    }
+
+
+def _sequential_graph(budget: SharedExecutionBudget):
+    graph = StateGraph(MultiAgentState)
+
+    def node(role: str):
+        def run(state: MultiAgentState) -> dict[str, Any]:
+            if budget.cancel_check():
+                return {"status": "cancelled", "failure_reason": "Run cancelled at specialist handoff."}
+            outputs = _execute_with_retry(role, state["request"], budget)
+            return {"worker_results": outputs}
+
+        return run
+
+    for role in RESEARCH_ROLES:
+        graph.add_node(role, node(role))
+    graph.add_node("budget_optimizer", _budget_optimizer_node)
+    graph.add_node("itinerary_assembly", _itinerary_assembly_node)
+    graph.add_node("independent_validation", _independent_validation_node)
+    graph.add_edge(START, RESEARCH_ROLES[0])
+    for current, following in zip(RESEARCH_ROLES, RESEARCH_ROLES[1:]):
+        graph.add_edge(current, following)
+    graph.add_edge(RESEARCH_ROLES[-1], "budget_optimizer")
+    graph.add_edge("budget_optimizer", "itinerary_assembly")
+    graph.add_edge("itinerary_assembly", "independent_validation")
+    graph.add_edge("independent_validation", END)
+    return graph.compile()
+
+
+def _supervisor_graph(budget: SharedExecutionBudget):
+    graph = StateGraph(MultiAgentState)
+
+    def supervisor_plan(state: MultiAgentState) -> dict[str, Any]:
+        if not budget.reserve_agent_call("supervisor"):
+            return {"status": "failed", "failure_reason": "Shared supervisor budget exhausted.", "route_next": "stop"}
+        request = TripRequest.model_validate(state["request"])
+        tasks = ["destination_research"]
+        if request.origin and request.destination:
+            tasks.append("transportation")
+        if request.destination and request.start_date and request.end_date:
+            tasks.append("accommodation")
+        return {
+            "pending_workers": tasks,
+            "processed_worker_results": 0,
+            "retry_counts": {},
+            "route_next": "dispatch",
+        }
+
+    def supervisor_dispatch(state: MultiAgentState) -> dict[str, Any]:
+        if not budget.reserve_agent_call("supervisor"):
+            return {"status": "failed", "failure_reason": "Shared supervisor-turn budget exhausted.", "route_next": "stop"}
+        results = state.get("worker_results", [])
+        processed = state.get("processed_worker_results", 0)
+        retries = dict(state.get("retry_counts", {}))
+        if len(results) > processed:
+            latest = results[-1]
+            processed = len(results)
+            role = str(latest.get("role", ""))
+            if (
+                latest.get("status") == "failed"
+                and retries.get(role, 0) < 1
+                and budget.has_agent_capacity()
+                and budget.has_tool_capacity()
+                and not budget.cancel_check()
+            ):
+                retries[role] = retries.get(role, 0) + 1
+                budget.add_context({"role": "supervisor", "handoff": role, "reason": "bounded retry after worker failure"})
+                return {
+                    "active_worker": role,
+                    "processed_worker_results": processed,
+                    "retry_counts": retries,
+                    "route_next": "worker",
+                }
+        pending = list(state.get("pending_workers", []))
+        if pending and not budget.cancel_check():
+            role = pending.pop(0)
+            budget.add_context({"role": "supervisor", "handoff": role, "remaining_workers": pending})
+            return {
+                "active_worker": role,
+                "pending_workers": pending,
+                "processed_worker_results": processed,
+                "retry_counts": retries,
+                "route_next": "worker",
+            }
+        if budget.cancel_check():
+            return {"processed_worker_results": processed, "retry_counts": retries, "route_next": "stop", "status": "cancelled"}
+        return {"processed_worker_results": processed, "retry_counts": retries, "route_next": "solve"}
+
+    def worker(state: MultiAgentState) -> dict[str, Any]:
+        role = state.get("active_worker", "")
+        output = _run_research_worker(role, state["request"], budget)
+        return {"worker_results": [output]}
+
+    graph.add_node("supervisor_plan", supervisor_plan)
+    graph.add_node("supervisor_dispatch", supervisor_dispatch)
+    graph.add_node("supervisor_worker", worker)
+    graph.add_node("budget_optimizer", _budget_optimizer_node)
+    graph.add_node("itinerary_assembly", _itinerary_assembly_node)
+    graph.add_node("independent_validation", _independent_validation_node)
+    graph.add_edge(START, "supervisor_plan")
+    graph.add_edge("supervisor_plan", "supervisor_dispatch")
+    graph.add_conditional_edges(
+        "supervisor_dispatch",
+        lambda state: state.get("route_next", "stop"),
+        {"worker": "supervisor_worker", "solve": "budget_optimizer", "stop": END},
+    )
+    graph.add_edge("supervisor_worker", "supervisor_dispatch")
+    graph.add_edge("budget_optimizer", "itinerary_assembly")
+    graph.add_edge("itinerary_assembly", "independent_validation")
+    graph.add_edge("independent_validation", END)
+    return graph.compile()
+
+
+def _parallel_graph(budget: SharedExecutionBudget):
+    graph = StateGraph(MultiAgentState)
+
+    def supervisor(state: MultiAgentState) -> dict[str, Any]:
+        if not budget.reserve_agent_call("supervisor"):
+            return {"status": "failed", "failure_reason": "Shared supervisor budget exhausted."}
+        return {"route_next": "workers"}
+
+    def worker(role: str):
+        def run(state: MultiAgentState) -> dict[str, Any]:
+            output = _run_research_worker(role, state["request"], budget)
+            return {"worker_results": [output]}
+
+        return run
+
+    def merge(state: MultiAgentState) -> dict[str, Any]:
+        results = list(state.get("worker_results", []))
+        retries = {str(item.get("role")): item for item in results if item.get("status") == "failed"}
+        retry_results: list[dict[str, Any]] = []
+        for role in RESEARCH_ROLES:
+            if role in retries and budget.has_agent_capacity() and budget.has_tool_capacity() and not budget.cancel_check():
+                retry = _run_research_worker(role, state["request"], budget)
+                retry["attempt_count"] = 2
+                retry_results.append(retry)
+        budget.add_context({"role": "supervisor", "action": "merge parallel evidence", "worker_count": len(results)})
+        return {"worker_results": retry_results}
+
+    graph.add_node("parallel_supervisor", supervisor)
+    for role in RESEARCH_ROLES:
+        graph.add_node(f"worker_{role}", worker(role))
+    graph.add_node("merge_worker_evidence", merge)
+    graph.add_node("budget_optimizer", _budget_optimizer_node)
+    graph.add_node("itinerary_assembly", _itinerary_assembly_node)
+    graph.add_node("independent_validation", _independent_validation_node)
+    graph.add_edge(START, "parallel_supervisor")
+    for role in RESEARCH_ROLES:
+        graph.add_edge("parallel_supervisor", f"worker_{role}")
+    graph.add_edge([f"worker_{role}" for role in RESEARCH_ROLES], "merge_worker_evidence")
+    graph.add_edge("merge_worker_evidence", "budget_optimizer")
+    graph.add_edge("budget_optimizer", "itinerary_assembly")
+    graph.add_edge("itinerary_assembly", "independent_validation")
+    graph.add_edge("independent_validation", END)
+    return graph.compile()
+
+
+def run_multi_agent_pattern(
+    pattern: str,
+    request: TripRequest,
+    scenario: dict[str, Any] | None = None,
+    *,
+    max_tool_calls: int = 8,
+    max_agent_calls: int = 24,
+    max_supervisor_turns: int = 16,
+    worker_timeout_ms: int = 5_000,
+    batch_ledger: SharedBatchLedger | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+    solver_configuration: SolverConfiguration | None = None,
+) -> dict[str, Any]:
+    if pattern not in MULTI_AGENT_PATTERNS:
+        raise ValueError(f"Unknown multi-agent pattern: {pattern}")
+    if cancel_check and cancel_check():
+        return {
+            "status": "cancelled",
+            "solver_outcome": None,
+            "failure_reason": "Run cancelled before graph start.",
+            "itinerary": {},
+            "validation_results": [],
+            "constraint_assessments": [],
+            "observations": [],
+            "worker_results": [],
+            "tool_call_count": 0,
+            "agent_call_count": 0,
+            "specialist_call_count": 0,
+            "supervisor_turn_count": 0,
+            "duplicate_tool_call_count": 0,
+            "model_call_count": 0,
+            "synthetic_context_char_count": 0,
+            "synthetic_context_token_estimate": 0,
+            "parallel_efficiency": None,
+            "latency_ms": 0.0,
+        }
+    failures: dict[str, int] = {}
+    injected = (scenario or {}).get("failure_injection")
+    if isinstance(injected, dict):
+        tool_name = injected.get("tool_name")
+        fail_count = injected.get("fail_count", 0)
+        if isinstance(tool_name, str) and isinstance(fail_count, int) and fail_count > 0:
+            failures[tool_name] = fail_count
+    if batch_ledger is not None:
+        batch_ledger.begin_execution()
+    budget = SharedExecutionBudget(
+        max_tool_calls=max_tool_calls,
+        max_agent_calls=max_agent_calls,
+        max_supervisor_turns=max_supervisor_turns,
+        worker_timeout_ms=worker_timeout_ms,
+        batch_ledger=batch_ledger,
+        simulated_tool_failures=failures,
+        cancel_check=cancel_check or (lambda: False),
+    )
+    graph = {
+        SEQUENTIAL_SPECIALISTS: _sequential_graph,
+        SUPERVISOR_WORKERS: _supervisor_graph,
+        PARALLEL_RESEARCH_WORKERS: _parallel_graph,
+    }[pattern](budget)
+    initial: MultiAgentState = {
+        "pattern": pattern,
+        "request": request.model_dump(mode="json"),
+        "scenario": scenario or {},
+        "budget": budget,
+        "solver_configuration": solver_configuration or SolverConfiguration(),
+        "worker_results": [],
+        "status": "running",
+        "failure_reason": None,
+    }
+    started = time.perf_counter()
+    final = dict(graph.invoke(initial, config={"recursion_limit": 80}))
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    worker_results = final.get("worker_results", [])
+    observations = _flatten_observations(worker_results)
+    duplicate_counts = Counter(
+        (item.get("name"), _json_dump(item.get("arguments", {}))) for item in observations
+    )
+    duplicate_tool_calls = sum(count - 1 for count in duplicate_counts.values() if count > 1)
+    itinerary = final.get("itinerary") or {}
+    cities = [day["city"] for day in itinerary.get("days", []) if isinstance(day, dict) and "city" in day]
+    parallel_efficiency = budget.parallel_efficiency() if pattern == PARALLEL_RESEARCH_WORKERS else None
+    return {
+        "status": final.get("status", "failed"),
+        "solver_outcome": final.get("solver_outcome"),
+        "failure_reason": final.get("failure_reason"),
+        "itinerary": itinerary,
+        "cities": cities,
+        "validation_results": final.get("validation_results", []),
+        "constraint_assessments": final.get("constraint_assessments", []),
+        "observations": observations,
+        "worker_results": worker_results,
+        "candidate_cities": final.get("candidate_cities", []),
+        "assembly": final.get("assembly", {}),
+        "tool_call_count": budget.tool_call_count,
+        "agent_call_count": budget.agent_call_count,
+        "specialist_call_count": budget.specialist_call_count,
+        "supervisor_turn_count": budget.supervisor_turn_count,
+        "duplicate_tool_call_count": duplicate_tool_calls,
+        "model_call_count": 0,
+        "synthetic_context_char_count": budget.context_char_count,
+        "synthetic_context_token_estimate": math.ceil(budget.context_char_count / 4),
+        "parallel_efficiency": parallel_efficiency,
+        "latency_ms": round(elapsed_ms, 3),
+        "data_mode": "SIMULATED_DATA",
+    }

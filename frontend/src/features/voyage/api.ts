@@ -44,6 +44,14 @@ export type ConstraintCheck = {
   detail: string
 }
 
+export type ConstraintAssessment = {
+  name: string
+  status: 'SATISFIED' | 'VIOLATED' | 'UNVERIFIED' | 'NOT_APPLICABLE'
+  hard: boolean | null
+  detail: string
+  evidence: string[]
+}
+
 export type DailyItinerary = {
   day: number
   date: string | null
@@ -78,6 +86,8 @@ export type Itinerary = {
   total_budget_minor: number
   currency: string
   constraint_checks: ConstraintCheck[]
+  constraint_assessments?: ConstraintAssessment[]
+  solver_outcome?: 'OPTIMAL' | 'FEASIBLE' | 'INFEASIBLE' | 'UNKNOWN' | 'TIMEOUT' | 'INSUFFICIENT_DATA' | null
   assumptions: string[]
   limitations: string[]
   sources: SourceReference[]
@@ -193,6 +203,96 @@ export type Preference = {
   updated_at: string
 }
 
+export type LayeredMemory = {
+  id: string
+  memory_type: 'EPISODIC' | 'SEMANTIC' | 'PROCEDURAL'
+  key: string
+  value: unknown
+  confidence: number
+  provenance: 'USER_EXPLICIT' | 'USER_CONFIRMED' | 'AGENT_INFERRED' | 'SYSTEM_OBSERVED' | 'USER_FEEDBACK' | 'IMPORT'
+  user_confirmed: boolean
+  enabled: boolean
+  source_ref: string | null
+  tags: string[]
+  expires_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type MemoryEvaluationSummary = {
+  memory_strategy: string
+  context_strategy: string
+  scenario_count: number
+  task_success_rate: number
+  preference_recall: number
+  preference_satisfaction_rate: number | null
+  retrieval_accuracy: number
+  irrelevant_memory_rate: number
+  stale_memory_rate: number
+  stale_memory_exclusion_rate: number
+  constraint_preservation_rate: number
+  mean_context_token_reduction_rate: number
+  mean_context_tokens_char_over_4: number
+  mean_latency_ms: number
+  model_call_count: number
+  estimated_cost_usd: string
+  live_model_validation: string
+}
+
+export type MemoryEvaluation = {
+  run_id: string
+  dataset_version: string
+  dataset_sha256: string
+  dataset_scenario_count: number
+  retrieval_method: string
+  token_estimator: string
+  model_call_count: number
+  estimated_cost_usd: string
+  live_model_validation: string
+  summaries: MemoryEvaluationSummary[]
+  results: Array<Record<string, unknown>>
+}
+
+export type ContextPreview = {
+  context_strategy: string
+  memory_strategy: string
+  context: Record<string, unknown>
+  effective_preferences: Record<string, unknown>
+  memory_conflicts: Array<Record<string, unknown>>
+  preservation: Record<string, boolean>
+  estimated_tokens_char_over_4: number
+  token_budget: number
+  cost_status: string
+  embedding_method: string
+}
+
+export type EvaluationStrategy =
+  | 'DETERMINISTIC_OR_TOOLS_BASELINE'
+  | 'LANGGRAPH_FIXTURE_AGENT'
+  | 'MULTI_AGENT_SEQUENTIAL_SPECIALISTS'
+  | 'MULTI_AGENT_SUPERVISOR_WORKERS'
+  | 'MULTI_AGENT_PARALLEL_RESEARCH'
+
+export type EvaluationSplit =
+  | 'ALL'
+  | 'TRAIN'
+  | 'DEVELOPMENT'
+  | 'VALIDATION'
+  | 'HELD_OUT_TEST'
+
+export type EvaluationConfiguration = {
+  selected_split: EvaluationSplit
+  max_steps: number
+  max_tool_calls: number
+  token_budget: number
+  cost_budget_usd: string
+  solver: {
+    time_limit_seconds: number
+    workers: number
+    random_seed: number
+  }
+}
+
 export type EvaluationRun = {
   id: string
   dataset_version: string
@@ -200,6 +300,8 @@ export type EvaluationRun = {
   status: string
   summary: {
     scenario_count?: number
+    scored_scenario_count?: number
+    not_tested_scenario_count?: number
     task_success_rate?: number
     hard_constraint_satisfaction_rate?: number
     budget_compliance_rate?: number
@@ -214,6 +316,7 @@ export type EvaluationRun = {
     dataset_sha256?: string
     [key: string]: unknown
   } | null
+  manifest?: Record<string, unknown>
   failure_reason: string | null
   started_at: string
   finished_at: string | null
@@ -227,7 +330,79 @@ export type EvaluationRun = {
   }>
 }
 
+export type EvaluationComparison = {
+  dataset_version: string
+  dataset_sha256: string
+  comparison_type: string
+  statistical_significance: string
+  scenario_count: number
+  scored_scenario_count: number
+  comparisons_to_first_run: Array<{
+    baseline_run_id: string
+    candidate_run_id: string
+    baseline_strategy: string
+    candidate_strategy: string
+    scenario_count: number
+    total_scenario_count: number
+    scored_scenario_count: number
+    baseline_task_success_rate: number
+    candidate_task_success_rate: number
+    task_success_rate_delta: number
+    paired_improvements: number
+    paired_regressions: number
+    paired_ties: number
+  }>
+}
+
+export type LearningSummary = {
+  stage: string
+  reward_version: string
+  reward_weights: Record<string, number>
+  experience_modes: string[]
+  policy_algorithm: string
+  training_split: string
+  evaluation_split: string
+  held_out_test: string
+  model_weight_training: string
+  live_model_calls: number
+  source_git_sha: string
+}
+
+export type LearningExperience = {
+  id: string
+  experience_type: string
+  dataset_version: string
+  dataset_sha256: string
+  scenario_id: string
+  split: string
+  task_category: string
+  strategy: string
+  outcome: string
+  reward_value: number | null
+  failure_category: string | null
+  tool_sequence: Array<{ tool: string; status: string }>
+  provenance: Record<string, unknown>
+  review_status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  origin: string
+  created_at: string
+  reviewed_at: string | null
+}
+
+export type LearnedPolicy = {
+  id: string
+  dataset_version: string
+  dataset_sha256: string
+  algorithm: string
+  status: string
+  training_split: string
+  training_run_ids: string[]
+  source_git_sha: string
+  policy: Record<string, unknown>
+  created_at: string
+}
+
 export type Settings = {
+  model_mode: string
   agent_mode: string
   model_provider: string
   model_name: string
@@ -248,6 +423,49 @@ export type Settings = {
   model_pricing_version: string | null
   model_pricing_configured: boolean
   confirmed_billing_usd: string | null
+}
+
+export type ProviderCatalog = {
+  model_mode: string
+  data_mode: string
+  live_provider_calls_enabled: boolean
+  notice: string
+  providers: Array<{
+    id: string
+    capabilities: string[]
+    mode: string
+    enabled: boolean
+    endpoint: string
+    terms_url: string
+    license: string
+    commercial_use: string
+    rate_limit: string
+    cache_ttl_seconds: number
+  }>
+}
+
+export type ProviderObservation = {
+  provider: string
+  capability: string
+  availability: 'AVAILABLE' | 'UNAVAILABLE' | 'DISABLED'
+  data_mode: string
+  requested_at: string
+  retrieved_at: string | null
+  request_parameters: Record<string, unknown>
+  coordinates: Record<string, number> | null
+  units: Record<string, string>
+  source_uri: string
+  source_title: string
+  license: string
+  attribution: string
+  cache_ttl_seconds: number
+  cache_hit: boolean
+  cache_age_seconds: number | null
+  freshness: string
+  forecast_window: { start: string; end: string } | null
+  data: unknown
+  error: { code: string; message: string; retryable: boolean } | null
+  limitations: string[]
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -323,13 +541,72 @@ export const api = {
   }) => request<Preference>('/preferences', { method: 'PUT', body: json(body) }),
   deletePreference: (id: string) =>
     request<void>(`/preferences/${id}`, { method: 'DELETE' }),
+  memoryEntries: () => request<LayeredMemory[]>('/memory/entries'),
+  createMemoryEntry: (body: Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>) =>
+    request<LayeredMemory>('/memory/entries', { method: 'POST', body: json(body) }),
+  updateMemoryEntry: (id: string, body: Partial<Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>>) =>
+    request<LayeredMemory>(`/memory/entries/${id}`, { method: 'PATCH', body: json(body) }),
+  deleteMemoryEntry: (id: string) =>
+    request<void>(`/memory/entries/${id}`, { method: 'DELETE' }),
+  previewMemoryContext: (body: Record<string, unknown>) =>
+    request<ContextPreview>('/memory/context-preview', { method: 'POST', body: json(body) }),
+  evaluateMemoryContext: () =>
+    request<MemoryEvaluation>('/memory/evaluate', { method: 'POST' }),
   settings: () => request<Settings>('/settings'),
+  providers: () => request<ProviderCatalog>('/providers'),
+  geocode: (query: string) => request<ProviderObservation>('/providers/geocode', { method: 'POST', body: json({ query, max_results: 5 }) }),
+  routeLookup: (body: { origin_latitude: number; origin_longitude: number; destination_latitude: number; destination_longitude: number }) => request<ProviderObservation>('/providers/route', { method: 'POST', body: json(body) }),
+  weatherLookup: (body: { latitude: number; longitude: number; forecast_days: number }) => request<ProviderObservation>('/providers/weather', { method: 'POST', body: json(body) }),
   updateSettings: (body: { default_currency: string }) =>
     request<Preference>('/settings', { method: 'PUT', body: json(body) }),
   evaluations: () => request<{ items: EvaluationRun[] }>('/evaluations'),
-  createEvaluation: (strategy: 'DETERMINISTIC_OR_TOOLS_BASELINE' | 'LANGGRAPH_FIXTURE_AGENT') =>
-    request<EvaluationRun>('/evaluations', { method: 'POST', body: json({ dataset_version: 'nz-reference-v1', strategy }) }),
+  createEvaluation: (
+    strategy: EvaluationStrategy,
+    datasetVersion: 'nz-reference-v1' | 'planning-research-v1' | 'planning-research-v2' = 'nz-reference-v1',
+    configuration?: Partial<EvaluationConfiguration>,
+  ) => request<EvaluationRun>('/evaluations', {
+    method: 'POST',
+    body: json({
+      dataset_version: datasetVersion,
+      strategy,
+      configuration: {
+        selected_split: 'ALL',
+        max_steps: 12,
+        max_tool_calls: 8,
+        token_budget: 0,
+        cost_budget_usd: '0',
+        solver: { time_limit_seconds: 2, workers: 1, random_seed: 0 },
+        ...configuration,
+      },
+    }),
+  }),
   evaluation: (id: string) => request<EvaluationRun>(`/evaluations/${id}`),
+  compareEvaluations: (runIds: string[]) =>
+    request<EvaluationComparison>('/evaluations/compare', { method: 'POST', body: json({ run_ids: runIds }) }),
+  evaluationExportUrl: (id: string, format: 'json' | 'csv') =>
+    `/api/evaluations/${id}/export.${format}`,
+  learningSummary: () => request<LearningSummary>('/learning'),
+  learningExperiences: () => request<{ items: LearningExperience[]; limit: number }>('/learning/experiences'),
+  importLearningExperiences: (runId: string) =>
+    request<Record<string, unknown>>(`/learning/experiences/import/${runId}`, { method: 'POST' }),
+  reviewLearningExperience: (id: string, reviewStatus: 'APPROVED' | 'REJECTED') =>
+    request<LearningExperience>(`/learning/experiences/${id}/review`, {
+      method: 'PATCH',
+      body: json({ review_status: reviewStatus }),
+    }),
+  trainLearningPolicy: (runIds: string[]) =>
+    request<LearnedPolicy>('/learning/policies/train', { method: 'POST', body: json({ run_ids: runIds }) }),
+  learningPolicies: () => request<{ items: LearnedPolicy[]; limit: number }>('/learning/policies'),
+  evaluateLearningPolicy: (policyId: string, runIds: string[]) =>
+    request<Record<string, unknown>>(`/learning/policies/${policyId}/evaluate`, {
+      method: 'POST',
+      body: json({ run_ids: runIds }),
+    }),
+  compareExperienceModes: (runIds: string[]) =>
+    request<Record<string, unknown>>('/learning/experiences/compare', {
+      method: 'POST',
+      body: json({ run_ids: runIds }),
+    }),
 }
 
 export function money(minor: number, currency = 'NZD'): string {

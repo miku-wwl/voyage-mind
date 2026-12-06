@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 
 const baseUrl = process.env.VOYAGEMIND_E2E_BASE_URL ?? 'http://127.0.0.1:5173'
 const outputDir = process.env.VOYAGEMIND_E2E_OUTPUT ?? 'test-results/e2e'
+const expectResearchEvidence = process.env.VOYAGEMIND_EXPECT_RESEARCH_EVIDENCE === 'true'
 await mkdir(outputDir, { recursive: true })
 
 const browser = await chromium.launch({ headless: true })
@@ -51,7 +52,7 @@ async function waitForEvaluation(evaluationId) {
 try {
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Overview' }).waitFor()
-  assert.equal(await page.getByText('VoyageMind · Local research mode').count(), 1)
+  assert.equal(await page.getByText('VoyageMind · Local product mode').count(), 1)
   const settings = await responseJson('/settings')
   assert.ok(['NZD', 'AUD', 'USD', 'EUR', 'GBP', 'JPY'].includes(settings.default_currency))
   assert.equal(settings.model_provider, 'FIXTURE_MODEL')
@@ -182,13 +183,60 @@ try {
 
   await page.goto(`${baseUrl}/memory`, { waitUntil: 'networkidle' })
   await page.getByLabel('Preference key', { exact: true }).selectOption('preferred_destinations')
-  await page.getByLabel('Value').fill('Queenstown, Wānaka')
+  await page.getByLabel('Value', { exact: true }).fill('Queenstown, Wānaka')
   await page.getByLabel('Source type').selectOption('CONFIRMED_LONG_TERM_MEMORY')
   await page.getByRole('button', { name: 'Save preference' }).click()
   await page.getByText('Preference saved.').waitFor({ timeout: 10_000 })
-  await page.screenshot({ path: `${outputDir}/memory-desktop-light.png`, fullPage: true })
   const preferences = await responseJson('/preferences')
   assert.ok(preferences.some((item) => item.key === 'preferred_destinations' && item.active))
+
+  const e2eMemorySource = `e2e-memory-${Date.now()}`
+  await page.getByLabel('Memory type').selectOption('SEMANTIC')
+  await page.getByLabel('Key', { exact: true }).fill('preferred_transportation')
+  await page.getByLabel('Value (JSON or plain text)').fill('public_transit')
+  await page.getByLabel('Confidence (0–1)').fill('0.93')
+  await page.getByLabel('Provenance').selectOption('USER_CONFIRMED')
+  await page.getByLabel('Tags (comma separated)').fill('bus, transit, city')
+  await page.getByLabel('Source reference (optional)').fill(e2eMemorySource)
+  await page.getByLabel('User confirmed').check()
+  await page.getByRole('button', { name: 'Save memory' }).click()
+  await page.getByText('Memory record saved.').waitFor({ timeout: 10_000 })
+  const memoryArticle = page.locator('article').filter({ hasText: e2eMemorySource }).first()
+  await memoryArticle.waitFor({ timeout: 10_000 })
+
+  await page.getByLabel('Current goal').fill('Drive for the current city trip.')
+  await page.getByLabel('Current request (JSON)').fill('{"transportation":"driving","budget_total_minor":120000}')
+  await page.getByLabel('Memory strategy').selectOption('HYBRID_MEMORY')
+  await page.getByLabel('Context strategy').selectOption('STRUCTURED_COMPRESSION')
+  await page.getByRole('button', { name: 'Build context preview' }).click()
+  await page.getByText('Effective preferences').waitFor({ timeout: 10_000 })
+  await page.waitForFunction(() => [...document.querySelectorAll('pre')].some((element) => element.textContent?.includes('preferred_transportation') && element.textContent.includes('driving')))
+  const effectivePreferences = await page.locator('pre').last().textContent()
+  assert.ok(effectivePreferences?.includes('"preferred_transportation": "driving"'))
+  await page.getByText('Preservation checks: all passed').waitFor({ timeout: 10_000 })
+
+  await page.getByRole('button', { name: 'Run offline comparison' }).click()
+  await page.getByText(/memory-context-v1 · 8 scenarios/).waitFor({ timeout: 10_000 })
+  await page.getByRole('cell', { name: 'SEMANTIC_MEMORY' }).first().waitFor({ timeout: 10_000 })
+  await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important; }' })
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    window.scrollTo(0, 0)
+  })
+  await page.screenshot({ path: `${outputDir}/memory-desktop-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const hasMemoryOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+  assert.equal(hasMemoryOverflow, false, 'Memory workspace should not overflow horizontally on mobile.')
+  await page.screenshot({ path: `${outputDir}/memory-mobile-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
+  assert.equal(await page.getByLabel('Transportation').inputValue(), 'public_transit')
+  await page.goto(`${baseUrl}/memory`, { waitUntil: 'networkidle' })
+  const savedMemoryArticle = page.locator('article').filter({ hasText: e2eMemorySource }).first()
+  await savedMemoryArticle.getByRole('button', { name: 'Delete' }).click()
+  await savedMemoryArticle.waitFor({ state: 'detached', timeout: 10_000 })
 
   await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
   await page.getByLabel('Travel goal').fill('Draft a future trip using my confirmed destination preferences.')
@@ -218,8 +266,8 @@ try {
   await page.screenshot({ path: `${outputDir}/agent-activity-desktop-light.png`, fullPage: true })
 
   await page.goto(`${baseUrl}/evaluation`, { waitUntil: 'networkidle' })
-  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
-  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByLabel('Strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
   await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
   const evaluations = await responseJson('/evaluations')
   const evaluationId = evaluations.items[0].id
@@ -228,15 +276,98 @@ try {
   assert.equal(evaluation.results.length, 30)
   assert.ok(evaluation.results.every((result) => result.metrics.task_success))
   await page.reload({ waitUntil: 'networkidle' })
-  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByLabel('Strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
   await page.waitForFunction(() => {
     const latestRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('nz-reference-v1'))
-    return latestRun?.textContent?.includes('completed') && latestRun.textContent.includes('30 scenarios')
+    return latestRun?.textContent?.includes('completed') && latestRun.textContent.includes('30 scored')
   }, undefined, { timeout: 30_000 })
   await page.locator('button').filter({ hasText: 'nz-reference-v1' }).first().click()
   await page.getByText(`${evaluation.dataset_version} · ${evaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
   await page.getByText(evaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/evaluation-desktop-light.png`, fullPage: true })
+
+  await page.getByRole('combobox').nth(0).selectOption('planning-research-v1')
+  await page.getByLabel('Strategy').selectOption('DETERMINISTIC_OR_TOOLS_BASELINE')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
+  await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
+  const researchRuns = await responseJson('/evaluations')
+  const researchEvaluationId = researchRuns.items.find((item) => item.dataset_version === 'planning-research-v1').id
+  const researchEvaluation = await waitForEvaluation(researchEvaluationId)
+  assert.equal(researchEvaluation.summary.scenario_count, 72)
+  assert.equal(researchEvaluation.results.length, 72)
+  assert.equal(researchEvaluation.summary.dataset_sha256, '7bb1f57235ce7e307d38e9728b54e3f1c246085c7b125e13a40357cca90d519b')
+  if (process.env.VOYAGEMIND_EXPECTED_SOURCE_GIT_SHA) {
+    assert.equal(researchEvaluation.summary.source_git_sha, process.env.VOYAGEMIND_EXPECTED_SOURCE_GIT_SHA)
+  }
+  assert.deepEqual(researchEvaluation.summary.dataset_split_counts, {
+    development: 24,
+    held_out_test: 24,
+    validation: 24,
+  })
+  assert.equal(researchEvaluation.summary.live_model_validation, 'NOT_TESTED')
+  await page.waitForFunction(() => {
+    const latestResearchRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('planning-research-v1'))
+    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scored')
+  }, undefined, { timeout: 30_000 })
+  await page.getByText(`${researchEvaluation.dataset_version} · ${researchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText(researchEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/planning-research-evaluation-desktop-light.png`, fullPage: true })
+
+  await page.getByLabel('Strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
+  await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
+  const fixtureResearchRuns = await responseJson('/evaluations')
+  const fixtureResearchEvaluationId = fixtureResearchRuns.items.find(
+    (item) => item.dataset_version === 'planning-research-v1' && item.strategy === 'LANGGRAPH_FIXTURE_AGENT',
+  ).id
+  const fixtureResearchEvaluation = await waitForEvaluation(fixtureResearchEvaluationId)
+  assert.equal(fixtureResearchEvaluation.summary.scenario_count, 72)
+  assert.equal(fixtureResearchEvaluation.results.length, 72)
+  assert.equal(fixtureResearchEvaluation.summary.dataset_sha256, researchEvaluation.summary.dataset_sha256)
+  assert.equal(fixtureResearchEvaluation.summary.live_model_validation, 'NOT_TESTED')
+  assert.equal(fixtureResearchEvaluation.summary.expected_tool_recovery_accuracy, 1)
+  assert.equal(fixtureResearchEvaluation.summary.unverified_constraint_preservation_rate, 1)
+  assert.equal(fixtureResearchEvaluation.summary.replanning_success_rate, 1)
+  await page.waitForFunction(() => {
+    const latestResearchRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('planning-research-v1'))
+    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scored')
+  }, undefined, { timeout: 30_000 })
+  await page.getByText(`${fixtureResearchEvaluation.dataset_version} · ${fixtureResearchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText(fixtureResearchEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/planning-research-fixture-evaluation-desktop-light.png`, fullPage: true })
+
+  const parallelEvaluationPost = page.waitForResponse((response) =>
+    response.url().endsWith('/api/evaluations') && response.request().method() === 'POST',
+  )
+  await page.getByLabel('Strategy').selectOption('MULTI_AGENT_PARALLEL_RESEARCH')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
+  const parallelEvaluationStart = await parallelEvaluationPost
+  assert.equal(parallelEvaluationStart.status(), 202)
+  const parallelEvaluationId = (await parallelEvaluationStart.json()).id
+  const parallelEvaluation = await waitForEvaluation(parallelEvaluationId)
+  assert.equal(parallelEvaluation.strategy, 'MULTI_AGENT_PARALLEL_RESEARCH')
+  assert.equal(parallelEvaluation.dataset_version, 'planning-research-v1')
+  assert.equal(parallelEvaluation.summary.scenario_count, 72)
+  assert.equal(parallelEvaluation.results.length, 72)
+  assert.equal(parallelEvaluation.summary.dataset_sha256, researchEvaluation.summary.dataset_sha256)
+  assert.equal(parallelEvaluation.summary.total_model_call_count, 0)
+  assert.equal(parallelEvaluation.summary.shared_budget_per_scenario.workers_share_one_ledger, true)
+  assert.equal(parallelEvaluation.summary.shared_batch_budget.workers_share_one_ledger, true)
+  assert.equal(parallelEvaluation.summary.shared_batch_budget.tool_call_count, parallelEvaluation.summary.total_tool_call_count)
+  assert.equal(parallelEvaluation.summary.shared_batch_budget.agent_call_count, parallelEvaluation.summary.total_agent_call_count)
+  assert.equal(typeof parallelEvaluation.summary.mean_parallel_efficiency, 'number')
+  assert.ok(parallelEvaluation.summary.mean_parallel_efficiency >= 0)
+  assert.ok(parallelEvaluation.results.every((result) =>
+    result.metrics.model_call_count === 0 &&
+    result.metrics.primary_tool_call_count <= 8 &&
+    result.metrics.replanning_tool_call_count <= 8 &&
+    result.metrics.primary_agent_call_count <= 24 &&
+    result.metrics.replanning_agent_call_count <= 24,
+  ))
+  await page.getByText(`${parallelEvaluation.dataset_version} · ${parallelEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText(parallelEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText('mean parallel efficiency', { exact: true }).waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/planning-research-multi-agent-parallel-desktop-light.png`, fullPage: true })
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
@@ -260,9 +391,66 @@ try {
   }).filter((element) => element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1).sort((a, b) => b.right - a.right).slice(0, 12)) : []
   assert.equal(hasHorizontalOverflow, false, `Mobile Overview should not overflow horizontally: ${JSON.stringify(overflowCandidates)}`)
 
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole('button', { name: 'Switch to research mode' }).click()
+  await page.getByText('VoyageMind · Local research mode').waitFor()
+  await page.goto(`${baseUrl}/research`, { waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Research Dashboard' }).waitFor()
+  if (expectResearchEvidence) {
+    await page.getByRole('heading', { name: 'Policy routers' }).waitFor({ timeout: 20_000 })
+    await page.getByRole('heading', { name: 'Experience modes' }).waitFor()
+    for (const mode of ['FIXED_STRATEGY', 'RULE_BASED_ROUTER', 'LEARNED_CATEGORY_ROUTER', 'NO_EXPERIENCE', 'EXPERIENCE_RETRIEVAL', 'EXPERIENCE_GUIDED_POLICY']) {
+      assert.equal(await page.getByText(mode, { exact: true }).count(), 1, `Expected stored paired replay mode ${mode}.`)
+    }
+    await page.getByText(/Approved category matches: 26/).waitFor()
+  } else {
+    await page.getByText('NOT_RUN · no matching frozen TRAIN policy and complete VALIDATION set.').waitFor()
+  }
+  await page.getByRole('button', { name: 'Run memory/context fixtures' }).click()
+  await page.getByText('8 scenarios · 16 combinations').waitFor({ timeout: 15_000 })
+  assert.equal(await page.getByText(/model calls 0 · cost N\/A/).count(), 1)
+  await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important; }' })
+  await page.screenshot({ path: `${outputDir}/research-dashboard-desktop-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const hasResearchOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+  assert.equal(hasResearchOverflow, false, 'Research Dashboard should not overflow horizontally on mobile.')
+  await page.screenshot({ path: `${outputDir}/research-dashboard-mobile-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  const tripsBeforeTemplate = (await responseJson('/trips')).total
+  await page.goto(`${baseUrl}/demos`, { waitUntil: 'networkidle' })
+  const demoHeadings = [
+    '1 · Basic travel planning',
+    '2 · South Island road trip',
+    '3 · Infeasible request',
+    '4 · Dynamic replanning',
+    '5 · Personalized planning',
+    '6 · Multi-agent planning',
+    '7 · Real-world tools',
+    '8 · Agent research comparison',
+    '9 · Learned policy',
+  ]
+  for (const heading of demoHeadings) await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+  if (expectResearchEvidence) {
+    await page.getByText('EXISTING VALIDATION RESULTS', { exact: true }).waitFor()
+    await page.getByText('EXISTING OFFLINE REPLAY', { exact: true }).waitFor()
+  } else {
+    assert.equal(await page.getByText('NOT_RUN', { exact: true }).count(), 2, 'Research demos should remain NOT_RUN without a matching evidence group and frozen policy.')
+  }
+  await page.screenshot({ path: `${outputDir}/demonstrations-desktop-light.png`, fullPage: true })
+  await page.getByRole('link', { name: 'Open trip template' }).first().click()
+  await page.getByText('Demo template loaded.').waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('demo'), 'basic')
+  assert.equal(await page.getByLabel('Origin').inputValue(), 'Auckland')
+  assert.equal(await page.getByLabel('Destination or region').inputValue(), 'Rotorua')
+  assert.equal(await page.getByLabel('Currency').inputValue(), 'NZD', 'The basic template keeps its stated NZD budget even when the saved default currency differs.')
+  assert.equal((await responseJson('/trips')).total, tripsBeforeTemplate, 'Opening a template must not save a trip.')
+  assert.equal(consoleErrors.length, 0, `Browser console errors: ${consoleErrors.join(' | ')}`)
+  await page.screenshot({ path: `${outputDir}/demo-template-review-desktop-light.png`, fullPage: true })
+
   assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(' | ')}`)
-  await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId }, null, 2))
-  console.log(JSON.stringify({ status: 'passed', tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, screenshotDirectory: outputDir }))
+  await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId, parallelEvaluationId }, null, 2))
+  console.log(JSON.stringify({ status: 'passed', tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId, parallelEvaluationId, screenshotDirectory: outputDir }))
 } finally {
   await browser.close()
 }
