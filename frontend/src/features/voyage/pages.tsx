@@ -133,15 +133,15 @@ export function OverviewPage() {
         <MetricCard label='Saved places' value={data.saved_places} hint='Your explicit place collection' icon={Bookmark} />
         <MetricCard label='Planning success' value={data.planning_success_rate === null ? '—' : `${Math.round(data.planning_success_rate * 100)}%`} hint={data.planning_success_rate === null ? 'No completed runs yet' : 'Completed runs / terminal runs'} icon={Activity} />
       </div>
-      <div className='grid gap-6 xl:grid-cols-[1.2fr_0.8fr]'>
-        <Card><CardHeader><CardTitle>My trips</CardTitle><CardDescription>Recent requests saved to PostgreSQL</CardDescription></CardHeader><CardContent className='space-y-3'>
+      <div className='grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]'>
+        <Card className='min-w-0'><CardHeader><CardTitle>My trips</CardTitle><CardDescription>Recent requests saved to PostgreSQL</CardDescription></CardHeader><CardContent className='space-y-3'>
           {trips.isPending && <p className={muted}>Loading trips…</p>}
           {trips.error && <ErrorNotice error={trips.error} retry={() => void trips.refetch()} />}
           {!trips.isPending && !trips.error && latestTrips.length === 0 && <EmptyState title='Your first trip starts here' detail='Save a request to keep its constraints and planning history together.' action={<Button asChild size='sm'><Link to='/new-trip'>Create a trip</Link></Button>} />}
           {latestTrips.map((trip) => <TripRow key={trip.id} trip={trip} />)}
           {(trips.data?.total ?? 0) > 4 && <Button asChild size='sm' variant='ghost'><Link to='/trips'>View all trips <ArrowRight /></Link></Button>}
         </CardContent></Card>
-        <Card><CardHeader><CardTitle>Recent agent runs</CardTitle><CardDescription>Actual run state from the backend</CardDescription></CardHeader><CardContent className='space-y-3'>
+        <Card className='min-w-0'><CardHeader><CardTitle>Recent agent runs</CardTitle><CardDescription>Actual run state from the backend</CardDescription></CardHeader><CardContent className='space-y-3'>
           {data.recent_agent_runs.length === 0 && <p className={muted}>No agent runs yet. Start a trip to see real tool calls and validation events.</p>}
           {data.recent_agent_runs.map((run) => <RunRow key={run.id} run={run} />)}
           <div className='rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground'>Provider: <span className='font-medium text-foreground'>{data.model_provider}</span> · Data: <span className='font-medium text-foreground'>{data.data_mode}</span></div>
