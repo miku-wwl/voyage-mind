@@ -18,7 +18,7 @@ services:
     restart: unless-stopped
 
   backend:
-    image: docker.io/minglai/voyagemind-backend:v0.1.1
+    image: docker.io/minglai/voyagemind-backend@sha256:da312d916543b3c49f317f9c0247272cfdcb2710112283036eb5ca8f779662a3
     environment:
       VOYAGEMIND_DATABASE_URL: postgresql+psycopg://voyagemind@postgres:5432/voyagemind
       VOYAGEMIND_DATABASE_PASSWORD_FILE: /run/secrets/voyagemind_postgres_password
@@ -51,14 +51,14 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: docker.io/minglai/voyagemind-frontend:v0.1.1
+    image: docker.io/minglai/voyagemind-frontend@sha256:9e6ffc8ce5e3ff0d33a9cb1de22fa03e92abf542a7deaa181f8cc07f70759e8a
     environment:
       VOYAGEMIND_BACKEND_URL: http://backend:8000
     depends_on:
       backend:
         condition: service_healthy
     ports:
-      - "127.0.0.1:4173:4173"
+      - "127.0.0.1:${VOYAGEMIND_FRONTEND_PORT:-4173}:4173"
     restart: unless-stopped
 
 volumes:
