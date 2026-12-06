@@ -54,6 +54,10 @@ try {
   assert.equal(await page.getByText('VoyageMind · Local research mode').count(), 1)
   assert.equal((await responseJson('/settings')).default_currency, 'NZD')
   await page.screenshot({ path: `${outputDir}/overview-desktop-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, 'Laptop Overview should not overflow horizontally')
+  await page.screenshot({ path: `${outputDir}/overview-laptop-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
 
   await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
   await page.getByLabel('Travel goal').fill('Plan three days from Auckland to Rotorua under NZD 3,000, with no more than four hours of driving per day.')
@@ -206,6 +210,7 @@ try {
   assert.equal(evaluation.results.length, 30)
   assert.ok(evaluation.results.every((result) => result.metrics.task_success))
   await page.reload({ waitUntil: 'networkidle' })
+  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
   await page.waitForFunction(() => {
     const latestRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('nz-reference-v1'))
     return latestRun?.textContent?.includes('completed') && latestRun.textContent.includes('30 scenarios')
