@@ -1,0 +1,159 @@
+from __future__ import annotations
+
+import os
+from datetime import date
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg.rows import dict_row
+
+from app.agent.runtime import _checkpoint_dsn, build_graph, run_graph
+from app.config.settings import settings
+from app.domain.schemas import TripRequest
+from app.main import app
+
+
+@pytest.fixture
+def postgres_client():
+    if not os.getenv("VOYAGEMIND_TEST_DATABASE_URL"):
+        pytest.skip("Set VOYAGEMIND_TEST_DATABASE_URL to run real PostgreSQL integration tests")
+    with TestClient(app) as client:
+        assert client.get("/api/health").json() == {"status": "healthy", "database": "postgresql"}
+        yield client
+
+
+@pytest.mark.integration
+def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client: TestClient) -> None:
+    client = postgres_client
+    trip_payload = {
+        "goal": "Plan three days from Auckland to Rotorua under NZD 3,000.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": date(2027, 1, 10).isoformat(),
+        "end_date": date(2027, 1, 12).isoformat(),
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 300_000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": ["Rotorua"],
+    }
+    trip = client.post("/api/trips", json=trip_payload)
+    assert trip.status_code == 201, trip.text
+    trip_id = trip.json()["id"]
+
+    run_response = client.post(f"/api/trips/{trip_id}/plan")
+    assert run_response.status_code == 202, run_response.text
+    run_id = run_response.json()["id"]
+    run = client.get(f"/api/runs/{run_id}")
+    assert run.status_code == 200, run.text
+    run_data = run.json()
+    assert run_data["status"] == "completed"
+    assert run_data["tool_call_count"] >= 3
+    assert run_data["input_tokens"] is None
+    assert run_data["estimated_cost_usd"] is None
+    assert run_data["final_result"]["itinerary"]["days"][0]["accommodation"]
+    assert run_data["validation"]
+    assert all(item["passed"] for item in run_data["validation"])
+
+    trip_data = client.get(f"/api/trips/{trip_id}").json()
+    assert trip_data["status"] == "planned"
+    assert trip_data["itinerary"]["total_budget_minor"] == sum(
+        day["estimated_budget_minor"] for day in trip_data["itinerary"]["days"]
+    )
+    revisions = client.get(f"/api/trips/{trip_id}/revisions").json()
+    assert revisions[0]["revision_number"] == 1
+    assert revisions[0]["itinerary"] is not None
+
+    events = client.get(f"/api/runs/{run_id}/events?after=0")
+    assert events.status_code == 200
+    assert "event: tool.call" in events.text
+    assert "event: validation.completed" in events.text
+    event_ids = [int(line.removeprefix("id: ")) for line in events.text.splitlines() if line.startswith("id: ")]
+    assert event_ids == sorted(set(event_ids))
+    resumed_cursor = client.get(f"/api/runs/{run_id}/events?after={event_ids[-2]}")
+    assert resumed_cursor.text
+    assert all(int(line.removeprefix("id: ")) > event_ids[-2] for line in resumed_cursor.text.splitlines() if line.startswith("id: "))
+
+    with psycopg.connect(_checkpoint_dsn(settings.database_url), autocommit=True, row_factory=dict_row) as connection:
+        graph = build_graph(checkpointer=PostgresSaver(connection))
+        state = graph.get_state({"configurable": {"thread_id": run_id}})
+        assert state.values["status"] == "completed"
+        assert state.values["run_id"] == run_id
+
+    resume_thread_id = f"resume-{run_id}"
+    resume_request = TripRequest.model_validate(trip_data["request"])
+    paused = run_graph(
+        resume_thread_id,
+        trip_id,
+        resume_request,
+        lambda *_: None,
+        lambda: True,
+        settings,
+    )
+    assert paused["status"] == "cancelled"
+    resumed = run_graph(
+        resume_thread_id,
+        trip_id,
+        resume_request,
+        lambda *_: None,
+        lambda: False,
+        settings,
+        resume=True,
+    )
+    assert resumed["status"] == "completed"
+
+    preference = client.put(
+        "/api/preferences",
+        json={
+            "key": "preferred_currency",
+            "value": "AUD",
+            "source_type": "CONFIRMED_LONG_TERM_MEMORY",
+            "active": True,
+        },
+    )
+    assert preference.status_code == 200
+    assert any(row["key"] == "preferred_currency" for row in client.get("/api/preferences").json())
+
+    place = client.post("/api/saved-places", json={"city": "Wānaka", "tags": ["lakes"], "preference_type": "PREFERRED"})
+    assert place.status_code == 201, place.text
+    assert any(row["place_id"] == "wanaka" for row in client.get("/api/saved-places").json())
+
+    patch = client.patch(f"/api/trips/{trip_id}", json={"budget_total_minor": 400_000})
+    assert patch.status_code == 200, patch.text
+    assert patch.json()["current_revision"] == 2
+    assert len(client.get(f"/api/trips/{trip_id}/revisions").json()) == 2
+
+    evaluation = client.post("/api/evaluations", json={"dataset_version": "nz-reference-v1", "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE"})
+    assert evaluation.status_code == 202, evaluation.text
+    evaluation_result = client.get(f"/api/evaluations/{evaluation.json()['id']}")
+    assert evaluation_result.status_code == 200
+    assert evaluation_result.json()["status"] == "completed"
+    assert evaluation_result.json()["summary"]["scenario_count"] == 30
+    assert len(evaluation_result.json()["results"]) == 30
+    assert len(evaluation_result.json()["summary"]["dataset_sha256"]) == 64
+    assert evaluation_result.json()["summary"]["token_usage"] == "not available in fixture and deterministic modes"
+
+    fixture_evaluation = client.post(
+        "/api/evaluations",
+        json={"dataset_version": "nz-reference-v1", "strategy": "LANGGRAPH_FIXTURE_AGENT"},
+    )
+    assert fixture_evaluation.status_code == 202, fixture_evaluation.text
+    fixture_result = client.get(f"/api/evaluations/{fixture_evaluation.json()['id']}")
+    assert fixture_result.status_code == 200
+    fixture_data = fixture_result.json()
+    assert fixture_data["status"] == "completed", fixture_data.get("failure_reason")
+    assert fixture_data["summary"]["strategy"] == "LANGGRAPH_FIXTURE_AGENT"
+    assert fixture_data["summary"]["model_provider"] == "FIXTURE_MODEL"
+    assert fixture_data["summary"]["scenario_count"] == 30
+    assert fixture_data["summary"]["replanning_success_rate"] == 1.0
+    assert fixture_data["summary"]["tool_recovery_rate"] == 1.0
+    recovery_rows = [row for row in fixture_data["results"] if row["scenario_id"].startswith("recovery-")]
+    assert len(recovery_rows) == 3
+    assert all(row["success"] and row["metrics"]["tool_call_count"] >= 4 for row in recovery_rows)
+    assert all(row["metrics"]["task_success"] for row in fixture_data["results"])
+
+    # A new request/session reads persisted JSONB state rather than process memory.
+    assert client.get(f"/api/trips/{trip_id}").json()["current_revision"] == 2

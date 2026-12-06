@@ -1,2 +1,42 @@
-# voyage-mind
-An autonomous AI agent for intelligent travel planning, multi-constraint reasoning, dynamic replanning, personalized memory, and agent learning.
+# VoyageMind v0.1.0
+
+**Autonomous Travel Planning Agent — research-ready product foundation**
+
+VoyageMind is a local-first travel planning research application. A LangGraph agent selects registered tools, gathers bounded reference and synthetic data, and hands a candidate destination set to an OR-Tools CP-SAT planner. An independent validator checks the resulting itinerary before it is saved as a PostgreSQL trip revision.
+
+## What this version does
+
+- Create, search, revise, archive, and delete trips; persist trips, preferences, saved places, agent events, tool calls, and evaluations in PostgreSQL.
+- Stream persisted agent events over Server-Sent Events and checkpoint graph state with LangGraph's PostgreSQL saver.
+- Enforce the modeled date, budget, daily driving, must-visit, and excluded-place constraints, then independently validate a candidate plan.
+- Run a deterministic fixture agent and a separate OR-Tools baseline against a versioned 30-scenario New Zealand dataset.
+- View itinerary budgets, source references, limitations, and a MapLibre illustration from the saved backend result.
+
+The frontend is an adapted migration of the real [satnaing/shadcn-admin](https://github.com/satnaing/shadcn-admin) source. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for commit provenance and license scope.
+
+## Run locally with Docker Compose
+
+Requirements: Docker Desktop with Compose, and enough free memory and disk for PostgreSQL and two application images.
+
+```powershell
+cd D:\workshop\dec\voyage-mind
+docker compose up --build
+```
+
+Open <http://127.0.0.1:4173>. The default configuration uses the fixture model, synthetic travel estimates, and a USD 0 model budget. PostgreSQL data is kept in the named `voyagemind_postgres_data` volume. The backend applies Alembic migrations on startup.
+
+To stop the application, use `docker compose down`. This leaves the database volume in place. Do not use `docker compose down -v` unless you intend to erase VoyageMind's local database.
+
+## Runtime and data limits
+
+This is a research baseline, not a booking service. Coordinates are static Wikidata reference points. Route times, distances, accommodation, flight and activity amounts are deterministic synthetic estimates; the map draws an explicitly labeled straight-line illustration. It does not query road networks, venues, opening hours, weather, schedules, or live inventory. Max walking distance and free-text requirements are captured but not evaluated as hard constraints in this version; use the structured, modeled constraints shown above and inspect each plan's limitations.
+
+The fixture agent is not an LLM quality result. It makes deterministic tool calls through a real LangGraph graph, while OR-Tools performs the optimization. The OpenAI-compatible adapter is present but has not been validated with a live provider. Live calls are blocked while `VOYAGEMIND_MAX_COST_USD=0`; no API key is included.
+
+## Development and validation
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the pinned toolchain, setup, tests, and CI workflow. Design decisions and current boundaries are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AGENT_DESIGN.md](docs/AGENT_DESIGN.md), and [docs/EVALUATION.md](docs/EVALUATION.md). Planned research increments are listed in [docs/RESEARCH_ROADMAP.md](docs/RESEARCH_ROADMAP.md).
+
+## License
+
+Repository-owned files are under Apache-2.0 unless a more specific license or third-party notice applies. The migrated frontend preserves the upstream MIT license at `frontend/LICENSE`. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

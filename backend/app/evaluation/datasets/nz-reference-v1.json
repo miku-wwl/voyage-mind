@@ -1,0 +1,2208 @@
+{
+  "dataset_version": "nz-reference-v1",
+  "license": "Project-authored synthetic scenarios; place coordinates carry Wikidata CC0 provenance",
+  "scenarios": [
+    {
+      "id": "basic-auckland-rotorua-three-day",
+      "category": "basic_planning",
+      "user_request": "Plan three days from Auckland to Rotorua under NZD 900, driving no more than four hours each day.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-01-10",
+        "end_date": "2027-01-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 90000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [
+          "Rotorua"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan three days from Auckland to Rotorua under NZD 900, driving no more than four hours each day.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-01-10",
+        "end_date": "2027-01-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 90000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [
+          "Rotorua"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "basic-christchurch-tekapo-family",
+      "category": "basic_planning",
+      "user_request": "Plan two days from Christchurch to Lake Tekapo for two travellers.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-02-01",
+        "end_date": "2027-02-02",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 40000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan two days from Christchurch to Lake Tekapo for two travellers.",
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-02-01",
+        "end_date": "2027-02-02",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 40000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "basic-queenstown-wanaka-long-weekend",
+      "category": "basic_planning",
+      "user_request": "Plan a three-day Queenstown and Wānaka road trip.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-03-10",
+        "end_date": "2027-03-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 200000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "scenic",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan a three-day Queenstown and Wānaka road trip.",
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-03-10",
+        "end_date": "2027-03-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 200000,
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "basic-taupo-single-day",
+      "category": "basic_planning",
+      "user_request": "Plan one relaxed day based in Taupō with no intercity transfer.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Taupō",
+        "destination": "Taupō",
+        "start_date": "2027-04-01",
+        "end_date": "2027-04-01",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 100000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": 4
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan one relaxed day based in Taupō with no intercity transfer.",
+        "origin": "Taupō",
+        "destination": "Taupō",
+        "start_date": "2027-04-01",
+        "end_date": "2027-04-01",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 100000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": [],
+        "max_walking_distance_km": 4
+      }
+    },
+    {
+      "id": "budget-queenstown-wanaka-comfortable",
+      "category": "budget_constraints",
+      "user_request": "Keep a two-day Queenstown to Wānaka plan within NZD 3,000.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-05-01",
+        "end_date": "2027-05-02",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 300000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Keep a two-day Queenstown to Wānaka plan within NZD 3,000.",
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-05-01",
+        "end_date": "2027-05-02",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 300000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "budget-christchurch-tekapo-tight-feasible",
+      "category": "budget_constraints",
+      "user_request": "Plan Christchurch to Lake Tekapo for two people under NZD 600.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-05-08",
+        "end_date": "2027-05-09",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 60000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan Christchurch to Lake Tekapo for two people under NZD 600.",
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-05-08",
+        "end_date": "2027-05-09",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 60000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "budget-auckland-rotorua-buffer",
+      "category": "budget_constraints",
+      "user_request": "Plan three days from Auckland to Rotorua with a NZD 1,500 cap.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-06-01",
+        "end_date": "2027-06-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 150000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan three days from Auckland to Rotorua with a NZD 1,500 cap.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-06-01",
+        "end_date": "2027-06-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 150000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "budget-taupo-seven-days-infeasible",
+      "category": "budget_constraints",
+      "user_request": "Plan seven days in Taupō for NZD 100 total.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Taupō",
+        "destination": "Taupō",
+        "start_date": "2027-06-10",
+        "end_date": "2027-06-16",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 10000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan seven days in Taupō for NZD 100 total.",
+        "origin": "Taupō",
+        "destination": "Taupō",
+        "start_date": "2027-06-10",
+        "end_date": "2027-06-16",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 10000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "route-auckland-queenstown-three-hour-limit",
+      "category": "time_route_constraints",
+      "user_request": "Drive from Auckland to Queenstown in three days with no more than three hours per day.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Queenstown",
+        "start_date": "2027-07-01",
+        "end_date": "2027-07-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 2000000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 180,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Drive from Auckland to Queenstown in three days with no more than three hours per day.",
+        "origin": "Auckland",
+        "destination": "Queenstown",
+        "start_date": "2027-07-01",
+        "end_date": "2027-07-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 2000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 180,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "route-auckland-rotorua-short-day-limit",
+      "category": "time_route_constraints",
+      "user_request": "Reach Rotorua from Auckland while keeping each driving day under three hours.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-07-05",
+        "end_date": "2027-07-06",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 180,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Reach Rotorua from Auckland while keeping each driving day under three hours.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-07-05",
+        "end_date": "2027-07-06",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 180,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "route-christchurch-tekapo-generous-window",
+      "category": "time_route_constraints",
+      "user_request": "Take the Christchurch to Lake Tekapo route with a generous six-hour daily transfer window.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-07-10",
+        "end_date": "2027-07-11",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 360,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Take the Christchurch to Lake Tekapo route with a generous six-hour daily transfer window.",
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-07-10",
+        "end_date": "2027-07-11",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "route-queenstown-milford-low-limit",
+      "category": "time_route_constraints",
+      "user_request": "Plan Queenstown to Milford Sound but limit driving to one hour per day.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-07-15",
+        "end_date": "2027-07-16",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 60,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan Queenstown to Milford Sound but limit driving to one hour per day.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-07-15",
+        "end_date": "2027-07-16",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 60,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "preference-rotorua-favourite-taupo",
+      "category": "preference_aware",
+      "user_request": "Plan three days to Rotorua and include a favourite stop if practical.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [
+        "preferred_destinations=[\"Taupō\"]",
+        "travel_style=scenic"
+      ],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-08-01",
+        "end_date": "2027-08-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 400000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [
+          "Rotorua"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "scenic",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan three days to Rotorua and include a favourite stop if practical.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-08-01",
+        "end_date": "2027-08-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 400000,
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [
+          "Rotorua"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [
+          "preferred_destinations=[\"Taupō\"]",
+          "travel_style=scenic"
+        ],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "preference-queenstown-exclude-wanaka",
+      "category": "preference_aware",
+      "user_request": "Spend three days in Queenstown and avoid Wānaka.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [
+        "quiet accommodation"
+      ],
+      "hard_constraints": {
+        "origin": "Queenstown",
+        "destination": "Queenstown",
+        "start_date": "2027-08-08",
+        "end_date": "2027-08-10",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 400000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [
+          "Wānaka"
+        ]
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Spend three days in Queenstown and avoid Wānaka.",
+        "origin": "Queenstown",
+        "destination": "Queenstown",
+        "start_date": "2027-08-08",
+        "end_date": "2027-08-10",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 400000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [
+          "Wānaka"
+        ],
+        "additional_requirements": "",
+        "confirmed_preferences": [
+          "quiet accommodation"
+        ],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "preference-tekapo-required-wanaka",
+      "category": "preference_aware",
+      "user_request": "Plan Christchurch to Lake Tekapo and make a stop in Wānaka.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-08-15",
+        "end_date": "2027-08-17",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 800000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 360,
+        "must_visit": [
+          "Wānaka"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "slow travel",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan Christchurch to Lake Tekapo and make a stop in Wānaka.",
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-08-15",
+        "end_date": "2027-08-17",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 800000,
+        "transportation": "driving",
+        "travel_style": "slow travel",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "must_visit": [
+          "Wānaka"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "preference-flight-accessible",
+      "category": "preference_aware",
+      "user_request": "Fly from Christchurch to Queenstown for a short accessible trip.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [
+        "preferred_transportation=flight",
+        "max_walking_distance_km=2"
+      ],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-08-22",
+        "end_date": "2027-08-23",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "flight",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": 2
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Fly from Christchurch to Queenstown for a short accessible trip.",
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-08-22",
+        "end_date": "2027-08-23",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "flight",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [
+          "preferred_transportation=flight",
+          "max_walking_distance_km=2"
+        ],
+        "inferred_assumptions": [],
+        "max_walking_distance_km": 2
+      }
+    },
+    {
+      "id": "multi-christchurch-queenstown-wanaka",
+      "category": "multi_city",
+      "user_request": "Visit Christchurch, Queenstown, and Wānaka over five days.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Christchurch",
+        "start_date": "2027-09-01",
+        "end_date": "2027-09-05",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1500000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Queenstown",
+          "Wānaka"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Visit Christchurch, Queenstown, and Wānaka over five days.",
+        "origin": "Christchurch",
+        "destination": "Christchurch",
+        "start_date": "2027-09-01",
+        "end_date": "2027-09-05",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Queenstown",
+          "Wānaka"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "multi-auckland-rotorua-taupo-wellington",
+      "category": "multi_city",
+      "user_request": "Travel from Auckland through Rotorua and Taupō to Wellington.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Auckland",
+        "start_date": "2027-09-10",
+        "end_date": "2027-09-14",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 2000000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Rotorua",
+          "Taupō",
+          "Wellington"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "road trip",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Travel from Auckland through Rotorua and Taupō to Wellington.",
+        "origin": "Auckland",
+        "destination": "Auckland",
+        "start_date": "2027-09-10",
+        "end_date": "2027-09-14",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 2000000,
+        "transportation": "driving",
+        "travel_style": "road trip",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Rotorua",
+          "Taupō",
+          "Wellington"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "multi-south-island-tekapo-queenstown",
+      "category": "multi_city",
+      "user_request": "Include Lake Tekapo and Queenstown in a four-day South Island plan.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Christchurch",
+        "start_date": "2027-09-18",
+        "end_date": "2027-09-21",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1500000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Lake Tekapo",
+          "Queenstown"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Include Lake Tekapo and Queenstown in a four-day South Island plan.",
+        "origin": "Christchurch",
+        "destination": "Christchurch",
+        "start_date": "2027-09-18",
+        "end_date": "2027-09-21",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Lake Tekapo",
+          "Queenstown"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "multi-queenstown-teanau-milford",
+      "category": "multi_city",
+      "user_request": "Visit Te Anau and Milford Sound from Queenstown over three days.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Queenstown",
+        "destination": "Queenstown",
+        "start_date": "2027-09-25",
+        "end_date": "2027-09-27",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1200000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Te Anau",
+          "Milford Sound"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Visit Te Anau and Milford Sound from Queenstown over three days.",
+        "origin": "Queenstown",
+        "destination": "Queenstown",
+        "start_date": "2027-09-25",
+        "end_date": "2027-09-27",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1200000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Te Anau",
+          "Milford Sound"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "infeasible-excluded-required-city",
+      "category": "infeasible_requests",
+      "user_request": "Plan a weekend in Queenstown while excluding Queenstown.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-10-01",
+        "end_date": "2027-10-02",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "flight",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [
+          "Queenstown"
+        ]
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan a weekend in Queenstown while excluding Queenstown.",
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-10-01",
+        "end_date": "2027-10-02",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "flight",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [
+          "Queenstown"
+        ],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "infeasible-unknown-origin",
+      "category": "infeasible_requests",
+      "user_request": "Travel from Atlantis to Rotorua for two days.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Atlantis",
+        "destination": "Rotorua",
+        "start_date": "2027-10-04",
+        "end_date": "2027-10-05",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Travel from Atlantis to Rotorua for two days.",
+        "origin": "Atlantis",
+        "destination": "Rotorua",
+        "start_date": "2027-10-04",
+        "end_date": "2027-10-05",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "infeasible-unknown-required-place",
+      "category": "infeasible_requests",
+      "user_request": "Plan two days in Rotorua but require a stop in a fictional city.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Rotorua",
+        "destination": "Rotorua",
+        "start_date": "2027-10-08",
+        "end_date": "2027-10-09",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [
+          "El Dorado"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan two days in Rotorua but require a stop in a fictional city.",
+        "origin": "Rotorua",
+        "destination": "Rotorua",
+        "start_date": "2027-10-08",
+        "end_date": "2027-10-09",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [
+          "El Dorado"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      }
+    },
+    {
+      "id": "replan-budget-reduced-queenstown-wanaka",
+      "category": "dynamic_replanning",
+      "user_request": "Replan Queenstown to Wānaka after the trip budget is reduced to NZD 2,000.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-11-01",
+        "end_date": "2027-11-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 200000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Replan Queenstown to Wānaka after the trip budget is reduced to NZD 2,000.",
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-11-01",
+        "end_date": "2027-11-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 200000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "environment_change": {
+        "type": "budget_reduced",
+        "previous_budget_total_minor": 500000,
+        "new_budget_total_minor": 200000
+      },
+      "initial_request": {
+        "goal": "Replan Queenstown to Wānaka after the trip budget is reduced to NZD 2,000.",
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-11-01",
+        "end_date": "2027-11-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_replanning_constraints": {
+        "budget_total_minor": 200000
+      }
+    },
+    {
+      "id": "replan-add-required-wanaka-stop",
+      "category": "dynamic_replanning",
+      "user_request": "Add a required Wānaka stop to the Christchurch to Queenstown plan.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-11-05",
+        "end_date": "2027-11-08",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1800000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Wānaka"
+        ],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Add a required Wānaka stop to the Christchurch to Queenstown plan.",
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-11-05",
+        "end_date": "2027-11-08",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1800000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Wānaka"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "environment_change": {
+        "type": "must_visit_added",
+        "place": "Wānaka"
+      },
+      "initial_request": {
+        "goal": "Add a required Wānaka stop to the Christchurch to Queenstown plan.",
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-11-05",
+        "end_date": "2027-11-08",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 1800000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_replanning_constraints": {
+        "must_visit": [
+          "Wānaka"
+        ]
+      }
+    },
+    {
+      "id": "replan-exclude-taupo",
+      "category": "dynamic_replanning",
+      "user_request": "Replan Auckland to Rotorua after Taupō becomes unavailable.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-11-10",
+        "end_date": "2027-11-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 400000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [
+          "Taupō"
+        ]
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Replan Auckland to Rotorua after Taupō becomes unavailable.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-11-10",
+        "end_date": "2027-11-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 400000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [
+          "Taupō"
+        ],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "environment_change": {
+        "type": "place_unavailable",
+        "place": "Taupō"
+      },
+      "initial_request": {
+        "goal": "Replan Auckland to Rotorua after Taupō becomes unavailable.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-11-10",
+        "end_date": "2027-11-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 400000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_replanning_constraints": {
+        "excluded_places": [
+          "Taupō"
+        ]
+      }
+    },
+    {
+      "id": "replan-road-closure-limit-infeasible",
+      "category": "dynamic_replanning",
+      "user_request": "Replan Auckland to Queenstown after a closure limits driving to three hours per day.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Queenstown",
+        "start_date": "2027-11-15",
+        "end_date": "2027-11-17",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 2500000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 180,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "INFEASIBLE",
+      "expected_feasible": false,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Replan Auckland to Queenstown after a closure limits driving to three hours per day.",
+        "origin": "Auckland",
+        "destination": "Queenstown",
+        "start_date": "2027-11-15",
+        "end_date": "2027-11-17",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 2500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 180,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "environment_change": {
+        "type": "road_closure",
+        "route": "Auckland-Queenstown",
+        "max_daily_driving_minutes": 180
+      },
+      "initial_request": {
+        "goal": "Replan Auckland to Queenstown after a closure limits driving to three hours per day.",
+        "origin": "Auckland",
+        "destination": "Queenstown",
+        "start_date": "2027-11-15",
+        "end_date": "2027-11-17",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 2500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_replanning_constraints": {
+        "max_daily_driving_minutes": 180
+      }
+    },
+    {
+      "id": "recovery-search-places-transient",
+      "category": "tool_failure_recovery",
+      "user_request": "Plan Auckland to Rotorua after one temporary place-search failure.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-12-01",
+        "end_date": "2027-12-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan Auckland to Rotorua after one temporary place-search failure.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-12-01",
+        "end_date": "2027-12-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "environment_change": {
+        "failure_injection": {
+          "tool_name": "search_places",
+          "fail_count": 1,
+          "failure_type": "transient"
+        }
+      },
+      "failure_injection": {
+        "tool_name": "search_places",
+        "fail_count": 1,
+        "failure_type": "transient"
+      }
+    },
+    {
+      "id": "recovery-route-options-transient",
+      "category": "tool_failure_recovery",
+      "user_request": "Plan Christchurch to Lake Tekapo after one temporary route lookup failure.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-12-05",
+        "end_date": "2027-12-06",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan Christchurch to Lake Tekapo after one temporary route lookup failure.",
+        "origin": "Christchurch",
+        "destination": "Lake Tekapo",
+        "start_date": "2027-12-05",
+        "end_date": "2027-12-06",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "environment_change": {
+        "failure_injection": {
+          "tool_name": "get_route_options",
+          "fail_count": 1,
+          "failure_type": "transient"
+        }
+      },
+      "failure_injection": {
+        "tool_name": "get_route_options",
+        "fail_count": 1,
+        "failure_type": "transient"
+      }
+    },
+    {
+      "id": "recovery-accommodation-transient",
+      "category": "tool_failure_recovery",
+      "user_request": "Plan Queenstown to Wānaka after one temporary accommodation estimate failure.",
+      "initial_environment": {
+        "region": "New Zealand",
+        "data_mode": "SIMULATED_DATA",
+        "reference_catalog_version": "nz-reference-v1"
+      },
+      "initial_preferences": [],
+      "hard_constraints": {
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-12-10",
+        "end_date": "2027-12-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 700000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": []
+      },
+      "soft_constraints": {
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "maximum_walking_distance_km": null
+      },
+      "expected_outcome_type": "FEASIBLE",
+      "expected_feasible": true,
+      "validation_rules": [
+        "dates_match",
+        "budget_accounting",
+        "budget_compliance",
+        "daily_driving_limit",
+        "must_visit_coverage",
+        "excluded_places"
+      ],
+      "allowed_tools": [
+        "search_destinations",
+        "search_places",
+        "get_place_details",
+        "get_route_options",
+        "search_flights",
+        "search_accommodation"
+      ],
+      "request": {
+        "goal": "Plan Queenstown to Wānaka after one temporary accommodation estimate failure.",
+        "origin": "Queenstown",
+        "destination": "Wānaka",
+        "start_date": "2027-12-10",
+        "end_date": "2027-12-12",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 700000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "environment_change": {
+        "failure_injection": {
+          "tool_name": "search_accommodation",
+          "fail_count": 1,
+          "failure_type": "transient"
+        }
+      },
+      "failure_injection": {
+        "tool_name": "search_accommodation",
+        "fail_count": 1,
+        "failure_type": "transient"
+      }
+    }
+  ]
+}
