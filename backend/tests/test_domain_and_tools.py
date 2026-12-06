@@ -69,5 +69,3 @@ def test_synthetic_stay_accounts_for_party_room_count() -> None:
     assert two_rooms["rooms"] == 2
     assert two_rooms["total_cost_minor"] == two_rooms["nightly_cost_minor"] * 2
     assert two_rooms["data_mode"] == "SIMULATED_DATA"
-
-\n

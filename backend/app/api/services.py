@@ -401,5 +401,3 @@ def _run_fixture_evaluation_scenario(scenario: dict[str, Any], request: TripRequ
         "failure_reason": None,
     }
     return dict(graph.invoke(state, config={"configurable": {"thread_id": run_id}, "recursion_limit": 60}))
-
-\n

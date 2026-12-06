@@ -81,5 +81,3 @@ class TripResponse(BaseModel):
     itinerary: dict | None
     created_at: str
     updated_at: str
-
-\n

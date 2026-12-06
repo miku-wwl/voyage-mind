@@ -169,5 +169,3 @@ class SettingsOut(BaseModel):
     max_output_tokens: int
     default_currency: str
     paid_api_budget_usd: Decimal = Decimal("0")
-
-\n
