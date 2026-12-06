@@ -216,7 +216,7 @@ try {
 
   await page.getByRole('button', { name: 'Run offline comparison' }).click()
   await page.getByText(/memory-context-v1 · 8 scenarios/).waitFor({ timeout: 10_000 })
-  await page.getByText('SEMANTIC_MEMORY', { exact: false }).waitFor({ timeout: 10_000 })
+  await page.getByRole('cell', { name: 'SEMANTIC_MEMORY' }).first().waitFor({ timeout: 10_000 })
   await page.screenshot({ path: `${outputDir}/memory-desktop-light.png`, fullPage: true })
 
   await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
