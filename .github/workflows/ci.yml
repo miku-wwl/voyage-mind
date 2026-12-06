@@ -162,19 +162,26 @@ jobs:
         run: docker build --tag voyagemind-backend:ci ./backend
       - name: Build frontend container image
         run: docker build --tag voyagemind-frontend:ci ./frontend
-      - name: Start backend container and verify runtime health
+      - name: Start both application containers and verify runtime health
         run: |
+          kill "$(cat /tmp/voyagemind-api.pid)" "$(cat /tmp/voyagemind-frontend.pid)" || true
+          trap 'docker stop voyagemind-frontend-runtime-test voyagemind-backend-runtime-test >/dev/null 2>&1 || true' EXIT
           docker run --detach --rm --network host --name voyagemind-backend-runtime-test \
             --env VOYAGEMIND_DATABASE_URL=postgresql+psycopg://voyagemind:ci-only-password@127.0.0.1:5432/voyagemind \
             --env VOYAGEMIND_MODEL_PROVIDER=FIXTURE_MODEL \
             --env VOYAGEMIND_MAX_COST_USD=0 \
             voyagemind-backend:ci
-          trap 'docker stop voyagemind-backend-runtime-test >/dev/null 2>&1 || true' EXIT
+          docker run --detach --rm --network host --name voyagemind-frontend-runtime-test \
+            --env VOYAGEMIND_BACKEND_URL=http://127.0.0.1:8000 \
+            voyagemind-frontend:ci
           for attempt in $(seq 1 45); do
-            if curl --fail --silent http://127.0.0.1:8000/api/health > /dev/null; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:8000/api/health > /dev/null \
+              && curl --fail --silent http://127.0.0.1:4173/ > /dev/null \
+              && curl --fail --silent http://127.0.0.1:4173/api/health > /dev/null; then exit 0; fi
             sleep 2
           done
           docker logs voyagemind-backend-runtime-test
+          docker logs voyagemind-frontend-runtime-test
           exit 1
       - name: Scan backend container image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
