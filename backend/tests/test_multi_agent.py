@@ -242,7 +242,11 @@ def test_cancellation_interrupts_wait_for_a_running_tool(monkeypatch: pytest.Mon
         return original(*args, **kwargs)
 
     monkeypatch.setattr(tool, "func", slow)
-    timer = threading.Timer(0.03, cancelled.set)
+    def cancel_after_tool_starts() -> None:
+        started.wait()
+        cancelled.set()
+
+    timer = threading.Thread(target=cancel_after_tool_starts, daemon=True)
     timer.start()
     started_at = time.perf_counter()
     try:
