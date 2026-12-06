@@ -14,7 +14,7 @@ page.on('pageerror', (error) => consoleErrors.push(error.message))
 
 async function waitForTripStatus(tripId, status) {
   await page.waitForFunction(async ({ tripId: id, status: expected }) => {
-    const response = await fetch(`/api/trips/${id}`)
+    const response = await fetch(`/api/trips/${id}`, { cache: 'no-store' })
     if (!response.ok) return false
     const trip = await response.json()
     if (trip.status !== expected) return false
@@ -23,9 +23,12 @@ async function waitForTripStatus(tripId, status) {
 }
 
 async function responseJson(path) {
-  const response = await page.request.get(`${baseUrl}/api${path}`)
-  assert.equal(response.ok(), true, `${path} returned ${response.status()}`)
-  return response.json()
+  const result = await page.evaluate(async (apiPath) => {
+    const response = await fetch(`/api${apiPath}`, { cache: 'no-store' })
+    return { status: response.status, body: await response.json() }
+  }, path)
+  assert.equal(result.status, 200, `${path} returned ${result.status}`)
+  return result.body
 }
 
 try {
@@ -52,6 +55,7 @@ try {
 
   const initialTrip = await responseJson(`/trips/${tripId}`)
   assert.equal(initialTrip.current_revision, 1)
+  assert.ok(initialTrip.itinerary, 'Planned trip should include its persisted itinerary')
   assert.equal(initialTrip.itinerary.days.length, 3)
   assert.equal(initialTrip.itinerary.total_budget_minor, initialTrip.itinerary.days.reduce((total, day) => total + day.estimated_budget_minor, 0))
   assert.ok(initialTrip.itinerary.days[0].accommodation)
@@ -83,7 +87,7 @@ try {
   await page.getByRole('button', { name: 'Save revision & replan' }).click()
   await page.getByText('New revision saved and planning restarted.').waitFor({ timeout: 20_000 })
   await page.waitForFunction(async (id) => {
-    const response = await fetch(`/api/trips/${id}`)
+    const response = await fetch(`/api/trips/${id}`, { cache: 'no-store' })
     const trip = await response.json()
     return trip.current_revision === 2 && trip.status === 'planned' && Array.isArray(trip.itinerary?.days) && trip.itinerary.days.length > 0
   }, tripId, { timeout: 120_000 })
