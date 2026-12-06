@@ -36,6 +36,18 @@ async function responseJson(path) {
   return result.body
 }
 
+async function waitForEvaluation(evaluationId) {
+  const deadline = Date.now() + 180_000
+  let evaluation = null
+  while (Date.now() < deadline) {
+    evaluation = await responseJson(`/evaluations/${evaluationId}`)
+    if (evaluation.status === 'completed') return evaluation
+    if (evaluation.status === 'failed') throw new Error(`Evaluation ${evaluationId} failed: ${evaluation.failure_reason}`)
+    await page.waitForTimeout(300)
+  }
+  throw new Error(`Timed out waiting for evaluation ${evaluationId}; last status: ${evaluation?.status ?? 'unknown'}`)
+}
+
 try {
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Overview' }).waitFor()
@@ -175,12 +187,7 @@ try {
   await page.getByText('30 scenarios', { exact: false }).waitFor({ timeout: 180_000 })
   const evaluations = await responseJson('/evaluations')
   const evaluationId = evaluations.items[0].id
-  await page.waitForFunction(async (id) => {
-    const response = await fetch(`/api/evaluations/${id}`)
-    const evaluation = await response.json()
-    return evaluation.status === 'completed'
-  }, evaluationId, { timeout: 180_000 })
-  const evaluation = await responseJson(`/evaluations/${evaluationId}`)
+  const evaluation = await waitForEvaluation(evaluationId)
   assert.equal(evaluation.summary.scenario_count, 30)
   assert.equal(evaluation.results.length, 30)
   assert.ok(evaluation.results.every((result) => result.metrics.task_success))
