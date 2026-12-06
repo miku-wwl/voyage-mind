@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN pip install --no-cache-dir uv==0.9.15 \
+RUN pip install --no-cache-dir uv==0.13.13 \
     && uv sync --locked --no-dev
 
 COPY alembic.ini ./
