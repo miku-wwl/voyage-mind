@@ -65,7 +65,7 @@ def test_live_model_is_blocked_by_zero_budget_and_has_no_hidden_retries() -> Non
     disabled = Settings(
         model_provider="OPENAI_COMPATIBLE",
         api_base="https://api.example.test/v1",
-        api_key="offline-test-key",
+        api_key="x",
         max_cost_usd=Decimal("0"),
         max_batch_cost_usd=Decimal("0"),
     )
@@ -76,7 +76,7 @@ def test_live_model_is_blocked_by_zero_budget_and_has_no_hidden_retries() -> Non
         model_provider="OPENAI_COMPATIBLE",
         model_name="offline-test-model",
         api_base="https://api.example.test/v1",
-        api_key="offline-test-key",
+        api_key="x",
         max_cost_usd=Decimal("1"),
         max_batch_cost_usd=Decimal("2"),
         model_input_usd_per_million_tokens=Decimal("0.15"),
