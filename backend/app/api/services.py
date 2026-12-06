@@ -11,12 +11,14 @@ from langgraph.checkpoint.memory import MemorySaver
 from sqlalchemy import select
 
 from app.agent.budget import mark_reserved_calls_unknown
+from app.agent.multi_agent import MULTI_AGENT_PATTERNS
 from app.agent.provider import SYSTEM_PROMPT
 from app.agent.runtime import build_graph, run_graph
 from app.agent.state import AgentState
 from app.config.settings import settings
 from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256, load_dataset
+from app.evaluation.multi_agent import evaluate_multi_agent_dataset
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
     AgentEvent,
@@ -229,6 +231,41 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
             return
         version = evaluation.dataset_version
         strategy = evaluation.strategy
+    if strategy in MULTI_AGENT_PATTERNS:
+        try:
+            report = evaluate_multi_agent_dataset(
+                version,
+                strategy,
+                source_git_sha=os.environ.get("VOYAGEMIND_SOURCE_GIT_SHA") or os.environ.get("GITHUB_SHA"),
+            )
+            with SessionLocal() as session:
+                evaluation = session.get(EvaluationRun, evaluation_run_id)
+                if not evaluation:
+                    return
+                for row in report["results"]:
+                    session.add(
+                        EvaluationResult(
+                            evaluation_run_id=evaluation_run_id,
+                            scenario_id=row["scenario_id"],
+                            success=row["success"],
+                            metrics_json=row["metrics"],
+                            failure_details=row["failure_details"],
+                            latency_ms=int(float(row["latency_ms"])),
+                        )
+                    )
+                evaluation.summary_json = report["summary"]
+                evaluation.status = "completed"
+                evaluation.finished_at = datetime.now(timezone.utc)
+                session.commit()
+        except Exception as exc:
+            with SessionLocal() as session:
+                evaluation = session.get(EvaluationRun, evaluation_run_id)
+                if evaluation:
+                    evaluation.status = "failed"
+                    evaluation.failure_reason = (str(exc) or exc.__class__.__name__)[:1000]
+                    evaluation.finished_at = datetime.now(timezone.utc)
+                    session.commit()
+        return
     rows: list[dict[str, Any]] = []
     try:
         dataset = load_dataset(version)

@@ -266,6 +266,13 @@ export type ContextPreview = {
   embedding_method: string
 }
 
+export type EvaluationStrategy =
+  | 'DETERMINISTIC_OR_TOOLS_BASELINE'
+  | 'LANGGRAPH_FIXTURE_AGENT'
+  | 'MULTI_AGENT_SEQUENTIAL_SPECIALISTS'
+  | 'MULTI_AGENT_SUPERVISOR_WORKERS'
+  | 'MULTI_AGENT_PARALLEL_RESEARCH'
+
 export type EvaluationRun = {
   id: string
   dataset_version: string
@@ -412,7 +419,7 @@ export const api = {
     request<Preference>('/settings', { method: 'PUT', body: json(body) }),
   evaluations: () => request<{ items: EvaluationRun[] }>('/evaluations'),
   createEvaluation: (
-    strategy: 'DETERMINISTIC_OR_TOOLS_BASELINE' | 'LANGGRAPH_FIXTURE_AGENT',
+    strategy: EvaluationStrategy,
     datasetVersion: 'nz-reference-v1' | 'planning-research-v1' = 'nz-reference-v1',
   ) => request<EvaluationRun>('/evaluations', { method: 'POST', body: json({ dataset_version: datasetVersion, strategy }) }),
   evaluation: (id: string) => request<EvaluationRun>(`/evaluations/${id}`),

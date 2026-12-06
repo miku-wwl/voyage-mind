@@ -335,6 +335,39 @@ try {
   await page.getByText(fixtureResearchEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/planning-research-fixture-evaluation-desktop-light.png`, fullPage: true })
 
+  const parallelEvaluationPost = page.waitForResponse((response) =>
+    response.url().endsWith('/api/evaluations') && response.request().method() === 'POST',
+  )
+  await page.getByLabel('Evaluation strategy').selectOption('MULTI_AGENT_PARALLEL_RESEARCH')
+  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  const parallelEvaluationStart = await parallelEvaluationPost
+  assert.equal(parallelEvaluationStart.status(), 202)
+  const parallelEvaluationId = (await parallelEvaluationStart.json()).id
+  const parallelEvaluation = await waitForEvaluation(parallelEvaluationId)
+  assert.equal(parallelEvaluation.strategy, 'MULTI_AGENT_PARALLEL_RESEARCH')
+  assert.equal(parallelEvaluation.dataset_version, 'planning-research-v1')
+  assert.equal(parallelEvaluation.summary.scenario_count, 72)
+  assert.equal(parallelEvaluation.results.length, 72)
+  assert.equal(parallelEvaluation.summary.dataset_sha256, researchEvaluation.summary.dataset_sha256)
+  assert.equal(parallelEvaluation.summary.total_model_call_count, 0)
+  assert.equal(parallelEvaluation.summary.shared_budget_per_scenario.workers_share_one_ledger, true)
+  assert.equal(parallelEvaluation.summary.shared_batch_budget.workers_share_one_ledger, true)
+  assert.equal(parallelEvaluation.summary.shared_batch_budget.tool_call_count, parallelEvaluation.summary.total_tool_call_count)
+  assert.equal(parallelEvaluation.summary.shared_batch_budget.agent_call_count, parallelEvaluation.summary.total_agent_call_count)
+  assert.equal(typeof parallelEvaluation.summary.mean_parallel_efficiency, 'number')
+  assert.ok(parallelEvaluation.summary.mean_parallel_efficiency >= 0)
+  assert.ok(parallelEvaluation.results.every((result) =>
+    result.metrics.model_call_count === 0 &&
+    result.metrics.primary_tool_call_count <= 8 &&
+    result.metrics.replanning_tool_call_count <= 8 &&
+    result.metrics.primary_agent_call_count <= 24 &&
+    result.metrics.replanning_agent_call_count <= 24,
+  ))
+  await page.getByText(`${parallelEvaluation.dataset_version} · ${parallelEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText(parallelEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText('mean parallel efficiency', { exact: true }).waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/planning-research-multi-agent-parallel-desktop-light.png`, fullPage: true })
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Overview' }).waitFor()
@@ -358,8 +391,8 @@ try {
   assert.equal(hasHorizontalOverflow, false, `Mobile Overview should not overflow horizontally: ${JSON.stringify(overflowCandidates)}`)
 
   assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(' | ')}`)
-  await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId }, null, 2))
-  console.log(JSON.stringify({ status: 'passed', tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId, screenshotDirectory: outputDir }))
+  await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId, parallelEvaluationId }, null, 2))
+  console.log(JSON.stringify({ status: 'passed', tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId, parallelEvaluationId, screenshotDirectory: outputDir }))
 } finally {
   await browser.close()
 }

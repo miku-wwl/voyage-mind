@@ -216,6 +216,33 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert all(row["success"] and row["metrics"]["tool_call_count"] >= 4 for row in recovery_rows)
     assert all(row["metrics"]["task_success"] for row in fixture_data["results"])
 
+    parallel_evaluation = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v1",
+            "strategy": "MULTI_AGENT_PARALLEL_RESEARCH",
+        },
+    )
+    assert parallel_evaluation.status_code == 202, parallel_evaluation.text
+    parallel_result = client.get(f"/api/evaluations/{parallel_evaluation.json()['id']}")
+    assert parallel_result.status_code == 200
+    parallel_data = parallel_result.json()
+    assert parallel_data["status"] == "completed", parallel_data.get("failure_reason")
+    assert parallel_data["summary"]["scenario_count"] == 72
+    assert parallel_data["summary"]["dataset_sha256"] == research_data["summary"]["dataset_sha256"]
+    assert parallel_data["summary"]["total_model_call_count"] == 0
+    assert parallel_data["summary"]["shared_budget_per_scenario"]["workers_share_one_ledger"] is True
+    assert parallel_data["summary"]["shared_batch_budget"]["workers_share_one_ledger"] is True
+    assert parallel_data["summary"]["shared_batch_budget"]["tool_call_count"] == parallel_data["summary"]["total_tool_call_count"]
+    assert parallel_data["summary"]["shared_batch_budget"]["agent_call_count"] == parallel_data["summary"]["total_agent_call_count"]
+    assert len(parallel_data["results"]) == 72
+    assert all(
+        row["metrics"]["model_call_count"] == 0
+        and row["metrics"]["tool_call_count"] <= 8
+        and row["metrics"]["agent_call_count"] <= 24
+        for row in parallel_data["results"]
+    )
+
     # A new request/session reads persisted JSONB state rather than process memory.
     assert client.get(f"/api/trips/{trip_id}").json()["current_revision"] == 2
 

@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.schemas import TripRequest
 
@@ -58,7 +58,19 @@ class EvaluationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     dataset_version: str = "nz-reference-v1"
-    strategy: Literal["DETERMINISTIC_OR_TOOLS_BASELINE", "LANGGRAPH_FIXTURE_AGENT"] = "DETERMINISTIC_OR_TOOLS_BASELINE"
+    strategy: Literal[
+        "DETERMINISTIC_OR_TOOLS_BASELINE",
+        "LANGGRAPH_FIXTURE_AGENT",
+        "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "MULTI_AGENT_PARALLEL_RESEARCH",
+    ] = "DETERMINISTIC_OR_TOOLS_BASELINE"
+
+    @model_validator(mode="after")
+    def validate_multi_agent_dataset(self) -> "EvaluationCreate":
+        if self.strategy.startswith("MULTI_AGENT_") and self.dataset_version != "planning-research-v1":
+            raise ValueError("Multi-agent patterns require the shared planning-research-v1 dataset.")
+        return self
 
 
 class EvaluationSummary(BaseModel):

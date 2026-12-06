@@ -6,6 +6,7 @@ import json
 import statistics
 import subprocess
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,9 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
             "assessments": assessments,
             "cities": cities,
             "tool_call_count": int(result.get("tool_call_count", 0)),
+            "model_call_count": 0,
+            "agent_call_count": int(result.get("step", 0)),
+            "fixture_decision_step_count": int(result.get("step", 0)),
             "observations": result.get("observations", []),
             "failure_reason": result.get("failure_reason"),
         }
@@ -69,6 +73,9 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
             "assessments": [item.model_dump(mode="json") for item in itinerary.constraint_assessments],
             "cities": [day.city for day in itinerary.days],
             "tool_call_count": 0,
+            "model_call_count": 0,
+            "agent_call_count": 0,
+            "fixture_decision_step_count": 0,
             "observations": [],
             "failure_reason": None,
         }
@@ -80,6 +87,9 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
             "assessments": [],
             "cities": [],
             "tool_call_count": 0,
+            "model_call_count": 0,
+            "agent_call_count": 0,
+            "fixture_decision_step_count": 0,
             "observations": [],
             "failure_reason": str(error),
         }
@@ -88,6 +98,14 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
 def has_hard_constraint_violation(result: dict[str, Any]) -> bool:
     """Count violations only when a candidate itinerary was actually produced."""
     return bool(result["cities"]) and any(not check["passed"] for check in result["checks"])
+
+
+def _duplicate_tool_call_count(observations: list[dict[str, Any]]) -> int:
+    counts = Counter(
+        (item.get("name"), json.dumps(item.get("arguments", {}), sort_keys=True, default=str))
+        for item in observations
+    )
+    return sum(count - 1 for count in counts.values() if count > 1)
 
 
 def candidate_constraint_check(
@@ -136,6 +154,7 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
                 expected_recovery_match = failure_recovered == scenario.get("expected_tool_recovered")
 
         replan_success = None
+        replan_result: dict[str, Any] | None = None
         if scenario.get("replan_request"):
             replan_scenario = {**scenario, "request": scenario["replan_request"], "failure_injection": {}}
             replan_result = execute_scenario(replan_scenario, strategy)
@@ -178,16 +197,25 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
                     result, check_map, "route_feasibility", "daily_driving_limit"
                 ),
                 "preference_satisfaction": preference_satisfaction,
-                "tool_call_count": result["tool_call_count"],
+                "primary_tool_call_count": result["tool_call_count"],
+                "replanning_tool_call_count": int(replan_result["tool_call_count"]) if replan_result else 0,
+                "tool_call_count": result["tool_call_count"]
+                + (int(replan_result["tool_call_count"]) if replan_result else 0),
+                "duplicate_tool_call_count": _duplicate_tool_call_count(result["observations"])
+                + (_duplicate_tool_call_count(replan_result["observations"]) if replan_result else 0),
+                "agent_call_count": result["agent_call_count"]
+                + (int(replan_result["agent_call_count"]) if replan_result else 0),
+                "model_call_count": result["model_call_count"],
+                "fixture_decision_step_count": result["fixture_decision_step_count"]
+                + (int(replan_result["fixture_decision_step_count"]) if replan_result else 0),
                 "tool_failure_recovered": failure_recovered,
                 "expected_tool_recovery_match": expected_recovery_match,
                 "unverified_constraints_preserved": unknown_preserved,
                 "replanning_success": replan_success,
-                "model_call_count": None,
-                "input_tokens": None,
-                "output_tokens": None,
+                "input_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+                "output_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
                 "latency_ms": round((time.perf_counter() - started) * 1000, 2),
-                "estimated_cost_usd": None,
+                "estimated_cost_usd": "NOT_APPLICABLE_NO_MODEL_CALL",
                 "data_mode": "SIMULATED_DATA",
                 "failure_reason": result["failure_reason"],
             }
@@ -228,7 +256,9 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
         "preference_satisfaction_rate": rate("preference_satisfaction", rows),
         "unverified_constraint_preservation_rate": rate("unverified_constraints_preserved", rows),
         "tool_failure_recovery_rate": rate("tool_failure_recovered", rows),
+        "failure_recovery_rate": rate("tool_failure_recovered", rows),
         "expected_tool_recovery_accuracy": rate("expected_tool_recovery_match", rows),
+        "expected_failure_recovery_match_rate": rate("expected_tool_recovery_match", rows),
         "replanning_success_rate": rate("replanning_success", rows),
         "split_success_rates": {
             name: rate("task_success", [row for row in rows if row["split"] == name]) for name in splits
@@ -240,10 +270,23 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
         "median_latency_ms": round(statistics.median(latencies), 2) if latencies else None,
         "p95_latency_ms": round(sorted(latencies)[max(0, int(len(latencies) * 0.95) - 1)], 2) if latencies else None,
         "mean_tool_call_count": round(statistics.mean(int(row["tool_call_count"]) for row in rows), 2) if rows else None,
-        "model_call_count": "NOT_REPORTED_FOR_FIXTURE" if strategy == "LANGGRAPH_FIXTURE_AGENT" else 0,
-        "input_tokens": "NOT_AVAILABLE",
-        "output_tokens": "NOT_AVAILABLE",
-        "estimated_cost_usd": "NOT_APPLICABLE; no live model call",
+        "total_tool_call_count": sum(int(row["tool_call_count"]) for row in rows),
+        "mean_duplicate_tool_call_count": round(
+            statistics.mean(int(row["duplicate_tool_call_count"]) for row in rows), 3
+        ) if rows else None,
+        "total_duplicate_tool_call_count": sum(int(row["duplicate_tool_call_count"]) for row in rows),
+        "mean_agent_call_count": round(statistics.mean(int(row["agent_call_count"]) for row in rows), 3) if rows else None,
+        "total_agent_call_count": sum(int(row["agent_call_count"]) for row in rows),
+        "agent_call_count_definition": "single-agent fixture decision steps; deterministic fixture logic, not live model calls",
+        "mean_fixture_decision_step_count": round(
+            statistics.mean(int(row["fixture_decision_step_count"]) for row in rows), 3
+        ) if rows else None,
+        "total_model_call_count": sum(int(row["model_call_count"]) for row in rows),
+        "total_fixture_decision_step_count": sum(int(row["fixture_decision_step_count"]) for row in rows),
+        "model_call_count": 0,
+        "input_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "output_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "estimated_cost_usd": "NOT_APPLICABLE_NO_MODEL_CALL",
         "live_model_validation": "NOT_TESTED",
         "results": rows,
     }
