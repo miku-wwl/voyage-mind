@@ -1,7 +1,8 @@
-import { Children, cloneElement, isValidElement, lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { Children, cloneElement, isValidElement, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { useWorkspaceMode } from '@/context/use-workspace-mode'
 import {
   Activity,
   Archive,
@@ -24,6 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import { Header } from '@/components/layout/header'
+import { createDemoTripRequest } from './demo-templates'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -119,17 +121,18 @@ function MetricCard({ label, value, hint, icon: Icon }: { label: string; value: 
 }
 
 export function OverviewPage() {
+  const { mode } = useWorkspaceMode()
   const overview = useQuery({ queryKey: ['overview'], queryFn: api.overview, refetchInterval: 5000 })
   const trips = useQuery({ queryKey: ['trips'], queryFn: () => api.trips() })
-  if (overview.isPending) return <PageFrame title='Overview' description='Your local travel research workspace'><LoadingCard /></PageFrame>
+  if (overview.isPending) return <PageFrame title='Overview' description='Your local travel planning workspace'><LoadingCard /></PageFrame>
   if (overview.error) return <PageFrame title='Overview'><ErrorNotice error={overview.error} retry={() => void overview.refetch()} /></PageFrame>
   const data = overview.data
   const latestTrips = trips.data?.items.slice(0, 4) ?? []
   return (
-    <PageFrame title='Overview' description='A clear view of trips, agent runs, and research results' action={<Button asChild><Link to='/new-trip'><Plus /> Create new trip</Link></Button>}>
+    <PageFrame title='Overview' description='A clear view of trips, planning activity, and recorded results' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}><Plus /> Create new trip</Link></Button>}>
       <div className='flex flex-col justify-between gap-4 rounded-2xl border bg-gradient-to-br from-card to-muted/30 p-6 md:flex-row md:items-center md:p-8'>
-        <div className='max-w-2xl'><p className='mb-2 text-sm font-medium text-primary'>VoyageMind · Local research mode</p><h2 className='text-2xl font-semibold tracking-tight md:text-3xl'>Plan with constraints. Verify every estimate.</h2><p className='mt-3 text-sm leading-6 text-muted-foreground'>Create a trip request and let the LangGraph runtime gather simulated travel options, solve a route, and check the result against your constraints.</p></div>
-        <div className='flex shrink-0 flex-col gap-2 sm:flex-row'><Button asChild><Link to='/new-trip'>Start a trip <ArrowRight /></Link></Button><Button asChild variant='outline'><Link to='/agent-activity'>View agent activity</Link></Button></div>
+        <div className='max-w-2xl'><p className='mb-2 text-sm font-medium text-primary'>VoyageMind · Local {mode} mode</p><h2 className='text-2xl font-semibold tracking-tight md:text-3xl'>Plan with constraints. Verify every estimate.</h2><p className='mt-3 text-sm leading-6 text-muted-foreground'>Create a trip request and let the LangGraph runtime gather simulated travel options, solve a route, and check the result against your constraints.</p></div>
+        <div className='flex shrink-0 flex-col gap-2 sm:flex-row'><Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Start a trip <ArrowRight /></Link></Button><Button asChild variant='outline'><Link to='/agent-activity'>View agent activity</Link></Button></div>
       </div>
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
         <MetricCard label='Active trips' value={data.active_trips} hint='Drafts and current planning work' icon={MapPin} />
@@ -141,7 +144,7 @@ export function OverviewPage() {
         <Card className='min-w-0'><CardHeader><CardTitle>My trips</CardTitle><CardDescription>Recent requests saved to PostgreSQL</CardDescription></CardHeader><CardContent className='space-y-3'>
           {trips.isPending && <p className={muted}>Loading trips…</p>}
           {trips.error && <ErrorNotice error={trips.error} retry={() => void trips.refetch()} />}
-          {!trips.isPending && !trips.error && latestTrips.length === 0 && <EmptyState title='Your first trip starts here' detail='Save a request to keep its constraints and planning history together.' action={<Button asChild size='sm'><Link to='/new-trip'>Create a trip</Link></Button>} />}
+          {!trips.isPending && !trips.error && latestTrips.length === 0 && <EmptyState title='Your first trip starts here' detail='Save a request to keep its constraints and planning history together.' action={<Button asChild size='sm'><Link to='/new-trip' search={{ demo: undefined }}>Create a trip</Link></Button>} />}
           {latestTrips.map((trip) => <TripRow key={trip.id} trip={trip} />)}
           {(trips.data?.total ?? 0) > 4 && <Button asChild size='sm' variant='ghost'><Link to='/trips'>View all trips <ArrowRight /></Link></Button>}
         </CardContent></Card>
@@ -176,10 +179,10 @@ function defaultTripRequest(): TripRequest {
   }
 }
 
-function TripForm({ onSaved }: { onSaved: (trip: Trip, plan: boolean) => void }) {
-  const [form, setForm] = useState<TripRequest>(defaultTripRequest)
-  const [mustVisit, setMustVisit] = useState('')
-  const [excluded, setExcluded] = useState('')
+function TripForm({ onSaved, initialRequest }: { onSaved: (trip: Trip, plan: boolean) => void; initialRequest?: TripRequest }) {
+  const [form, setForm] = useState<TripRequest>(() => initialRequest ?? defaultTripRequest())
+  const [mustVisit, setMustVisit] = useState(() => initialRequest?.must_visit.join(', ') ?? '')
+  const [excluded, setExcluded] = useState(() => initialRequest?.excluded_places.join(', ') ?? '')
   const preferences = useQuery({ queryKey: ['preferences'], queryFn: api.preferences })
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settings })
   const savedPlaces = useQuery({ queryKey: ['saved-places'], queryFn: () => api.savedPlaces() })
@@ -291,7 +294,7 @@ function TripForm({ onSaved }: { onSaved: (trip: Trip, plan: boolean) => void })
         </CardContent></Card>
       </div>
       <aside className='space-y-4 xl:sticky xl:top-20 xl:self-start'>
-        <Card><CardHeader><CardTitle>Before planning</CardTitle><CardDescription>VoyageMind v0.1 local research mode</CardDescription></CardHeader><CardContent className='space-y-4 text-sm'>
+        <Card><CardHeader><CardTitle>Before planning</CardTitle><CardDescription>VoyageMind v0.9 local product mode</CardDescription></CardHeader><CardContent className='space-y-4 text-sm'>
           <InfoLine label='Model' value='Fixture Model · deterministic' />
           <InfoLine label='Travel data' value='Static NZ references + simulated estimates' />
           <InfoLine label='Budget' value='No paid API calls' />
@@ -316,8 +319,12 @@ function InfoLine({ label, value }: { label: string; value: string }) {
   return <div className='flex items-start justify-between gap-4 border-b pb-3 last:border-0 last:pb-0'><span className='text-muted-foreground'>{label}</span><span className='text-right font-medium'>{value}</span></div>
 }
 
-export function NewTripPage() {
-  return <PageFrame title='New trip' description='Turn a travel goal into a verifiable request'><TripForm onSaved={(trip, plan) => { window.location.assign(`/trips/${trip.id}${plan ? '?workspace=1' : ''}`) }} /></PageFrame>
+export function NewTripPage({ demo }: { demo?: string }) {
+  const initialRequest = useMemo(() => createDemoTripRequest(demo), [demo])
+  return <PageFrame title='New trip' description='Turn a travel goal into a verifiable request'>
+    {demo && initialRequest && <div className='rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm'><span className='font-medium'>Demo template loaded.</span> Review every constraint, then choose whether to save and run the local fixture planner. No model provider is called.</div>}
+    <TripForm key={demo ?? 'blank'} initialRequest={initialRequest} onSaved={(trip, plan) => { window.location.assign(`/trips/${trip.id}${plan ? '?workspace=1' : ''}`) }} />
+  </PageFrame>
 }
 
 export function TripsPage() {
@@ -328,13 +335,13 @@ export function TripsPage() {
   const archive = useMutation({ mutationFn: ({ id, archived }: { id: string; archived: boolean }) => api.archiveTrip(id, archived), onSuccess: (_trip, variables) => { toast.success(variables.archived ? 'Trip archived.' : 'Trip restored.'); void client.invalidateQueries({ queryKey: ['trips'] }) }, onError: (error) => toast.error(error.message) })
   const remove = useMutation({ mutationFn: (id: string) => api.deleteTrip(id), onSuccess: () => { toast.success('Trip deleted.'); void client.invalidateQueries({ queryKey: ['trips'] }) }, onError: (error) => toast.error(error.message) })
   return (
-    <PageFrame title='My trips' description='Search, revise, archive, and remove saved requests' action={<Button asChild><Link to='/new-trip'><Plus /> New trip</Link></Button>}>
+    <PageFrame title='My trips' description='Search, revise, archive, and remove saved requests' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}><Plus /> New trip</Link></Button>}>
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
         <div className='relative max-w-md flex-1'><Search className='absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground' /><Input className='pl-9' value={search} onChange={(event) => setSearch(event.target.value)} placeholder='Search trips' aria-label='Search trips' /></div>
         <label className='flex items-center gap-2 text-sm text-muted-foreground'><input type='checkbox' checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} /> Show archived</label>
         <span className='text-sm text-muted-foreground'>{query.data?.total ?? 0} trips</span>
       </div>
-        {query.isPending ? <LoadingCard label='Loading saved trips…' /> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : query.data.items.length === 0 ? <EmptyState title={search ? 'No matching trips' : 'No trips saved yet'} detail={search ? 'Try a different search term.' : 'Create a trip to save its constraints and planning history in PostgreSQL.'} action={!search && <Button asChild><Link to='/new-trip'>Create your first trip</Link></Button>} /> : <div className='space-y-3'>{query.data.items.map((trip) => <TripRow key={trip.id} trip={trip} trailing={<>{<Button size='sm' variant='ghost' onClick={() => archive.mutate({ id: trip.id, archived: !trip.archived })} disabled={archive.isPending}>{trip.archived ? <RefreshCw /> : <Archive />} {trip.archived ? 'Restore' : 'Archive'}</Button>}<Button size='sm' variant='ghost' className='text-destructive hover:text-destructive' onClick={() => { if (window.confirm(`Delete “${trip.title}” and its saved history? This cannot be undone.`)) remove.mutate(trip.id) }} disabled={remove.isPending}><Trash2 /> Delete</Button></>} />)}</div>}
+        {query.isPending ? <LoadingCard label='Loading saved trips…' /> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : query.data.items.length === 0 ? <EmptyState title={search ? 'No matching trips' : 'No trips saved yet'} detail={search ? 'Try a different search term.' : 'Create a trip to save its constraints and planning history in PostgreSQL.'} action={!search && <Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Create your first trip</Link></Button>} /> : <div className='space-y-3'>{query.data.items.map((trip) => <TripRow key={trip.id} trip={trip} trailing={<>{<Button size='sm' variant='ghost' onClick={() => archive.mutate({ id: trip.id, archived: !trip.archived })} disabled={archive.isPending}>{trip.archived ? <RefreshCw /> : <Archive />} {trip.archived ? 'Restore' : 'Archive'}</Button>}<Button size='sm' variant='ghost' className='text-destructive hover:text-destructive' onClick={() => { if (window.confirm(`Delete “${trip.title}” and its saved history? This cannot be undone.`)) remove.mutate(trip.id) }} disabled={remove.isPending}><Trash2 /> Delete</Button></>} />)}</div>}
     </PageFrame>
   )
 }
@@ -498,7 +505,7 @@ export function AgentActivityPage() {
     <PageFrame title='Agent activity' description='Inspect persisted run state, tool calls, validation, and failures'>
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'><MetricCard label='Runs loaded' value={items.length} icon={Activity} /><MetricCard label='Completed' value={items.filter((item) => item.status === 'completed').length} icon={Check} /><MetricCard label='Fixture runs' value={items.filter((item) => item.fixture_mode).length} hint='No API token usage is reported' icon={Compass} /><MetricCard label='Failed' value={items.filter((item) => item.status === 'failed').length} icon={CircleAlert} /></div>
       <Card><CardHeader><div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'><div><CardTitle>Agent runs</CardTitle><CardDescription>Run metadata from PostgreSQL; fixture token and cost fields remain empty.</CardDescription></div><select className='h-9 rounded-md border border-input bg-background px-3 text-sm' value={status} onChange={(event) => setStatus(event.target.value)} aria-label='Filter agent runs'><option value=''>All statuses</option>{['queued', 'running', 'completed', 'failed', 'cancelled', 'awaiting_clarification'].map((value) => <option key={value}>{value}</option>)}</select></div></CardHeader><CardContent>
-        {runs.isPending ? <LoadingCard label='Loading run history…' /> : runs.error ? <ErrorNotice error={runs.error} retry={() => void runs.refetch()} /> : items.length === 0 ? <EmptyState title='No runs to inspect' detail='Start planning a saved trip to create a real agent run record.' action={<Button asChild><Link to='/new-trip'>Create a trip</Link></Button>} /> : <div className='overflow-x-auto'><table className='w-full min-w-[760px] text-left text-sm'><thead className='border-b text-xs text-muted-foreground'><tr>{['Trip / run', 'Strategy', 'Provider', 'Status', 'Tools', 'Latency', 'Tokens / cost', 'Validation'].map((column) => <th className='px-3 py-3 font-medium' key={column}>{column}</th>)}</tr></thead><tbody>{items.map((run) => <tr key={run.id} className='border-b last:border-0'><td className='px-3 py-3'><Link className='font-medium hover:underline' to='/trips/$tripId' params={{ tripId: run.trip_id }}>Trip {run.trip_id.slice(0, 8)} <ExternalLink className='ml-1 inline size-3' /></Link><p className='mt-1 font-mono text-xs text-muted-foreground'>{run.id.slice(0, 12)} · rev {run.trip_revision}</p></td><td className='px-3 py-3'>{run.strategy}</td><td className='px-3 py-3'>{run.model_provider}<p className='text-xs text-muted-foreground'>{run.model_name}</p></td><td className='px-3 py-3'><StatusPill status={run.status} /></td><td className='px-3 py-3'>{run.tool_call_count}</td><td className='px-3 py-3'>{run.latency_ms === null ? '—' : `${run.latency_ms} ms`}</td><td className='px-3 py-3'>{run.input_tokens === null ? 'n/a' : `${run.input_tokens} in / ${run.output_tokens ?? 0} out`}<p className='text-xs text-muted-foreground'>{run.estimated_cost_usd === null ? 'not reported' : `$${run.estimated_cost_usd.toFixed(4)}`}</p></td><td className='px-3 py-3'>{run.validation.length ? `${run.validation.filter((check) => check.passed).length}/${run.validation.length} passed` : '—'}{run.failure_reason && <p className='max-w-48 truncate text-xs text-destructive' title={run.failure_reason}>{run.failure_reason}</p>}</td></tr>)}</tbody></table></div>}
+        {runs.isPending ? <LoadingCard label='Loading run history…' /> : runs.error ? <ErrorNotice error={runs.error} retry={() => void runs.refetch()} /> : items.length === 0 ? <EmptyState title='No runs to inspect' detail='Start planning a saved trip to create a real agent run record.' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Create a trip</Link></Button>} /> : <div className='overflow-x-auto'><table className='w-full min-w-[760px] text-left text-sm'><thead className='border-b text-xs text-muted-foreground'><tr>{['Trip / run', 'Strategy', 'Provider', 'Status', 'Tools', 'Latency', 'Tokens / cost', 'Validation'].map((column) => <th className='px-3 py-3 font-medium' key={column}>{column}</th>)}</tr></thead><tbody>{items.map((run) => <tr key={run.id} className='border-b last:border-0'><td className='px-3 py-3'><Link className='font-medium hover:underline' to='/trips/$tripId' params={{ tripId: run.trip_id }}>Trip {run.trip_id.slice(0, 8)} <ExternalLink className='ml-1 inline size-3' /></Link><p className='mt-1 font-mono text-xs text-muted-foreground'>{run.id.slice(0, 12)} · rev {run.trip_revision}</p></td><td className='px-3 py-3'>{run.strategy}</td><td className='px-3 py-3'>{run.model_provider}<p className='text-xs text-muted-foreground'>{run.model_name}</p></td><td className='px-3 py-3'><StatusPill status={run.status} /></td><td className='px-3 py-3'>{run.tool_call_count}</td><td className='px-3 py-3'>{run.latency_ms === null ? '—' : `${run.latency_ms} ms`}</td><td className='px-3 py-3'>{run.input_tokens === null ? 'n/a' : `${run.input_tokens} in / ${run.output_tokens ?? 0} out`}<p className='text-xs text-muted-foreground'>{run.estimated_cost_usd === null ? 'not reported' : `$${run.estimated_cost_usd.toFixed(4)}`}</p></td><td className='px-3 py-3'>{run.validation.length ? `${run.validation.filter((check) => check.passed).length}/${run.validation.length} passed` : '—'}{run.failure_reason && <p className='max-w-48 truncate text-xs text-destructive' title={run.failure_reason}>{run.failure_reason}</p>}</td></tr>)}</tbody></table></div>}
       </CardContent></Card>
     </PageFrame>
   )

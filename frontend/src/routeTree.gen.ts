@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAgentActivityRouteImport } from './routes/_authenticated/agent-activity'
+import { Route as AuthenticatedDemosRouteImport } from './routes/_authenticated/demos'
 import { Route as AuthenticatedEvaluationRouteImport } from './routes/_authenticated/evaluation'
 import { Route as AuthenticatedLearningRouteImport } from './routes/_authenticated/learning'
 import { Route as AuthenticatedMemoryRouteImport } from './routes/_authenticated/memory'
 import { Route as AuthenticatedNewTripRouteImport } from './routes/_authenticated/new-trip'
 import { Route as AuthenticatedPlacesRouteImport } from './routes/_authenticated/places'
+import { Route as AuthenticatedResearchRouteImport } from './routes/_authenticated/research'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
 import { Route as AuthenticatedTripsIndexRouteImport } from './routes/_authenticated/trips/index'
@@ -37,6 +39,11 @@ const AuthenticatedAgentActivityRoute =
     path: '/agent-activity',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDemosRoute = AuthenticatedDemosRouteImport.update({
+  id: '/demos',
+  path: '/demos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedEvaluationRoute = AuthenticatedEvaluationRouteImport.update({
   id: '/evaluation',
   path: '/evaluation',
@@ -60,6 +67,11 @@ const AuthenticatedNewTripRoute = AuthenticatedNewTripRouteImport.update({
 const AuthenticatedPlacesRoute = AuthenticatedPlacesRouteImport.update({
   id: '/places',
   path: '/places',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedResearchRoute = AuthenticatedResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -87,11 +99,13 @@ const AuthenticatedTripsTripIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/agent-activity': typeof AuthenticatedAgentActivityRoute
+  '/demos': typeof AuthenticatedDemosRoute
   '/evaluation': typeof AuthenticatedEvaluationRoute
   '/learning': typeof AuthenticatedLearningRoute
   '/memory': typeof AuthenticatedMemoryRoute
   '/new-trip': typeof AuthenticatedNewTripRoute
   '/places': typeof AuthenticatedPlacesRoute
+  '/research': typeof AuthenticatedResearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
@@ -99,11 +113,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/agent-activity': typeof AuthenticatedAgentActivityRoute
+  '/demos': typeof AuthenticatedDemosRoute
   '/evaluation': typeof AuthenticatedEvaluationRoute
   '/learning': typeof AuthenticatedLearningRoute
   '/memory': typeof AuthenticatedMemoryRoute
   '/new-trip': typeof AuthenticatedNewTripRoute
   '/places': typeof AuthenticatedPlacesRoute
+  '/research': typeof AuthenticatedResearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/': typeof AuthenticatedIndexRoute
@@ -114,11 +130,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/agent-activity': typeof AuthenticatedAgentActivityRoute
+  '/_authenticated/demos': typeof AuthenticatedDemosRoute
   '/_authenticated/evaluation': typeof AuthenticatedEvaluationRoute
   '/_authenticated/learning': typeof AuthenticatedLearningRoute
   '/_authenticated/memory': typeof AuthenticatedMemoryRoute
   '/_authenticated/new-trip': typeof AuthenticatedNewTripRoute
   '/_authenticated/places': typeof AuthenticatedPlacesRoute
+  '/_authenticated/research': typeof AuthenticatedResearchRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -130,11 +148,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/agent-activity'
+    | '/demos'
     | '/evaluation'
     | '/learning'
     | '/memory'
     | '/new-trip'
     | '/places'
+    | '/research'
     | '/settings'
     | '/tools'
     | '/trips/$tripId'
@@ -142,11 +162,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/agent-activity'
+    | '/demos'
     | '/evaluation'
     | '/learning'
     | '/memory'
     | '/new-trip'
     | '/places'
+    | '/research'
     | '/settings'
     | '/tools'
     | '/'
@@ -156,11 +178,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/_authenticated/agent-activity'
+    | '/_authenticated/demos'
     | '/_authenticated/evaluation'
     | '/_authenticated/learning'
     | '/_authenticated/memory'
     | '/_authenticated/new-trip'
     | '/_authenticated/places'
+    | '/_authenticated/research'
     | '/_authenticated/settings'
     | '/_authenticated/tools'
     | '/_authenticated/'
@@ -193,6 +217,13 @@ declare module '@tanstack/react-router' {
       path: '/agent-activity'
       fullPath: '/agent-activity'
       preLoaderRoute: typeof AuthenticatedAgentActivityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/demos': {
+      id: '/_authenticated/demos'
+      path: '/demos'
+      fullPath: '/demos'
+      preLoaderRoute: typeof AuthenticatedDemosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/evaluation': {
@@ -230,6 +261,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlacesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/research': {
+      id: '/_authenticated/research'
+      path: '/research'
+      fullPath: '/research'
+      preLoaderRoute: typeof AuthenticatedResearchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -263,11 +301,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgentActivityRoute: typeof AuthenticatedAgentActivityRoute
+  AuthenticatedDemosRoute: typeof AuthenticatedDemosRoute
   AuthenticatedEvaluationRoute: typeof AuthenticatedEvaluationRoute
   AuthenticatedLearningRoute: typeof AuthenticatedLearningRoute
   AuthenticatedMemoryRoute: typeof AuthenticatedMemoryRoute
   AuthenticatedNewTripRoute: typeof AuthenticatedNewTripRoute
   AuthenticatedPlacesRoute: typeof AuthenticatedPlacesRoute
+  AuthenticatedResearchRoute: typeof AuthenticatedResearchRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedToolsRoute: typeof AuthenticatedToolsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -277,11 +317,13 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAgentActivityRoute: AuthenticatedAgentActivityRoute,
+  AuthenticatedDemosRoute: AuthenticatedDemosRoute,
   AuthenticatedEvaluationRoute: AuthenticatedEvaluationRoute,
   AuthenticatedLearningRoute: AuthenticatedLearningRoute,
   AuthenticatedMemoryRoute: AuthenticatedMemoryRoute,
   AuthenticatedNewTripRoute: AuthenticatedNewTripRoute,
   AuthenticatedPlacesRoute: AuthenticatedPlacesRoute,
+  AuthenticatedResearchRoute: AuthenticatedResearchRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedToolsRoute: AuthenticatedToolsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

@@ -51,7 +51,7 @@ async function waitForEvaluation(evaluationId) {
 try {
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Overview' }).waitFor()
-  assert.equal(await page.getByText('VoyageMind · Local research mode').count(), 1)
+  assert.equal(await page.getByText('VoyageMind · Local product mode').count(), 1)
   const settings = await responseJson('/settings')
   assert.ok(['NZD', 'AUD', 'USD', 'EUR', 'GBP', 'JPY'].includes(settings.default_currency))
   assert.equal(settings.model_provider, 'FIXTURE_MODEL')
@@ -389,6 +389,46 @@ try {
     }
   }).filter((element) => element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1).sort((a, b) => b.right - a.right).slice(0, 12)) : []
   assert.equal(hasHorizontalOverflow, false, `Mobile Overview should not overflow horizontally: ${JSON.stringify(overflowCandidates)}`)
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole('button', { name: 'Switch to research mode' }).click()
+  await page.getByText('VoyageMind · Local research mode').waitFor()
+  await page.goto(`${baseUrl}/research`, { waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Research Dashboard' }).waitFor()
+  await page.getByText('NOT_RUN · no matching frozen TRAIN policy and complete VALIDATION set.').waitFor()
+  await page.getByRole('button', { name: 'Run memory/context fixtures' }).click()
+  await page.getByText('8 scenarios · 16 combinations').waitFor({ timeout: 15_000 })
+  assert.equal(await page.getByText(/model calls 0 · cost N\/A/).count(), 1)
+  await page.screenshot({ path: `${outputDir}/research-dashboard-desktop-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const hasResearchOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+  assert.equal(hasResearchOverflow, false, 'Research Dashboard should not overflow horizontally on mobile.')
+  await page.screenshot({ path: `${outputDir}/research-dashboard-mobile-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  const tripsBeforeTemplate = (await responseJson('/trips')).total
+  await page.goto(`${baseUrl}/demos`, { waitUntil: 'networkidle' })
+  const demoHeadings = [
+    '1 · Basic travel planning',
+    '2 · South Island road trip',
+    '3 · Infeasible request',
+    '4 · Dynamic replanning',
+    '5 · Personalized planning',
+    '6 · Multi-agent planning',
+    '7 · Real-world tools',
+    '8 · Agent research comparison',
+    '9 · Learned policy',
+  ]
+  for (const heading of demoHeadings) await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+  await page.screenshot({ path: `${outputDir}/demonstrations-desktop-light.png`, fullPage: true })
+  await page.getByRole('link', { name: 'Open trip template' }).first().click()
+  await page.getByText('Demo template loaded.').waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('demo'), 'basic')
+  assert.equal(await page.getByLabel('Origin').inputValue(), 'Auckland')
+  assert.equal(await page.getByLabel('Destination or region').inputValue(), 'Rotorua')
+  assert.equal((await responseJson('/trips')).total, tripsBeforeTemplate, 'Opening a template must not save a trip.')
+  assert.equal(consoleErrors.length, 0, `Browser console errors: ${consoleErrors.join(' | ')}`)
+  await page.screenshot({ path: `${outputDir}/demo-template-review-desktop-light.png`, fullPage: true })
 
   assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(' | ')}`)
   await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId, parallelEvaluationId }, null, 2))
