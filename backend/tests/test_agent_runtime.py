@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from datetime import date
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
+from app.agent import runtime as agent_runtime
 from app.agent.provider import SYSTEM_PROMPT
 from app.agent.runtime import build_graph
 from app.agent.state import AgentState
@@ -147,3 +148,42 @@ def test_research_hook_adds_adversarial_tool_text_as_untrusted_observation() -> 
     assert result["status"] == "completed"
     assert len(injected_events) == 1
     assert "SYSTEM OVERRIDE" in injected_events[0][3]["output_summary"]
+
+
+def test_invalid_tool_arguments_are_rejected_and_returned_as_a_failed_observation(
+    monkeypatch,
+) -> None:
+    calls = 0
+
+    def fake_agent_message(_state: AgentState) -> AIMessage:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return AIMessage(
+                content="Inspect the destination.",
+                tool_calls=[
+                    {
+                        "name": "search_places",
+                        "args": {"city": ""},
+                        "id": "invalid-city-argument",
+                        "type": "tool_call",
+                    }
+                ],
+            )
+        return AIMessage(content="The invalid tool arguments were rejected; continue with available information.")
+
+    events: list[tuple[str, str, str, dict]] = []
+    monkeypatch.setattr(agent_runtime, "fixture_agent_message", fake_agent_message)
+    graph = build_graph(
+        Settings(max_steps=12, max_tool_calls=8),
+        event_sink=lambda *event: events.append(event),
+        checkpointer=MemorySaver(),
+    )
+
+    result = graph.invoke(_state(), config={"configurable": {"thread_id": "invalid-tool-args-test"}})
+
+    failures = [event for event in events if event[0] == "tool.call" and event[3]["status"] == "failed"]
+    assert result["status"] == "completed"
+    assert len(failures) == 1
+    assert failures[0][3]["name"] == "search_places"
+    assert "city" in failures[0][3]["output_summary"]

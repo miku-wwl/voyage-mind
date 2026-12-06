@@ -3,17 +3,38 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
+from app.agent import provider
 from app.agent.budget import conservative_input_token_estimate, estimated_cost_for_tokens
 from app.agent.provider import (
     _extract_provider_request_id,
     _extract_token_usage,
     _strip_provider_response_headers,
+    invoke_live_agent,
     live_model,
+    propose_live_candidates,
 )
 from app.config.settings import Settings
+from app.domain.schemas import TripRequest
+from app.tools.registry import AVAILABLE_TOOLS
+
+
+def _live_test_settings() -> Settings:
+    return Settings(
+        model_provider="OPENAI_COMPATIBLE",
+        model_name="offline-contract-test-model",
+        api_base="https://api.example.test/v1",
+        api_key="unit-test-only",
+        max_cost_usd=Decimal("0.20"),
+        max_batch_cost_usd=Decimal("1.00"),
+        budget_batch_id="voyagemind-test-provider-contract",
+        model_input_usd_per_million_tokens=Decimal("0.10"),
+        model_output_usd_per_million_tokens=Decimal("0.50"),
+        model_pricing_version="offline-contract-test-v1",
+    )
 
 
 def test_cost_estimates_are_rounded_up_and_include_reservation_margin() -> None:
@@ -147,3 +168,145 @@ def test_provider_response_headers_are_removed_before_checkpointing() -> None:
     _strip_provider_response_headers(response)
 
     assert response.response_metadata == {"finish_reason": "stop"}
+
+
+def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_headers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "name": "search_places",
+                "args": {"city": "Rotorua"},
+                "id": "call-unit-test-1",
+                "type": "tool_call",
+            }
+        ],
+        usage_metadata={"input_tokens": 80, "output_tokens": 20, "total_tokens": 100},
+        response_metadata={
+            "headers": {
+                "X-Request-ID": "req-unit-test-tool-call",
+                "authorization": "unit-test-header-only",
+            },
+            "finish_reason": "tool_calls",
+        },
+    )
+
+    class BoundFakeModel:
+        bound_tools = None
+
+        def bind_tools(self, tools):
+            self.bound_tools = tools
+            return self
+
+        def invoke(self, messages):
+            assert messages
+            return response
+
+    fake_model = BoundFakeModel()
+    settlements: list[tuple[str, tuple[int, int] | None, str | None]] = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: fake_model)
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-unit-test")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
+            (attempt_id, usage, provider_request_id)
+        ),
+    )
+
+    result = invoke_live_agent(
+        [HumanMessage(content="Find the destination reference.")],
+        _live_test_settings(),
+        "run-unit-test",
+    )
+
+    assert [tool.name for tool in fake_model.bound_tools] == [tool.name for tool in AVAILABLE_TOOLS]
+    assert result.tool_calls[0]["name"] == "search_places"
+    assert settlements == [("attempt-unit-test", (80, 20), "req-unit-test-tool-call")]
+    assert result.response_metadata == {
+        "finish_reason": "tool_calls",
+        "provider_request_id": "req-unit-test-tool-call",
+    }
+
+
+def test_live_tool_provider_failure_is_marked_unknown_without_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ProviderFailure(Exception):
+        request_id = "req-unit-test-failed-call"
+
+    class BoundFakeModel:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, _messages):
+            raise ProviderFailure("offline injected failure")
+
+    unknown_calls: list[tuple[str, str, str | None]] = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: BoundFakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-unit-test")
+    monkeypatch.setattr(
+        provider,
+        "mark_model_call_unknown",
+        lambda attempt_id, failure_type, *, provider_request_id=None: unknown_calls.append(
+            (attempt_id, failure_type, provider_request_id)
+        ),
+    )
+
+    with pytest.raises(RuntimeError, match="cost reservation remains held as unknown"):
+        invoke_live_agent(
+            [HumanMessage(content="Select a reference tool.")],
+            _live_test_settings(),
+            "run-unit-test",
+        )
+
+    assert unknown_calls == [("attempt-unit-test", "ProviderFailure", "req-unit-test-failed-call")]
+
+
+def test_live_candidate_contract_parses_structured_output_and_settles_usage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    raw = AIMessage(
+        content='{"candidate_cities":["rotorua"],"assumptions":[]}',
+        usage_metadata={"input_tokens": 140, "output_tokens": 24, "total_tokens": 164},
+        response_metadata={"headers": {"x-request-id": "req-unit-test-structured"}},
+    )
+
+    class StructuredFakeModel:
+        def invoke(self, messages):
+            assert messages
+            return {
+                "raw": raw,
+                "parsed": {"candidate_cities": ["rotorua"], "assumptions": ["reference only"]},
+                "parsing_error": None,
+            }
+
+    class FakeModel:
+        def with_structured_output(self, schema, *, include_raw):
+            assert schema.__name__ == "CandidateProposal"
+            assert include_raw is True
+            return StructuredFakeModel()
+
+    settlements: list[tuple[str, tuple[int, int] | None, str | None]] = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-structured")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
+            (attempt_id, usage, provider_request_id)
+        ),
+    )
+
+    proposal = propose_live_candidates(
+        _live_test_settings(),
+        TripRequest(goal="Plan a day in Rotorua.", destination="Rotorua", budget_total_minor=100_000),
+        [],
+        "run-unit-test",
+    )
+
+    assert proposal.candidate_cities == ["rotorua"]
+    assert proposal.assumptions == ["reference only"]
+    assert settlements == [("attempt-structured", (140, 24), "req-unit-test-structured")]
