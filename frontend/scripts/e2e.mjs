@@ -152,7 +152,7 @@ try {
   await page.screenshot({ path: `${outputDir}/saved-places-desktop-light.png`, fullPage: true })
 
   await page.goto(`${baseUrl}/memory`, { waitUntil: 'networkidle' })
-  await page.getByLabel('Preference key').selectOption('preferred_destinations')
+  await page.getByLabel('Preference key', { exact: true }).selectOption('preferred_destinations')
   await page.getByLabel('Value').fill('Queenstown, Wānaka')
   await page.getByLabel('Source type').selectOption('CONFIRMED_LONG_TERM_MEMORY')
   await page.getByRole('button', { name: 'Save preference' }).click()
@@ -185,7 +185,8 @@ try {
 
   await page.goto(`${baseUrl}/agent-activity`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Agent activity' }).waitFor()
-  await page.getByText('FIXTURE_MODEL').waitFor()
+  const activityRow = page.locator('tr').filter({ hasText: `Trip ${tripId.slice(0, 8)}` })
+  await activityRow.getByText('FIXTURE_MODEL', { exact: true }).waitFor()
   await page.screenshot({ path: `${outputDir}/agent-activity-desktop-light.png`, fullPage: true })
 
   await page.goto(`${baseUrl}/evaluation`, { waitUntil: 'networkidle' })
