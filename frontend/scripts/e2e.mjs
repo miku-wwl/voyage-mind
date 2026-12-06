@@ -185,7 +185,7 @@ try {
 
   await page.goto(`${baseUrl}/agent-activity`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Agent activity' }).waitFor()
-  const activityRow = page.locator('tr').filter({ hasText: `Trip ${tripId.slice(0, 8)}` })
+  const activityRow = page.locator('tr').filter({ hasText: firstRun.id.slice(0, 12) })
   await activityRow.getByText('FIXTURE_MODEL', { exact: true }).waitFor()
   await page.screenshot({ path: `${outputDir}/agent-activity-desktop-light.png`, fullPage: true })
 
