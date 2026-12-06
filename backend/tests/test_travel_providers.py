@@ -278,7 +278,10 @@ def test_provider_catalog_discloses_mode_terms_and_evaluation_bounds() -> None:
     assert "commercial" in by_id["open_meteo"]["commercial_use"]
 
 
-def test_model_and_data_modes_are_independent_with_legacy_mapping() -> None:
+def test_model_and_data_modes_are_independent_with_legacy_mapping(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("VOYAGEMIND_MODEL_MODE", raising=False)
+    monkeypatch.delenv("VOYAGEMIND_MODEL_PROVIDER", raising=False)
+
     fixture_with_live_data = Settings(
         model_mode="FIXTURE_MODEL", data_mode="LIVE_READ_ONLY_DATA", live_data_enabled=True
     )
