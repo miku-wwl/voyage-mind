@@ -181,7 +181,13 @@ def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_header
                 "args": {"city": "Rotorua"},
                 "id": "call-unit-test-1",
                 "type": "tool_call",
-            }
+            },
+            {
+                "name": "get_route_options",
+                "args": {"origin": "Auckland", "destination": "Rotorua", "transportation": "driving"},
+                "id": "call-unit-test-2",
+                "type": "tool_call",
+            },
         ],
         usage_metadata={"input_tokens": 80, "output_tokens": 20, "total_tokens": 100},
         response_metadata={
@@ -223,7 +229,7 @@ def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_header
     )
 
     assert [tool.name for tool in fake_model.bound_tools] == [tool.name for tool in AVAILABLE_TOOLS]
-    assert result.tool_calls[0]["name"] == "search_places"
+    assert [call["name"] for call in result.tool_calls] == ["search_places", "get_route_options"]
     assert settlements == [("attempt-unit-test", (80, 20), "req-unit-test-tool-call")]
     assert result.response_metadata == {
         "finish_reason": "tool_calls",
