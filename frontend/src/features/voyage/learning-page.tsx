@@ -92,8 +92,8 @@ export function LearningPage() {
     <div className='min-h-svh bg-background'>
       <Header fixed><div><h1 className='text-lg font-semibold'>Agent Learning Lab</h1><p className='hidden text-xs text-muted-foreground sm:block'>Reward design, reviewed experience, and CPU policy evaluation</p></div></Header>
       <main id='main-content' className='mx-auto w-full max-w-[1440px] space-y-6 p-4 pb-12 md:p-6 lg:p-8'>
-        <section className='grid gap-4 lg:grid-cols-3'>
-          <Card className='lg:col-span-2'><CardHeader><CardTitle className='flex items-center gap-2'><BrainCircuit className='size-5' />Research controls</CardTitle><CardDescription>Local deterministic and fixture evidence only. These controls do not call a model provider.</CardDescription></CardHeader><CardContent className='grid gap-3 sm:grid-cols-2'>
+        <section className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
+          <Card className='lg:col-span-2'><CardHeader><CardTitle className='flex items-center gap-2'><BrainCircuit className='size-5' />Research controls</CardTitle><CardDescription>Local deterministic and fixture evidence only. These controls do not call a model provider.</CardDescription></CardHeader><CardContent className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
             <Info label='Reward version' value={summary.data?.reward_version ?? 'Loading'} />
             <Info label='Policy algorithm' value={summary.data?.policy_algorithm ?? 'Loading'} />
             <Info label='Fit / evaluate' value={`${summary.data?.training_split ?? 'TRAIN'} / ${summary.data?.evaluation_split ?? 'VALIDATION'}`} />
@@ -104,7 +104,7 @@ export function LearningPage() {
           <Card><CardHeader><CardTitle>Workflow</CardTitle><CardDescription>Use existing evaluation runs as evidence.</CardDescription></CardHeader><CardContent className='space-y-3 text-sm text-muted-foreground'><p>Run all five strategies on TRAIN, import and approve synthetic experience, fit a frozen router, then replay all five strategies on VALIDATION.</p><Link className='text-primary underline underline-offset-4' to='/evaluation'>Open Evaluation</Link><p>Agent Lightning exports are allowlisted and clearly marked ineligible until real token-level model traces exist.</p></CardContent></Card>
         </section>
 
-        <section className='grid gap-6 xl:grid-cols-2'>
+        <section className='grid grid-cols-1 gap-6 xl:grid-cols-2'>
           <div className='space-y-4'><RunSelector title='1 · Training evidence' split='TRAIN' runs={runs} selected={trainIds} onChange={setTrainIds} />
             <div className='flex flex-wrap gap-2'><Button disabled={!trainReady || train.isPending} onClick={() => train.mutate(trainIds)}><GraduationCap />Fit CPU strategy router</Button>{trainIds.map((id) => <Button key={id} size='sm' variant='outline' disabled={importRun.isPending} onClick={() => importRun.mutate(id)} title={`Import TRAIN experiences from ${id}`}>Import {id.slice(0, 6)}</Button>)}</div>
           </div>
