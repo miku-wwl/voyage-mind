@@ -93,7 +93,7 @@ try {
   const revisedTrip = await waitForTripStatus(tripId, 'planned', 2)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByText('Revision 1').waitFor()
-  await page.getByText('Revision 2').waitFor()
+  await page.getByText('Revision 2 · current', { exact: true }).waitFor()
   assert.equal(revisedTrip.current_revision, 2)
   assert.equal(revisedTrip.request.budget_total_minor, 350000)
   assert.equal((await responseJson(`/trips/${tripId}/revisions`)).length, 2)
