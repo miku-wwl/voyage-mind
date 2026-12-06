@@ -17,7 +17,8 @@ async function waitForTripStatus(tripId, status) {
     const response = await fetch(`/api/trips/${id}`)
     if (!response.ok) return false
     const trip = await response.json()
-    return trip.status === expected
+    if (trip.status !== expected) return false
+    return expected !== 'planned' || (Array.isArray(trip.itinerary?.days) && trip.itinerary.days.length > 0)
   }, { tripId, status }, { timeout: 120_000 })
 }
 
@@ -84,7 +85,7 @@ try {
   await page.waitForFunction(async (id) => {
     const response = await fetch(`/api/trips/${id}`)
     const trip = await response.json()
-    return trip.current_revision === 2 && trip.status === 'planned'
+    return trip.current_revision === 2 && trip.status === 'planned' && Array.isArray(trip.itinerary?.days) && trip.itinerary.days.length > 0
   }, tripId, { timeout: 120_000 })
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByText('Revision 1').waitFor()
