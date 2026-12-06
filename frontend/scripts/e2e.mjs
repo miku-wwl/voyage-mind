@@ -137,7 +137,7 @@ try {
   await page.getByLabel('Search trips').waitFor()
   await page.screenshot({ path: `${outputDir}/my-trips-desktop-light.png`, fullPage: true })
   await page.getByLabel('Search trips').fill('Rotorua')
-  const listedTrip = page.locator(`a[href="/trips/${tripId}"]`)
+  const listedTrip = page.locator(`a[href="/trips/${tripId}"]:not([data-slot="button"])`)
   await listedTrip.waitFor()
   assert.equal((await listedTrip.textContent())?.trim(), 'Auckland → Rotorua')
   assert.ok((await responseJson(`/trips?search=Rotorua`)).items.some((trip) => trip.id === tripId))
@@ -192,13 +192,13 @@ try {
   await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
   await page.getByRole('button', { name: 'Run evaluation' }).click()
   await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
-  await page.getByText('30 scenarios', { exact: false }).waitFor({ timeout: 180_000 })
   const evaluations = await responseJson('/evaluations')
   const evaluationId = evaluations.items[0].id
   const evaluation = await waitForEvaluation(evaluationId)
   assert.equal(evaluation.summary.scenario_count, 30)
   assert.equal(evaluation.results.length, 30)
   assert.ok(evaluation.results.every((result) => result.metrics.task_success))
+  await page.getByText(evaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/evaluation-desktop-light.png`, fullPage: true })
 
   await page.setViewportSize({ width: 390, height: 844 })
