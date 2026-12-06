@@ -105,7 +105,7 @@ class TravelProviderRegistry:
             follow_redirects=False,
             headers={
                 "Accept": "application/json",
-                "User-Agent": "VoyageMind/0.6.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)",
+                "User-Agent": "VoyageMind/0.7.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)",
             },
         )
         self._owns_client = client is None
@@ -185,7 +185,7 @@ class TravelProviderRegistry:
             attribution="© OpenStreetMap contributors (ODbL)",
             result_transform=self._normalize_nominatim_search,
             rate_limit_message="Nominatim's public service permits at most one request per second.",
-            headers={"User-Agent": "VoyageMind/0.6.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)"},
+            headers={"User-Agent": "VoyageMind/0.7.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)"},
         )
 
     def reverse_geocode(self, latitude: float, longitude: float) -> ProviderObservation:
@@ -204,7 +204,7 @@ class TravelProviderRegistry:
             attribution="© OpenStreetMap contributors (ODbL)",
             result_transform=self._normalize_nominatim_reverse,
             rate_limit_message="Nominatim's public service permits at most one request per second.",
-            headers={"User-Agent": "VoyageMind/0.6.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)"},
+            headers={"User-Agent": "VoyageMind/0.7.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)"},
         )
 
     def route(self, origin: tuple[float, float], destination: tuple[float, float]) -> ProviderObservation:

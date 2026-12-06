@@ -50,6 +50,7 @@ def build_evaluation_trajectory(
     final_status: str,
     task_success: bool | None,
     failure_category: str | None,
+    reward: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     request = scenario.get("request", {})
     return {
@@ -64,7 +65,7 @@ def build_evaluation_trajectory(
         "tool_calls": [summarize_tool_observation(item) for item in observations],
         "candidate_plan": {"cities": candidate_cities, "day_count": len(candidate_cities)},
         "validation": validation_results,
-        "reward_components": {"status": "NOT_CONFIGURED_IN_V0_6"},
+        "reward_components": reward or {"status": "NOT_CONFIGURED"},
         "final_outcome": {
             "status": final_status,
             "solver_outcome": solver_outcome,

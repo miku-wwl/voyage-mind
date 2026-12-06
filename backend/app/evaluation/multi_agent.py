@@ -16,6 +16,7 @@ from app.agent.multi_agent import (
 from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
 from app.evaluation.trajectory import build_evaluation_trajectory
+from app.learning.reward import compute_reward
 from app.planning.optimizer import SolverConfiguration, _canonical_city, _confirmed_preferred_cities
 
 DEFAULT_TOOL_BUDGET = 8
@@ -236,6 +237,8 @@ def evaluate_multi_agent_dataset(
             "replanning_parallel_efficiency": replanned["parallel_efficiency"] if replanned else None,
             "latency_ms": latency_ms,
             "data_mode": "SIMULATED_DATA",
+            "split": scenario.get("split", "legacy"),
+            "category": scenario.get("category", "unknown"),
             **_check_metrics(result, preference_satisfaction),
             "initial_state_feasible": None,
             "replanning_success": replan_success,
@@ -248,6 +251,14 @@ def evaluate_multi_agent_dataset(
             "failure_category": failure_category,
             "research_status": scenario.get("research_status", "SCORABLE_OFFLINE"),
         }
+        metrics["reward"] = compute_reward(
+            metrics,
+            candidate_available=candidate_available,
+            task_requires_candidate=(
+                bool(set(expected_outcomes).intersection({"OPTIMAL", "FEASIBLE"}))
+            ),
+            max_tool_calls=max_tool_calls,
+        )
         state_transitions = [
             {
                 "sequence": index,
@@ -301,6 +312,7 @@ def evaluate_multi_agent_dataset(
             final_status=result.get("status", "failed"),
             task_success=task_success if scorable_offline else None,
             failure_category=failure_category,
+            reward=metrics["reward"],
         )
         failures = [
             f"{item['name']} failed: {item.get('result', {}).get('error', 'tool error')}"

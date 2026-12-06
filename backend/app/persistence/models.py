@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Identity,
@@ -222,3 +223,50 @@ class EvaluationResult(Base):
     metrics_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     failure_details: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class ExperienceRecord(Base):
+    __tablename__ = "learning_experiences"
+    __table_args__ = (
+        UniqueConstraint("dataset_sha256", "scenario_id", "strategy", name="uq_learning_experience_evidence"),
+        CheckConstraint("split = 'TRAIN'", name="ck_learning_experience_train_only"),
+        CheckConstraint("review_status IN ('PENDING', 'APPROVED', 'REJECTED')", name="ck_learning_experience_review"),
+        CheckConstraint("origin = 'OFFLINE_EVALUATOR'", name="ck_learning_experience_origin"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    experience_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    dataset_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    dataset_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    scenario_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    split: Mapped[str] = mapped_column(String(24), nullable=False, default="TRAIN")
+    task_category: Mapped[str] = mapped_column(String(80), nullable=False)
+    strategy: Mapped[str] = mapped_column(String(80), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(24), nullable=False)
+    reward_value: Mapped[Decimal | None] = mapped_column(Numeric(8, 4))
+    failure_category: Mapped[str | None] = mapped_column(String(80))
+    tool_sequence_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
+    provenance_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    review_status: Mapped[str] = mapped_column(String(16), nullable=False, default="PENDING")
+    origin: Mapped[str] = mapped_column(String(32), nullable=False, default="OFFLINE_EVALUATOR")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LearnedPolicy(Base):
+    __tablename__ = "learned_policies"
+    __table_args__ = (
+        CheckConstraint("status = 'FROZEN'", name="ck_learned_policy_frozen"),
+        CheckConstraint("training_split = 'TRAIN'", name="ck_learned_policy_train_only"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    dataset_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    dataset_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    algorithm: Mapped[str] = mapped_column(String(80), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="FROZEN")
+    training_split: Mapped[str] = mapped_column(String(24), nullable=False, default="TRAIN")
+    training_run_ids_json: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    source_git_sha: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

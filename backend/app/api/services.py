@@ -23,6 +23,7 @@ from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
 from app.evaluation.multi_agent import evaluate_multi_agent_dataset
 from app.evaluation.trajectory import build_evaluation_trajectory
+from app.learning.reward import compute_reward
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
     AgentEvent,
@@ -569,6 +570,29 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                         "passed_check_count": sum(bool(item.get("passed")) for item in checks),
                     },
                 ]
+            constraint_metrics = _constraint_metrics(
+                candidate_available=bool(itinerary_cities),
+                check_map=check_map,
+                preference_satisfaction=preference_satisfaction,
+            )
+            reward_metrics = {
+                "task_success": task_success if scorable_offline else None,
+                "scorable_offline": scorable_offline,
+                **constraint_metrics,
+                "hard_constraint_violation": constraint_metrics["hard_constraint_satisfaction"] is False,
+                "tool_call_count": tool_call_count,
+                "replanning_success": replanning_success,
+            }
+            reward = compute_reward(
+                reward_metrics,
+                candidate_available=bool(itinerary_cities),
+                task_requires_candidate=(
+                    scenario.get("expected_outcome_type") == "FEASIBLE"
+                    or scenario.get("expected_feasible") is True
+                ),
+                max_tool_calls=configuration.max_tool_calls,
+                cost_budget_usd=float(configuration.cost_budget_usd),
+            )
             trajectory = build_evaluation_trajectory(
                 scenario=scenario,
                 strategy=strategy,
@@ -581,11 +605,7 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                 final_status="completed" if feasible else "failed_or_no_candidate",
                 task_success=task_success if scorable_offline else None,
                 failure_category=failure_category,
-            )
-            constraint_metrics = _constraint_metrics(
-                candidate_available=bool(itinerary_cities),
-                check_map=check_map,
-                preference_satisfaction=preference_satisfaction,
+                reward=reward,
             )
             rows.append(
                 {
@@ -616,6 +636,7 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                         "expected_tool_recovery_match": expected_tool_recovery_match,
                         "failure_category": failure_category,
                         "research_status": scenario.get("research_status", "SCORABLE_OFFLINE"),
+                        "reward": reward,
                         "trajectory": trajectory,
                     },
                 }

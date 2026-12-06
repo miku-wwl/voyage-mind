@@ -354,6 +354,53 @@ export type EvaluationComparison = {
   }>
 }
 
+export type LearningSummary = {
+  stage: string
+  reward_version: string
+  reward_weights: Record<string, number>
+  experience_modes: string[]
+  policy_algorithm: string
+  training_split: string
+  evaluation_split: string
+  held_out_test: string
+  model_weight_training: string
+  live_model_calls: number
+  source_git_sha: string
+}
+
+export type LearningExperience = {
+  id: string
+  experience_type: string
+  dataset_version: string
+  dataset_sha256: string
+  scenario_id: string
+  split: string
+  task_category: string
+  strategy: string
+  outcome: string
+  reward_value: number | null
+  failure_category: string | null
+  tool_sequence: Array<{ tool: string; status: string }>
+  provenance: Record<string, unknown>
+  review_status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  origin: string
+  created_at: string
+  reviewed_at: string | null
+}
+
+export type LearnedPolicy = {
+  id: string
+  dataset_version: string
+  dataset_sha256: string
+  algorithm: string
+  status: string
+  training_split: string
+  training_run_ids: string[]
+  source_git_sha: string
+  policy: Record<string, unknown>
+  created_at: string
+}
+
 export type Settings = {
   model_mode: string
   agent_mode: string
@@ -538,6 +585,28 @@ export const api = {
     request<EvaluationComparison>('/evaluations/compare', { method: 'POST', body: json({ run_ids: runIds }) }),
   evaluationExportUrl: (id: string, format: 'json' | 'csv') =>
     `/api/evaluations/${id}/export.${format}`,
+  learningSummary: () => request<LearningSummary>('/learning'),
+  learningExperiences: () => request<{ items: LearningExperience[]; limit: number }>('/learning/experiences'),
+  importLearningExperiences: (runId: string) =>
+    request<Record<string, unknown>>(`/learning/experiences/import/${runId}`, { method: 'POST' }),
+  reviewLearningExperience: (id: string, reviewStatus: 'APPROVED' | 'REJECTED') =>
+    request<LearningExperience>(`/learning/experiences/${id}/review`, {
+      method: 'PATCH',
+      body: json({ review_status: reviewStatus }),
+    }),
+  trainLearningPolicy: (runIds: string[]) =>
+    request<LearnedPolicy>('/learning/policies/train', { method: 'POST', body: json({ run_ids: runIds }) }),
+  learningPolicies: () => request<{ items: LearnedPolicy[]; limit: number }>('/learning/policies'),
+  evaluateLearningPolicy: (policyId: string, runIds: string[]) =>
+    request<Record<string, unknown>>(`/learning/policies/${policyId}/evaluate`, {
+      method: 'POST',
+      body: json({ run_ids: runIds }),
+    }),
+  compareExperienceModes: (runIds: string[]) =>
+    request<Record<string, unknown>>('/learning/experiences/compare', {
+      method: 'POST',
+      body: json({ run_ids: runIds }),
+    }),
 }
 
 export function money(minor: number, currency = 'NZD'): string {

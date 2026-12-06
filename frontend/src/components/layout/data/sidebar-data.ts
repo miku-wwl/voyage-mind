@@ -5,6 +5,7 @@ import {
   Compass,
   FlaskConical,
   Globe,
+  GraduationCap,
   Map,
   Plus,
   Settings,
@@ -41,6 +42,7 @@ export const sidebarData: SidebarData = {
         { title: 'Agent Activity', url: '/agent-activity', icon: Activity },
         { title: 'Memory', url: '/memory', icon: BrainCircuit },
         { title: 'Evaluation', url: '/evaluation', icon: FlaskConical },
+        { title: 'Learning Lab', url: '/learning', icon: GraduationCap },
       ],
     },
     {

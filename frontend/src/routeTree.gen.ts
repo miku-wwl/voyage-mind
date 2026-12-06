@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAgentActivityRouteImport } from './routes/_authenticated/agent-activity'
 import { Route as AuthenticatedEvaluationRouteImport } from './routes/_authenticated/evaluation'
+import { Route as AuthenticatedLearningRouteImport } from './routes/_authenticated/learning'
 import { Route as AuthenticatedMemoryRouteImport } from './routes/_authenticated/memory'
 import { Route as AuthenticatedNewTripRouteImport } from './routes/_authenticated/new-trip'
 import { Route as AuthenticatedPlacesRouteImport } from './routes/_authenticated/places'
@@ -39,6 +40,11 @@ const AuthenticatedAgentActivityRoute =
 const AuthenticatedEvaluationRoute = AuthenticatedEvaluationRouteImport.update({
   id: '/evaluation',
   path: '/evaluation',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedLearningRoute = AuthenticatedLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMemoryRoute = AuthenticatedMemoryRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/agent-activity': typeof AuthenticatedAgentActivityRoute
   '/evaluation': typeof AuthenticatedEvaluationRoute
+  '/learning': typeof AuthenticatedLearningRoute
   '/memory': typeof AuthenticatedMemoryRoute
   '/new-trip': typeof AuthenticatedNewTripRoute
   '/places': typeof AuthenticatedPlacesRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/agent-activity': typeof AuthenticatedAgentActivityRoute
   '/evaluation': typeof AuthenticatedEvaluationRoute
+  '/learning': typeof AuthenticatedLearningRoute
   '/memory': typeof AuthenticatedMemoryRoute
   '/new-trip': typeof AuthenticatedNewTripRoute
   '/places': typeof AuthenticatedPlacesRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/agent-activity': typeof AuthenticatedAgentActivityRoute
   '/_authenticated/evaluation': typeof AuthenticatedEvaluationRoute
+  '/_authenticated/learning': typeof AuthenticatedLearningRoute
   '/_authenticated/memory': typeof AuthenticatedMemoryRoute
   '/_authenticated/new-trip': typeof AuthenticatedNewTripRoute
   '/_authenticated/places': typeof AuthenticatedPlacesRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agent-activity'
     | '/evaluation'
+    | '/learning'
     | '/memory'
     | '/new-trip'
     | '/places'
@@ -133,6 +143,7 @@ export interface FileRouteTypes {
   to:
     | '/agent-activity'
     | '/evaluation'
+    | '/learning'
     | '/memory'
     | '/new-trip'
     | '/places'
@@ -146,6 +157,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_authenticated/agent-activity'
     | '/_authenticated/evaluation'
+    | '/_authenticated/learning'
     | '/_authenticated/memory'
     | '/_authenticated/new-trip'
     | '/_authenticated/places'
@@ -188,6 +200,13 @@ declare module '@tanstack/react-router' {
       path: '/evaluation'
       fullPath: '/evaluation'
       preLoaderRoute: typeof AuthenticatedEvaluationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/learning': {
+      id: '/_authenticated/learning'
+      path: '/learning'
+      fullPath: '/learning'
+      preLoaderRoute: typeof AuthenticatedLearningRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/memory': {
@@ -245,6 +264,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgentActivityRoute: typeof AuthenticatedAgentActivityRoute
   AuthenticatedEvaluationRoute: typeof AuthenticatedEvaluationRoute
+  AuthenticatedLearningRoute: typeof AuthenticatedLearningRoute
   AuthenticatedMemoryRoute: typeof AuthenticatedMemoryRoute
   AuthenticatedNewTripRoute: typeof AuthenticatedNewTripRoute
   AuthenticatedPlacesRoute: typeof AuthenticatedPlacesRoute
@@ -258,6 +278,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAgentActivityRoute: AuthenticatedAgentActivityRoute,
   AuthenticatedEvaluationRoute: AuthenticatedEvaluationRoute,
+  AuthenticatedLearningRoute: AuthenticatedLearningRoute,
   AuthenticatedMemoryRoute: AuthenticatedMemoryRoute,
   AuthenticatedNewTripRoute: AuthenticatedNewTripRoute,
   AuthenticatedPlacesRoute: AuthenticatedPlacesRoute,
