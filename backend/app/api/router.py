@@ -29,6 +29,8 @@ from app.persistence.models import (
     AgentRun,
     EvaluationResult,
     EvaluationRun,
+    ModelBudgetBatch,
+    ModelCallAttempt,
     SavedPlace,
     ToolCallRecord,
     Trip,
@@ -84,6 +86,8 @@ def _create_run(session: Session, trip: Trip, background_tasks: BackgroundTasks)
         strategy="SINGLE_AGENT_LANGGRAPH",
         model_provider=settings.model_provider,
         model_name=settings.model_name,
+        model_budget_cap_usd=settings.max_cost_usd if settings.model_provider == "OPENAI_COMPATIBLE" else Decimal("0"),
+        budget_batch_id=settings.budget_batch_id,
         status="queued",
         tool_call_count=0,
         cancel_requested=False,
@@ -118,6 +122,22 @@ def _run_response(run: AgentRun) -> dict[str, Any]:
         "input_tokens": run.input_tokens,
         "output_tokens": run.output_tokens,
         "estimated_cost_usd": float(run.estimated_cost_usd) if run.estimated_cost_usd is not None else None,
+        "model_budget_cap_usd": float(run.model_budget_cap_usd),
+        "reserved_cost_usd": float(run.reserved_cost_usd),
+        "unknown_cost_usd": float(run.unknown_cost_usd),
+        "budget_batch_id": run.budget_batch_id,
+        "budget_cap_exceeded": (
+            Decimal(run.estimated_cost_usd or 0)
+            + Decimal(run.reserved_cost_usd or 0)
+            + Decimal(run.unknown_cost_usd or 0)
+            > Decimal(run.model_budget_cap_usd)
+        ),
+        "cost_status": (
+            "UNKNOWN" if run.unknown_cost_usd > 0 else
+            "PENDING" if run.reserved_cost_usd > 0 else
+            "ESTIMATED" if run.estimated_cost_usd is not None else
+            "NOT_REPORTED"
+        ),
         "validation": run.validation_json or [],
         "final_result": run.final_result_json,
         "failure_reason": run.failure_reason,
@@ -339,6 +359,30 @@ def get_run(run_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
         }
         for item in session.scalars(select(ToolCallRecord).where(ToolCallRecord.run_id == run_id).order_by(ToolCallRecord.created_at)).all()
     ]
+    payload["model_calls"] = [
+        {
+            "id": str(item.id),
+            "kind": item.call_kind,
+            "provider": item.provider,
+            "model_name": item.model_name,
+            "pricing_version": item.pricing_version,
+            "status": item.status,
+            "input_token_estimate": item.input_token_estimate,
+            "output_token_limit": item.output_token_limit,
+            "input_tokens": item.input_tokens,
+            "output_tokens": item.output_tokens,
+            "reserved_cost_usd": float(item.reserved_cost_usd),
+            "estimated_cost_usd": float(item.estimated_cost_usd) if item.estimated_cost_usd is not None else None,
+            "failure_type": item.failure_type,
+            "created_at": item.created_at.isoformat(),
+            "completed_at": item.completed_at.isoformat() if item.completed_at else None,
+        }
+        for item in session.scalars(
+            select(ModelCallAttempt)
+            .where(ModelCallAttempt.run_id == run_id)
+            .order_by(ModelCallAttempt.created_at)
+        ).all()
+    ]
     return payload
 
 
@@ -532,18 +576,58 @@ def delete_preference(preference_id: UUID, session: Session = Depends(get_db)) -
 @router.get("/settings")
 def get_settings(session: Session = Depends(get_db)) -> dict[str, Any]:
     currency = session.scalar(select(UserPreference.value_json).where(UserPreference.key == "default_currency"))
-    live_configured = bool(settings.api_key and settings.api_base and settings.max_cost_usd > 0)
+    live_configured = bool(
+        settings.api_key
+        and settings.api_base
+        and settings.max_cost_usd > 0
+        and settings.max_batch_cost_usd > 0
+        and settings.model_input_usd_per_million_tokens is not None
+        and settings.model_output_usd_per_million_tokens is not None
+        and settings.model_pricing_version
+    )
+    live_model_blockers: list[str] = []
+    if settings.model_provider == "OPENAI_COMPATIBLE":
+        if not settings.api_key:
+            live_model_blockers.append("VOYAGEMIND_API_KEY is not configured in the backend environment.")
+        if not settings.api_base:
+            live_model_blockers.append("VOYAGEMIND_API_BASE is not configured in the backend environment.")
+        if settings.max_cost_usd <= 0:
+            live_model_blockers.append("The per-run model cost cap is USD 0.")
+        if settings.max_batch_cost_usd <= 0:
+            live_model_blockers.append("The shared batch model cost cap is USD 0.")
+        if (
+            settings.model_input_usd_per_million_tokens is None
+            or settings.model_output_usd_per_million_tokens is None
+            or not settings.model_pricing_version
+        ):
+            live_model_blockers.append("A versioned input/output token price card is not configured.")
+    batch = session.get(ModelBudgetBatch, settings.budget_batch_id)
+    effective_batch_cap = min(batch.cap_usd, settings.max_batch_cost_usd) if batch else settings.max_batch_cost_usd
     return SettingsOut(
-        agent_mode="LIVE_MODEL" if settings.model_provider == "OPENAI_COMPATIBLE" and live_configured else "FIXTURE_MODEL",
+        agent_mode="LIVE_MODEL" if settings.model_provider == "OPENAI_COMPATIBLE" else "FIXTURE_MODEL",
         model_provider=settings.model_provider,
         model_name=settings.model_name,
+        live_model_ready=settings.model_provider == "OPENAI_COMPATIBLE" and live_configured,
+        live_model_blockers=live_model_blockers,
         data_mode=settings.data_mode,
         max_steps=settings.max_steps,
         max_tool_calls=settings.max_tool_calls,
         timeout_seconds=settings.timeout_seconds,
         max_output_tokens=settings.max_output_tokens,
         default_currency=currency or settings.default_currency,
-        paid_api_budget_usd=Decimal("0.00") if settings.max_cost_usd <= 0 else Decimal(str(settings.max_cost_usd)),
+        model_run_cost_cap_usd=settings.max_cost_usd,
+        model_batch_cost_cap_usd=effective_batch_cap,
+        model_batch_id=settings.budget_batch_id,
+        model_batch_estimated_cost_usd=batch.estimated_cost_usd if batch else Decimal("0"),
+        model_batch_reserved_cost_usd=batch.reserved_cost_usd if batch else Decimal("0"),
+        model_batch_unknown_cost_usd=batch.unknown_cost_usd if batch else Decimal("0"),
+        model_pricing_version=settings.model_pricing_version,
+        model_pricing_configured=bool(
+            settings.model_input_usd_per_million_tokens is not None
+            and settings.model_output_usd_per_million_tokens is not None
+            and settings.model_pricing_version
+        ),
+        confirmed_billing_usd=None,
     ).model_dump(mode="json")
 
 

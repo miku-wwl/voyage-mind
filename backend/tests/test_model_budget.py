@@ -1,0 +1,96 @@
+import math
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+from pydantic import ValidationError
+
+from app.agent.budget import conservative_input_token_estimate, estimated_cost_for_tokens
+from app.agent.provider import _extract_token_usage, live_model
+from app.config.settings import Settings
+
+
+def test_cost_estimates_are_rounded_up_and_include_reservation_margin() -> None:
+    input_price = Decimal("0.15")
+    output_price = Decimal("0.60")
+
+    actual = estimated_cost_for_tokens(1_000, 500, input_price, output_price, reservation=False)
+    reserved = estimated_cost_for_tokens(1_000, 500, input_price, output_price, reservation=True)
+
+    assert actual == Decimal("0.000450")
+    assert reserved == Decimal("0.000563")
+
+
+def test_input_estimate_counts_utf8_payload_and_protocol_headroom() -> None:
+    payload = {"text": "Auckland → Wānaka"}
+    encoded_bytes = len('{"text": "Auckland → Wānaka"}'.encode("utf-8"))
+
+    estimate = conservative_input_token_estimate(payload)
+
+    assert estimate == math.ceil(encoded_bytes * 1.25) + 512
+
+
+@pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("NaN"), Decimal("Infinity")])
+def test_cost_caps_must_be_finite_and_non_negative(value: Decimal) -> None:
+    with pytest.raises(ValidationError):
+        Settings(max_cost_usd=value)
+
+
+def test_model_prices_must_be_configured_as_a_versioned_pair() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            model_input_usd_per_million_tokens=Decimal("0.15"),
+            model_output_usd_per_million_tokens=None,
+            model_pricing_version=None,
+        )
+
+    with pytest.raises(ValidationError):
+        Settings(
+            model_input_usd_per_million_tokens=Decimal("0.15"),
+            model_output_usd_per_million_tokens=Decimal("0.60"),
+            model_pricing_version=None,
+        )
+
+
+def test_live_cost_caps_remain_zero_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VOYAGEMIND_MAX_COST_USD", "0")
+    monkeypatch.setenv("VOYAGEMIND_MAX_BATCH_COST_USD", "0")
+    config = Settings()
+
+    assert config.max_cost_usd == Decimal("0")
+    assert config.max_batch_cost_usd == Decimal("0")
+
+
+def test_live_model_is_blocked_by_zero_budget_and_has_no_hidden_retries() -> None:
+    disabled = Settings(
+        model_provider="OPENAI_COMPATIBLE",
+        api_base="https://api.example.test/v1",
+        api_key="offline-test-key",
+        max_cost_usd=Decimal("0"),
+        max_batch_cost_usd=Decimal("0"),
+    )
+    with pytest.raises(RuntimeError, match="per-run model cost cap is USD 0"):
+        live_model(disabled)
+
+    configured = Settings(
+        model_provider="OPENAI_COMPATIBLE",
+        model_name="offline-test-model",
+        api_base="https://api.example.test/v1",
+        api_key="offline-test-key",
+        max_cost_usd=Decimal("1"),
+        max_batch_cost_usd=Decimal("2"),
+        model_input_usd_per_million_tokens=Decimal("0.15"),
+        model_output_usd_per_million_tokens=Decimal("0.60"),
+        model_pricing_version="offline-rate-card-v1",
+    )
+
+    assert live_model(configured).max_retries == 0
+
+
+def test_blank_api_key_is_not_treated_as_configured() -> None:
+    assert Settings(api_key="").api_key is None
+
+
+@pytest.mark.parametrize("metadata", [None, [], "not-a-mapping"])
+def test_malformed_response_metadata_does_not_break_usage_extraction(metadata: object) -> None:
+    assert _extract_token_usage(SimpleNamespace(response_metadata=metadata)) is None
