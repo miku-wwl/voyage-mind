@@ -45,7 +45,10 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
         requires_model=True,
         uses_tools=True,
         uses_solver=True,
-        execution_note="The LangGraph loop selects registered tools, observes results, then solves and validates with OR-Tools.",
+        execution_note=(
+            "Gate A uses the shared tool-and-solver runtime; this catalog entry is not an independent "
+            "comparison arm. A no-solver tool-calling ablation requires a separate implementation."
+        ),
     ),
     StrategySpec(
         id="REACT",
@@ -54,7 +57,10 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
         requires_model=True,
         uses_tools=True,
         uses_solver=True,
-        execution_note="The graph records bounded tool actions and observations without storing hidden chain-of-thought.",
+        execution_note=(
+            "The shared graph provides bounded incremental action-observation turns without storing hidden "
+            "chain-of-thought. It has not been independently compared with Plan-and-Execute."
+        ),
     ),
     StrategySpec(
         id="PLAN_AND_EXECUTE",

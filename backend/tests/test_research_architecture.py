@@ -476,6 +476,8 @@ def test_strategy_inventory_does_not_claim_live_validation() -> None:
     assert by_id["DETERMINISTIC_SOLVER"]["readiness"] == "READY_OFFLINE"
     assert by_id["HYBRID_LLM_OR_TOOLS"]["readiness"] == "READY_WITH_FIXTURE"
     assert by_id["PLAN_AND_EXECUTE"]["readiness"] == "NOT_IMPLEMENTED"
+    assert "not an independent comparison arm" in by_id["LLM_TOOL_CALLING"]["execution_note"]
+    assert "not been independently compared with Plan-and-Execute" in by_id["REACT"]["execution_note"]
     assert all(item["live_model_validation"] == "NOT_TESTED" for item in catalog)
 
 
