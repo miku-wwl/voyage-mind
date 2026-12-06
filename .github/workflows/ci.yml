@@ -95,15 +95,15 @@ jobs:
       - name: Run frontend lint
         working-directory: frontend
         run: pnpm lint
+      - name: Install Chromium for browser tests and end-to-end journey
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chromium
       - name: Run frontend browser tests
         working-directory: frontend
         run: pnpm test
       - name: Build production frontend
         working-directory: frontend
         run: pnpm build
-      - name: Install Chromium for the end-to-end browser journey
-        working-directory: frontend
-        run: pnpm exec playwright install --with-deps chromium
       - name: Apply PostgreSQL migrations
         working-directory: backend
         run: uv run --frozen alembic upgrade head
