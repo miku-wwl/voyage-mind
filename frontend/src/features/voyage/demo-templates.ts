@@ -60,7 +60,7 @@ export function createDemoTripRequest(demo: string | undefined): TripRequest | u
       }
     case 'personalized':
       return {
-        ...baseRequest('Plan a relaxed four-day driving trip from Christchurch to Queenstown, taking my confirmed preference for scenic stops into account.', 'Christchurch', 'Queenstown', 90, 4),
+        ...baseRequest('Plan a relaxed four-day trip from Christchurch to Queenstown, taking my saved confirmed preferences into account.', 'Christchurch', 'Queenstown', 90, 4),
         budget_total_minor: 260000,
         travel_style: 'scenic and relaxed',
         confirmed_preferences: [

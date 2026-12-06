@@ -426,6 +426,7 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('demo'), 'basic')
   assert.equal(await page.getByLabel('Origin').inputValue(), 'Auckland')
   assert.equal(await page.getByLabel('Destination or region').inputValue(), 'Rotorua')
+  assert.equal(await page.getByLabel('Currency').inputValue(), 'NZD', 'The basic template keeps its stated NZD budget even when the saved default currency differs.')
   assert.equal((await responseJson('/trips')).total, tripsBeforeTemplate, 'Opening a template must not save a trip.')
   assert.equal(consoleErrors.length, 0, `Browser console errors: ${consoleErrors.join(' | ')}`)
   await page.screenshot({ path: `${outputDir}/demo-template-review-desktop-light.png`, fullPage: true })

@@ -179,7 +179,16 @@ function defaultTripRequest(): TripRequest {
   }
 }
 
-function TripForm({ onSaved, initialRequest }: { onSaved: (trip: Trip, plan: boolean) => void; initialRequest?: TripRequest }) {
+function mergePreferenceSnapshot(template: string[], saved: string[]): string[] {
+  const byKey = new Map<string, string>()
+  for (const item of [...template, ...saved]) {
+    const separator = item.indexOf('=')
+    if (separator > 0) byKey.set(item.slice(0, separator), item)
+  }
+  return [...byKey.values()]
+}
+
+function TripForm({ onSaved, initialRequest, applyStoredPreferences = true }: { onSaved: (trip: Trip, plan: boolean) => void; initialRequest?: TripRequest; applyStoredPreferences?: boolean }) {
   const [form, setForm] = useState<TripRequest>(() => initialRequest ?? defaultTripRequest())
   const [mustVisit, setMustVisit] = useState(() => initialRequest?.must_visit.join(', ') ?? '')
   const [excluded, setExcluded] = useState(() => initialRequest?.excluded_places.join(', ') ?? '')
@@ -189,6 +198,10 @@ function TripForm({ onSaved, initialRequest }: { onSaved: (trip: Trip, plan: boo
   const layeredMemories = useQuery({ queryKey: ['memory-entries'], queryFn: api.memoryEntries })
   const preferencesApplied = useRef(false)
   useEffect(() => {
+    if (!applyStoredPreferences) {
+      preferencesApplied.current = true
+      return
+    }
     if (preferencesApplied.current || !preferences.data || !settings.data || !savedPlaces.data || !layeredMemories.data) return
     preferencesApplied.current = true
     const confirmed = preferences.data.filter((item) => item.active && item.source_type === 'CONFIRMED_LONG_TERM_MEMORY')
@@ -227,9 +240,9 @@ function TripForm({ onSaved, initialRequest }: { onSaved: (trip: Trip, plan: boo
       accommodation_preference: stringValue('accommodation_preference') ?? current.accommodation_preference,
       max_daily_driving_minutes: numberValue('max_daily_driving_minutes') ?? current.max_daily_driving_minutes,
       max_walking_distance_km: numberValue('max_walking_distance_km') ?? current.max_walking_distance_km,
-      confirmed_preferences: preferenceSnapshot,
+      confirmed_preferences: mergePreferenceSnapshot(current.confirmed_preferences, preferenceSnapshot),
     }))
-  }, [preferences.data, settings.data, savedPlaces.data, layeredMemories.data])
+  }, [applyStoredPreferences, preferences.data, settings.data, savedPlaces.data, layeredMemories.data])
   const save = useMutation({
     mutationFn: async ({ plan }: { plan: boolean }) => {
       const created = await api.createTrip({
@@ -323,7 +336,7 @@ export function NewTripPage({ demo }: { demo?: string }) {
   const initialRequest = useMemo(() => createDemoTripRequest(demo), [demo])
   return <PageFrame title='New trip' description='Turn a travel goal into a verifiable request'>
     {demo && initialRequest && <div className='rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm'><span className='font-medium'>Demo template loaded.</span> Review every constraint, then choose whether to save and run the local fixture planner. No model provider is called.</div>}
-    <TripForm key={demo ?? 'blank'} initialRequest={initialRequest} onSaved={(trip, plan) => { window.location.assign(`/trips/${trip.id}${plan ? '?workspace=1' : ''}`) }} />
+    <TripForm key={demo ?? 'blank'} initialRequest={initialRequest} applyStoredPreferences={!initialRequest || demo === 'personalized'} onSaved={(trip, plan) => { window.location.assign(`/trips/${trip.id}${plan ? '?workspace=1' : ''}`) }} />
   </PageFrame>
 }
 
