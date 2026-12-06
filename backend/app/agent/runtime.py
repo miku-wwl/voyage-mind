@@ -20,7 +20,7 @@ from app.agent.provider import (
     propose_live_candidates,
 )
 from app.agent.state import AgentState
-from app.config.settings import Settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.config.settings import settings as default_settings
 from app.domain.schemas import TripItinerary, TripRequest
 from app.planning.optimizer import (
@@ -188,7 +188,7 @@ def build_graph(
                 "failure_reason": None,
             }
 
-        if settings.model_provider == "OPENAI_COMPATIBLE":
+        if settings.model_provider in LIVE_MODEL_PROVIDERS:
             proposal = propose_live_candidates(settings, request, state.get("observations", []), state["run_id"])
             candidate_cities = []
             for candidate in proposal.candidate_cities:

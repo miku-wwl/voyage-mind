@@ -2,6 +2,7 @@ import math
 from decimal import Decimal
 from types import SimpleNamespace
 
+import langchain_aws
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import ValidationError
@@ -115,6 +116,43 @@ def test_live_model_is_blocked_by_zero_budget_and_has_no_hidden_retries() -> Non
     assert live_model(configured).include_response_headers is True
 
 
+def test_bedrock_adapter_uses_converse_and_function_calling_without_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    class FakeBedrockConverse:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+        def with_structured_output(self, schema: object, **kwargs: object) -> str:
+            captured["structured_schema"] = schema
+            captured["structured_kwargs"] = kwargs
+            return "configured-without-provider-call"
+
+    monkeypatch.setattr(langchain_aws, "ChatBedrockConverse", FakeBedrockConverse)
+    configured = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="AWS_BEDROCK",
+        model_name="global.amazon.nova-2-lite-v1:0",
+        aws_region="ap-southeast-2",
+        max_cost_usd=Decimal("0.20"),
+        max_batch_cost_usd=Decimal("3.97"),
+        model_input_usd_per_million_tokens=Decimal("0.32"),
+        model_output_usd_per_million_tokens=Decimal("2.63"),
+        model_pricing_version="offline-test-rate-card-v1",
+    )
+
+    model = live_model(configured)
+    model.with_structured_output(TripRequest, method="function_calling", include_raw=True)
+
+    assert captured["model"] == "global.amazon.nova-2-lite-v1:0"
+    assert captured["region_name"] == "ap-southeast-2"
+    assert captured["max_retries"] == 0
+    assert captured["max_tokens"] == configured.max_output_tokens
+    assert captured["structured_kwargs"] == {"method": "function_calling", "include_raw": True}
+
+
 def test_blank_api_key_is_not_treated_as_configured() -> None:
     assert Settings(api_key="").api_key is None
 
@@ -149,6 +187,16 @@ def test_provider_request_id_extraction_keeps_only_the_correlation_id() -> None:
     assert _extract_provider_request_id(
         SimpleNamespace(response_metadata={"headers": {"x-other-id": "not-a-request-id"}})
     ) is None
+    assert _extract_provider_request_id(
+        SimpleNamespace(
+            response_metadata={
+                "ResponseMetadata": {
+                    "RequestId": "req-bedrock-safe-id",
+                    "HTTPHeaders": {"authorization": "must-not-be-recorded"},
+                }
+            }
+        )
+    ) == "req-bedrock-safe-id"
 
 
 def test_provider_request_id_is_extracted_from_provider_errors() -> None:
@@ -161,6 +209,10 @@ def test_provider_response_headers_are_removed_before_checkpointing() -> None:
     response = SimpleNamespace(
         response_metadata={
             "headers": {"x-request-id": "req-safe-correlation-id", "x-provider-debug": "private"},
+            "ResponseMetadata": {
+                "RequestId": "req-bedrock-correlation-id",
+                "HTTPHeaders": {"authorization": "must-not-be-persisted"},
+            },
             "finish_reason": "stop",
         }
     )
@@ -290,8 +342,9 @@ def test_live_candidate_contract_parses_structured_output_and_settles_usage(
             }
 
     class FakeModel:
-        def with_structured_output(self, schema, *, include_raw):
+        def with_structured_output(self, schema, *, method, include_raw):
             assert schema.__name__ == "CandidateProposal"
+            assert method == "function_calling"
             assert include_raw is True
             return StructuredFakeModel()
 

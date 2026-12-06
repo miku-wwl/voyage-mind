@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from app.config.settings import Settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, Settings, live_provider_configuration_blockers
 
 StrategyImplementation = Literal["IMPLEMENTED", "DESIGN_ONLY"]
 
@@ -94,14 +94,8 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
 
 def strategy_catalog(settings: Settings) -> list[dict[str, object]]:
     live_ready = (
-        settings.model_provider == "OPENAI_COMPATIBLE"
-        and settings.api_key is not None
-        and settings.api_base is not None
-        and settings.max_cost_usd > 0
-        and settings.max_batch_cost_usd > 0
-        and settings.model_input_usd_per_million_tokens is not None
-        and settings.model_output_usd_per_million_tokens is not None
-        and settings.model_pricing_version is not None
+        settings.model_provider in LIVE_MODEL_PROVIDERS
+        and not live_provider_configuration_blockers(settings)
     )
     catalog: list[dict[str, object]] = []
     for spec in STRATEGY_REGISTRY:

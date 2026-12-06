@@ -32,6 +32,10 @@ from app.persistence.models import (
     ModelCallAttempt,
     Trip,
 )
+from scripts.run_live_tool_calling_smoke import (
+    _checkpoint_message_trace,
+    _has_subsequent_model_action,
+)
 
 
 @pytest.fixture
@@ -105,6 +109,13 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
         state = graph.get_state({"configurable": {"thread_id": run_id}})
         assert state.values["status"] == "completed"
         assert state.values["run_id"] == run_id
+
+    trace = _checkpoint_message_trace(UUID(run_id))
+    observed_indexes = [
+        index for index, item in enumerate(trace) if item.get("kind") == "tool_observation"
+    ]
+    assert observed_indexes
+    assert all(_has_subsequent_model_action(trace, index) for index in observed_indexes)
 
     resume_thread_id = f"resume-{run_id}"
     resume_request = TripRequest.model_validate(trip_data["request"])

@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
+
+LIVE_MODEL_PROVIDERS = frozenset({"OPENAI_COMPATIBLE", "DEEPSEEK_API", "LOCAL_MODEL", "AWS_BEDROCK"})
 
 
 class Settings(BaseSettings):
@@ -18,6 +20,7 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
         case_sensitive=False,
+        populate_by_name=True,
     )
 
     database_url: str = (
@@ -25,10 +28,15 @@ class Settings(BaseSettings):
     )
     database_password_file: str | None = None
     model_mode: Literal["FIXTURE_MODEL", "LIVE_MODEL"] = "FIXTURE_MODEL"
-    model_provider: Literal["FIXTURE_MODEL", "OPENAI_COMPATIBLE"] = "FIXTURE_MODEL"
+    model_provider: Literal["FIXTURE_MODEL", "OPENAI_COMPATIBLE", "DEEPSEEK_API", "LOCAL_MODEL", "AWS_BEDROCK"] = "FIXTURE_MODEL"
     model_name: str = "fixture-nz-travel-v1"
     api_base: str | None = None
     api_key: SecretStr | None = None
+    deepseek_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DEEPSEEK_API_KEY", "VOYAGEMIND_DEEPSEEK_API_KEY"),
+    )
+    aws_region: str | None = None
     data_mode: Literal["SIMULATED_DATA", "STATIC_REFERENCE_DATA", "LIVE_READ_ONLY_DATA"] = "SIMULATED_DATA"
     live_data_enabled: bool = False
     live_provider_timeout_seconds: int = 8
@@ -161,9 +169,9 @@ class Settings(BaseSettings):
     @classmethod
     def validate_token_prices(cls, value: Decimal | None) -> Decimal | None:
         if value is not None and (
-            not value.is_finite() or value <= 0 or value > Decimal("999999.999999")
+            not value.is_finite() or value < 0 or value > Decimal("999999.999999")
         ):
-            raise ValueError("Configured model token prices must be finite positive USD amounts up to 999999.999999")
+            raise ValueError("Configured model token prices must be finite non-negative USD amounts up to 999999.999999")
         return value
 
     @model_validator(mode="after")
@@ -173,24 +181,58 @@ class Settings(BaseSettings):
             raise ValueError("Input and output token prices must be configured together")
         if any(price is not None for price in prices) and not self.model_pricing_version:
             raise ValueError("VOYAGEMIND_MODEL_PRICING_VERSION is required when token prices are configured")
+        if any(price == 0 for price in prices if price is not None) and self.model_provider != "LOCAL_MODEL":
+            raise ValueError("Zero token prices are allowed only for LOCAL_MODEL mode")
         provider_for_mode = {
             "FIXTURE_MODEL": "FIXTURE_MODEL",
             "LIVE_MODEL": "OPENAI_COMPATIBLE",
         }
-        mode_for_provider = {
-            "FIXTURE_MODEL": "FIXTURE_MODEL",
-            "OPENAI_COMPATIBLE": "LIVE_MODEL",
-        }
         model_mode_explicit = "model_mode" in self.model_fields_set
         model_provider_explicit = "model_provider" in self.model_fields_set
         if model_mode_explicit and model_provider_explicit:
-            if provider_for_mode[self.model_mode] != self.model_provider:
+            if (self.model_mode == "FIXTURE_MODEL") != (self.model_provider == "FIXTURE_MODEL"):
                 raise ValueError("VOYAGEMIND_MODEL_MODE conflicts with legacy VOYAGEMIND_MODEL_PROVIDER")
         elif model_mode_explicit:
             self.model_provider = provider_for_mode[self.model_mode]  # type: ignore[assignment]
         else:
-            self.model_mode = mode_for_provider[self.model_provider]  # type: ignore[assignment]
+            self.model_mode = (
+                "FIXTURE_MODEL" if self.model_provider == "FIXTURE_MODEL" else "LIVE_MODEL"
+            )
         return self
+
+
+def live_provider_configuration_blockers(settings: Settings) -> list[str]:
+    """Return safe, non-secret reasons a configured provider cannot be invoked."""
+    if settings.model_provider == "FIXTURE_MODEL":
+        return []
+
+    blockers: list[str] = []
+    if settings.model_provider == "OPENAI_COMPATIBLE":
+        if not settings.api_key:
+            blockers.append("VOYAGEMIND_API_KEY is not configured.")
+        if not settings.api_base:
+            blockers.append("VOYAGEMIND_API_BASE is not configured.")
+    elif settings.model_provider == "DEEPSEEK_API":
+        if not settings.deepseek_api_key:
+            blockers.append("DEEPSEEK_API_KEY is not configured.")
+    elif settings.model_provider == "LOCAL_MODEL":
+        if not settings.api_base:
+            blockers.append("VOYAGEMIND_API_BASE is not configured for the local model.")
+    elif settings.model_provider == "AWS_BEDROCK":
+        if not settings.aws_region:
+            blockers.append("VOYAGEMIND_AWS_REGION is not configured.")
+
+    if settings.max_cost_usd <= 0:
+        blockers.append("The per-run model cost cap is USD 0.")
+    if settings.max_batch_cost_usd <= 0:
+        blockers.append("The shared batch model cost cap is USD 0.")
+    if (
+        settings.model_input_usd_per_million_tokens is None
+        or settings.model_output_usd_per_million_tokens is None
+        or not settings.model_pricing_version
+    ):
+        blockers.append("A versioned input/output token price card is not configured.")
+    return blockers
 
 
 settings = Settings()

@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from app.config.settings import Settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.persistence.db import SessionLocal
 from app.persistence.models import AgentEvent, AgentRun, ModelBudgetBatch, ModelCallAttempt
 
@@ -89,7 +89,7 @@ def reserve_model_call(
             run = session.scalar(select(AgentRun).where(AgentRun.id == run_uuid).with_for_update())
             if run is None:
                 raise ModelBudgetError("Live model call has no persisted run budget.")
-            if run.model_provider != "OPENAI_COMPATIBLE":
+            if run.model_provider not in LIVE_MODEL_PROVIDERS:
                 raise ModelBudgetError("Model budget ledger rejected a non-live provider call.")
             batch_id = run.budget_batch_id or settings.budget_batch_id
             session.execute(

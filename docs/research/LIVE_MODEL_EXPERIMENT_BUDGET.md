@@ -1,42 +1,54 @@
-# VoyageMind v1.1–v2.0 Stage-gated API Budget Proposal
+# VoyageMind v1.1–v2.0 Authorized Model Budget
 
-**Status:** Proposal only. The currently authorized paid API budget is USD 0. No VoyageMind live-model call has been made.
-**Prepared:** 2026-12-07
-**Scope:** Model API usage for the ordered live research stages. This proposal grants no permission by itself.
+**Status:** The user authorized up to USD 5.00 in incremental AWS charges on 2026-12-07, with a USD 4.00 operational cap and USD 1.00 safety reserve. This file records the bounded plan; it is not evidence that any model call succeeded.
 
-This document supersedes the earlier DSPy-led budget proposal. Paid research now follows the required order: live tool calling, Direct LLM vs Hybrid, ReAct vs Plan-and-Execute, Reflection, Memory and Multi-Agent, DSPy, then Agent Lightning and learning. A later paid phase remains locked until its prerequisite gate passes.
+## Provider and price card
 
-## Proposed authorization choices
+- Gate A provider: AWS Bedrock Converse, `global.amazon.nova-2-lite-v1:0`, invoked from `ap-southeast-2` through the global cross-region profile.
+- The [official Sydney Bedrock Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-southeast-2/index.json) current on 2026-12-07 lists standard global cross-region text rates of USD 0.00032 per 1K input tokens and USD 0.00263 per 1K output tokens. The registered card is USD 0.32 / 2.63 per million tokens. No priority, flex, batch, caching, or reasoning premium is enabled.
+- Bedrock native structured outputs are not supported for this model. Candidate proposals use function/tool calling and Pydantic validation; evidence must not call this native constrained output.
+- DeepSeek's existing official API balance was inspected without a model request. Auto-recharge status could not be verified, so no DeepSeek inference will be charged. No top-up, card, or subscription was added.
+- Cost Explorer returned USD 0.00 for Amazon Bedrock on 2026-12-06. Billing data can lag, so this is only a preflight baseline. Each [Cost Explorer API request](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/) costs USD 0.01 and is counted inside the operational cap.
 
-The requested cumulative budget choice is still awaiting the user's response. Selecting USD 0 keeps all model calls disabled. A USD 5 or USD 10 choice would authorize cumulative model API spending up to that total, subject to these stage gates and the per-phase caps below. It does not authorize GPU or cloud training, paid travel-provider calls, cloud resources, or spending above the chosen total.
+## Cumulative AWS limits
 
-| Stage | USD 10 proposal | USD 5 proposal |
-| --- | ---: | --- |
-| v1.1 Live Tool-Calling Smoke (Gate A) | Up to $1 | Up to $1 |
-| v1.2 Direct LLM vs Hybrid (Gate B) | Up to $3 | Continue only after Gate A; set a smaller cap from measured smoke costs |
-| v1.3 ReAct vs Plan-and-Execute | Up to $3 | Continue only after v1.2; set a smaller cap from measured costs |
-| v1.4 Reflection | Up to $2 | Continue only after v1.3; set a smaller cap from measured costs |
-| Safety reserve | $1 unallocated | Keep the remaining amount unallocated until the preceding stage is reconciled |
-| v1.5 Memory/Multi-Agent, v1.6 DSPy, v2.0 learning/training | $0 included | $0 included |
+| Allocation | Maximum |
+| --- | ---: |
+| User-authorized cumulative AWS incremental charges | USD 5.00 |
+| Operational cap for all AWS charges | USD 4.00 |
+| Safety reserve, unavailable to experiments | USD 1.00 |
+| Cost Explorer preflight request already used | USD 0.01 |
+| Cost Explorer post-Gate-A and final reconciliation reserve | USD 0.02 |
+| Shared model-inference campaign cap | USD 3.97 |
 
-The USD 5 tier deliberately does not promise completion of every stage. After each gate, use measured request counts and current rates to decide whether the remaining authorized amount supports the next phase. Stop when it does not. Do not consume the reserve to force coverage, and do not begin DSPy or training under this first authorization.
+All model phases use the same PostgreSQL `ModelBudgetBatch` ID, `voyagemind-v2.0-aws-cumulative`, with a USD 3.97 ceiling. A new process or phase does not reset that ledger. Each model call requires a conservative reservation, uses a maximum of 1,200 output tokens, and has no automatic provider retries. Missing usage stays reserved as unknown and stops later paid calls.
 
-## v1.1 smoke limits
+## Ordered phase ceilings
 
-The registered smoke runner enforces an explicit approved-batch flag, a maximum USD 1.00 batch cap, a maximum USD 0.20 per run, and runtime limits of 1,200 output tokens, 12 graph steps, and 8 tool calls. These are local controls for the smoke only. A larger cumulative authorization does not raise these caps. Any later increase requires a versioned protocol and budget revision.
+These are maxima within the shared USD 3.97 inference cap, not separate authorizations. Unused phase budget stays available only to later phases after the preceding gate and ledger review.
 
-The smoke uses `LIVE_MODEL + SIMULATED_DATA`; its registered tools query synthetic or static project reference data. It does not authorize live routes, accommodation, weather, booking, payment, or other travel-provider calls.
+| Order | Research phase | Maximum model spend |
+| --- | --- | ---: |
+| 1 | Gate A live tool calling | USD 0.50 |
+| 2 | Direct LLM vs Hybrid | USD 1.00 |
+| 3 | ReAct vs Plan-and-Execute | USD 1.00 |
+| 4 | Reflection | USD 0.50 |
+| 5 | Memory and Multi-Agent | USD 0.60 |
+| 6 | DSPy prompt optimization | USD 0.37 |
+| 7 | Agent Lightning and CPU policy learning | USD 0.00 AWS model spend |
 
-## Recheck before every paid stage
+The sum of phase ceilings is USD 3.97. Agent Lightning CPU experiments may use already collected eligible trajectories; no GPU, cloud training, paid travel service, or persistent cloud resource is authorized. Stop a phase if its remaining budget cannot fund a valid paired experiment and its evaluation set.
 
-Immediately before a stage, verify the official model ID and capabilities, exact tool/structured-output compatibility, input/output and reasoning-token prices, cached-token rules, context and output limits, rate limits, account quota, and provider-side usage controls. The v1.1 protocol's `gpt-6-luna` is a candidate, not a final selection or price quote. Replace it only through a reviewed protocol update before a run.
+## Gate A runtime and data scope
 
-Recalculate a conservative per-request reservation from the exact prompt, maximum output, current rate card, retries, and measured prior-stage traces. A local ledger is an application guardrail, not a provider billing hard limit. Configure the provider's own spend/usage limit where available. Reconcile usage from provider responses and statements before allocating the next phase. If usage is missing or uncertain, retain the reservation and stop.
+The versioned Gate A v2 dataset keeps the five original tasks and their request payloads unchanged: destination lookup, multi-tool planning, observation recovery, untrusted tool content, and infeasible budget. The runner verifies both the new protocol hash and the preserved v1 task hash before execution.
 
-VoyageMind's PostgreSQL ledger must remain authoritative for all paid code paths: Direct LLM, tool calling, ReAct, Plan-and-Execute, Reflection, Multi-Agent, embeddings, DSPy, and any Agent Lightning API usage. Check single-run and shared batch reservations, concurrent calls, retries, resume behavior, timeouts, failed requests, unknown usage, and token accounting. No hidden retries or automatic spend increases are permitted.
+Runtime limits are USD 0.20 per run, USD 0.50 for Gate A, 1,200 output tokens, 12 graph steps, 8 tool calls, and a 60-second timeout. All tool data are simulated or project-authored reference data; this phase does not call travel services, book, pay, or change external accounts. The global profile can process a request in any supported AWS global region, so only synthetic project-authored requests are sent.
 
-## Credentials and zero-cost default
+Gate A requires recorded model usage and request IDs, validated registered tool execution, observations followed by a later model action, Pydantic-validated structured candidate output, deterministic independent itinerary validation, observed failure recovery, untrusted-content handling, and a correctly reported infeasible request. A failed or incomplete case remains visible and blocks downstream paid phases.
 
-The current configuration is `FIXTURE_MODEL`, without an API key, API base, versioned price card, or nonzero cost caps. Do not place credentials in this document, source control, evidence bundles, or chat. Configure a dedicated provider key through a user-approved local secret mechanism only after budget authorization and account controls are verified. A consumer subscription is not developer API access.
+## Reconciliation limits
 
-Without a valid provider configuration or authorization, report `LIVE_PROVIDER = BLOCKED` and `LIVE_MODEL_VALIDATION = NOT_TESTED`. Fixture and mock-contract results remain separate from live results. GPU, model-weight training, paid travel APIs, and new cloud resources retain USD 0 authorization and require separate approval.
+The application ledger prices provider-reported tokens and is an estimate, not an invoice. Cost Explorer API calls cost USD 0.01 each and must also stay within the USD 4.00 operational cap. The preflight query and two reserved reconciliation queries are included above. If another chargeable AWS query or service becomes necessary, deduct its cost from the remaining model allocation before proceeding. Do not use the USD 1.00 reserve to force experiment completion.
+
+At close, report provider attempts, input/output tokens, settled estimates, reserved/unknown costs, Cost Explorer results, and newly created AWS resources separately. If billing has not caught up, report `AWS_FINAL_BILLING = PENDING` and retain the local estimate as unconfirmed.

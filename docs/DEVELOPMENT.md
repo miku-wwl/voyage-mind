@@ -14,6 +14,8 @@ For the default setup, use `docker compose up --build` from the repository root.
 
 To run services separately, provide a reachable PostgreSQL URL in `VOYAGEMIND_DATABASE_URL`, run migrations from `backend`, start Uvicorn on port 8000, then start the frontend Vite server. The frontend's `/api` proxy defaults to `http://127.0.0.1:8000`. Keep `VOYAGEMIND_MODEL_PROVIDER=FIXTURE_MODEL` and `VOYAGEMIND_MAX_COST_USD=0` for the no-cost mode. Never put a model key in frontend variables.
 
+The backend provider adapter supports `FIXTURE_MODEL`, `OPENAI_COMPATIBLE`, `DEEPSEEK_API`, `LOCAL_MODEL`, and `AWS_BEDROCK` without separate agent runtimes. DeepSeek uses the official API endpoint, `DEEPSEEK_API_KEY`, and non-thinking mode. AWS Bedrock uses the normal Boto3 credential chain and `VOYAGEMIND_AWS_REGION`; do not bake credentials into an image. Any live provider requires positive per-run and shared-batch caps plus a versioned token price card. Provider cost figures are estimates from reported token usage; they are not provider-confirmed invoices.
+
 ## Checks
 
 ```powershell

@@ -2,7 +2,7 @@
 
 ## Scope
 
-VoyageMind studies whether autonomous agents improve travel planning under incomplete information and real-world constraints. The v1.0.0 baseline is a research-ready product and offline fixture suite, not evidence that live LLM agents improve travel planning.
+VoyageMind studies whether autonomous agents improve travel planning under incomplete information and real-world constraints. The v1.0.0 baseline is a research-ready product and offline fixture suite, not evidence that live LLM agents improve travel planning. This v2.0.0 research branch preserves that baseline and is now preparing the first authorized live model pilot.
 
 ## Current evidence
 
@@ -14,7 +14,7 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | Reward and CPU policy | Offline reward and frozen category-router comparison completed | Router matched but did not outperform the deterministic baseline |
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
-| Live LLM agents | BLOCKED / NOT_TESTED | No API key, base URL, versioned price card, or paid-call authorization |
+| Live LLM agents | Gate A v2 registered; live calls NOT_TESTED before execution | AWS Bedrock Nova 2 Lite is authorized under a shared USD 3.97 model cap; no live result is implied by this protocol |
 | Agent Lightning native rollout/training | NOT_EXECUTED | No native training runtime or GPU was used |
 | LLM weight training | NOT_EXECUTED | No model weights were trained or changed |
 
@@ -25,8 +25,8 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [Research results](RESEARCH_RESULTS.md) summarizes the frozen findings and the negative results.
 - [Reproducibility](REPRODUCIBILITY.md) records source and dataset hashes, run identifiers, and the offline command.
 - [v1.1.0 preflight](v1.1.0-preflight.md) records the Phase 0 repair, the verified checks, and the still-blocked live Gate A.
-- [v1.1.0 live smoke protocol](v1.1.0-live-smoke-protocol.md) preregisters the first pilot and records that its private failure-injection harness has fixture coverage; live execution still requires budget authorization and provider configuration.
-- [Stage-gated API budget proposal](LIVE_MODEL_EXPERIMENT_BUDGET.md) follows the required v1.1 through v2.0 order and keeps GPU, cloud training, and paid travel-provider calls outside the pending API budget.
+- [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
+- [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.
 - [v1.0.0 evidence files](../../research/results/v1.0.0/README.md) index the retained scenario-level data and raw run exports.
 - [Research roadmap](../RESEARCH_ROADMAP.md) lists the ordered research phases.
 - [Full historical closure archive](https://github.com/miku-wwl/temp-temp/tree/def8fc7953ad458b678522afb97a41990afd5968/VoyageMind-v1.0.0-research-closure) remains in the read-only `temp-temp` snapshot at commit `def8fc7953ad458b678522afb97a41990afd5968`.
