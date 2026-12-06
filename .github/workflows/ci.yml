@@ -58,6 +58,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - name: Read application version
+        run: echo "VOYAGEMIND_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
       - name: Set up Python 3.13.9
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
@@ -159,9 +161,19 @@ jobs:
           curl --fail --silent "http://127.0.0.1:8000/api/runs/$run_id" > /tmp/voyagemind-run-after-restart.json
           node -e "const fs=require('node:fs'); const trip=JSON.parse(fs.readFileSync('/tmp/voyagemind-trip-after-restart.json')); const failedTrip=JSON.parse(fs.readFileSync('/tmp/voyagemind-infeasible-trip-after-restart.json')); const run=JSON.parse(fs.readFileSync('/tmp/voyagemind-run-after-restart.json')); if(trip.current_revision!==2 || trip.status!=='planned' || run.status!=='completed' || failedTrip.status!=='infeasible') process.exit(1); console.log('PostgreSQL trip, revision, itinerary, failed-plan explanation, and run survived API restart.')"
       - name: Build backend container image
-        run: docker build --tag voyagemind-backend:ci ./backend
+        run: docker build --platform=linux/amd64 --build-arg VOYAGEMIND_VERSION=${{ env.VOYAGEMIND_VERSION }} --build-arg VOYAGEMIND_REVISION=${{ github.sha }} --tag voyagemind-backend:ci ./backend
       - name: Build frontend container image
-        run: docker build --tag voyagemind-frontend:ci ./frontend
+        run: docker build --platform=linux/amd64 --build-arg VOYAGEMIND_VERSION=${{ env.VOYAGEMIND_VERSION }} --build-arg VOYAGEMIND_REVISION=${{ github.sha }} --tag voyagemind-frontend:ci ./frontend
+      - name: Verify image platform and OCI provenance labels
+        env:
+          VOYAGEMIND_EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          for image in voyagemind-backend:ci voyagemind-frontend:ci; do
+            actual=$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.source"}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.version"}}' "$image")
+            expected="linux/amd64 https://github.com/miku-wwl/voyage-mind ${VOYAGEMIND_EXPECTED_REVISION} ${VOYAGEMIND_VERSION}"
+            test "$actual" = "$expected"
+            printf '%s labels and platform verified: %s\n' "$image" "$actual"
+          done
       - name: Start both application containers and verify runtime health
         run: |
           kill "$(cat /tmp/voyagemind-api.pid)" "$(cat /tmp/voyagemind-frontend.pid)" || true

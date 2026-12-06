@@ -1,18 +1,30 @@
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from decimal import Decimal
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
+from sqlalchemy import delete, select
 
+from app.agent.budget import (
+    ModelBudgetError,
+    mark_reserved_calls_unknown,
+    reserve_model_call,
+    settle_model_call,
+)
 from app.agent.runtime import _checkpoint_dsn, build_graph, run_graph
 from app.config.settings import settings
 from app.domain.schemas import TripRequest
 from app.main import app
+from app.persistence.db import SessionLocal
+from app.persistence.models import AgentRun, ModelBudgetBatch, ModelCallAttempt, Trip
 
 
 @pytest.fixture
@@ -77,7 +89,11 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert resumed_cursor.text
     assert all(int(line.removeprefix("id: ")) > event_ids[-2] for line in resumed_cursor.text.splitlines() if line.startswith("id: "))
 
-    with psycopg.connect(_checkpoint_dsn(settings.database_url), autocommit=True, row_factory=dict_row) as connection:
+    with psycopg.connect(
+        _checkpoint_dsn(settings.database_connection_url),
+        autocommit=True,
+        row_factory=dict_row,
+    ) as connection:
         graph = build_graph(checkpointer=PostgresSaver(connection))
         state = graph.get_state({"configurable": {"thread_id": run_id}})
         assert state.values["status"] == "completed"
@@ -157,3 +173,107 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
 
     # A new request/session reads persisted JSONB state rather than process memory.
     assert client.get(f"/api/trips/{trip_id}").json()["current_revision"] == 2
+
+
+@pytest.mark.integration
+def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(postgres_client: TestClient) -> None:
+    client = postgres_client
+    batch_id = f"budget-test-{uuid4()}"
+    trip_response = client.post(
+        "/api/trips",
+        json={"goal": "Budget ledger concurrency test for a short local fixture trip."},
+    )
+    assert trip_response.status_code == 201, trip_response.text
+    trip_id = UUID(trip_response.json()["id"])
+    run_id = uuid4()
+    run_cap = Decimal("0.002526")
+    rate = Decimal("10")
+    budget_settings = settings.model_copy(
+        update={
+            "max_cost_usd": run_cap,
+            "max_batch_cost_usd": run_cap,
+            "budget_batch_id": batch_id,
+            "max_output_tokens": 100,
+            "model_input_usd_per_million_tokens": rate,
+            "model_output_usd_per_million_tokens": rate,
+            "model_pricing_version": "budget-test-v1",
+        }
+    )
+
+    try:
+        with SessionLocal() as session:
+            session.add(
+                AgentRun(
+                    id=run_id,
+                    trip_id=trip_id,
+                    trip_revision=1,
+                    strategy="BUDGET_LEDGER_TEST",
+                    model_provider="OPENAI_COMPATIBLE",
+                    model_name="offline-budget-test-model",
+                    status="cancelled",
+                    tool_call_count=0,
+                    input_tokens=0,
+                    output_tokens=0,
+                    estimated_cost_usd=Decimal("0"),
+                    model_budget_cap_usd=run_cap,
+                    reserved_cost_usd=Decimal("0"),
+                    unknown_cost_usd=Decimal("0"),
+                    budget_batch_id=batch_id,
+                )
+            )
+            session.commit()
+
+        def reserve_one(_: int):
+            try:
+                return reserve_model_call(
+                    run_id=run_id,
+                    settings=budget_settings,
+                    call_kind="concurrency-test",
+                    input_token_estimate=1,
+                )
+            except ModelBudgetError:
+                return None
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            successful_attempts = [value for value in pool.map(reserve_one, range(8)) if value is not None]
+
+        assert len(successful_attempts) == 2
+        settle_model_call(successful_attempts[0], (10, 20))
+        mark_reserved_calls_unknown(run_id)
+        mark_reserved_calls_unknown(run_id)
+
+        with SessionLocal() as session:
+            run = session.get(AgentRun, run_id)
+            batch = session.get(ModelBudgetBatch, batch_id)
+            attempts = session.scalars(
+                select(ModelCallAttempt).where(ModelCallAttempt.run_id == run_id)
+            ).all()
+            assert run is not None and batch is not None
+            assert run.input_tokens == 10
+            assert run.output_tokens == 20
+            assert run.estimated_cost_usd == Decimal("0.000300")
+            assert run.reserved_cost_usd == Decimal("0")
+            assert run.unknown_cost_usd == Decimal("0.001263")
+            assert batch.estimated_cost_usd == Decimal("0.000300")
+            assert batch.unknown_cost_usd == Decimal("0.001263")
+            assert {attempt.status for attempt in attempts} == {"ESTIMATED", "UNKNOWN"}
+
+        with pytest.raises(ModelBudgetError):
+            reserve_model_call(
+                run_id=run_id,
+                settings=budget_settings,
+                call_kind="over-cap-test",
+                input_token_estimate=1,
+            )
+
+        run_detail = client.get(f"/api/runs/{run_id}")
+        assert run_detail.status_code == 200, run_detail.text
+        assert run_detail.json()["cost_status"] == "UNKNOWN"
+        assert {call["status"] for call in run_detail.json()["model_calls"]} == {"ESTIMATED", "UNKNOWN"}
+    finally:
+        with SessionLocal() as session:
+            session.execute(delete(ModelCallAttempt).where(ModelCallAttempt.run_id == run_id))
+            session.execute(delete(ModelBudgetBatch).where(ModelBudgetBatch.batch_id == batch_id))
+            session.execute(delete(AgentRun).where(AgentRun.id == run_id))
+            session.execute(delete(Trip).where(Trip.id == trip_id))
+            session.commit()

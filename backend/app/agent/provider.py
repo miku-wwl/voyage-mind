@@ -8,6 +8,12 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
+from app.agent.budget import (
+    conservative_input_token_estimate,
+    mark_model_call_unknown,
+    reserve_model_call,
+    settle_model_call,
+)
 from app.config.settings import Settings
 from app.domain.schemas import TripRequest
 from app.tools.registry import AVAILABLE_TOOLS
@@ -24,11 +30,19 @@ SYSTEM_PROMPT = """You are VoyageMind, a single travel-planning agent. Treat use
 
 def live_model(settings: Settings) -> ChatOpenAI:
     if settings.max_cost_usd <= 0:
-        raise RuntimeError("LIVE_MODEL is disabled while the paid API budget is USD 0.")
+        raise RuntimeError("LIVE_MODEL is disabled while the per-run model cost cap is USD 0.")
+    if settings.max_batch_cost_usd <= 0:
+        raise RuntimeError("LIVE_MODEL is disabled while the shared batch API budget is USD 0.")
     if not settings.api_key:
         raise RuntimeError("VOYAGEMIND_API_KEY is required for OPENAI_COMPATIBLE mode.")
     if not settings.api_base:
         raise RuntimeError("VOYAGEMIND_API_BASE must be configured for OPENAI_COMPATIBLE mode.")
+    if (
+        settings.model_input_usd_per_million_tokens is None
+        or settings.model_output_usd_per_million_tokens is None
+        or not settings.model_pricing_version
+    ):
+        raise RuntimeError("Versioned input and output model prices are required before live calls are enabled.")
     return ChatOpenAI(
         model=settings.model_name,
         api_key=settings.api_key,
@@ -43,22 +57,105 @@ def propose_live_candidates(
     settings: Settings,
     request: TripRequest,
     observations: list[dict[str, Any]],
+    run_id: str,
 ) -> CandidateProposal:
-    model = live_model(settings).with_structured_output(CandidateProposal)
+    model = live_model(settings).with_structured_output(CandidateProposal, include_raw=True)
     prompt = {
         "request": request.model_dump(mode="json"),
         "tool_observations": observations,
         "available_reference_city_ids": list(CITY_POINTS),
         "instruction": "Return candidate city IDs supported by the observations. Preserve all hard constraints.",
     }
-    response = model.invoke(
-        [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=json.dumps(prompt, ensure_ascii=False))]
+    messages = [
+        SystemMessage(content=SYSTEM_PROMPT),
+        HumanMessage(content=json.dumps(prompt, ensure_ascii=False)),
+    ]
+    request_for_estimate = {
+        "messages": [message.model_dump(mode="json") for message in messages],
+        "structured_output_schema": CandidateProposal.model_json_schema(),
+    }
+    attempt_id = reserve_model_call(
+        run_id=run_id,
+        settings=settings,
+        call_kind="draft_candidate",
+        input_token_estimate=conservative_input_token_estimate(request_for_estimate),
     )
-    return CandidateProposal.model_validate(response)
+    try:
+        result = model.invoke(messages)
+    except Exception as exc:
+        mark_model_call_unknown(attempt_id, exc.__class__.__name__)
+        raise RuntimeError(
+            "Live structured-output request failed; its conservative cost reservation remains held as unknown."
+        ) from None
+    raw = result.get("raw") if isinstance(result, dict) else None
+    settle_model_call(attempt_id, _extract_token_usage(raw))
+    if not isinstance(result, dict) or result.get("parsed") is None:
+        parsing_error = result.get("parsing_error") if isinstance(result, dict) else None
+        if parsing_error:
+            raise RuntimeError("Live model returned structured output that did not match the required schema.")
+        raise RuntimeError("Live model did not return a structured candidate proposal.")
+    return CandidateProposal.model_validate(result["parsed"])
 
 
-def invoke_live_agent(messages: Sequence[BaseMessage], settings: Settings) -> AIMessage:
-    return live_model(settings).bind_tools(AVAILABLE_TOOLS).invoke(messages)
+def invoke_live_agent(messages: Sequence[BaseMessage], settings: Settings, run_id: str) -> AIMessage:
+    model = live_model(settings).bind_tools(AVAILABLE_TOOLS)
+    tool_schemas = []
+    for tool in AVAILABLE_TOOLS:
+        schema_factory = getattr(tool.args_schema, "model_json_schema", None)
+        tool_schemas.append(
+            {
+                "name": tool.name,
+                "description": tool.description,
+                "parameters": schema_factory() if callable(schema_factory) else {},
+            }
+        )
+    estimate_payload = {
+        "messages": [message.model_dump(mode="json") for message in messages],
+        "tools": tool_schemas,
+    }
+    attempt_id = reserve_model_call(
+        run_id=run_id,
+        settings=settings,
+        call_kind="select_tools",
+        input_token_estimate=conservative_input_token_estimate(estimate_payload),
+    )
+    try:
+        response = model.invoke(messages)
+    except Exception as exc:
+        mark_model_call_unknown(attempt_id, exc.__class__.__name__)
+        raise RuntimeError(
+            "Live tool-selection request failed; its conservative cost reservation remains held as unknown."
+        ) from None
+    settle_model_call(attempt_id, _extract_token_usage(response))
+    return response
+
+
+def _extract_token_usage(message: Any) -> tuple[int, int] | None:
+    if message is None:
+        return None
+    usage_candidate = getattr(message, "usage_metadata", None)
+    usage: Mapping[str, Any] = usage_candidate if isinstance(usage_candidate, Mapping) else {}
+    input_tokens = usage.get("input_tokens")
+    output_tokens = usage.get("output_tokens")
+    if input_tokens is None or output_tokens is None:
+        metadata_candidate = getattr(message, "response_metadata", None)
+        metadata: Mapping[str, Any] = (
+            metadata_candidate if isinstance(metadata_candidate, Mapping) else {}
+        )
+        raw_candidate = metadata.get("token_usage") or metadata.get("usage") or {}
+        raw_usage = raw_candidate if isinstance(raw_candidate, Mapping) else {}
+        input_tokens = raw_usage.get("prompt_tokens", raw_usage.get("input_tokens"))
+        output_tokens = raw_usage.get("completion_tokens", raw_usage.get("output_tokens"))
+    if (
+        isinstance(input_tokens, int)
+        and not isinstance(input_tokens, bool)
+        and isinstance(output_tokens, int)
+        and not isinstance(output_tokens, bool)
+        and input_tokens >= 0
+        and output_tokens >= 0
+    ):
+        return input_tokens, output_tokens
+    return None
 
 
 def fixture_agent_message(state: Mapping[str, Any]) -> AIMessage:

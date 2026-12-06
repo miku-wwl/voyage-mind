@@ -59,7 +59,7 @@ def build_graph(
         if settings.model_provider == "FIXTURE_MODEL":
             response = fixture_agent_message(state)
         else:
-            response = invoke_live_agent(messages, settings)
+            response = invoke_live_agent(messages, settings, state["run_id"])
 
         requested_calls = response.tool_calls or []
         count = state.get("tool_call_count", 0) + len(requested_calls)
@@ -164,7 +164,7 @@ def build_graph(
             }
 
         if settings.model_provider == "OPENAI_COMPATIBLE":
-            proposal = propose_live_candidates(settings, request, state.get("observations", []))
+            proposal = propose_live_candidates(settings, request, state.get("observations", []), state["run_id"])
             candidate_cities = []
             for candidate in proposal.candidate_cities:
                 if candidate in CITY_POINTS:
@@ -316,7 +316,7 @@ def run_graph(
 ) -> dict[str, Any]:
     os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
     with psycopg.connect(
-        _checkpoint_dsn(settings.database_url),
+        _checkpoint_dsn(settings.database_connection_url),
         autocommit=True,
         row_factory=dict_row,
         connect_timeout=5,

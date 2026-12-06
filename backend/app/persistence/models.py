@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     Numeric,
     String,
@@ -95,6 +96,10 @@ class AgentRun(Base):
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)
     estimated_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    model_budget_cap_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal("0"))
+    reserved_cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal("0"))
+    unknown_cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal("0"))
+    budget_batch_id: Mapped[str] = mapped_column(String(120), nullable=False, default="voyagemind-default")
     validation_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     final_result_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     failure_reason: Mapped[str | None] = mapped_column(String(1000))
@@ -102,6 +107,46 @@ class AgentRun(Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class ModelBudgetBatch(Base):
+    __tablename__ = "model_budget_batches"
+
+    batch_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    cap_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    reserved_cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal("0"))
+    estimated_cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal("0"))
+    unknown_cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=Decimal("0"))
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class ModelCallAttempt(Base):
+    __tablename__ = "model_call_attempts"
+    __table_args__ = (Index("ix_model_call_attempts_run_created", "run_id", "created_at"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    # Intentionally not a cascading foreign key: cost history survives trip/run deletion.
+    run_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
+    batch_id: Mapped[str] = mapped_column(String(120), ForeignKey("model_budget_batches.batch_id", ondelete="RESTRICT"), nullable=False)
+    call_kind: Mapped[str] = mapped_column(String(80), nullable=False)
+    provider: Mapped[str] = mapped_column(String(80), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    pricing_version: Mapped[str] = mapped_column(String(120), nullable=False)
+    input_token_estimate: Mapped[int] = mapped_column(Integer, nullable=False)
+    output_token_limit: Mapped[int] = mapped_column(Integer, nullable=False)
+    input_price_usd_per_million: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    output_price_usd_per_million: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    reserved_cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    estimated_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="RESERVED", index=True)
+    failure_type: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AgentEvent(Base):

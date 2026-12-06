@@ -1,4 +1,4 @@
-# VoyageMind v0.1.0
+# VoyageMind v0.1.1
 
 **Autonomous Travel Planning Agent — research-ready product foundation**
 
@@ -27,11 +27,29 @@ Open <http://127.0.0.1:4173>. The default configuration uses the fixture model, 
 
 To stop the application, use `docker compose down`. This leaves the database volume in place. Do not use `docker compose down -v` unless you intend to erase VoyageMind's local database.
 
+## Run the published images
+
+The v0.1.1 release Compose file runs the published backend and frontend images without local source, Python, or Node.js. It uses a separate named PostgreSQL volume and binds the UI to `127.0.0.1:4173`. Create a local secret file once, keep it for future restarts, then start the stack:
+
+```powershell
+New-Item -ItemType Directory -Force secrets | Out-Null
+if (-not (Test-Path -LiteralPath 'secrets/postgres_password.txt')) {
+  $dbPassword = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
+  [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'secrets/postgres_password.txt'), $dbPassword)
+  Remove-Variable dbPassword
+}
+docker compose -f compose.release.yml up -d
+```
+
+The password file is ignored by Git and mounted read-only into PostgreSQL and the backend. The manifest uses the v0.1.1 image tags during publication; the final release manifest will pin their verified registry digests. Fixture Model, simulated travel data, and USD 0 model caps remain the defaults. The external model API key and positive cost limits are optional backend-only settings. To stop the stack without erasing its PostgreSQL volume, run `docker compose -f compose.release.yml down`; do not add `-v` unless you intend to delete that database.
+
 ## Runtime and data limits
 
 This is a research baseline, not a booking service. Coordinates are static Wikidata reference points. Route times, distances, accommodation, flight and activity amounts are deterministic synthetic estimates; the map draws an explicitly labeled straight-line illustration. It does not query road networks, venues, opening hours, weather, schedules, or live inventory. Max walking distance and free-text requirements are captured but not evaluated as hard constraints in this version; use the structured, modeled constraints shown above and inspect each plan's limitations.
 
-The fixture agent is not an LLM quality result. It makes deterministic tool calls through a real LangGraph graph, while OR-Tools performs the optimization. The OpenAI-compatible adapter is present but has not been validated with a live provider. Live calls are blocked while `VOYAGEMIND_MAX_COST_USD=0`; no API key is included.
+The fixture agent is not an LLM quality result. It makes deterministic tool calls through a real LangGraph graph, while OR-Tools performs the optimization. The OpenAI-compatible adapter is present but has not been validated with a live provider. Live calls remain disabled by default: both `VOYAGEMIND_MAX_COST_USD` and `VOYAGEMIND_MAX_BATCH_COST_USD` must be positive, and a versioned input/output token price card must be configured. Before each request, VoyageMind reserves a conservative estimate against both per-run and shared-batch caps. It records provider token usage when returned, holds the reservation as unknown when usage cannot be confirmed, and reports estimated cost separately from confirmed billing. The SDK performs no hidden retries. Do not treat the local estimate as a provider invoice.
+
+Docker Compose passes model configuration only to the backend. Start from `.env.example` for local fixture use. To enable an external provider, configure the backend environment deliberately, use an up-to-date provider rate card and unique batch ID, and set both positive caps. This repository's default remains Fixture Model, simulated travel data, and USD 0.
 
 ## Development and validation
 

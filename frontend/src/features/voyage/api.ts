@@ -114,6 +114,12 @@ export type AgentRun = {
   input_tokens: number | null
   output_tokens: number | null
   estimated_cost_usd: number | null
+  model_budget_cap_usd: number
+  reserved_cost_usd: number
+  unknown_cost_usd: number
+  budget_batch_id: string
+  budget_cap_exceeded: boolean
+  cost_status: string
   validation: ConstraintCheck[]
   final_result: {
     itinerary?: Itinerary
@@ -135,6 +141,23 @@ export type AgentRun = {
     data_mode: string
     source: SourceReference
     created_at: string
+  }>
+  model_calls?: Array<{
+    id: string
+    kind: string
+    provider: string
+    model_name: string
+    pricing_version: string
+    status: string
+    input_token_estimate: number
+    output_token_limit: number
+    input_tokens: number | null
+    output_tokens: number | null
+    reserved_cost_usd: number
+    estimated_cost_usd: number | null
+    failure_type: string | null
+    created_at: string
+    completed_at: string | null
   }>
   events?: AgentEvent[]
 }
@@ -208,13 +231,23 @@ export type Settings = {
   agent_mode: string
   model_provider: string
   model_name: string
+  live_model_ready: boolean
+  live_model_blockers: string[]
   data_mode: string
   max_steps: number
   max_tool_calls: number
   timeout_seconds: number
   max_output_tokens: number
   default_currency: string
-  paid_api_budget_usd: string
+  model_run_cost_cap_usd: string
+  model_batch_cost_cap_usd: string
+  model_batch_id: string
+  model_batch_estimated_cost_usd: string
+  model_batch_reserved_cost_usd: string
+  model_batch_unknown_cost_usd: string
+  model_pricing_version: string | null
+  model_pricing_configured: boolean
+  confirmed_billing_usd: string | null
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

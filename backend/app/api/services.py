@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.checkpoint.memory import MemorySaver
 from sqlalchemy import select
 
+from app.agent.budget import mark_reserved_calls_unknown
 from app.agent.provider import SYSTEM_PROMPT
 from app.agent.runtime import build_graph, run_graph
 from app.agent.state import AgentState
@@ -71,10 +72,21 @@ def run_agent_task(run_id_text: str, trip_id_text: str, *, resume: bool = False)
     run_id = UUID(run_id_text)
     trip_id = UUID(trip_id_text)
     started = time.perf_counter()
+    if resume:
+        mark_reserved_calls_unknown(run_id)
     with SessionLocal() as session:
         run = session.get(AgentRun, run_id)
         trip = session.get(Trip, trip_id)
         if not run or not trip:
+            return
+        if run.model_provider != settings.model_provider or run.model_name != settings.model_name:
+            run.status = "failed"
+            run.failure_reason = "Model provider or model name changed after this run was queued; start a new run."
+            run.finished_at = datetime.now(timezone.utc)
+            if trip.current_revision == run.trip_revision:
+                trip.status = "needs_attention"
+            session.commit()
+            append_event(run_id, "run.failed", "runtime", run.failure_reason, {})
             return
         if run.status == "running" and run.started_at and not resume:
             return

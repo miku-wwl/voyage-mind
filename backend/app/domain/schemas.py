@@ -162,10 +162,20 @@ class SettingsOut(BaseModel):
     agent_mode: Literal["FIXTURE_MODEL", "LIVE_MODEL"]
     model_provider: str
     model_name: str
+    live_model_ready: bool
+    live_model_blockers: list[str]
     data_mode: DataMode
     max_steps: int
     max_tool_calls: int
     timeout_seconds: int
     max_output_tokens: int
     default_currency: str
-    paid_api_budget_usd: Decimal = Decimal("0")
+    model_run_cost_cap_usd: Decimal
+    model_batch_cost_cap_usd: Decimal
+    model_batch_id: str
+    model_batch_estimated_cost_usd: Decimal
+    model_batch_reserved_cost_usd: Decimal
+    model_batch_unknown_cost_usd: Decimal
+    model_pricing_version: str | None
+    model_pricing_configured: bool
+    confirmed_billing_usd: Decimal | None = None
