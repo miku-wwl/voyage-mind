@@ -49,6 +49,7 @@ try {
   await page.getByLabel('Start date').fill('2027-01-10')
   await page.getByLabel('End date').fill('2027-01-12')
   await page.getByLabel('Travellers').fill('1')
+  await page.getByLabel('Currency').selectOption('NZD')
   await page.getByLabel('Total budget').fill('3000')
   await page.getByLabel('Max daily driving (minutes)').fill('240')
   await page.getByLabel('Must visit (comma separated)').fill('Rotorua')
@@ -124,11 +125,11 @@ try {
   assert.ok((await responseJson(`/trips?search=Rotorua`)).items.some((trip) => trip.id === tripId))
 
   await page.goto(`${baseUrl}/places`, { waitUntil: 'networkidle' })
-  await page.getByLabel('Search places').fill('Wānaka')
+  await page.getByLabel('Search places').fill('Christchurch')
   await page.getByRole('button', { name: 'Prefer' }).click()
   await page.getByText('Place saved.').waitFor({ timeout: 10_000 })
   const savedPlaces = await responseJson('/saved-places')
-  assert.ok(savedPlaces.some((item) => item.place.city === 'Wānaka' && item.preference_type === 'PREFERRED'))
+  assert.ok(savedPlaces.some((item) => item.place.city === 'Christchurch' && item.preference_type === 'PREFERRED'))
   await page.screenshot({ path: `${outputDir}/saved-places-desktop-light.png`, fullPage: true })
 
   await page.goto(`${baseUrl}/memory`, { waitUntil: 'networkidle' })

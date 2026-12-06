@@ -182,6 +182,31 @@ def run_agent_task(run_id_text: str, trip_id_text: str, *, resume: bool = False)
     )
 
 
+def _constraint_metrics(
+    *,
+    candidate_available: bool,
+    check_map: dict[str, bool],
+    preference_satisfaction: bool | None,
+) -> dict[str, bool | None]:
+    if not candidate_available:
+        return {
+            "hard_constraint_satisfaction": None,
+            "budget_compliance": None,
+            "time_feasibility": None,
+            "route_feasibility": None,
+            "preference_satisfaction": None,
+            "exclusion_compliance": None,
+        }
+    return {
+        "hard_constraint_satisfaction": all(check_map.values()) if check_map else None,
+        "budget_compliance": check_map.get("budget_compliance"),
+        "time_feasibility": check_map.get("daily_driving_limit"),
+        "route_feasibility": check_map.get("route_feasibility", check_map.get("daily_driving_limit")),
+        "preference_satisfaction": preference_satisfaction,
+        "exclusion_compliance": check_map.get("excluded_places"),
+    }
+
+
 def run_evaluation_task(evaluation_run_id_text: str) -> None:
     evaluation_run_id = UUID(evaluation_run_id_text)
     with SessionLocal() as session:
@@ -255,6 +280,11 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
             latency_ms = int((time.perf_counter() - timer) * 1000)
             check_map = {check["name"]: check["passed"] for check in checks}
             task_success = feasible == expected
+            constraint_metrics = _constraint_metrics(
+                candidate_available=bool(itinerary_cities),
+                check_map=check_map,
+                preference_satisfaction=preference_satisfaction,
+            )
             rows.append(
                 {
                     "scenario_id": scenario["id"],
@@ -263,12 +293,7 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                     "latency_ms": latency_ms,
                     "metrics": {
                         "task_success": task_success,
-                        "hard_constraint_satisfaction": (not feasible) or all(check_map.values()),
-                        "budget_compliance": check_map.get("budget_compliance", not any("budget" in detail.casefold() for detail in failure_details)),
-                        "time_feasibility": check_map.get("daily_driving_limit", not any("driving limit" in detail.casefold() for detail in failure_details)),
-                        "route_feasibility": check_map.get("route_feasibility", not any("transfer" in detail.casefold() or "route" in detail.casefold() for detail in failure_details)),
-                        "preference_satisfaction": preference_satisfaction,
-                        "exclusion_compliance": check_map.get("excluded_places", not any("excluded" in detail.casefold() for detail in failure_details)),
+                        **constraint_metrics,
                         "tool_call_count": tool_call_count,
                         "latency_ms": latency_ms,
                         "data_mode": "SIMULATED_DATA",
