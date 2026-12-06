@@ -181,6 +181,7 @@ class AgentEventOut(BaseModel):
 
 
 class SettingsOut(BaseModel):
+    model_mode: Literal["FIXTURE_MODEL", "LIVE_MODEL"]
     agent_mode: Literal["FIXTURE_MODEL", "LIVE_MODEL"]
     model_provider: str
     model_name: str

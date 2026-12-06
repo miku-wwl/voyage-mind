@@ -634,7 +634,8 @@ def get_settings(session: Session = Depends(get_db)) -> dict[str, Any]:
     batch = session.get(ModelBudgetBatch, settings.budget_batch_id)
     effective_batch_cap = min(batch.cap_usd, settings.max_batch_cost_usd) if batch else settings.max_batch_cost_usd
     return SettingsOut(
-        agent_mode="LIVE_MODEL" if settings.model_provider == "OPENAI_COMPATIBLE" else "FIXTURE_MODEL",
+        model_mode=settings.model_mode,
+        agent_mode=settings.model_mode,
         model_provider=settings.model_provider,
         model_name=settings.model_name,
         live_model_ready=settings.model_provider == "OPENAI_COMPATIBLE" and live_configured,

@@ -24,11 +24,15 @@ class Settings(BaseSettings):
         "postgresql+psycopg://voyagemind:voyagemind@127.0.0.1:5432/voyagemind"
     )
     database_password_file: str | None = None
+    model_mode: Literal["FIXTURE_MODEL", "LIVE_MODEL"] = "FIXTURE_MODEL"
     model_provider: Literal["FIXTURE_MODEL", "OPENAI_COMPATIBLE"] = "FIXTURE_MODEL"
     model_name: str = "fixture-nz-travel-v1"
     api_base: str | None = None
     api_key: SecretStr | None = None
-    data_mode: Literal["SIMULATED_DATA"] = "SIMULATED_DATA"
+    data_mode: Literal["SIMULATED_DATA", "STATIC_REFERENCE_DATA", "LIVE_READ_ONLY_DATA"] = "SIMULATED_DATA"
+    live_data_enabled: bool = False
+    live_provider_timeout_seconds: int = 8
+    browser_allowed_origins: list[str] = Field(default_factory=list)
     max_steps: int = 12
     max_tool_calls: int = 8
     timeout_seconds: int = 60
@@ -88,12 +92,39 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("max_steps", "max_tool_calls", "timeout_seconds", "max_output_tokens")
+    @field_validator(
+        "max_steps",
+        "max_tool_calls",
+        "timeout_seconds",
+        "max_output_tokens",
+        "live_provider_timeout_seconds",
+    )
     @classmethod
     def validate_positive_limits(cls, value: int) -> int:
         if value <= 0:
             raise ValueError("Runtime limits must be positive")
         return value
+
+    @field_validator("browser_allowed_origins")
+    @classmethod
+    def validate_browser_allowed_origins(cls, values: list[str]) -> list[str]:
+        normalized: list[str] = []
+        for value in values:
+            parsed = urlparse(value)
+            if (
+                parsed.scheme != "http"
+                or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+                or parsed.username
+                or parsed.password
+                or parsed.path not in {"", "/"}
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError("Browser origins must be explicit loopback HTTP origins only")
+            origin = f"http://{parsed.netloc}"
+            if origin not in normalized:
+                normalized.append(origin)
+        return normalized
 
     @field_validator("max_cost_usd", "max_batch_cost_usd")
     @classmethod
@@ -118,6 +149,23 @@ class Settings(BaseSettings):
             raise ValueError("Input and output token prices must be configured together")
         if any(price is not None for price in prices) and not self.model_pricing_version:
             raise ValueError("VOYAGEMIND_MODEL_PRICING_VERSION is required when token prices are configured")
+        provider_for_mode = {
+            "FIXTURE_MODEL": "FIXTURE_MODEL",
+            "LIVE_MODEL": "OPENAI_COMPATIBLE",
+        }
+        mode_for_provider = {
+            "FIXTURE_MODEL": "FIXTURE_MODEL",
+            "OPENAI_COMPATIBLE": "LIVE_MODEL",
+        }
+        model_mode_explicit = "model_mode" in self.model_fields_set
+        model_provider_explicit = "model_provider" in self.model_fields_set
+        if model_mode_explicit and model_provider_explicit:
+            if provider_for_mode[self.model_mode] != self.model_provider:
+                raise ValueError("VOYAGEMIND_MODEL_MODE conflicts with legacy VOYAGEMIND_MODEL_PROVIDER")
+        elif model_mode_explicit:
+            self.model_provider = provider_for_mode[self.model_mode]  # type: ignore[assignment]
+        else:
+            self.model_mode = mode_for_provider[self.model_provider]  # type: ignore[assignment]
         return self
 
 

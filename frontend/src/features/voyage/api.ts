@@ -308,6 +308,7 @@ export type EvaluationRun = {
 }
 
 export type Settings = {
+  model_mode: string
   agent_mode: string
   model_provider: string
   model_name: string
@@ -328,6 +329,49 @@ export type Settings = {
   model_pricing_version: string | null
   model_pricing_configured: boolean
   confirmed_billing_usd: string | null
+}
+
+export type ProviderCatalog = {
+  model_mode: string
+  data_mode: string
+  live_provider_calls_enabled: boolean
+  notice: string
+  providers: Array<{
+    id: string
+    capabilities: string[]
+    mode: string
+    enabled: boolean
+    endpoint: string
+    terms_url: string
+    license: string
+    commercial_use: string
+    rate_limit: string
+    cache_ttl_seconds: number
+  }>
+}
+
+export type ProviderObservation = {
+  provider: string
+  capability: string
+  availability: 'AVAILABLE' | 'UNAVAILABLE' | 'DISABLED'
+  data_mode: string
+  requested_at: string
+  retrieved_at: string | null
+  request_parameters: Record<string, unknown>
+  coordinates: Record<string, number> | null
+  units: Record<string, string>
+  source_uri: string
+  source_title: string
+  license: string
+  attribution: string
+  cache_ttl_seconds: number
+  cache_hit: boolean
+  cache_age_seconds: number | null
+  freshness: string
+  forecast_window: { start: string; end: string } | null
+  data: unknown
+  error: { code: string; message: string; retryable: boolean } | null
+  limitations: string[]
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -415,6 +459,10 @@ export const api = {
   evaluateMemoryContext: () =>
     request<MemoryEvaluation>('/memory/evaluate', { method: 'POST' }),
   settings: () => request<Settings>('/settings'),
+  providers: () => request<ProviderCatalog>('/providers'),
+  geocode: (query: string) => request<ProviderObservation>('/providers/geocode', { method: 'POST', body: json({ query, max_results: 5 }) }),
+  routeLookup: (body: { origin_latitude: number; origin_longitude: number; destination_latitude: number; destination_longitude: number }) => request<ProviderObservation>('/providers/route', { method: 'POST', body: json(body) }),
+  weatherLookup: (body: { latitude: number; longitude: number; forecast_days: number }) => request<ProviderObservation>('/providers/weather', { method: 'POST', body: json(body) }),
   updateSettings: (body: { default_currency: string }) =>
     request<Preference>('/settings', { method: 'PUT', body: json(body) }),
   evaluations: () => request<{ items: EvaluationRun[] }>('/evaluations'),

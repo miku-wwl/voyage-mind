@@ -4,6 +4,7 @@ import {
   BrainCircuit,
   Compass,
   FlaskConical,
+  Globe,
   Map,
   Plus,
   Settings,
@@ -31,6 +32,7 @@ export const sidebarData: SidebarData = {
         { title: 'New Trip', url: '/new-trip', icon: Plus },
         { title: 'My Trips', url: '/trips', icon: Map },
         { title: 'Saved Places', url: '/places', icon: Bookmark },
+        { title: 'Read-only Tools', url: '/tools', icon: Globe },
       ],
     },
     {

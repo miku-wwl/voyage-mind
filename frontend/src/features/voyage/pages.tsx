@@ -41,6 +41,7 @@ import {
   type MemoryEvaluation,
   type Place,
   type Preference,
+  type ProviderObservation,
   type SavedPlace,
   type Trip,
   type TripRequest,
@@ -755,7 +756,7 @@ export function SettingsPage() {
     <PageFrame title='Settings' description='Review the active research configuration and local appearance'>
       {query.isPending ? <LoadingCard label='Loading settings…' /> : query.error ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : <div className='grid gap-6 xl:grid-cols-2'>
         <Card><CardHeader><CardTitle>Agent runtime</CardTitle><CardDescription>Read-only runtime limits are managed through environment configuration.</CardDescription></CardHeader><CardContent className='space-y-4'>
-          <InfoLine label='Agent mode' value={query.data.agent_mode} /><InfoLine label='Model provider' value={query.data.model_provider} /><InfoLine label='Live model ready' value={query.data.live_model_ready ? 'Yes' : 'No'} /><InfoLine label='Model name' value={query.data.model_name} /><InfoLine label='Travel data mode' value={query.data.data_mode} /><InfoLine label='Max graph steps' value={String(query.data.max_steps)} /><InfoLine label='Max tool calls' value={String(query.data.max_tool_calls)} /><InfoLine label='Timeout' value={`${query.data.timeout_seconds} seconds`} /><InfoLine label='Max output tokens' value={String(query.data.max_output_tokens)} /><InfoLine label='Per-run estimated cost cap' value={`USD ${query.data.model_run_cost_cap_usd}`} /><InfoLine label='Batch estimated cost cap' value={`USD ${query.data.model_batch_cost_cap_usd}`} /><InfoLine label='Batch ID' value={query.data.model_batch_id} /><InfoLine label='Batch estimated usage' value={`USD ${query.data.model_batch_estimated_cost_usd}`} /><InfoLine label='Batch reserved' value={`USD ${query.data.model_batch_reserved_cost_usd}`} /><InfoLine label='Batch unknown hold' value={`USD ${query.data.model_batch_unknown_cost_usd}`} /><InfoLine label='Pricing version' value={query.data.model_pricing_version ?? 'Not configured'} />
+          <InfoLine label='Model mode' value={query.data.model_mode} /><InfoLine label='Agent mode (legacy)' value={query.data.agent_mode} /><InfoLine label='Model provider' value={query.data.model_provider} /><InfoLine label='Live model ready' value={query.data.live_model_ready ? 'Yes' : 'No'} /><InfoLine label='Model name' value={query.data.model_name} /><InfoLine label='Travel data mode' value={query.data.data_mode} /><InfoLine label='Max graph steps' value={String(query.data.max_steps)} /><InfoLine label='Max tool calls' value={String(query.data.max_tool_calls)} /><InfoLine label='Timeout' value={`${query.data.timeout_seconds} seconds`} /><InfoLine label='Max output tokens' value={String(query.data.max_output_tokens)} /><InfoLine label='Per-run estimated cost cap' value={`USD ${query.data.model_run_cost_cap_usd}`} /><InfoLine label='Batch estimated cost cap' value={`USD ${query.data.model_batch_cost_cap_usd}`} /><InfoLine label='Batch ID' value={query.data.model_batch_id} /><InfoLine label='Batch estimated usage' value={`USD ${query.data.model_batch_estimated_cost_usd}`} /><InfoLine label='Batch reserved' value={`USD ${query.data.model_batch_reserved_cost_usd}`} /><InfoLine label='Batch unknown hold' value={`USD ${query.data.model_batch_unknown_cost_usd}`} /><InfoLine label='Pricing version' value={query.data.model_pricing_version ?? 'Not configured'} />
           {query.data.live_model_blockers.length > 0 && <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground'><p className='font-medium text-foreground'>Live model is not ready</p><ul className='mt-2 list-disc space-y-1 pl-4'>{query.data.live_model_blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul></div>}
           <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground'>Model caps are enforced with local estimates and do not guarantee the provider invoice. Confirmed billing is not available in VoyageMind. Calls require both positive caps and a versioned input/output price card. API keys stay in the backend environment and are never returned to this browser.</div>
         </CardContent></Card>
@@ -764,6 +765,132 @@ export function SettingsPage() {
           <Card><CardHeader><CardTitle>Data and privacy</CardTitle><CardDescription>Local research workspace boundaries</CardDescription></CardHeader><CardContent className='space-y-2 text-sm text-muted-foreground'><p>Trips, preferences, tool call summaries, evaluation results and graph checkpoints are stored in PostgreSQL.</p><p>Static city coordinates carry Wikidata CC0 provenance. Route durations, accommodation and activities are deterministic simulated estimates.</p><p>Fixture runs report no model token usage or cost. No booking or payment action exists in this version.</p></CardContent></Card>
         </div>
       </div>}
+    </PageFrame>
+  )
+}
+
+function ProviderObservationCard({ title, observation }: { title: string; observation?: ProviderObservation }) {
+  if (!observation) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{observation.availability} · {observation.data_mode} · {observation.freshness}</CardDescription>
+      </CardHeader>
+      <CardContent className='space-y-2 text-sm'>
+        {observation.error && <p className='rounded-md border border-amber-500/30 bg-amber-500/5 p-3'>{observation.error.message}</p>}
+        <p className='text-xs text-muted-foreground'>{observation.source_title} · {observation.license} · Retrieved {observation.retrieved_at ?? 'not available'}</p>
+        <p className='text-xs text-muted-foreground'>{observation.attribution} · Cache {observation.cache_hit ? `hit (${observation.cache_age_seconds ?? 0}s)` : `${observation.cache_ttl_seconds}s TTL`}</p>
+        <pre className='max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs'>{JSON.stringify(observation.data ?? observation.error, null, 2)}</pre>
+      </CardContent>
+    </Card>
+  )
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  min?: number
+  max?: number
+}) {
+  return (
+    <label className={fieldLabel}>
+      {label}
+      <Input type='number' step='any' min={min} max={max} required value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  )
+}
+
+export function ReadOnlyToolsPage() {
+  const catalog = useQuery({ queryKey: ['providers'], queryFn: api.providers })
+  const [placeQuery, setPlaceQuery] = useState('Auckland, New Zealand')
+  const [weatherLatitude, setWeatherLatitude] = useState('-36.8509')
+  const [weatherLongitude, setWeatherLongitude] = useState('174.7645')
+  const [forecastDays, setForecastDays] = useState('3')
+  const [originLatitude, setOriginLatitude] = useState('-36.8509')
+  const [originLongitude, setOriginLongitude] = useState('174.7645')
+  const [destinationLatitude, setDestinationLatitude] = useState('-37.7870')
+  const [destinationLongitude, setDestinationLongitude] = useState('175.2793')
+  const enabled = catalog.data?.live_provider_calls_enabled === true
+  const geocode = useMutation({ mutationFn: api.geocode, onError: (error) => toast.error(error.message) })
+  const route = useMutation({ mutationFn: api.routeLookup, onError: (error) => toast.error(error.message) })
+  const weather = useMutation({ mutationFn: api.weatherLookup, onError: (error) => toast.error(error.message) })
+  const callDisabled = !enabled || catalog.isPending
+
+  return (
+    <PageFrame title='Read-only travel tools' description='Provider policy, explicit live lookups, and traceable data modes'>
+      {catalog.isPending ? <LoadingCard label='Loading provider catalog…' /> : catalog.error ? <ErrorNotice error={catalog.error} retry={() => void catalog.refetch()} /> : <>
+        <div className='rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm'>
+          <p className='font-medium'>External requests are {enabled ? 'enabled by server configuration' : 'disabled'}.</p>
+          <p className='mt-1 text-muted-foreground'>{catalog.data.notice} Each live query below runs only after you submit it. Do not send a home address, private trip details, or other confidential location data. Results remain in the browser response and short-lived server memory; they are not saved to trip records.</p>
+          <p className='mt-2 text-xs text-muted-foreground'>Model mode: {catalog.data.model_mode} · Travel data mode: {catalog.data.data_mode}. These settings are independent; a fixture model can use live read-only data, and a live model can use simulated data.</p>
+        </div>
+        <div className='grid gap-4 lg:grid-cols-3'>
+          {catalog.data.providers.map((provider) => <Card key={provider.id}>
+            <CardHeader><CardTitle>{provider.id.replaceAll('_', ' ')}</CardTitle><CardDescription>{provider.capabilities.join(' · ')}</CardDescription></CardHeader>
+            <CardContent className='space-y-2 text-sm'>
+              <p><span className='font-medium'>Status:</span> {provider.enabled ? 'Enabled' : 'Disabled'} · {provider.mode}</p>
+              <p><span className='font-medium'>License:</span> {provider.license}</p>
+              <p><span className='font-medium'>Use:</span> {provider.commercial_use}</p>
+              <p><span className='font-medium'>Limits:</span> {provider.rate_limit}</p>
+              <p><span className='font-medium'>In-memory cache TTL:</span> {provider.cache_ttl_seconds}s</p>
+              <a className='inline-flex items-center gap-1 text-primary underline' href={provider.terms_url} target='_blank' rel='noreferrer'>Provider terms and policy <ExternalLink className='size-3.5' /></a>
+            </CardContent>
+          </Card>)}
+        </div>
+        <div className='grid gap-6 xl:grid-cols-2'>
+          <Card>
+            <CardHeader><CardTitle>Geocode a public place</CardTitle><CardDescription>One explicit Nominatim search; no keystroke autocomplete.</CardDescription></CardHeader>
+            <CardContent>
+              <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); geocode.mutate(placeQuery) }}>
+                <label className={fieldLabel} htmlFor='provider-place-query'>Public city or place name</label>
+                <Input id='provider-place-query' value={placeQuery} maxLength={150} onChange={(event) => setPlaceQuery(event.target.value)} />
+                <p className='text-xs text-muted-foreground'>Nominatim's public service has a strict maximum of 1 request per second for this application, requires attribution and caching, and asks that personal or confidential data not be submitted. See its policy above.</p>
+                <Button type='submit' disabled={callDisabled || geocode.isPending || !placeQuery.trim()}><Search />{geocode.isPending ? 'Searching…' : 'Search provider'}</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <ProviderObservationCard title='Geocoding observation' observation={geocode.data} />
+          <Card>
+            <CardHeader><CardTitle>Driving route</CardTitle><CardDescription>WGS84 coordinates are sent to the public OSRM demo service.</CardDescription></CardHeader>
+            <CardContent>
+              <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); route.mutate({ origin_latitude: Number(originLatitude), origin_longitude: Number(originLongitude), destination_latitude: Number(destinationLatitude), destination_longitude: Number(destinationLongitude) }) }}>
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  <NumberField label='Route origin latitude' value={originLatitude} onChange={setOriginLatitude} min={-90} max={90} />
+                  <NumberField label='Route origin longitude' value={originLongitude} onChange={setOriginLongitude} min={-180} max={180} />
+                  <NumberField label='Route destination latitude' value={destinationLatitude} onChange={setDestinationLatitude} min={-90} max={90} />
+                  <NumberField label='Route destination longitude' value={destinationLongitude} onChange={setDestinationLongitude} min={-180} max={180} />
+                </div>
+                <p className='text-xs text-muted-foreground'>The demo is for reasonable non-commercial use, at no more than 1 request per second, with no uptime guarantee. Returned road geometry is provider data, not the app's straight-line illustration.</p>
+                <Button type='submit' disabled={callDisabled || route.isPending}><MapPin />{route.isPending ? 'Routing…' : 'Get route'}</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <ProviderObservationCard title='Route observation' observation={route.data} />
+          <Card>
+            <CardHeader><CardTitle>Weather forecast</CardTitle><CardDescription>Forecast for coordinates and a bounded 1–7 day window.</CardDescription></CardHeader>
+            <CardContent>
+              <form className='space-y-3' onSubmit={(event) => { event.preventDefault(); weather.mutate({ latitude: Number(weatherLatitude), longitude: Number(weatherLongitude), forecast_days: Number(forecastDays) }) }}>
+                <div className='grid gap-3 sm:grid-cols-3'>
+                  <NumberField label='Latitude' value={weatherLatitude} onChange={setWeatherLatitude} min={-90} max={90} />
+                  <NumberField label='Longitude' value={weatherLongitude} onChange={setWeatherLongitude} min={-180} max={180} />
+                  <NumberField label='Forecast days' value={forecastDays} onChange={setForecastDays} min={1} max={7} />
+                </div>
+                <p className='text-xs text-muted-foreground'>Open-Meteo's free endpoint is limited to non-commercial evaluation and prototyping, has no uptime guarantee, and requires CC BY 4.0 attribution. Forecasts are model estimates, not guarantees.</p>
+                <Button type='submit' disabled={callDisabled || weather.isPending}><Compass />{weather.isPending ? 'Loading…' : 'Get forecast'}</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <ProviderObservationCard title='Forecast observation' observation={weather.data} />
+        </div>
+      </>}
     </PageFrame>
   )
 }
