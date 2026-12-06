@@ -265,8 +265,8 @@ try {
   await page.screenshot({ path: `${outputDir}/agent-activity-desktop-light.png`, fullPage: true })
 
   await page.goto(`${baseUrl}/evaluation`, { waitUntil: 'networkidle' })
-  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
-  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByLabel('Strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
   await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
   const evaluations = await responseJson('/evaluations')
   const evaluationId = evaluations.items[0].id
@@ -275,19 +275,19 @@ try {
   assert.equal(evaluation.results.length, 30)
   assert.ok(evaluation.results.every((result) => result.metrics.task_success))
   await page.reload({ waitUntil: 'networkidle' })
-  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByLabel('Strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
   await page.waitForFunction(() => {
     const latestRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('nz-reference-v1'))
-    return latestRun?.textContent?.includes('completed') && latestRun.textContent.includes('30 scenarios')
+    return latestRun?.textContent?.includes('completed') && latestRun.textContent.includes('30 scored')
   }, undefined, { timeout: 30_000 })
   await page.locator('button').filter({ hasText: 'nz-reference-v1' }).first().click()
   await page.getByText(`${evaluation.dataset_version} · ${evaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
   await page.getByText(evaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/evaluation-desktop-light.png`, fullPage: true })
 
-  await page.getByLabel('Evaluation dataset').selectOption('planning-research-v1')
-  await page.getByLabel('Evaluation strategy').selectOption('DETERMINISTIC_OR_TOOLS_BASELINE')
-  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByRole('combobox').nth(0).selectOption('planning-research-v1')
+  await page.getByLabel('Strategy').selectOption('DETERMINISTIC_OR_TOOLS_BASELINE')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
   await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
   const researchRuns = await responseJson('/evaluations')
   const researchEvaluationId = researchRuns.items.find((item) => item.dataset_version === 'planning-research-v1').id
@@ -306,14 +306,14 @@ try {
   assert.equal(researchEvaluation.summary.live_model_validation, 'NOT_TESTED')
   await page.waitForFunction(() => {
     const latestResearchRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('planning-research-v1'))
-    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scenarios')
+    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scored')
   }, undefined, { timeout: 30_000 })
   await page.getByText(`${researchEvaluation.dataset_version} · ${researchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
   await page.getByText(researchEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/planning-research-evaluation-desktop-light.png`, fullPage: true })
 
-  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
-  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByLabel('Strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
   await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
   const fixtureResearchRuns = await responseJson('/evaluations')
   const fixtureResearchEvaluationId = fixtureResearchRuns.items.find(
@@ -329,7 +329,7 @@ try {
   assert.equal(fixtureResearchEvaluation.summary.replanning_success_rate, 1)
   await page.waitForFunction(() => {
     const latestResearchRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('planning-research-v1'))
-    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scenarios')
+    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scored')
   }, undefined, { timeout: 30_000 })
   await page.getByText(`${fixtureResearchEvaluation.dataset_version} · ${fixtureResearchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
   await page.getByText(fixtureResearchEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
@@ -338,8 +338,8 @@ try {
   const parallelEvaluationPost = page.waitForResponse((response) =>
     response.url().endsWith('/api/evaluations') && response.request().method() === 'POST',
   )
-  await page.getByLabel('Evaluation strategy').selectOption('MULTI_AGENT_PARALLEL_RESEARCH')
-  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByLabel('Strategy').selectOption('MULTI_AGENT_PARALLEL_RESEARCH')
+  await page.getByRole('button', { name: 'Run offline evaluation' }).click()
   const parallelEvaluationStart = await parallelEvaluationPost
   assert.equal(parallelEvaluationStart.status(), 202)
   const parallelEvaluationId = (await parallelEvaluationStart.json()).id

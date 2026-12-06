@@ -538,6 +538,7 @@ export function EvaluationPage() {
                                   'not_tested_scenario_count',
                                   'mean_latency_ms',
                                   'mean_tool_call_count',
+                                  'mean_parallel_efficiency',
                                 ].includes(key)) &&
                               (typeof value === 'number' || value === null)
                           )
