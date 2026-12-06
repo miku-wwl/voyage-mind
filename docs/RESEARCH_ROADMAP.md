@@ -1,27 +1,27 @@
 # Research roadmap
 
-This file records follow-on experiments. They are not claimed as implemented in v0.1.0.
+This file records stage outcomes and the next research checkpoints. Research results remain separate from product-release readiness.
 
-## v0.2 — Planning strategies
+## Checkpoints
 
-Compare ReAct, plan-and-execute, and bounded reflection. Evaluate LLM-only candidate plans against the current LLM plus OR-Tools approach on a held-out suite; record tool trajectories, constraint violations, latency, and spend where a separately authorized live-model budget exists.
+| Stage | Status | Evidence / constraint |
+| --- | --- | --- |
+| v0.1.1 Runtime and container distribution | Baseline tagged on `main` | `54fb7fadd4abd74a6d43e2cfb6910292a7e33b96` |
+| v0.2.0 Planning research | `PARTIAL_GO` | Deterministic and fixture-backed planning comparisons passed; `LLM_DIRECT`, `PLAN_AND_EXECUTE`, and `REFLECTION` remain unimplemented. No stable release. See [v0.2.0 acceptance](research/v0.2.0-planning-research-acceptance.md). |
+| v0.3.0 Memory and context | `PARTIAL_GO` | CRUD, context strategies, offline evaluator, PostgreSQL migration, and browser flow passed. Retrieval is deterministic lexical overlap on 8 synthetic cases; no vector or live-model validation. No stable release. See [v0.3.0 acceptance](research/v0.3.0-memory-context-acceptance.md). |
+| v0.4.0 Multi-agent coordination | Next candidate | Compare single agent, sequential specialists, supervisor/workers, and parallel research using a shared budget and the same offline task suite. |
 
-## v0.3 — Memory and context
+## Research safeguards
 
-Study short-term state, confirmed user preferences, retrieval and context compression. Add semantic retrieval such as pgvector only when a measured need supports it; distinguish explicitly confirmed memory from single-trip constraints and model inferences.
+- Keep live-model validation, fixture results, and deterministic solver results clearly labeled as separate evidence.
+- Do not use paid model or embedding APIs, GPUs, cloud resources, booking, or payment tools without separate authorization.
+- Add vector retrieval only when a measured need, compatible migration plan, and authorized embedding option support it.
+- Keep datasets, source hashes, experiment outputs, cost status, and limitations with each stage report.
 
-## v0.4 — Multi-agent coordination
+## Follow-on questions
 
-Compare the single-agent graph with a supervisor and narrowly scoped transport, lodging, destination, budget, and independent-validator agents. Measure coordination cost and reliability against the single-agent baseline.
-
-## v0.5 — Real read-only environments
-
-Investigate MCP, browser use, tool discovery, and verified read-only travel data sources. Keep sources, freshness, license, access limits, and synthetic/live modes visible. Do not add booking or payment tools as a side effect of read-only research.
-
-## v0.6 — Agent optimization
-
-Study DSPy or equivalent prompt/tool-selection optimization, trajectory review, and feedback-driven improvement. Keep prompts, datasets, solver configuration, and evaluation hashes versioned.
-
-## v1.0 — Agent learning
-
-Only after stable datasets and evaluation: examine reward design, credit assignment, Agent Lightning, and reinforcement-learning approaches. Report prompt optimization, memory adaptation, policy changes, and actual model-weight training as different methods. Compute, model access, and spend require separate planning and authorization.
+- v0.2: implement and compare direct LLM planning, plan-and-execute, and reflection against the deterministic baseline when suitable model access is authorized.
+- v0.3: broaden memory cases with independent and adversarial examples; evaluate retrieval precision and constraint handling before considering embeddings.
+- v0.4: test task decomposition, handoff, isolated context, conflict resolution, partial failure, cancellation, duplicate tool calls, shared budgets, and parallel efficiency.
+- v0.5: research read-only data providers, MCP, and browser use while preserving source, license, freshness, and live/synthetic labels.
+- v0.6–v1.0: study optimization and learning only after stable evaluation sets exist; distinguish prompt or policy adaptation from model-weight training.
