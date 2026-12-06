@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup } from 'maplibre-gl'
+import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Itinerary } from './api'
+
+setWorkerUrl(maplibreWorkerUrl)
 
 export default function ItineraryMap({
   itinerary,
