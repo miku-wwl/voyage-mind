@@ -13,13 +13,14 @@ page.on('console', (message) => { if (message.type() === 'error') consoleErrors.
 page.on('pageerror', (error) => consoleErrors.push(error.message))
 
 async function waitForTripStatus(tripId, status) {
-  await page.waitForFunction(async ({ tripId: id, status: expected }) => {
+  const tripHandle = await page.waitForFunction(async ({ tripId: id, status: expected }) => {
     const response = await fetch(`/api/trips/${id}`, { cache: 'no-store' })
     if (!response.ok) return false
     const trip = await response.json()
     if (trip.status !== expected) return false
-    return expected !== 'planned' || (Array.isArray(trip.itinerary?.days) && trip.itinerary.days.length > 0)
+    return expected !== 'planned' || (Array.isArray(trip.itinerary?.days) && trip.itinerary.days.length > 0) ? trip : false
   }, { tripId, status }, { timeout: 120_000 })
+  return tripHandle.jsonValue()
 }
 
 async function responseJson(path) {
@@ -51,9 +52,20 @@ try {
   await page.waitForURL(/\/trips\/[0-9a-f-]+\?workspace=1/i)
   const tripId = new URL(page.url()).pathname.split('/').at(-1)
   assert.ok(tripId)
-  await waitForTripStatus(tripId, 'planned')
+  const observedTrip = await waitForTripStatus(tripId, 'planned')
 
   const initialTrip = await responseJson(`/trips/${tripId}`)
+  if (observedTrip.itinerary && !initialTrip.itinerary) {
+    const runs = await responseJson(`/runs?trip_id=${tripId}`)
+    const revisions = await responseJson(`/trips/${tripId}/revisions`)
+    console.error(JSON.stringify({
+      diagnostic: 'Trip lost its itinerary between API reads',
+      observed: { status: observedTrip.status, revision: observedTrip.current_revision, days: observedTrip.itinerary.days.length },
+      current: { status: initialTrip.status, revision: initialTrip.current_revision, itinerary: initialTrip.itinerary },
+      runs: runs.items.map((run) => ({ id: run.id, status: run.status, revision: run.trip_revision, failure_reason: run.failure_reason })),
+      revisions: revisions.map((revision) => ({ revision_number: revision.revision_number, has_itinerary: Boolean(revision.itinerary) })),
+    }))
+  }
   assert.equal(initialTrip.current_revision, 1)
   assert.ok(initialTrip.itinerary, 'Planned trip should include its persisted itinerary')
   assert.equal(initialTrip.itinerary.days.length, 3)
