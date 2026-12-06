@@ -1,6 +1,6 @@
 # VoyageMind v1.1–v2.0 Authorized Model Budget
 
-**Status:** The user authorized up to USD 5.00 in incremental AWS charges on 2026-12-07, with a USD 4.00 operational cap and USD 1.00 safety reserve. This file records the bounded plan; it is not evidence that any model call succeeded.
+**Status:** The user authorized up to USD 5.00 in incremental AWS charges on 2026-12-07, with a USD 4.00 operational cap and USD 1.00 safety reserve. Gate A has one failed live request; the actual usage tally appears below. No downstream paid phase has started.
 
 ## Provider and price card
 
@@ -8,7 +8,17 @@
 - The [official Sydney Bedrock Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-southeast-2/index.json) current on 2026-12-07 lists standard global cross-region text rates of USD 0.00032 per 1K input tokens and USD 0.00263 per 1K output tokens. The registered card is USD 0.32 / 2.63 per million tokens. No priority, flex, batch, caching, or reasoning premium is enabled.
 - Bedrock native structured outputs are not supported for this model. Candidate proposals use function/tool calling and Pydantic validation; evidence must not call this native constrained output.
 - DeepSeek's existing official API balance was inspected without a model request. Auto-recharge status could not be verified, so no DeepSeek inference will be charged. No top-up, card, or subscription was added.
-- Cost Explorer returned USD 0.00 for Amazon Bedrock on 2026-12-06. Billing data can lag, so this is only a preflight baseline. Each [Cost Explorer API request](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/) costs USD 0.01 and is counted inside the operational cap.
+- Cost Explorer returned USD 0.00 for Amazon Bedrock on UTC 2026-12-06 both before and after the live attempt. Billing data can lag, so neither query settles the failed call. Each [Cost Explorer API request](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/) costs USD 0.01 and is counted inside the operational cap.
+
+## Actual Gate A usage as of 2026-12-07 local time
+
+- One `Converse` request was attempted for `toolcall-smoke-destination-01` from source commit `ccc06dd260896eb89adf3def52db269e6e975d68`. AWS returned `ValidationException`; no model response or tool execution was observed.
+- The original adapter recorded no provider token usage or request ID. The application ledger records one `UNKNOWN` attempt and retains USD `0.005853` as unknown cost. Do not release this reservation based only on the failed request type.
+- The post-run Cost Explorer query returned USD `0.00` for Amazon Bedrock during UTC 2026-12-06. This is a delayed billing view, not proof that no charge occurred. Final AWS billing remains `PENDING`.
+- Two Cost Explorer requests have now been made (preflight and post-Gate-A). Their rate-card estimate is USD `0.02`; one final reconciliation request remains reserved at USD `0.01`.
+- Current conservative AWS incremental estimate: USD `0.025853` (`0.02` Cost Explorer request estimate plus `0.005853` unresolved model-call reservation). Planned inference remaining after the unknown hold and final-query reserve: USD `3.964147`; the USD `1.00` safety reserve is untouched.
+- No additional paid model request was made after the failure. Direct-vs-Hybrid and all later paid phases remain unstarted.
+- A likely cause is the root `title` included in Pydantic-generated tool schemas. AWS Nova's tool guide limits the top-level schema to `type`, `properties`, and `required` and lists `title` as unsupported. The original `ValidationException` message was not retained, so this remains an inference. The offline adapter has since been changed to remove that metadata; no live retry has validated the correction.
 
 ## Cumulative AWS limits
 
@@ -17,8 +27,8 @@
 | User-authorized cumulative AWS incremental charges | USD 5.00 |
 | Operational cap for all AWS charges | USD 4.00 |
 | Safety reserve, unavailable to experiments | USD 1.00 |
-| Cost Explorer preflight request already used | USD 0.01 |
-| Cost Explorer post-Gate-A and final reconciliation reserve | USD 0.02 |
+| Cost Explorer requests used (preflight and post-Gate-A) | USD 0.02 |
+| Final Cost Explorer reconciliation request reserved | USD 0.01 |
 | Shared model-inference campaign cap | USD 3.97 |
 
 All model phases use the same PostgreSQL `ModelBudgetBatch` ID, `voyagemind-v2.0-aws-cumulative`, with a USD 3.97 ceiling. A new process or phase does not reset that ledger. Each model call requires a conservative reservation, uses a maximum of 1,200 output tokens, and has no automatic provider retries. Missing usage stays reserved as unknown and stops later paid calls.
@@ -49,6 +59,6 @@ Gate A requires recorded model usage and request IDs, validated registered tool 
 
 ## Reconciliation limits
 
-The application ledger prices provider-reported tokens and is an estimate, not an invoice. Cost Explorer API calls cost USD 0.01 each and must also stay within the USD 4.00 operational cap. The preflight query and two reserved reconciliation queries are included above. If another chargeable AWS query or service becomes necessary, deduct its cost from the remaining model allocation before proceeding. Do not use the USD 1.00 reserve to force experiment completion.
+The application ledger prices provider-reported tokens and is an estimate, not an invoice. Cost Explorer API calls cost USD 0.01 each and must also stay within the USD 4.00 operational cap. The preflight and post-Gate-A queries have been used; one final query remains. If another chargeable AWS query or service becomes necessary, deduct its cost from the remaining model allocation before proceeding. Do not use the USD 1.00 reserve to force experiment completion.
 
 At close, report provider attempts, input/output tokens, settled estimates, reserved/unknown costs, Cost Explorer results, and newly created AWS resources separately. If billing has not caught up, report `AWS_FINAL_BILLING = PENDING` and retain the local estimate as unconfirmed.

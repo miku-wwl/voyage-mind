@@ -14,7 +14,7 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | Reward and CPU policy | Offline reward and frozen category-router comparison completed | Router matched but did not outperform the deterministic baseline |
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
-| Live LLM agents | Gate A v2 registered; live calls NOT_TESTED before execution | AWS Bedrock Nova 2 Lite is authorized under a shared USD 3.97 model cap; no live result is implied by this protocol |
+| Live LLM agents | Gate A v2 executed once and returned `NO_GO`; four later cases were `BLOCKED` | The first AWS Converse request returned `ValidationException`; token usage is unknown and USD 0.005853 remains held in the shared ledger. No tool call or model response was observed. |
 | Agent Lightning native rollout/training | NOT_EXECUTED | No native training runtime or GPU was used |
 | LLM weight training | NOT_EXECUTED | No model weights were trained or changed |
 
@@ -25,6 +25,8 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [Research results](RESEARCH_RESULTS.md) summarizes the frozen findings and the negative results.
 - [Reproducibility](REPRODUCIBILITY.md) records source and dataset hashes, run identifiers, and the offline command.
 - [v1.1.0 preflight](v1.1.0-preflight.md) records the Phase 0 repair, the verified checks, and the still-blocked live Gate A.
+- [Gate A v2 live result](v1.1.0-gate-a-v2-results.md) records the single failed Bedrock request, the unknown-cost hold, the post-run billing query, and the offline adapter correction.
+- [Gate A v2 raw result and ledger](../../research/results/v1.1.0/README.md) contain the preserved JSON evidence and a sanitized PostgreSQL usage snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.
 - [v1.0.0 evidence files](../../research/results/v1.0.0/README.md) index the retained scenario-level data and raw run exports.

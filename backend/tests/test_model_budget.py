@@ -13,6 +13,8 @@ from app.agent.budget import conservative_input_token_estimate, estimated_cost_f
 from app.agent.provider import (
     _extract_provider_request_id,
     _extract_token_usage,
+    _nova_json_schema,
+    _strip_hidden_reasoning,
     _strip_provider_response_headers,
     invoke_live_agent,
     live_model,
@@ -203,6 +205,67 @@ def test_provider_request_id_is_extracted_from_provider_errors() -> None:
     assert _extract_provider_request_id(SimpleNamespace(request_id="req-error-correlation-id")) == (
         "req-error-correlation-id"
     )
+    assert _extract_provider_request_id(
+        SimpleNamespace(
+            response={
+                "ResponseMetadata": {
+                    "RequestId": "req-botocore-error-id",
+                    "HTTPHeaders": {"authorization": "never-record-this"},
+                }
+            }
+        )
+    ) == "req-botocore-error-id"
+
+
+def test_nova_schema_removes_unsupported_pydantic_metadata() -> None:
+    schema = _nova_json_schema(
+        {
+            "title": "SearchArgs",
+            "description": "not allowed at the root",
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "title": "Limit",
+                    "default": 5,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                }
+            },
+            "required": ["limit"],
+            "additionalProperties": False,
+        }
+    )
+
+    assert schema == {
+        "type": "object",
+        "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 10}},
+        "required": ["limit"],
+    }
+
+
+def test_nova_schema_rejects_unexpanded_references_before_provider_call() -> None:
+    with pytest.raises(ValueError, match="inline referenced definitions"):
+        _nova_json_schema(
+            {
+                "type": "object",
+                "properties": {"item": {"$ref": "#/$defs/Item"}},
+                "$defs": {"Item": {"type": "string"}},
+            }
+        )
+
+
+def test_hidden_reasoning_is_removed_from_model_messages() -> None:
+    original = AIMessage(
+        content=[{"type": "text", "text": "<thinking>private deliberation</thinking>Safe answer."}],
+        additional_kwargs={"reasoningContent": {"text": "private reasoning"}, "visible": "kept"},
+    )
+
+    sanitized = _strip_hidden_reasoning(original)
+
+    assert sanitized.content == [{"type": "text", "text": "Safe answer."}]
+    assert sanitized.additional_kwargs == {"visible": "kept"}
+    assert "private" in str(original.content)
 
 
 def test_provider_response_headers_are_removed_before_checkpointing() -> None:
@@ -289,6 +352,76 @@ def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_header
     }
 
 
+def test_bedrock_tool_call_uses_nova_compatible_schemas_and_drops_reasoning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = AIMessage(
+        content="<thinking>private deliberation</thinking>",
+        tool_calls=[
+            {
+                "name": "search_places",
+                "args": {"city": "Rotorua"},
+                "id": "call-bedrock-tool-schema",
+                "type": "tool_call",
+            }
+        ],
+        usage_metadata={"input_tokens": 80, "output_tokens": 20, "total_tokens": 100},
+        response_metadata={"ResponseMetadata": {"RequestId": "req-bedrock-tool-schema"}},
+        additional_kwargs={"reasoningContent": {"text": "private"}},
+    )
+
+    class FakeBedrockModel:
+        bound_tools = None
+
+        def bind_tools(self, tools):
+            self.bound_tools = tools
+            return self
+
+        def invoke(self, messages):
+            assert messages
+            return response
+
+    fake_model = FakeBedrockModel()
+    settlements: list[tuple[str, tuple[int, int] | None, str | None]] = []
+    bedrock_settings = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="AWS_BEDROCK",
+        model_name="global.amazon.nova-2-lite-v1:0",
+        aws_region="ap-southeast-2",
+        max_cost_usd=Decimal("0.20"),
+        max_batch_cost_usd=Decimal("3.97"),
+        model_input_usd_per_million_tokens=Decimal("0.32"),
+        model_output_usd_per_million_tokens=Decimal("2.63"),
+        model_pricing_version="offline-test-bedrock-rate-card",
+    )
+    monkeypatch.setattr(provider, "live_model", lambda _settings: fake_model)
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-bedrock-schema")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
+            (attempt_id, usage, provider_request_id)
+        ),
+    )
+
+    result = invoke_live_agent(
+        [HumanMessage(content="Find the reference for Rotorua.")],
+        bedrock_settings,
+        "run-bedrock-schema",
+    )
+
+    assert fake_model.bound_tools is not None
+    assert len(fake_model.bound_tools) == len(AVAILABLE_TOOLS)
+    first_spec = fake_model.bound_tools[0]["function"]
+    assert first_spec["name"] == AVAILABLE_TOOLS[0].name
+    assert set(first_spec["parameters"]) == {"type", "properties", "required"}
+    assert all("title" not in str(tool["function"]["parameters"]) for tool in fake_model.bound_tools)
+    assert result.content == ""
+    assert result.additional_kwargs == {}
+    assert result.response_metadata == {"provider_request_id": "req-bedrock-tool-schema"}
+    assert settlements == [("attempt-bedrock-schema", (80, 20), "req-bedrock-tool-schema")]
+
+
 def test_live_tool_provider_failure_is_marked_unknown_without_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -369,3 +502,71 @@ def test_live_candidate_contract_parses_structured_output_and_settles_usage(
     assert proposal.candidate_cities == ["rotorua"]
     assert proposal.assumptions == ["reference only"]
     assert settlements == [("attempt-structured", (140, 24), "req-unit-test-structured")]
+
+
+def test_bedrock_candidate_proposal_uses_nova_schema_and_validates_tool_arguments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "name": "submit_candidate_proposal",
+                "args": {"candidate_cities": ["rotorua"], "assumptions": ["reference only"]},
+                "id": "call-bedrock-candidate",
+                "type": "tool_call",
+            }
+        ],
+        usage_metadata={"input_tokens": 140, "output_tokens": 24, "total_tokens": 164},
+        response_metadata={"headers": {"x-request-id": "req-bedrock-candidate"}},
+    )
+
+    class FakeBedrockModel:
+        bound_tools = None
+        tool_choice = None
+
+        def bind_tools(self, tools, *, tool_choice):
+            self.bound_tools = tools
+            self.tool_choice = tool_choice
+            return self
+
+        def invoke(self, messages):
+            assert messages
+            return response
+
+    fake_model = FakeBedrockModel()
+    settlements: list[tuple[str, tuple[int, int] | None, str | None]] = []
+    bedrock_settings = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="AWS_BEDROCK",
+        model_name="global.amazon.nova-2-lite-v1:0",
+        aws_region="ap-southeast-2",
+        max_cost_usd=Decimal("0.20"),
+        max_batch_cost_usd=Decimal("3.97"),
+        model_input_usd_per_million_tokens=Decimal("0.32"),
+        model_output_usd_per_million_tokens=Decimal("2.63"),
+        model_pricing_version="offline-test-bedrock-rate-card",
+    )
+    monkeypatch.setattr(provider, "live_model", lambda _settings: fake_model)
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-bedrock-candidate")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
+            (attempt_id, usage, provider_request_id)
+        ),
+    )
+
+    proposal = propose_live_candidates(
+        bedrock_settings,
+        TripRequest(goal="Plan a day in Rotorua.", destination="Rotorua", budget_total_minor=100_000),
+        [],
+        "run-bedrock-candidate",
+    )
+
+    assert proposal.candidate_cities == ["rotorua"]
+    assert proposal.assumptions == ["reference only"]
+    assert fake_model.tool_choice == "any"
+    assert fake_model.bound_tools[0]["function"]["name"] == "submit_candidate_proposal"
+    assert set(fake_model.bound_tools[0]["function"]["parameters"]) <= {"type", "properties", "required"}
+    assert settlements == [("attempt-bedrock-candidate", (140, 24), "req-bedrock-candidate")]
