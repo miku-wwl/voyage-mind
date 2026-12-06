@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from decimal import Decimal
 from ipaddress import ip_address
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
@@ -21,6 +23,7 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+psycopg://voyagemind:voyagemind@127.0.0.1:5432/voyagemind"
     )
+    database_password_file: str | None = None
     model_provider: Literal["FIXTURE_MODEL", "OPENAI_COMPATIBLE"] = "FIXTURE_MODEL"
     model_name: str = "fixture-nz-travel-v1"
     api_base: str | None = None
@@ -39,6 +42,23 @@ class Settings(BaseSettings):
     default_currency: str = "NZD"
     cors_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
     log_level: str = "INFO"
+
+    @property
+    def database_connection_url(self) -> str:
+        url = make_url(self.database_url)
+        if self.database_password_file:
+            try:
+                password = (
+                    Path(self.database_password_file)
+                    .read_text(encoding="utf-8")
+                    .rstrip("\r\n")
+                )
+            except (OSError, UnicodeError):
+                raise ValueError("Configured database password file could not be read") from None
+            if not password:
+                raise ValueError("Configured database password file is empty")
+            url = url.set(password=password)
+        return url.render_as_string(hide_password=False)
 
     @field_validator("api_base")
     @classmethod

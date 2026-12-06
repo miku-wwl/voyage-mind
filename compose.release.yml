@@ -4,7 +4,9 @@ services:
     environment:
       POSTGRES_USER: voyagemind
       POSTGRES_DB: voyagemind
-      POSTGRES_PASSWORD: ${VOYAGEMIND_POSTGRES_PASSWORD:?required}
+      POSTGRES_PASSWORD_FILE: /run/secrets/voyagemind_postgres_password
+    secrets:
+      - voyagemind_postgres_password
     volumes:
       - voyagemind_release_postgres_data:/var/lib/postgresql
     healthcheck:
@@ -18,7 +20,8 @@ services:
   backend:
     image: docker.io/minglai/voyagemind-backend:v0.1.1
     environment:
-      VOYAGEMIND_DATABASE_URL: postgresql+psycopg://voyagemind:${VOYAGEMIND_POSTGRES_PASSWORD}@postgres:5432/voyagemind
+      VOYAGEMIND_DATABASE_URL: postgresql+psycopg://voyagemind@postgres:5432/voyagemind
+      VOYAGEMIND_DATABASE_PASSWORD_FILE: /run/secrets/voyagemind_postgres_password
       VOYAGEMIND_MODEL_PROVIDER: ${VOYAGEMIND_MODEL_PROVIDER:-FIXTURE_MODEL}
       VOYAGEMIND_MODEL_NAME: ${VOYAGEMIND_MODEL_NAME:-fixture-nz-travel-v1}
       VOYAGEMIND_API_BASE: ${VOYAGEMIND_API_BASE:-}
@@ -37,6 +40,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    secrets:
+      - voyagemind_postgres_password
     healthcheck:
       test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
       interval: 10s
@@ -58,3 +63,7 @@ services:
 
 volumes:
   voyagemind_release_postgres_data:
+
+secrets:
+  voyagemind_postgres_password:
+    file: ./secrets/postgres_password.txt

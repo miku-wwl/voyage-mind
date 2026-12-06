@@ -316,7 +316,7 @@ def run_graph(
 ) -> dict[str, Any]:
     os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
     with psycopg.connect(
-        _checkpoint_dsn(settings.database_url),
+        _checkpoint_dsn(settings.database_connection_url),
         autocommit=True,
         row_factory=dict_row,
         connect_timeout=5,

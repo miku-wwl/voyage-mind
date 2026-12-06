@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.engine import make_url
 
 from app.agent.budget import conservative_input_token_estimate, estimated_cost_for_tokens
 from app.agent.provider import _extract_token_usage, live_model
@@ -89,6 +90,17 @@ def test_live_model_is_blocked_by_zero_budget_and_has_no_hidden_retries() -> Non
 
 def test_blank_api_key_is_not_treated_as_configured() -> None:
     assert Settings(api_key="").api_key is None
+
+
+def test_database_password_file_is_resolved_into_url(tmp_path) -> None:
+    password_file = tmp_path / "db-password"
+    password_file.write_text("x\n", encoding="utf-8")
+    config = Settings(
+        database_url="postgresql+psycopg://voyagemind@localhost:5432/voyagemind",
+        database_password_file=str(password_file),
+    )
+
+    assert make_url(config.database_connection_url).password == "x"
 
 
 @pytest.mark.parametrize("metadata", [None, [], "not-a-mapping"])

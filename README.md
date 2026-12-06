@@ -29,14 +29,19 @@ To stop the application, use `docker compose down`. This leaves the database vol
 
 ## Run the published images
 
-The v0.1.1 release Compose file runs the published backend and frontend images without local source, Python, or Node.js. It uses a separate named PostgreSQL volume and binds the UI to `127.0.0.1:4173`. Generate a URL-safe database password once, keep it for future restarts, then start the stack:
+The v0.1.1 release Compose file runs the published backend and frontend images without local source, Python, or Node.js. It uses a separate named PostgreSQL volume and binds the UI to `127.0.0.1:4173`. Create a local secret file once, keep it for future restarts, then start the stack:
 
 ```powershell
-$env:VOYAGEMIND_POSTGRES_PASSWORD = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
+New-Item -ItemType Directory -Force secrets | Out-Null
+if (-not (Test-Path -LiteralPath 'secrets/postgres_password.txt')) {
+  $dbPassword = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
+  [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'secrets/postgres_password.txt'), $dbPassword)
+  Remove-Variable dbPassword
+}
 docker compose -f compose.release.yml up -d
 ```
 
-The manifest uses the v0.1.1 image tags during publication; the final release manifest will pin their verified registry digests. Fixture Model, simulated travel data, and USD 0 model caps remain the defaults. The external model API key and positive cost limits are optional backend-only settings. To stop the stack without erasing its PostgreSQL volume, run `docker compose -f compose.release.yml down`; do not add `-v` unless you intend to delete that database.
+The password file is ignored by Git and mounted read-only into PostgreSQL and the backend. The manifest uses the v0.1.1 image tags during publication; the final release manifest will pin their verified registry digests. Fixture Model, simulated travel data, and USD 0 model caps remain the defaults. The external model API key and positive cost limits are optional backend-only settings. To stop the stack without erasing its PostgreSQL volume, run `docker compose -f compose.release.yml down`; do not add `-v` unless you intend to delete that database.
 
 ## Runtime and data limits
 

@@ -89,7 +89,11 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert resumed_cursor.text
     assert all(int(line.removeprefix("id: ")) > event_ids[-2] for line in resumed_cursor.text.splitlines() if line.startswith("id: "))
 
-    with psycopg.connect(_checkpoint_dsn(settings.database_url), autocommit=True, row_factory=dict_row) as connection:
+    with psycopg.connect(
+        _checkpoint_dsn(settings.database_connection_url),
+        autocommit=True,
+        row_factory=dict_row,
+    ) as connection:
         graph = build_graph(checkpointer=PostgresSaver(connection))
         state = graph.get_state({"configurable": {"thread_id": run_id}})
         assert state.values["status"] == "completed"

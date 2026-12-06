@@ -8,11 +8,12 @@ from app.persistence.models import Base
 
 config = context.config
 target_metadata = Base.metadata
+database_connection_url = settings.database_connection_url
 
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=settings.database_url,
+        url=database_connection_url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -24,7 +25,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     section = config.get_section(config.config_ini_section) or {}
-    section["sqlalchemy.url"] = settings.database_url
+    section["sqlalchemy.url"] = database_connection_url
     connectable = engine_from_config(
         section,
         prefix="sqlalchemy.",
