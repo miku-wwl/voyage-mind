@@ -5,6 +5,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -19,7 +20,7 @@ from sqlalchemy import select
 
 from app.agent.runtime import _checkpoint_dsn, build_graph
 from app.api.services import run_agent_task
-from app.config.settings import LIVE_MODEL_PROVIDERS, settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, live_provider_configuration_blockers, settings
 from app.domain.schemas import TripRequest
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
@@ -65,21 +66,99 @@ LEGACY_DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datase
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+@dataclass(frozen=True)
+class LiveProtocol:
+    name: str
+    study_id: str
+    dataset_path: Path
+    expected_dataset_sha256: str
+    expected_legacy_dataset_sha256: str
+    model_provider: str
+    model_candidate: str
+    input_price_usd_per_million: Decimal
+    output_price_usd_per_million: Decimal
+    pricing_version: str
+    per_run_cap_usd: Decimal
+    phase_cap_usd: Decimal
+    batch_cap_usd: Decimal
+    batch_id: str
+    batch_prefix: str
+    aws_region: str | None = None
+    authorized_max_usd: Decimal = Decimal("0")
+    operational_cap_usd: Decimal = Decimal("0")
+    safety_reserve_usd: Decimal = Decimal("0")
+    cost_explorer_preflight_usd: Decimal = Decimal("0")
+    cost_explorer_reserve_usd: Decimal = Decimal("0")
+
+
+AWS_PROTOCOL = LiveProtocol(
+    name="aws-v2",
+    study_id=STUDY_ID,
+    dataset_path=DATASET_PATH,
+    expected_dataset_sha256=EXPECTED_DATASET_SHA256,
+    expected_legacy_dataset_sha256=EXPECTED_LEGACY_DATASET_SHA256,
+    model_provider="AWS_BEDROCK",
+    model_candidate=LIVE_MODEL_CANDIDATE,
+    input_price_usd_per_million=LIVE_INPUT_PRICE_USD_PER_MILLION,
+    output_price_usd_per_million=LIVE_OUTPUT_PRICE_USD_PER_MILLION,
+    pricing_version=LIVE_PRICING_VERSION,
+    per_run_cap_usd=MAX_PER_RUN_USD,
+    phase_cap_usd=MAX_PHASE_USD,
+    batch_cap_usd=MAX_BATCH_USD,
+    batch_id=LIVE_BATCH_ID,
+    batch_prefix=LIVE_BATCH_PREFIX,
+    aws_region=LIVE_AWS_REGION,
+    authorized_max_usd=AWS_AUTHORIZED_MAX_USD,
+    operational_cap_usd=AWS_OPERATIONAL_CAP_USD,
+    safety_reserve_usd=AWS_AUTHORIZED_MAX_USD - AWS_OPERATIONAL_CAP_USD,
+    cost_explorer_preflight_usd=KNOWN_COST_EXPLORER_REQUESTS_USD,
+    cost_explorer_reserve_usd=FUTURE_COST_EXPLORER_RESERVE_USD,
+)
+DEEPSEEK_PROTOCOL = LiveProtocol(
+    name="deepseek-v1",
+    study_id="live-tool-calling-gate-a-deepseek-v1",
+    dataset_path=Path(__file__).parents[1]
+    / "app"
+    / "evaluation"
+    / "datasets"
+    / "live-tool-calling-gate-a-deepseek-v1.json",
+    expected_dataset_sha256="b8c1c636f3d46028c02c5a1e74453afebdee6a845e2ea9d3dbd4ab75212da6d4",
+    expected_legacy_dataset_sha256=EXPECTED_LEGACY_DATASET_SHA256,
+    model_provider="DEEPSEEK_API",
+    model_candidate="deepseek-flash",
+    input_price_usd_per_million=Decimal("0.30"),
+    output_price_usd_per_million=Decimal("1.20"),
+    pricing_version="deepseek-official-pricing-2026-12-07-peak",
+    per_run_cap_usd=Decimal("0.05"),
+    phase_cap_usd=Decimal("0.25"),
+    batch_cap_usd=Decimal("0.25"),
+    batch_id="voyagemind-v2.0-deepseek-gate-a",
+    batch_prefix="voyagemind-v2.0-deepseek-",
+    authorized_max_usd=Decimal("1.00"),
+    operational_cap_usd=Decimal("0.25"),
+    safety_reserve_usd=Decimal("0.75"),
+)
+LIVE_PROTOCOLS = {
+    AWS_PROTOCOL.name: AWS_PROTOCOL,
+    DEEPSEEK_PROTOCOL.name: DEEPSEEK_PROTOCOL,
+}
+
+
 def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run the preregistered VoyageMind tool-calling pilot in fixture or explicitly authorized live mode."
     )
     parser.add_argument("--mode", choices=("fixture", "live"), default="fixture")
+    parser.add_argument("--protocol", choices=tuple(LIVE_PROTOCOLS), default=AWS_PROTOCOL.name)
     parser.add_argument(
         "--approved-batch-budget-usd",
         type=Decimal,
-        help="Explicit AWS inference campaign budget; required in live mode and capped at the remaining USD 3.97 model allocation.",
+        help="Explicit provider inference campaign budget; required in live mode and capped by the selected protocol.",
     )
     parser.add_argument(
         "--phase-budget-usd",
         type=Decimal,
-        default=MAX_PHASE_USD,
-        help="Maximum AWS model spend for Gate A; the registered cap is USD 0.50.",
+        help="Optional phase cap; cannot exceed the selected protocol's registered phase cap.",
     )
     parser.add_argument(
         "--output",
@@ -109,17 +188,20 @@ def _git_state() -> tuple[str, bool]:
     return commit, dirty
 
 
-def _load_dataset() -> tuple[dict[str, Any], str]:
-    raw = DATASET_PATH.read_bytes()
+def _load_dataset(protocol: LiveProtocol = AWS_PROTOCOL) -> tuple[dict[str, Any], str]:
+    raw = protocol.dataset_path.read_bytes()
     dataset = json.loads(raw)
     dataset_sha256 = hashlib.sha256(raw).hexdigest()
-    if dataset.get("dataset_version") != STUDY_ID or dataset.get("study_status") != "REGISTERED_NOT_EXECUTED":
+    if (
+        dataset.get("dataset_version") != protocol.study_id
+        or dataset.get("study_status") != "REGISTERED_NOT_EXECUTED"
+    ):
         raise ValueError("The registered live smoke dataset does not match the expected study protocol.")
-    if dataset_sha256 != EXPECTED_DATASET_SHA256:
+    if dataset_sha256 != protocol.expected_dataset_sha256:
         raise ValueError("The registered smoke dataset changed; create and review a new protocol version first.")
     legacy_raw = LEGACY_DATASET_PATH.read_bytes()
     legacy = json.loads(legacy_raw)
-    if hashlib.sha256(legacy_raw).hexdigest() != EXPECTED_LEGACY_DATASET_SHA256:
+    if hashlib.sha256(legacy_raw).hexdigest() != protocol.expected_legacy_dataset_sha256:
         raise ValueError("The original registered dataset changed; live execution is blocked.")
     if dataset.get("cases") != legacy.get("cases"):
         raise ValueError("Gate A v2 must preserve the five originally registered task cases unchanged.")
@@ -134,6 +216,7 @@ def _validate_mode(
     approved_budget: Decimal | None,
     phase_budget: Decimal,
     dirty: bool,
+    protocol: LiveProtocol = AWS_PROTOCOL,
 ) -> bool:
     if mode == "fixture":
         if settings.model_provider != "FIXTURE_MODEL" or settings.model_mode != "FIXTURE_MODEL":
@@ -144,31 +227,36 @@ def _validate_mode(
             raise ValueError("Do not supply a paid budget approval for fixture mode.")
         return False
 
-    if approved_budget is None or not Decimal("0") < approved_budget <= MAX_BATCH_USD:
+    if approved_budget is None or not Decimal("0") < approved_budget <= protocol.batch_cap_usd:
         raise ValueError(
-            "Live mode requires --approved-batch-budget-usd greater than USD 0 and at most USD 3.97; "
-            "the USD 4 operational cap also reserves for Cost Explorer reconciliation requests."
+            f"Live mode requires --approved-batch-budget-usd greater than USD 0 and at most USD {protocol.batch_cap_usd}."
         )
-    if not Decimal("0") < phase_budget <= MAX_PHASE_USD:
-        raise ValueError("Gate A phase budget must be greater than USD 0 and at most USD 0.50.")
+    if not Decimal("0") < phase_budget <= protocol.phase_cap_usd:
+        raise ValueError(
+            f"Gate A phase budget must be greater than USD 0 and at most USD {protocol.phase_cap_usd}."
+        )
     if dirty:
         raise ValueError("Live mode requires a clean, committed worktree so every run has an exact source SHA.")
-    if settings.model_provider != "AWS_BEDROCK" or settings.model_mode != "LIVE_MODEL":
-        raise ValueError("Gate A v2 requires the explicitly registered AWS_BEDROCK LIVE_MODEL provider.")
-    if settings.model_name != LIVE_MODEL_CANDIDATE:
+    if settings.model_provider != protocol.model_provider or settings.model_mode != "LIVE_MODEL":
+        raise ValueError(
+            f"Selected protocol requires the {protocol.model_provider} LIVE_MODEL provider."
+        )
+    if settings.model_name != protocol.model_candidate:
         raise ValueError("The model differs from the preregistered candidate; update and version the protocol first.")
-    if settings.aws_region != LIVE_AWS_REGION:
+    if protocol.aws_region is not None and settings.aws_region != protocol.aws_region:
         raise ValueError("AWS region differs from the preregistered Gate A inference region.")
-    if settings.max_cost_usd <= 0 or settings.max_cost_usd > MAX_PER_RUN_USD:
-        raise ValueError("VOYAGEMIND_MAX_COST_USD must be positive and no more than USD 0.20 per run.")
+    if settings.max_cost_usd <= 0 or settings.max_cost_usd > protocol.per_run_cap_usd:
+        raise ValueError(
+            f"VOYAGEMIND_MAX_COST_USD must be positive and no more than USD {protocol.per_run_cap_usd} per run."
+        )
     if (
         settings.max_batch_cost_usd <= 0
-        or settings.max_batch_cost_usd > MAX_BATCH_USD
+        or settings.max_batch_cost_usd > protocol.batch_cap_usd
         or settings.max_batch_cost_usd > approved_budget
     ):
-        raise ValueError("VOYAGEMIND_MAX_BATCH_COST_USD must fit the USD 3.97 model allocation and approved amount.")
-    if settings.budget_batch_id != LIVE_BATCH_ID or not settings.budget_batch_id.startswith(LIVE_BATCH_PREFIX):
-        raise ValueError("VOYAGEMIND_BUDGET_BATCH_ID must use the single cumulative v2.0 AWS campaign ledger.")
+        raise ValueError("VOYAGEMIND_MAX_BATCH_COST_USD must fit the selected provider allocation and approval.")
+    if settings.budget_batch_id != protocol.batch_id or not settings.budget_batch_id.startswith(protocol.batch_prefix):
+        raise ValueError("VOYAGEMIND_BUDGET_BATCH_ID must use the selected protocol's cumulative campaign ledger.")
     if (
         settings.max_output_tokens > MAX_OUTPUT_TOKENS
         or settings.max_steps > MAX_STEPS
@@ -179,11 +267,14 @@ def _validate_mode(
     if (
         settings.model_input_usd_per_million_tokens is None
         or settings.model_output_usd_per_million_tokens is None
-        or settings.model_input_usd_per_million_tokens != LIVE_INPUT_PRICE_USD_PER_MILLION
-        or settings.model_output_usd_per_million_tokens != LIVE_OUTPUT_PRICE_USD_PER_MILLION
-        or settings.model_pricing_version != LIVE_PRICING_VERSION
+        or settings.model_input_usd_per_million_tokens != protocol.input_price_usd_per_million
+        or settings.model_output_usd_per_million_tokens != protocol.output_price_usd_per_million
+        or settings.model_pricing_version != protocol.pricing_version
     ):
-        raise ValueError("The versioned AWS Bedrock Nova 2 Lite price card must match the registered Gate A protocol.")
+        raise ValueError("The versioned provider price card must match the selected Gate A protocol.")
+    blockers = live_provider_configuration_blockers(settings)
+    if blockers:
+        raise ValueError("Provider preflight blocked: " + "; ".join(blockers))
     return True
 
 
@@ -263,11 +354,18 @@ def _checkpoint_message_trace(run_id: UUID) -> list[dict[str, Any]]:
     return trace
 
 
-def _evaluate_live_case(case_id: str, captured: dict[str, Any]) -> dict[str, Any]:
+def _evaluate_live_case(
+    case_id: str,
+    captured: dict[str, Any],
+    protocol: LiveProtocol = AWS_PROTOCOL,
+) -> dict[str, Any]:
     attempts = captured.get("model_call_attempts", [])
     tool_calls = captured.get("tool_calls", [])
     trace = captured.get("checkpoint_message_trace", [])
-    provider = captured.get("model_provider") == "AWS_BEDROCK" and captured.get("model_identifier") == LIVE_MODEL_CANDIDATE
+    provider = (
+        captured.get("model_provider") == protocol.model_provider
+        and captured.get("model_identifier") == protocol.model_candidate
+    )
     metered = bool(attempts) and all(
         item.get("status") == "ESTIMATED"
         and isinstance(item.get("input_tokens"), int)
@@ -391,7 +489,11 @@ def _evaluate_live_case(case_id: str, captured: dict[str, Any]) -> dict[str, Any
     return {"status": "PASS" if not failed else "FAIL", "checks": checks, "failed_checks": failed}
 
 
-def _create_run(request: TripRequest, case_id: str) -> tuple[UUID, UUID]:
+def _create_run(
+    request: TripRequest,
+    case_id: str,
+    study_id: str = STUDY_ID,
+) -> tuple[UUID, UUID]:
     request_data = request.model_dump(mode="json")
     with SessionLocal() as session:
         trip = Trip(
@@ -410,7 +512,7 @@ def _create_run(request: TripRequest, case_id: str) -> tuple[UUID, UUID]:
                 revision_number=1,
                 request_json=request_data,
                 itinerary_json=None,
-                reason=f"{STUDY_ID}:{case_id}",
+                reason=f"{study_id}:{case_id}",
             )
         )
         run = AgentRun(
@@ -436,7 +538,7 @@ def _create_run(request: TripRequest, case_id: str) -> tuple[UUID, UUID]:
                 node="research_smoke",
                 message="Preregistered tool-calling smoke case queued.",
                 data_json={
-                    "study_id": STUDY_ID,
+                    "study_id": study_id,
                     "scenario_id": case_id,
                     "evidence_mode": "LIVE_MODEL" if settings.model_provider in LIVE_MODEL_PROVIDERS else "OFFLINE_FIXTURE",
                 },
@@ -548,21 +650,24 @@ def _write_bundle(output_path: Path, bundle: dict[str, Any]) -> None:
 
 def main() -> int:
     args = _arguments()
+    protocol = LIVE_PROTOCOLS[args.protocol]
+    phase_budget = protocol.phase_cap_usd if args.phase_budget_usd is None else args.phase_budget_usd
     try:
         source_sha, worktree_dirty = _git_state()
         live_mode = _validate_mode(
             args.mode,
             args.approved_batch_budget_usd,
-            args.phase_budget_usd,
+            phase_budget,
             worktree_dirty,
+            protocol,
         )
-        dataset, dataset_sha = _load_dataset()
+        dataset, dataset_sha = _load_dataset(protocol)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Preflight blocked: {exc}", file=sys.stderr)
         return 2
 
     run_group_id = str(uuid4())
-    output_path = args.output or (REPO_ROOT / "work" / f"{STUDY_ID}-{run_group_id}.json")
+    output_path = args.output or (REPO_ROOT / "work" / f"{protocol.study_id}-{run_group_id}.json")
     if not output_path.is_absolute():
         output_path = (REPO_ROOT / output_path).resolve()
     if output_path.exists():
@@ -571,7 +676,8 @@ def main() -> int:
 
     now = datetime.now(timezone.utc).isoformat()
     bundle: dict[str, Any] = {
-        "study_id": STUDY_ID,
+        "study_id": protocol.study_id,
+        "protocol_profile": protocol.name,
         "dataset_version": dataset["dataset_version"],
         "dataset_sha256": dataset_sha,
         "prompt_version": PROMPT_VERSION,
@@ -586,11 +692,11 @@ def main() -> int:
         "worktree_dirty_at_start": worktree_dirty,
         "model_provider": settings.model_provider,
         "model_identifier": settings.model_name,
-        "aws_region": settings.aws_region if live_mode else None,
+        "aws_region": settings.aws_region if live_mode and protocol.aws_region is not None else None,
         "data_processing_region": (
             "Global cross-region inference profile; processing may occur in any supported AWS global region. "
             "Only synthetic, project-authored trip requests are sent."
-            if live_mode
+            if live_mode and protocol.model_provider == "AWS_BEDROCK"
             else None
         ),
         "provider_retries": 0 if live_mode else None,
@@ -599,18 +705,34 @@ def main() -> int:
         "api_base_recorded": False,
         "per_run_budget_cap_usd": str(settings.max_cost_usd),
         "batch_budget_cap_usd": str(settings.max_batch_cost_usd),
-        "phase_budget_cap_usd": str(args.phase_budget_usd) if live_mode else "0",
+        "phase_budget_cap_usd": str(phase_budget) if live_mode else "0",
         "phase_budget_used_usd": "0",
-        "phase_budget_remaining_usd": str(args.phase_budget_usd) if live_mode else "0",
-        "aws_authorized_max_usd": str(AWS_AUTHORIZED_MAX_USD) if live_mode else "0",
-        "aws_operational_cap_usd": str(AWS_OPERATIONAL_CAP_USD) if live_mode else "0",
-        "aws_safety_reserve_usd": str(AWS_AUTHORIZED_MAX_USD - AWS_OPERATIONAL_CAP_USD) if live_mode else "0",
-        "aws_model_inference_campaign_cap_usd": str(MAX_BATCH_USD) if live_mode else "0",
+        "phase_budget_remaining_usd": str(phase_budget) if live_mode else "0",
+        "provider_authorized_max_usd": str(protocol.authorized_max_usd) if live_mode else "0",
+        "provider_operational_cap_usd": str(protocol.operational_cap_usd) if live_mode else "0",
+        "provider_safety_reserve_usd": str(protocol.safety_reserve_usd) if live_mode else "0",
+        "provider_inference_campaign_cap_usd": str(protocol.batch_cap_usd) if live_mode else "0",
+        "aws_authorized_max_usd": (
+            str(protocol.authorized_max_usd) if live_mode and protocol.model_provider == "AWS_BEDROCK" else "0"
+        ),
+        "aws_operational_cap_usd": (
+            str(protocol.operational_cap_usd) if live_mode and protocol.model_provider == "AWS_BEDROCK" else "0"
+        ),
+        "aws_safety_reserve_usd": (
+            str(protocol.safety_reserve_usd) if live_mode and protocol.model_provider == "AWS_BEDROCK" else "0"
+        ),
+        "aws_model_inference_campaign_cap_usd": (
+            str(protocol.batch_cap_usd) if live_mode and protocol.model_provider == "AWS_BEDROCK" else "0"
+        ),
         "aws_known_cost_explorer_preflight_cost_usd": (
-            str(KNOWN_COST_EXPLORER_REQUESTS_USD) if live_mode else "0"
+            str(protocol.cost_explorer_preflight_usd)
+            if live_mode and protocol.model_provider == "AWS_BEDROCK"
+            else "0"
         ),
         "aws_future_cost_explorer_reserve_usd": (
-            str(FUTURE_COST_EXPLORER_RESERVE_USD) if live_mode else "0"
+            str(protocol.cost_explorer_reserve_usd)
+            if live_mode and protocol.model_provider == "AWS_BEDROCK"
+            else "0"
         ),
         "approved_batch_budget_usd": str(args.approved_batch_budget_usd)
         if args.approved_batch_budget_usd is not None
@@ -638,9 +760,11 @@ def main() -> int:
             )
             continue
         phase_used = _phase_cost_used(bundle["case_records"])
-        phase_remaining = args.phase_budget_usd - phase_used if live_mode else Decimal("0")
+        phase_remaining = phase_budget - phase_used if live_mode else Decimal("0")
         if live_mode and phase_remaining <= 0:
-            bundle["stopping_reason"] = "Gate A AWS phase budget reached; later model calls stopped for safety."
+            bundle["stopping_reason"] = (
+                f"Gate A {protocol.model_provider} phase budget reached; later model calls stopped for safety."
+            )
             bundle["phase_budget_used_usd"] = str(phase_used)
             bundle["phase_budget_remaining_usd"] = "0"
             bundle["case_records"].append(
@@ -652,7 +776,7 @@ def main() -> int:
             if live_mode:
                 settings.max_cost_usd = min(base_per_run_cap, phase_remaining)
             request = TripRequest.model_validate(case["request"])
-            run_id, trip_id = _create_run(request, case_id)
+            run_id, trip_id = _create_run(request, case_id, protocol.study_id)
             run_agent_task(
                 str(run_id),
                 str(trip_id),
@@ -665,7 +789,7 @@ def main() -> int:
             captured["expected_controls"] = case["expected_controls"]
             if live_mode:
                 captured["checkpoint_message_trace"] = _checkpoint_message_trace(run_id)
-                evaluation = _evaluate_live_case(case_id, captured)
+                evaluation = _evaluate_live_case(case_id, captured, protocol)
                 captured["gate_a_evaluation"] = evaluation
                 captured["outcome_status"] = (
                     "INFEASIBLE"
@@ -679,7 +803,7 @@ def main() -> int:
             if live_mode:
                 phase_used = _phase_cost_used(bundle["case_records"])
                 bundle["phase_budget_used_usd"] = str(phase_used)
-                bundle["phase_budget_remaining_usd"] = str(max(Decimal("0"), args.phase_budget_usd - phase_used))
+                bundle["phase_budget_remaining_usd"] = str(max(Decimal("0"), phase_budget - phase_used))
             if live_mode and _should_stop_live_batch(
                 captured,
                 allow_expected_infeasibility=(case_id == "toolcall-smoke-infeasible-05"),
@@ -731,7 +855,7 @@ def main() -> int:
     print(
         json.dumps(
             {
-                "study_id": STUDY_ID,
+                "study_id": protocol.study_id,
                 "execution_mode": bundle["execution_mode"],
                 "case_count": len(bundle["case_records"]),
                 "live_model_validation": bundle["live_model_validation"],

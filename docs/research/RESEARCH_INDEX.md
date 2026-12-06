@@ -15,6 +15,7 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
 | Live LLM agents | Gate A v2 executed once and returned `NO_GO`; four later cases were `BLOCKED` | The first AWS Converse request returned `ValidationException`; token usage is unknown and USD 0.005853 remains held in the shared ledger. No tool call or model response was observed. |
+| DeepSeek provider discovery | API key found in process/user environment; read-only balance and model-list checks passed; a separately capped Gate A protocol is registered | No inference has been executed in this protocol revision; automatic top-up status is not exposed by the read-only API responses. |
 | Agent Lightning native rollout/training | NOT_EXECUTED | No native training runtime or GPU was used |
 | LLM weight training | NOT_EXECUTED | No model weights were trained or changed |
 
@@ -26,6 +27,7 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [Reproducibility](REPRODUCIBILITY.md) records source and dataset hashes, run identifiers, and the offline command.
 - [v1.1.0 preflight](v1.1.0-preflight.md) records the Phase 0 repair, the verified checks, and the still-blocked live Gate A.
 - [Gate A v2 live result](v1.1.0-gate-a-v2-results.md) records the single failed Bedrock request, the unknown-cost hold, the post-run billing query, and the offline adapter correction.
+- [DeepSeek provider discovery and Gate A protocol](v1.1.0-deepseek-provider-discovery.md) records local API availability, read-only balance/model checks, the official price card, and the separate USD 0.25 campaign ceiling.
 - [Gate A v2 raw result and ledger](../../research/results/v1.1.0/README.md) contain the preserved JSON evidence and a sanitized PostgreSQL usage snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.

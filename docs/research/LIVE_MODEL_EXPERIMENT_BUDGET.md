@@ -59,6 +59,14 @@ Gate A requires recorded model usage and request IDs, validated registered tool 
 
 ## Reconciliation limits
 
-The application ledger prices provider-reported tokens and is an estimate, not an invoice. Cost Explorer API calls cost USD 0.01 each and must also stay within the USD 4.00 operational cap. The preflight and post-Gate-A queries have been used; one final query remains. If another chargeable AWS query or service becomes necessary, deduct its cost from the remaining model allocation before proceeding. Do not use the USD 1.00 reserve to force experiment completion.
+The application ledger prices provider-reported tokens and is an estimate, not an invoice. Cost Explorer API calls cost USD 0.01 each and must also stay within the USD 4.00 operational cap. The preflight, post-Gate-A, and final reconciliation queries have all been used (USD 0.03 estimated total). If another chargeable AWS query or service becomes necessary, deduct its cost from the remaining model allocation before proceeding. Do not use the USD 1.00 reserve to force experiment completion.
+
+## DeepSeek existing-balance allocation
+
+On 2026-12-07, read-only local discovery found `DEEPSEEK_API_KEY` in the current process and Windows user environments. The official `GET /user/balance` endpoint reported an available nonzero CNY topped-up balance and USD 0; `GET /models` returned `deepseek-flash` and `deepseek-v4-pro`. No inference request was sent during discovery. These endpoint responses do not report automatic top-up status.
+
+The user separately authorized at most USD 1.00 from existing DeepSeek balance. The Gate A protocol uses a stricter USD 0.25 campaign cap, USD 0.05 per run, a USD 0.75 held-back margin, and the official peak cache-miss rates of USD 0.30/M input and USD 1.20/M output. The selected model is `deepseek-flash`; retries are disabled. Provider usage is estimated in USD against peak prices. This allocation does not consume or offset the AWS budget. No top-up, card, subscription, or billing setting was changed.
+
+The final AWS Cost Explorer query returned USD 0.00 for Amazon Bedrock on UTC 2026-12-06 and 2026-12-07. The AWS `ValidationException` attempt still has unknown usage and its USD 0.005853 reservation remains held; delayed billing means `AWS_FINAL_BILLING = PENDING`. Three Cost Explorer requests have now been made, with a USD 0.03 rate-card estimate. The conservative AWS total estimate is USD 0.035853, and planned AWS model inference remaining under the USD 4.00 operational cap is USD 3.964147.
 
 At close, report provider attempts, input/output tokens, settled estimates, reserved/unknown costs, Cost Explorer results, and newly created AWS resources separately. If billing has not caught up, report `AWS_FINAL_BILLING = PENDING` and retain the local estimate as unconfirmed.

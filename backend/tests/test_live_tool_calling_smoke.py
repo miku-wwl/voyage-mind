@@ -4,6 +4,7 @@ import json
 from decimal import Decimal
 
 import pytest
+from pydantic import SecretStr
 
 from app.config.settings import Settings
 from app.domain.schemas import TripRequest
@@ -66,8 +67,75 @@ def test_live_mode_accepts_only_a_preregistered_bounded_configuration(
     assert smoke._validate_mode("live", smoke.MAX_BATCH_USD, smoke.MAX_PHASE_USD, dirty=False) is True
 
     monkeypatch.setattr(smoke, "settings", _live_settings(max_batch_cost_usd=Decimal("3.98")))
-    with pytest.raises(ValueError, match="must fit the USD 3.97 model allocation"):
+    with pytest.raises(ValueError, match="selected provider allocation"):
         smoke._validate_mode("live", smoke.MAX_BATCH_USD, smoke.MAX_PHASE_USD, dirty=False)
+
+
+def test_deepseek_gate_a_protocol_is_registered_and_matches_the_legacy_cases() -> None:
+    dataset, digest = smoke._load_dataset(smoke.DEEPSEEK_PROTOCOL)
+
+    assert digest == smoke.DEEPSEEK_PROTOCOL.expected_dataset_sha256
+    assert dataset["dataset_version"] == smoke.DEEPSEEK_PROTOCOL.study_id
+    assert dataset["cases"] == smoke._load_dataset(smoke.AWS_PROTOCOL)[0]["cases"]
+
+
+def test_live_mode_accepts_bounded_deepseek_protocol(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        smoke,
+        "settings",
+        Settings(
+            model_mode="LIVE_MODEL",
+            model_provider="DEEPSEEK_API",
+            model_name="deepseek-flash",
+            api_base="https://api.deepseek.com",
+            deepseek_api_key=SecretStr("test-key-not-used"),
+            max_cost_usd=Decimal("0.05"),
+            max_batch_cost_usd=Decimal("0.25"),
+            budget_batch_id="voyagemind-v2.0-deepseek-gate-a",
+            model_input_usd_per_million_tokens=Decimal("0.30"),
+            model_output_usd_per_million_tokens=Decimal("1.20"),
+            model_pricing_version="deepseek-official-pricing-2026-12-07-peak",
+        ),
+    )
+
+    assert smoke._validate_mode(
+        "live",
+        Decimal("0.25"),
+        Decimal("0.25"),
+        dirty=False,
+        protocol=smoke.DEEPSEEK_PROTOCOL,
+    ) is True
+
+
+def test_deepseek_gate_a_rejects_provider_budget_above_prepaid_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        smoke,
+        "settings",
+        Settings(
+            model_mode="LIVE_MODEL",
+            model_provider="DEEPSEEK_API",
+            model_name="deepseek-flash",
+            api_base="https://api.deepseek.com",
+            deepseek_api_key=SecretStr("test-key-not-used"),
+            max_cost_usd=Decimal("0.05"),
+            max_batch_cost_usd=Decimal("0.25"),
+            budget_batch_id="voyagemind-v2.0-deepseek-gate-a",
+            model_input_usd_per_million_tokens=Decimal("0.30"),
+            model_output_usd_per_million_tokens=Decimal("1.20"),
+            model_pricing_version="deepseek-official-pricing-2026-12-07-peak",
+        ),
+    )
+
+    with pytest.raises(ValueError, match="at most USD 0.25"):
+        smoke._validate_mode(
+            "live",
+            Decimal("0.26"),
+            Decimal("0.25"),
+            dirty=False,
+            protocol=smoke.DEEPSEEK_PROTOCOL,
+        )
 
 
 def test_live_mode_rejects_phase_budget_above_registered_gate_cap(
