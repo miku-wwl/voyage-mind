@@ -395,10 +395,16 @@ try {
   await page.getByText('VoyageMind · Local research mode').waitFor()
   await page.goto(`${baseUrl}/research`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Research Dashboard' }).waitFor()
-  await page.getByText('NOT_RUN · no matching frozen TRAIN policy and complete VALIDATION set.').waitFor()
+  await page.getByRole('heading', { name: 'Policy routers' }).waitFor({ timeout: 20_000 })
+  await page.getByRole('heading', { name: 'Experience modes' }).waitFor()
+  for (const mode of ['FIXED_STRATEGY', 'LEARNED_CATEGORY_ROUTER', 'NO_EXPERIENCE', 'EXPERIENCE_RETRIEVAL', 'EXPERIENCE_GUIDED_POLICY']) {
+    assert.equal(await page.getByText(mode, { exact: true }).count(), 1, `Expected stored paired replay mode ${mode}.`)
+  }
+  await page.getByText(/Approved category matches: 26/).waitFor()
   await page.getByRole('button', { name: 'Run memory/context fixtures' }).click()
   await page.getByText('8 scenarios · 16 combinations').waitFor({ timeout: 15_000 })
   assert.equal(await page.getByText(/model calls 0 · cost N\/A/).count(), 1)
+  await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important; }' })
   await page.screenshot({ path: `${outputDir}/research-dashboard-desktop-light.png`, fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   const hasResearchOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
@@ -420,6 +426,8 @@ try {
     '9 · Learned policy',
   ]
   for (const heading of demoHeadings) await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+  await page.getByText('EXISTING VALIDATION RESULTS', { exact: true }).waitFor()
+  await page.getByText('EXISTING OFFLINE REPLAY', { exact: true }).waitFor()
   await page.screenshot({ path: `${outputDir}/demonstrations-desktop-light.png`, fullPage: true })
   await page.getByRole('link', { name: 'Open trip template' }).first().click()
   await page.getByText('Demo template loaded.').waitFor()
