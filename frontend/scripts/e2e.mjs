@@ -217,7 +217,7 @@ try {
   await page.getByRole('button', { name: 'Run offline comparison' }).click()
   await page.getByText(/memory-context-v1 · 8 scenarios/).waitFor({ timeout: 10_000 })
   await page.getByRole('cell', { name: 'SEMANTIC_MEMORY' }).first().waitFor({ timeout: 10_000 })
-  await page.getByText('Offline memory comparison completed.').waitFor({ state: 'hidden', timeout: 10_000 })
+  await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important; }' })
   await page.screenshot({ path: `${outputDir}/memory-desktop-light.png`, fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   const hasMemoryOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
