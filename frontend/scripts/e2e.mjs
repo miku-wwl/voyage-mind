@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 
 const baseUrl = process.env.VOYAGEMIND_E2E_BASE_URL ?? 'http://127.0.0.1:5173'
 const outputDir = process.env.VOYAGEMIND_E2E_OUTPUT ?? 'test-results/e2e'
+const expectResearchEvidence = process.env.VOYAGEMIND_EXPECT_RESEARCH_EVIDENCE === 'true'
 await mkdir(outputDir, { recursive: true })
 
 const browser = await chromium.launch({ headless: true })
@@ -395,12 +396,16 @@ try {
   await page.getByText('VoyageMind · Local research mode').waitFor()
   await page.goto(`${baseUrl}/research`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Research Dashboard' }).waitFor()
-  await page.getByRole('heading', { name: 'Policy routers' }).waitFor({ timeout: 20_000 })
-  await page.getByRole('heading', { name: 'Experience modes' }).waitFor()
-  for (const mode of ['FIXED_STRATEGY', 'LEARNED_CATEGORY_ROUTER', 'NO_EXPERIENCE', 'EXPERIENCE_RETRIEVAL', 'EXPERIENCE_GUIDED_POLICY']) {
-    assert.equal(await page.getByText(mode, { exact: true }).count(), 1, `Expected stored paired replay mode ${mode}.`)
+  if (expectResearchEvidence) {
+    await page.getByRole('heading', { name: 'Policy routers' }).waitFor({ timeout: 20_000 })
+    await page.getByRole('heading', { name: 'Experience modes' }).waitFor()
+    for (const mode of ['FIXED_STRATEGY', 'RULE_BASED_ROUTER', 'LEARNED_CATEGORY_ROUTER', 'NO_EXPERIENCE', 'EXPERIENCE_RETRIEVAL', 'EXPERIENCE_GUIDED_POLICY']) {
+      assert.equal(await page.getByText(mode, { exact: true }).count(), 1, `Expected stored paired replay mode ${mode}.`)
+    }
+    await page.getByText(/Approved category matches: 26/).waitFor()
+  } else {
+    await page.getByText('NOT_RUN · no matching frozen TRAIN policy and complete VALIDATION set.').waitFor()
   }
-  await page.getByText(/Approved category matches: 26/).waitFor()
   await page.getByRole('button', { name: 'Run memory/context fixtures' }).click()
   await page.getByText('8 scenarios · 16 combinations').waitFor({ timeout: 15_000 })
   assert.equal(await page.getByText(/model calls 0 · cost N\/A/).count(), 1)
@@ -426,8 +431,12 @@ try {
     '9 · Learned policy',
   ]
   for (const heading of demoHeadings) await page.getByRole('heading', { name: heading, exact: true }).waitFor()
-  await page.getByText('EXISTING VALIDATION RESULTS', { exact: true }).waitFor()
-  await page.getByText('EXISTING OFFLINE REPLAY', { exact: true }).waitFor()
+  if (expectResearchEvidence) {
+    await page.getByText('EXISTING VALIDATION RESULTS', { exact: true }).waitFor()
+    await page.getByText('EXISTING OFFLINE REPLAY', { exact: true }).waitFor()
+  } else {
+    assert.equal(await page.getByText('NOT_RUN', { exact: true }).count(), 2, 'Research demos should remain NOT_RUN without a matching evidence group and frozen policy.')
+  }
   await page.screenshot({ path: `${outputDir}/demonstrations-desktop-light.png`, fullPage: true })
   await page.getByRole('link', { name: 'Open trip template' }).first().click()
   await page.getByText('Demo template loaded.').waitFor()
