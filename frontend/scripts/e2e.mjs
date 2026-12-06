@@ -218,8 +218,13 @@ try {
   await page.getByText(/memory-context-v1 · 8 scenarios/).waitFor({ timeout: 10_000 })
   await page.getByRole('cell', { name: 'SEMANTIC_MEMORY' }).first().waitFor({ timeout: 10_000 })
   await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important; }' })
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    window.scrollTo(0, 0)
+  })
   await page.screenshot({ path: `${outputDir}/memory-desktop-light.png`, fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => window.scrollTo(0, 0))
   const hasMemoryOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
   assert.equal(hasMemoryOverflow, false, 'Memory workspace should not overflow horizontally on mobile.')
   await page.screenshot({ path: `${outputDir}/memory-mobile-light.png`, fullPage: true })
