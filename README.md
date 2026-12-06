@@ -41,7 +41,7 @@ if (-not (Test-Path -LiteralPath 'secrets/postgres_password.txt')) {
 docker compose -f compose.release.yml up -d
 ```
 
-The password file is ignored by Git and mounted read-only into PostgreSQL and the backend. The manifest uses the v0.1.1 image tags during publication; the final release manifest will pin their verified registry digests. Fixture Model, simulated travel data, and USD 0 model caps remain the defaults. The external model API key and positive cost limits are optional backend-only settings. To stop the stack without erasing its PostgreSQL volume, run `docker compose -f compose.release.yml down`; do not add `-v` unless you intend to delete that database.
+The password file is ignored by Git and mounted read-only into PostgreSQL and the backend. The manifest pins the public v0.1.1 backend and frontend images to their verified OCI index digests. Fixture Model, simulated travel data, and USD 0 model caps remain the defaults. If another local VoyageMind stack already uses port 4173, set `$env:VOYAGEMIND_FRONTEND_PORT = '4174'` before starting this one. The external model API key and positive cost limits are optional backend-only settings. To stop the stack without erasing its PostgreSQL volume, run `docker compose -f compose.release.yml down`; do not add `-v` unless you intend to delete that database.
 
 ## Runtime and data limits
 
