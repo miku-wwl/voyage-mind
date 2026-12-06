@@ -52,6 +52,7 @@ try {
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Overview' }).waitFor()
   assert.equal(await page.getByText('VoyageMind · Local research mode').count(), 1)
+  assert.equal((await responseJson('/settings')).default_currency, 'NZD')
   await page.screenshot({ path: `${outputDir}/overview-desktop-light.png`, fullPage: true })
 
   await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
@@ -162,7 +163,6 @@ try {
   assert.ok(preferences.some((item) => item.key === 'preferred_destinations' && item.active))
 
   await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
-  assert.equal(await page.getByLabel('Currency').inputValue(), 'NZD')
   await page.getByRole('button', { name: 'Save as draft' }).click()
   await page.waitForURL(/\/trips\/[0-9a-f-]+$/i)
   const preferenceTripId = new URL(page.url()).pathname.split('/').at(-1)
