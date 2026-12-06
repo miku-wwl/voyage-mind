@@ -1,0 +1,27 @@
+{
+  "stage": "v0.7.0-agent-learning",
+  "reward_version": "voyagemind-reward-v1",
+  "reward_weights": {
+    "task_completion": 0.25,
+    "hard_constraint_satisfaction": 0.3,
+    "budget_compliance": 0.1,
+    "time_feasibility": 0.1,
+    "route_feasibility": 0.05,
+    "preference_satisfaction": 0.05,
+    "tool_efficiency": 0.05,
+    "cost_efficiency": 0.05,
+    "replanning_quality": 0.05
+  },
+  "experience_modes": [
+    "NO_EXPERIENCE",
+    "EXPERIENCE_RETRIEVAL",
+    "EXPERIENCE_GUIDED_POLICY"
+  ],
+  "policy_algorithm": "TABULAR_CONTEXTUAL_EMPIRICAL_REWARD_ROUTER",
+  "training_split": "TRAIN",
+  "evaluation_split": "VALIDATION",
+  "held_out_test": "SEALED",
+  "model_weight_training": "NOT_EXECUTED",
+  "live_model_calls": 0,
+  "source_git_sha": "ff08b5e767871cded65a774e40c5b834b5d1326f"
+}

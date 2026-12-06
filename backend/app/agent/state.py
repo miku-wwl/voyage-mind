@@ -16,6 +16,8 @@ class AgentState(TypedDict, total=False):
     tool_call_count: int
     observations: list[dict[str, Any]]
     simulated_tool_failures: dict[str, int]
+    simulated_tool_failure_once: bool
+    simulated_tool_result_injections: dict[str, str]
     candidate_cities: list[str]
     assumptions: list[str]
     itinerary: dict[str, Any]

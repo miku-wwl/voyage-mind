@@ -80,7 +80,13 @@ def append_event(
         session.commit()
 
 
-def run_agent_task(run_id_text: str, trip_id_text: str, *, resume: bool = False) -> None:
+def run_agent_task(
+    run_id_text: str,
+    trip_id_text: str,
+    *,
+    resume: bool = False,
+    research_simulation: dict[str, Any] | None = None,
+) -> None:
     run_id = UUID(run_id_text)
     trip_id = UUID(trip_id_text)
     started = time.perf_counter()
@@ -128,6 +134,7 @@ def run_agent_task(run_id_text: str, trip_id_text: str, *, resume: bool = False)
             event_sink,
             cancel_check,
             resume=resume,
+            research_simulation=research_simulation,
         )
     except Exception as exc:
         reason = str(exc).strip() or exc.__class__.__name__

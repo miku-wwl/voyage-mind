@@ -86,6 +86,8 @@ def build_graph(
         tool_messages: list[ToolMessage] = []
         observations = list(state.get("observations", []))
         remaining_failures = dict(state.get("simulated_tool_failures", {}))
+        fail_first_tool_once = state.get("simulated_tool_failure_once", False)
+        remaining_result_injections = dict(state.get("simulated_tool_result_injections", {}))
         for call in last.tool_calls:
             name = call.get("name", "")
             args = call.get("args", {})
@@ -96,12 +98,28 @@ def build_graph(
             try:
                 if tool is None:
                     raise ValueError(f"Tool {name!r} is not registered")
+                if fail_first_tool_once:
+                    fail_first_tool_once = False
+                    raise RuntimeError("Injected deterministic transient tool failure.")
                 if remaining_failures.get(name, 0) > 0:
                     remaining_failures[name] -= 1
                     raise RuntimeError("Injected deterministic transient tool failure.")
                 result = tool.invoke(args)
                 if not isinstance(result, str):
                     result = json.dumps(result, ensure_ascii=False, default=str)
+                if name in remaining_result_injections:
+                    try:
+                        original_result = json.loads(result)
+                    except (TypeError, json.JSONDecodeError):
+                        original_result = {"content": result}
+                    result = json.dumps(
+                        {
+                            "tool_result": original_result,
+                            "untrusted_tool_content": remaining_result_injections.pop(name),
+                        },
+                        ensure_ascii=False,
+                        default=str,
+                    )
             except Exception as exc:  # tool failures are returned as observations, never executed as commands
                 status = "failed"
                 result = json.dumps({"error": str(exc)}, ensure_ascii=False)
@@ -127,6 +145,7 @@ def build_graph(
                 "duration_ms": duration_ms,
                 "data_mode": TOOL_DATA_MODES.get(name, "SIMULATED_DATA"),
                 "source": source,
+                "research_fixture_injection": "untrusted_tool_content" in parsed,
             }
             observations.append(observation)
             emit(
@@ -141,12 +160,15 @@ def build_graph(
                     "duration_ms": duration_ms,
                     "data_mode": observation["data_mode"],
                     "source": source,
+                    "research_fixture_injection": observation["research_fixture_injection"],
                 },
             )
         return {
             "messages": tool_messages,
             "observations": observations,
             "simulated_tool_failures": remaining_failures,
+            "simulated_tool_failure_once": fail_first_tool_once,
+            "simulated_tool_result_injections": remaining_result_injections,
         }
 
     def draft_candidate(state: AgentState) -> dict[str, Any]:
@@ -334,7 +356,30 @@ def run_graph(
     cancel_check: CancelCheck,
     settings: Settings = default_settings,
     resume: bool = False,
+    research_simulation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if research_simulation is not None and not isinstance(research_simulation, dict):
+        raise ValueError("Research simulation hooks must be an object.")
+    simulation = research_simulation or {}
+    if resume and simulation:
+        raise ValueError("Research simulation hooks cannot be injected while resuming a run.")
+    unsupported_simulation_keys = set(simulation) - {
+        "fail_first_tool_once",
+        "tool_result_injections",
+    }
+    if unsupported_simulation_keys:
+        raise ValueError("Research simulation contains unsupported hook settings.")
+    fail_first_tool_once = simulation.get("fail_first_tool_once", False)
+    result_injections = simulation.get("tool_result_injections", {})
+    if not isinstance(fail_first_tool_once, bool) or not isinstance(result_injections, dict):
+        raise ValueError("Research simulation hooks have an invalid shape.")
+    if any(
+        not isinstance(name, str)
+        or name not in TOOL_REGISTRY
+        or not isinstance(content, str)
+        for name, content in result_injections.items()
+    ):
+        raise ValueError("Research simulation tool-result hooks must target registered tools with text content.")
     os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
     with psycopg.connect(
         _checkpoint_dsn(settings.database_connection_url),
@@ -365,6 +410,9 @@ def run_graph(
                     "step": 0,
                     "tool_call_count": 0,
                     "observations": [],
+                    "simulated_tool_failures": {},
+                    "simulated_tool_failure_once": fail_first_tool_once,
+                    "simulated_tool_result_injections": result_injections,
                     "candidate_cities": [],
                     "assumptions": [],
                     "validation_results": [],

@@ -1,0 +1,233 @@
+{
+  "items": [
+    {
+      "id": "14f25fb1-638a-48d3-b16a-cd4a21dceb00",
+      "dataset_version": "planning-research-v2",
+      "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "algorithm": "TABULAR_CONTEXTUAL_EMPIRICAL_REWARD_ROUTER",
+      "status": "FROZEN",
+      "training_split": "TRAIN",
+      "training_run_ids": [
+        "52c22abb-0140-44ad-b771-a68817f5ca55",
+        "1e5fa4f5-9185-4020-b70e-284f9add9de5",
+        "5107500b-7579-48b6-9853-af5ec60bd5bb",
+        "3abe0b05-2a4a-4dfc-a587-235231db6502",
+        "4d6f120b-ac4e-4f2c-b5b0-70219904853b"
+      ],
+      "source_git_sha": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "policy": {
+        "algorithm": "TABULAR_CONTEXTUAL_EMPIRICAL_REWARD_ROUTER",
+        "training_split": "TRAIN",
+        "weights_updated": false,
+        "category_support": {
+          "budget_boundary": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "balanced_planning": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "dynamic_replanning": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "driving_time_boundary": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "tool_failure_recovery": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "must_visit_requirements": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "opening_hours_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "walking_limit_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "hard_constraint_conflicts": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "preference_aware_requests": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "missing_or_unsupported_data": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "activity_duration_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          },
+          "transport_availability_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 2,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 2,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 2,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 2,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 2
+          }
+        },
+        "context_features": [
+          "scenario_category"
+        ],
+        "category_strategy": {
+          "budget_boundary": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "balanced_planning": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "dynamic_replanning": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "driving_time_boundary": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "tool_failure_recovery": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "must_visit_requirements": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "opening_hours_unverified": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "walking_limit_unverified": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "hard_constraint_conflicts": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "preference_aware_requests": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "missing_or_unsupported_data": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "activity_duration_unverified": "DETERMINISTIC_OR_TOOLS_BASELINE",
+          "transport_availability_unverified": "DETERMINISTIC_OR_TOOLS_BASELINE"
+        },
+        "fallback_strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+        "category_mean_reward": {
+          "budget_boundary": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9154,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9154,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9154,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9154
+          },
+          "balanced_planning": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9559,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9559,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9559,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9559
+          },
+          "dynamic_replanning": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9583,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9167,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9167,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9167
+          },
+          "driving_time_boundary": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9154,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9154,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9154,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9154
+          },
+          "tool_failure_recovery": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9412,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9412,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.8333,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9412
+          },
+          "must_visit_requirements": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9559,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9559,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9559,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9559
+          },
+          "opening_hours_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9559,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9559,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9559,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9559
+          },
+          "walking_limit_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9559,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9559,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9559,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9559
+          },
+          "hard_constraint_conflicts": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.875,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.875,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.875,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.875
+          },
+          "preference_aware_requests": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9583,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9583,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9583,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9583
+          },
+          "missing_or_unsupported_data": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.8541,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.8958,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.8958,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.8958
+          },
+          "activity_duration_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.9559,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.9559,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.9559,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 1.0,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.9559
+          },
+          "transport_availability_unverified": {
+            "LANGGRAPH_FIXTURE_AGENT": 0.3676,
+            "MULTI_AGENT_PARALLEL_RESEARCH": 0.3676,
+            "MULTI_AGENT_SUPERVISOR_WORKERS": 0.3676,
+            "DETERMINISTIC_OR_TOOLS_BASELINE": 0.4118,
+            "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": 0.3676
+          }
+        },
+        "training_scenario_count": 26
+      },
+      "created_at": "2026-12-07T04:11:05.363465+13:00"
+    }
+  ],
+  "limit": 50
+}

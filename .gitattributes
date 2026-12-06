@@ -3,4 +3,5 @@ backend/app/evaluation/datasets/nz-reference-v1.json text eol=crlf
 backend/app/evaluation/datasets/planning-research-v1.json text eol=lf
 backend/app/evaluation/datasets/planning-research-v2.json text eol=crlf
 backend/app/evaluation/datasets/agent-readiness-v1.json text eol=lf
+backend/app/evaluation/datasets/live-tool-calling-smoke-v1.json text eol=lf
 backend/app/memory/datasets/memory-context-v1.json text eol=lf
