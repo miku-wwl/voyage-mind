@@ -182,7 +182,7 @@ try {
 
   await page.goto(`${baseUrl}/memory`, { waitUntil: 'networkidle' })
   await page.getByLabel('Preference key', { exact: true }).selectOption('preferred_destinations')
-  await page.getByLabel('Value').fill('Queenstown, Wānaka')
+  await page.getByLabel('Value', { exact: true }).fill('Queenstown, Wānaka')
   await page.getByLabel('Source type').selectOption('CONFIRMED_LONG_TERM_MEMORY')
   await page.getByRole('button', { name: 'Save preference' }).click()
   await page.getByText('Preference saved.').waitFor({ timeout: 10_000 })
