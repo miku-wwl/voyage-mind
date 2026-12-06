@@ -42,12 +42,15 @@ def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
     request = TripRequest.model_validate(scenario["request"])
     if strategy == "LANGGRAPH_FIXTURE_AGENT":
         result = _run_fixture_evaluation_scenario(scenario, request)
+        solver_outcome = result.get("solver_outcome")
+        if result.get("status") == "awaiting_clarification":
+            solver_outcome = "INSUFFICIENT_DATA"
         itinerary = result.get("itinerary") or {}
         checks = result.get("validation_results", [])
         assessments = itinerary.get("constraint_assessments", [])
         cities = [day["city"] for day in itinerary.get("days", [])]
         return {
-            "solver_outcome": result.get("solver_outcome"),
+            "solver_outcome": solver_outcome,
             "success_status": result.get("status") == "completed",
             "checks": checks,
             "assessments": assessments,

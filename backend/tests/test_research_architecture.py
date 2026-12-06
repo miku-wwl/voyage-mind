@@ -14,6 +14,7 @@ from app.evaluation.datasets import dataset_sha256, load_dataset
 from app.main import app
 from app.persistence.db import get_db
 from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary
+from scripts.evaluate_planning_research import execute_scenario
 
 
 def test_original_reference_dataset_is_frozen() -> None:
@@ -142,6 +143,17 @@ def test_fixture_distinguishes_missing_data_from_infeasibility() -> None:
     result = _run_fixture_evaluation_scenario(scenario, TripRequest.model_validate(scenario["request"]))
 
     assert result["status"] == "failed"
+    assert result["solver_outcome"] == "INSUFFICIENT_DATA"
+
+
+def test_reproducibility_runner_labels_missing_dates_as_insufficient_data() -> None:
+    dataset = load_dataset("planning-research-v1")
+    scenario = next(item for item in dataset["scenarios"] if item["id"].endswith("missing_dates"))
+    result = execute_scenario(
+        scenario,
+        "LANGGRAPH_FIXTURE_AGENT",
+    )
+
     assert result["solver_outcome"] == "INSUFFICIENT_DATA"
 
 
