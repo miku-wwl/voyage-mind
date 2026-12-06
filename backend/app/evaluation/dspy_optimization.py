@@ -122,7 +122,7 @@ def build_dspy_optimization_plan(dataset_version: str = "planning-research-v2") 
 def build_dspy_constraint_program() -> Any:
     """Create a DSPy program without configuring or calling a model."""
     try:
-        import dspy  # type: ignore[import-untyped]
+        import dspy  # type: ignore[import-not-found, import-untyped]
     except ImportError as error:  # pragma: no cover - optional research dependency
         raise RuntimeError("Install the optional DSPy extra to build the optimizer program.") from error
 
