@@ -9,6 +9,7 @@ VoyageMind combines a local travel-planning product with an offline Agent resear
 - Memory and context strategies, multi-agent fixture orchestration, versioned evaluation datasets, observable trajectories, failure analysis, reward calculation, frozen CPU policy replay, and an allowlisted Agent Lightning handoff format.
 - Product and research workspace modes, a research dashboard that labels missing evidence `NOT_RUN`/`N/A`, and nine guided demonstrations with explicit data sources and limitations.
 - Local Docker Compose deployment with PostgreSQL persistence. The default model mode is a fixture; live model calls require explicit credentials, versioned pricing, and non-zero per-run and batch caps.
+- The frontend build generates and serves `/THIRD_PARTY_NOTICES.txt` with its production dependency inventory and available license texts. Three MIT-declared packages omit a separate license text in their npm archive; the notice identifies them and links their upstream repositories.
 
 ## Evidence and research limits
 

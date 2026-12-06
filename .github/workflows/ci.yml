@@ -106,6 +106,9 @@ jobs:
       - name: Build production frontend
         working-directory: frontend
         run: pnpm build
+      - name: Verify generated frontend license notices
+        working-directory: frontend
+        run: test -s dist/THIRD_PARTY_NOTICES.txt && grep -q 'VoyageMind — Third-Party Notices' dist/THIRD_PARTY_NOTICES.txt
       - name: Apply PostgreSQL migrations
         working-directory: backend
         run: uv run --frozen alembic upgrade head
@@ -189,7 +192,9 @@ jobs:
           for attempt in $(seq 1 45); do
             if curl --fail --silent http://127.0.0.1:8000/api/health > /dev/null \
               && curl --fail --silent http://127.0.0.1:4173/ > /dev/null \
-              && curl --fail --silent http://127.0.0.1:4173/api/health > /dev/null; then exit 0; fi
+              && curl --fail --silent http://127.0.0.1:4173/api/health > /dev/null \
+              && curl --fail --silent http://127.0.0.1:4173/THIRD_PARTY_NOTICES.txt \
+                | grep -q 'VoyageMind — Third-Party Notices'; then exit 0; fi
             if [ "$(docker inspect --format '{{.State.Running}}' voyagemind-backend-runtime-test)" != true ] \
               || [ "$(docker inspect --format '{{.State.Running}}' voyagemind-frontend-runtime-test)" != true ]; then break; fi
             sleep 2

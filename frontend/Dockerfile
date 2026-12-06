@@ -6,6 +6,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
+RUN test -s /app/dist/THIRD_PARTY_NOTICES.txt
 RUN libatomic_path="$(find /usr/lib -name libatomic.so.1 -print -quit)" \
     && test -n "$libatomic_path" \
     && mkdir -p "/runtime$(dirname "$libatomic_path")" \
