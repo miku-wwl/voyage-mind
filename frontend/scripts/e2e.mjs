@@ -262,6 +262,7 @@ try {
     return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scenarios')
   }, undefined, { timeout: 30_000 })
   await page.getByText(`${researchEvaluation.dataset_version} · ${researchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText(researchEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/planning-research-evaluation-desktop-light.png`, fullPage: true })
 
   await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
@@ -284,6 +285,7 @@ try {
     return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scenarios')
   }, undefined, { timeout: 30_000 })
   await page.getByText(`${fixtureResearchEvaluation.dataset_version} · ${fixtureResearchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText(fixtureResearchEvaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/planning-research-fixture-evaluation-desktop-light.png`, fullPage: true })
 
   await page.setViewportSize({ width: 390, height: 844 })

@@ -14,7 +14,11 @@ from app.evaluation.datasets import dataset_sha256, load_dataset
 from app.main import app
 from app.persistence.db import get_db
 from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary
-from scripts.evaluate_planning_research import execute_scenario, has_hard_constraint_violation
+from scripts.evaluate_planning_research import (
+    candidate_constraint_check,
+    execute_scenario,
+    has_hard_constraint_violation,
+)
 
 
 def test_original_reference_dataset_is_frozen() -> None:
@@ -163,6 +167,14 @@ def test_infeasibility_diagnostics_are_not_candidate_constraint_violations() -> 
 
     assert has_hard_constraint_violation(diagnostic_only) is False
     assert has_hard_constraint_violation(invalid_candidate) is True
+
+
+def test_route_and_budget_diagnostics_are_not_candidate_feasibility_scores() -> None:
+    diagnostic_only = {"cities": []}
+    check_map = {"route_feasibility": False, "budget_compliance": False}
+
+    assert candidate_constraint_check(diagnostic_only, check_map, "route_feasibility") is None
+    assert candidate_constraint_check(diagnostic_only, check_map, "budget_compliance") is None
 
 
 def test_solver_reports_only_a_solver_proven_status() -> None:

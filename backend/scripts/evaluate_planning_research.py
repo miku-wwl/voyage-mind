@@ -90,6 +90,20 @@ def has_hard_constraint_violation(result: dict[str, Any]) -> bool:
     return bool(result["cities"]) and any(not check["passed"] for check in result["checks"])
 
 
+def candidate_constraint_check(
+    result: dict[str, Any],
+    check_map: dict[str, bool],
+    name: str,
+    fallback_name: str | None = None,
+) -> bool | None:
+    """Do not score infeasibility diagnostics as checks on a returned itinerary."""
+    if not result["cities"]:
+        return None
+    if name in check_map:
+        return check_map[name]
+    return check_map.get(fallback_name) if fallback_name else None
+
+
 def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str, Any]:
     dataset = load_dataset(dataset_version)
     source_sha = current_source_sha()
@@ -158,9 +172,11 @@ def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str
                 "solver_outcome": result["solver_outcome"],
                 "expected_solver_outcomes": expected_outcomes,
                 "hard_constraint_violation": has_hard_constraint_violation(result),
-                "budget_compliance": check_map.get("budget_compliance"),
-                "time_feasibility": check_map.get("daily_driving_limit"),
-                "route_feasibility": check_map.get("route_feasibility", check_map.get("daily_driving_limit")),
+                "budget_compliance": candidate_constraint_check(result, check_map, "budget_compliance"),
+                "time_feasibility": candidate_constraint_check(result, check_map, "daily_driving_limit"),
+                "route_feasibility": candidate_constraint_check(
+                    result, check_map, "route_feasibility", "daily_driving_limit"
+                ),
                 "preference_satisfaction": preference_satisfaction,
                 "tool_call_count": result["tool_call_count"],
                 "tool_failure_recovered": failure_recovered,
