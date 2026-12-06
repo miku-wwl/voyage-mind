@@ -126,12 +126,34 @@ class ConstraintCheck(BaseModel):
     detail: str
 
 
+class ConstraintAssessment(BaseModel):
+    """A constraint verdict that can distinguish unknown evidence from failure."""
+
+    name: str
+    status: Literal["SATISFIED", "VIOLATED", "UNVERIFIED", "NOT_APPLICABLE"]
+    hard: bool | None
+    detail: str
+    evidence: list[str] = Field(default_factory=list)
+
+
+SolverOutcome = Literal[
+    "OPTIMAL",
+    "FEASIBLE",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "TIMEOUT",
+    "INSUFFICIENT_DATA",
+]
+
+
 class TripItinerary(BaseModel):
     summary: str
     days: list[DailyItinerary]
     total_budget_minor: int = Field(ge=0)
     currency: str
     constraint_checks: list[ConstraintCheck]
+    constraint_assessments: list[ConstraintAssessment] = Field(default_factory=list)
+    solver_outcome: SolverOutcome | None = None
     assumptions: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     sources: list[SourceReference] = Field(default_factory=list)

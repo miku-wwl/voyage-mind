@@ -238,6 +238,54 @@ try {
   await page.getByText(evaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${outputDir}/evaluation-desktop-light.png`, fullPage: true })
 
+  await page.getByLabel('Evaluation dataset').selectOption('planning-research-v1')
+  await page.getByLabel('Evaluation strategy').selectOption('DETERMINISTIC_OR_TOOLS_BASELINE')
+  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
+  const researchRuns = await responseJson('/evaluations')
+  const researchEvaluationId = researchRuns.items.find((item) => item.dataset_version === 'planning-research-v1').id
+  const researchEvaluation = await waitForEvaluation(researchEvaluationId)
+  assert.equal(researchEvaluation.summary.scenario_count, 72)
+  assert.equal(researchEvaluation.results.length, 72)
+  assert.equal(researchEvaluation.summary.dataset_sha256, '7bb1f57235ce7e307d38e9728b54e3f1c246085c7b125e13a40357cca90d519b')
+  if (process.env.VOYAGEMIND_EXPECTED_SOURCE_GIT_SHA) {
+    assert.equal(researchEvaluation.summary.source_git_sha, process.env.VOYAGEMIND_EXPECTED_SOURCE_GIT_SHA)
+  }
+  assert.deepEqual(researchEvaluation.summary.dataset_split_counts, {
+    development: 24,
+    held_out_test: 24,
+    validation: 24,
+  })
+  assert.equal(researchEvaluation.summary.live_model_validation, 'NOT_TESTED')
+  await page.waitForFunction(() => {
+    const latestResearchRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('planning-research-v1'))
+    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scenarios')
+  }, undefined, { timeout: 30_000 })
+  await page.getByText(`${researchEvaluation.dataset_version} · ${researchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/planning-research-evaluation-desktop-light.png`, fullPage: true })
+
+  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
+  const fixtureResearchRuns = await responseJson('/evaluations')
+  const fixtureResearchEvaluationId = fixtureResearchRuns.items.find(
+    (item) => item.dataset_version === 'planning-research-v1' && item.strategy === 'LANGGRAPH_FIXTURE_AGENT',
+  ).id
+  const fixtureResearchEvaluation = await waitForEvaluation(fixtureResearchEvaluationId)
+  assert.equal(fixtureResearchEvaluation.summary.scenario_count, 72)
+  assert.equal(fixtureResearchEvaluation.results.length, 72)
+  assert.equal(fixtureResearchEvaluation.summary.dataset_sha256, researchEvaluation.summary.dataset_sha256)
+  assert.equal(fixtureResearchEvaluation.summary.live_model_validation, 'NOT_TESTED')
+  assert.equal(fixtureResearchEvaluation.summary.expected_tool_recovery_accuracy, 1)
+  assert.equal(fixtureResearchEvaluation.summary.unverified_constraint_preservation_rate, 1)
+  assert.equal(fixtureResearchEvaluation.summary.replanning_success_rate, 1)
+  await page.waitForFunction(() => {
+    const latestResearchRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('planning-research-v1'))
+    return latestResearchRun?.textContent?.includes('completed') && latestResearchRun.textContent.includes('72 scenarios')
+  }, undefined, { timeout: 30_000 })
+  await page.getByText(`${fixtureResearchEvaluation.dataset_version} · ${fixtureResearchEvaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/planning-research-fixture-evaluation-desktop-light.png`, fullPage: true })
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Overview' }).waitFor()
@@ -261,8 +309,8 @@ try {
   assert.equal(hasHorizontalOverflow, false, `Mobile Overview should not overflow horizontally: ${JSON.stringify(overflowCandidates)}`)
 
   assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(' | ')}`)
-  await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId }, null, 2))
-  console.log(JSON.stringify({ status: 'passed', tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, screenshotDirectory: outputDir }))
+  await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId }, null, 2))
+  console.log(JSON.stringify({ status: 'passed', tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, researchEvaluationId, fixtureResearchEvaluationId, screenshotDirectory: outputDir }))
 } finally {
   await browser.close()
 }

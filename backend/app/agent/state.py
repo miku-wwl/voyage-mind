@@ -23,4 +23,5 @@ class AgentState(TypedDict, total=False):
     missing_information: list[str]
     replan_count: int
     status: str
+    solver_outcome: str
     failure_reason: str | None

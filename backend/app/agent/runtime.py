@@ -147,8 +147,6 @@ def build_graph(
     def draft_candidate(state: AgentState) -> dict[str, Any]:
         request = TripRequest.model_validate(state["request"])
         missing = []
-        if not request.origin:
-            missing.append("origin")
         if not request.destination:
             missing.append("destination")
         if not request.start_date:
@@ -173,6 +171,11 @@ def build_graph(
         else:
             candidate_cities = _fixture_candidates(request, state.get("observations", []))
             assumptions = ["Fixture model selected reference destinations deterministically from the request and tool results."]
+        if not request.origin:
+            assumptions = [
+                *assumptions,
+                "The origin was not specified, so the optimizer omits an inter-city transfer estimate.",
+            ]
         try:
             destination_query = request.destination or ""
             destination_key = next(
@@ -202,7 +205,11 @@ def build_graph(
                 "OR-Tools produced a candidate itinerary for independent validation.",
                 {"total_budget_minor": itinerary.total_budget_minor, "days": len(itinerary.days)},
             )
-            return {"itinerary": itinerary.model_dump(mode="json"), "status": "validating"}
+            return {
+                "itinerary": itinerary.model_dump(mode="json"),
+                "solver_outcome": itinerary.solver_outcome,
+                "status": "validating",
+            }
         except NoFeasiblePlan as exc:
             emit(
                 "solver.infeasible",
@@ -213,6 +220,7 @@ def build_graph(
             return {
                 "status": "failed",
                 "failure_reason": str(exc),
+                "solver_outcome": exc.outcome,
                 "validation_results": [check.model_dump(mode="json") for check in exc.checks],
             }
 

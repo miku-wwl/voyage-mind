@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from app.config.settings import Settings
+
+StrategyImplementation = Literal["IMPLEMENTED", "DESIGN_ONLY"]
+
+
+@dataclass(frozen=True)
+class StrategySpec:
+    id: str
+    label: str
+    implementation: StrategyImplementation
+    requires_model: bool
+    uses_tools: bool
+    uses_solver: bool
+    execution_note: str
+
+
+STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
+    StrategySpec(
+        id="DETERMINISTIC_SOLVER",
+        label="Deterministic OR-Tools solver",
+        implementation="IMPLEMENTED",
+        requires_model=False,
+        uses_tools=False,
+        uses_solver=True,
+        execution_note="Structured request, simulated reference candidates, CP-SAT, independent validation.",
+    ),
+    StrategySpec(
+        id="LLM_DIRECT",
+        label="Direct structured LLM plan",
+        implementation="DESIGN_ONLY",
+        requires_model=True,
+        uses_tools=False,
+        uses_solver=False,
+        execution_note="A separate direct-plan adapter is not implemented; no direct-plan results are reported.",
+    ),
+    StrategySpec(
+        id="LLM_TOOL_CALLING",
+        label="Tool-calling agent",
+        implementation="IMPLEMENTED",
+        requires_model=True,
+        uses_tools=True,
+        uses_solver=True,
+        execution_note="The LangGraph loop selects registered tools, observes results, then solves and validates with OR-Tools.",
+    ),
+    StrategySpec(
+        id="REACT",
+        label="ReAct action-observation loop",
+        implementation="IMPLEMENTED",
+        requires_model=True,
+        uses_tools=True,
+        uses_solver=True,
+        execution_note="The graph records bounded tool actions and observations without storing hidden chain-of-thought.",
+    ),
+    StrategySpec(
+        id="PLAN_AND_EXECUTE",
+        label="Plan and execute",
+        implementation="DESIGN_ONLY",
+        requires_model=True,
+        uses_tools=True,
+        uses_solver=False,
+        execution_note="Task dependencies, plan revision, and per-step completion are not implemented yet.",
+    ),
+    StrategySpec(
+        id="REFLECTION",
+        label="Validator-guided reflection",
+        implementation="DESIGN_ONLY",
+        requires_model=True,
+        uses_tools=False,
+        uses_solver=False,
+        execution_note="Bounded model revision from independent validator feedback is not implemented yet.",
+    ),
+    StrategySpec(
+        id="HYBRID_LLM_OR_TOOLS",
+        label="Hybrid LLM and OR-Tools",
+        implementation="IMPLEMENTED",
+        requires_model=True,
+        uses_tools=True,
+        uses_solver=True,
+        execution_note="The model gathers and selects candidates; OR-Tools enforces modeled constraints; a separate validator checks the result.",
+    ),
+)
+
+
+def strategy_catalog(settings: Settings) -> list[dict[str, object]]:
+    live_ready = (
+        settings.model_provider == "OPENAI_COMPATIBLE"
+        and settings.api_key is not None
+        and settings.api_base is not None
+        and settings.max_cost_usd > 0
+        and settings.max_batch_cost_usd > 0
+        and settings.model_input_usd_per_million_tokens is not None
+        and settings.model_output_usd_per_million_tokens is not None
+        and settings.model_pricing_version is not None
+    )
+    catalog: list[dict[str, object]] = []
+    for spec in STRATEGY_REGISTRY:
+        if spec.implementation == "DESIGN_ONLY":
+            readiness = "NOT_IMPLEMENTED"
+        elif not spec.requires_model:
+            readiness = "READY_OFFLINE"
+        elif settings.model_provider == "FIXTURE_MODEL":
+            readiness = "READY_WITH_FIXTURE"
+        else:
+            readiness = "READY_LIVE_CONFIGURATION" if live_ready else "BLOCKED_LIVE_CONFIGURATION"
+        catalog.append(
+            {
+                "id": spec.id,
+                "label": spec.label,
+                "implementation": spec.implementation,
+                "requires_model": spec.requires_model,
+                "uses_tools": spec.uses_tools,
+                "uses_solver": spec.uses_solver,
+                "readiness": readiness,
+                "execution_note": spec.execution_note,
+                "live_model_validation": "NOT_TESTED",
+            }
+        )
+    return catalog

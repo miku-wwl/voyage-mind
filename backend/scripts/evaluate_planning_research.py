@@ -1,0 +1,273 @@
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import statistics
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from app.api.services import _run_fixture_evaluation_scenario
+from app.domain.schemas import TripRequest
+from app.evaluation.datasets import dataset_sha256, load_dataset
+from app.planning.optimizer import (
+    NoFeasiblePlan,
+    _canonical_city,
+    _confirmed_preferred_cities,
+    optimize_itinerary,
+)
+
+STRATEGIES = ("DETERMINISTIC_OR_TOOLS_BASELINE", "LANGGRAPH_FIXTURE_AGENT")
+
+
+def current_source_sha() -> str:
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    if dirty:
+        raise RuntimeError("Commit all source and dataset changes before creating reproducibility results.")
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def execute_scenario(scenario: dict[str, Any], strategy: str) -> dict[str, Any]:
+    request = TripRequest.model_validate(scenario["request"])
+    if strategy == "LANGGRAPH_FIXTURE_AGENT":
+        result = _run_fixture_evaluation_scenario(scenario, request)
+        itinerary = result.get("itinerary") or {}
+        checks = result.get("validation_results", [])
+        assessments = itinerary.get("constraint_assessments", [])
+        cities = [day["city"] for day in itinerary.get("days", [])]
+        return {
+            "solver_outcome": result.get("solver_outcome"),
+            "success_status": result.get("status") == "completed",
+            "checks": checks,
+            "assessments": assessments,
+            "cities": cities,
+            "tool_call_count": int(result.get("tool_call_count", 0)),
+            "observations": result.get("observations", []),
+            "failure_reason": result.get("failure_reason"),
+        }
+    try:
+        itinerary = optimize_itinerary(request)
+        checks = [check.model_dump(mode="json") for check in itinerary.constraint_checks]
+        return {
+            "solver_outcome": itinerary.solver_outcome,
+            "success_status": all(check["passed"] for check in checks),
+            "checks": checks,
+            "assessments": [item.model_dump(mode="json") for item in itinerary.constraint_assessments],
+            "cities": [day.city for day in itinerary.days],
+            "tool_call_count": 0,
+            "observations": [],
+            "failure_reason": None,
+        }
+    except NoFeasiblePlan as error:
+        return {
+            "solver_outcome": error.outcome,
+            "success_status": False,
+            "checks": [check.model_dump(mode="json") for check in error.checks],
+            "assessments": [],
+            "cities": [],
+            "tool_call_count": 0,
+            "observations": [],
+            "failure_reason": str(error),
+        }
+
+
+def evaluate(dataset_version: str, strategy: str, split: str | None) -> dict[str, Any]:
+    dataset = load_dataset(dataset_version)
+    source_sha = current_source_sha()
+    selected = [item for item in dataset["scenarios"] if split is None or item.get("split") == split]
+    rows: list[dict[str, Any]] = []
+    for scenario in selected:
+        started = time.perf_counter()
+        run_id = str(uuid4())
+        request = TripRequest.model_validate(scenario["request"])
+        result = execute_scenario(scenario, strategy)
+        expected_outcomes = scenario.get("expected_solver_outcomes", [])
+        outcome_correct = result["solver_outcome"] in expected_outcomes
+        expected_unknown = set(scenario.get("unverified_constraints", []))
+        assessment_map = {item.get("name"): item.get("status") for item in result["assessments"]}
+        unknown_preserved = (
+            all(assessment_map.get(name) == "UNVERIFIED" for name in expected_unknown)
+            if expected_unknown
+            else None
+        )
+        observations = result["observations"]
+        failure_recovered = None
+        injection = scenario.get("failure_injection") or {}
+        expected_recovery_match = None
+        if injection:
+            matching = [item for item in observations if item.get("name") == injection.get("tool_name")]
+            failure_recovered = any(item.get("status") == "failed" for item in matching) and any(
+                item.get("status") == "succeeded" for item in matching
+            )
+            if strategy == "LANGGRAPH_FIXTURE_AGENT":
+                expected_recovery_match = failure_recovered == scenario.get("expected_tool_recovered")
+
+        replan_success = None
+        if scenario.get("replan_request"):
+            replan_scenario = {**scenario, "request": scenario["replan_request"], "failure_injection": {}}
+            replan_result = execute_scenario(replan_scenario, strategy)
+            closed_place = scenario["environment_change"]["place"].casefold()
+            replan_success = (
+                replan_result["solver_outcome"] in scenario.get("expected_replan_outcomes", expected_outcomes)
+                and closed_place not in {city.casefold() for city in replan_result["cities"]}
+            )
+
+        task_success = outcome_correct and unknown_preserved is not False
+        if replan_success is not None:
+            task_success = task_success and replan_success
+        if expected_recovery_match is not None:
+            task_success = task_success and expected_recovery_match
+        check_map = {item["name"]: item["passed"] for item in result["checks"]}
+        preferred_cities = _confirmed_preferred_cities(request)
+        preference_satisfaction = None
+        if preferred_cities:
+            selected_cities: set[str] = set()
+            for city in result["cities"]:
+                try:
+                    selected_cities.add(_canonical_city(city))
+                except ValueError:
+                    continue
+            preference_satisfaction = bool(preferred_cities.intersection(selected_cities))
+        rows.append(
+            {
+                "run_id": run_id,
+                "scenario_id": scenario["id"],
+                "split": scenario.get("split", "legacy"),
+                "category": scenario["category"],
+                "strategy": strategy,
+                "task_success": task_success,
+                "solver_outcome": result["solver_outcome"],
+                "expected_solver_outcomes": expected_outcomes,
+                "hard_constraint_violation": any(value is False for value in check_map.values()),
+                "budget_compliance": check_map.get("budget_compliance"),
+                "time_feasibility": check_map.get("daily_driving_limit"),
+                "route_feasibility": check_map.get("route_feasibility", check_map.get("daily_driving_limit")),
+                "preference_satisfaction": preference_satisfaction,
+                "tool_call_count": result["tool_call_count"],
+                "tool_failure_recovered": failure_recovered,
+                "expected_tool_recovery_match": expected_recovery_match,
+                "unverified_constraints_preserved": unknown_preserved,
+                "replanning_success": replan_success,
+                "model_call_count": None,
+                "input_tokens": None,
+                "output_tokens": None,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+                "estimated_cost_usd": None,
+                "data_mode": "SIMULATED_DATA",
+                "failure_reason": result["failure_reason"],
+            }
+        )
+
+    def rate(field: str, subset: list[dict[str, Any]]) -> float | None:
+        measured = [row[field] for row in subset if row[field] is not None]
+        return round(sum(bool(value) for value in measured) / len(measured), 4) if measured else None
+
+    splits = sorted({row["split"] for row in rows})
+    categories = sorted({row["category"] for row in rows})
+    latencies = [float(row["latency_ms"]) for row in rows]
+    return {
+        "run_id": str(uuid4()),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "source_git_sha": source_sha,
+        "dataset_version": dataset_version,
+        "dataset_sha256": dataset_sha256(dataset_version),
+        "dataset_license": dataset["license"],
+        "strategy": strategy,
+        "strategy_scope": (
+            "Deterministic OR-Tools; no model calls."
+            if strategy == "DETERMINISTIC_OR_TOOLS_BASELINE"
+            else "LangGraph Fixture Model; deterministic fixture decisions, not live LLM evidence."
+        ),
+        "model_version": "NOT_USED" if strategy == "DETERMINISTIC_OR_TOOLS_BASELINE" else "fixture-nz-travel-v1",
+        "prompt_version": "NOT_USED" if strategy == "DETERMINISTIC_OR_TOOLS_BASELINE" else "voyagemind-single-agent-v1",
+        "seed": 0,
+        "tool_configuration_version": "read-only-nz-tools-v1",
+        "solver_configuration": {"engine": "OR-Tools CP-SAT", "time_limit_seconds": 2, "workers": 1, "random_seed": 0},
+        "scenario_count": len(rows),
+        "split_counts": {name: sum(row["split"] == name for row in rows) for name in splits},
+        "task_success_rate": rate("task_success", rows),
+        "hard_constraint_violation_rate": rate("hard_constraint_violation", rows),
+        "budget_compliance_rate": rate("budget_compliance", rows),
+        "time_feasibility_rate": rate("time_feasibility", rows),
+        "route_feasibility_rate": rate("route_feasibility", rows),
+        "preference_satisfaction_rate": rate("preference_satisfaction", rows),
+        "unverified_constraint_preservation_rate": rate("unverified_constraints_preserved", rows),
+        "tool_failure_recovery_rate": rate("tool_failure_recovered", rows),
+        "expected_tool_recovery_accuracy": rate("expected_tool_recovery_match", rows),
+        "replanning_success_rate": rate("replanning_success", rows),
+        "split_success_rates": {
+            name: rate("task_success", [row for row in rows if row["split"] == name]) for name in splits
+        },
+        "category_success_rates": {
+            name: rate("task_success", [row for row in rows if row["category"] == name]) for name in categories
+        },
+        "mean_latency_ms": round(statistics.mean(latencies), 2) if latencies else None,
+        "median_latency_ms": round(statistics.median(latencies), 2) if latencies else None,
+        "p95_latency_ms": round(sorted(latencies)[max(0, int(len(latencies) * 0.95) - 1)], 2) if latencies else None,
+        "mean_tool_call_count": round(statistics.mean(int(row["tool_call_count"]) for row in rows), 2) if rows else None,
+        "model_call_count": "NOT_REPORTED_FOR_FIXTURE" if strategy == "LANGGRAPH_FIXTURE_AGENT" else 0,
+        "input_tokens": "NOT_AVAILABLE",
+        "output_tokens": "NOT_AVAILABLE",
+        "estimated_cost_usd": "NOT_APPLICABLE; no live model call",
+        "live_model_validation": "NOT_TESTED",
+        "results": rows,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run offline VoyageMind planning research evaluations.")
+    parser.add_argument("--dataset", default="planning-research-v1")
+    parser.add_argument("--split", choices=("development", "validation", "held_out_test"))
+    parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--strategy", choices=STRATEGIES + ("both",), default="both")
+    arguments = parser.parse_args()
+    output_dir = Path(arguments.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    strategies = STRATEGIES if arguments.strategy == "both" else (arguments.strategy,)
+    for strategy in strategies:
+        result = evaluate(arguments.dataset, strategy, arguments.split)
+        stem = f"{arguments.dataset}-{strategy.lower()}-{arguments.split or 'all'}"
+        json_path = output_dir / f"{stem}.json"
+        csv_path = output_dir / f"{stem}.csv"
+        json_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        with csv_path.open("w", encoding="utf-8-sig", newline="") as handle:
+            columns = [key for key in result["results"][0]] if result["results"] else []
+            writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
+            writer.writeheader()
+            for row in result["results"]:
+                writer.writerow(
+                    {
+                        key: json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else value
+                        for key, value in row.items()
+                    }
+                )
+        print(
+            json.dumps(
+                {
+                    "strategy": strategy,
+                    "dataset": arguments.dataset,
+                    "split": arguments.split or "all",
+                    "scenario_count": result["scenario_count"],
+                    "task_success_rate": result["task_success_rate"],
+                    "source_git_sha": result["source_git_sha"],
+                    "json": str(json_path),
+                    "csv": str(csv_path),
+                },
+                ensure_ascii=False,
+            )
+        )
+
+
+if __name__ == "__main__":
+    main()

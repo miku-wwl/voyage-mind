@@ -165,6 +165,51 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert fixture_data["summary"]["model_provider"] == "FIXTURE_MODEL"
     assert fixture_data["summary"]["scenario_count"] == 30
     assert fixture_data["summary"]["replanning_success_rate"] == 1.0
+
+    research_evaluation = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v1",
+            "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+        },
+    )
+    assert research_evaluation.status_code == 202, research_evaluation.text
+    research_result = client.get(f"/api/evaluations/{research_evaluation.json()['id']}")
+    assert research_result.status_code == 200
+    research_data = research_result.json()
+    assert research_data["status"] == "completed", research_data.get("failure_reason")
+    assert research_data["summary"]["scenario_count"] == 72
+    assert len(research_data["results"]) == 72
+    assert research_data["summary"]["dataset_sha256"] == (
+        "7bb1f57235ce7e307d38e9728b54e3f1c246085c7b125e13a40357cca90d519b"
+    )
+    assert research_data["summary"]["dataset_split_counts"] == {
+        "development": 24,
+        "held_out_test": 24,
+        "validation": 24,
+    }
+    assert research_data["summary"]["live_model_validation"] == "NOT_TESTED"
+
+    fixture_research_evaluation = client.post(
+        "/api/evaluations",
+        json={
+            "dataset_version": "planning-research-v1",
+            "strategy": "LANGGRAPH_FIXTURE_AGENT",
+        },
+    )
+    assert fixture_research_evaluation.status_code == 202, fixture_research_evaluation.text
+    fixture_research_result = client.get(f"/api/evaluations/{fixture_research_evaluation.json()['id']}")
+    assert fixture_research_result.status_code == 200
+    fixture_research_data = fixture_research_result.json()
+    assert fixture_research_data["status"] == "completed", fixture_research_data.get("failure_reason")
+    assert fixture_research_data["summary"]["scenario_count"] == 72
+    assert len(fixture_research_data["results"]) == 72
+    assert fixture_research_data["summary"]["dataset_sha256"] == research_data["summary"]["dataset_sha256"]
+    assert fixture_research_data["summary"]["task_success_rate"] == 1.0
+    assert fixture_research_data["summary"]["expected_tool_recovery_accuracy"] == 1.0
+    assert fixture_research_data["summary"]["unverified_constraint_preservation_rate"] == 1.0
+    assert fixture_research_data["summary"]["replanning_success_rate"] == 1.0
+    assert fixture_research_data["summary"]["insufficient_data_detection_rate"] == 1.0
     assert fixture_data["summary"]["tool_recovery_rate"] == 1.0
     recovery_rows = [row for row in fixture_data["results"] if row["scenario_id"].startswith("recovery-")]
     assert len(recovery_rows) == 3

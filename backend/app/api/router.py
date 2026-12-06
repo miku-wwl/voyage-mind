@@ -13,6 +13,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.agent.strategies import strategy_catalog
 from app.api.schemas import (
     EvaluationCreate,
     PreferenceWrite,
@@ -23,6 +24,7 @@ from app.api.schemas import (
 from app.api.services import run_agent_task, run_evaluation_task
 from app.config.settings import settings
 from app.domain.schemas import SettingsOut, TripCreate, TripRequest
+from app.evaluation.datasets import ALLOWED_DATASETS
 from app.persistence.db import SessionLocal, get_db
 from app.persistence.models import (
     AgentEvent,
@@ -155,6 +157,12 @@ def health(session: Session = Depends(get_db)) -> dict[str, str]:
         return {"status": "healthy", "database": "postgresql"}
     except Exception as exc:
         raise HTTPException(status_code=503, detail="PostgreSQL is unavailable") from exc
+
+
+@router.get("/strategies")
+def list_agent_strategies() -> list[dict[str, object]]:
+    """Describe executable and planned strategies without implying live validation."""
+    return strategy_catalog(settings)
 
 
 @router.get("/overview")
@@ -649,7 +657,7 @@ def create_evaluation(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    if body.dataset_version != "nz-reference-v1":
+    if body.dataset_version not in ALLOWED_DATASETS:
         raise HTTPException(404, detail="Evaluation dataset version is not available")
     evaluation = EvaluationRun(
         dataset_version=body.dataset_version,

@@ -5,7 +5,10 @@ import json
 from pathlib import Path
 
 DATASET_DIR = Path(__file__).with_name("datasets")
-ALLOWED_DATASETS = {"nz-reference-v1": DATASET_DIR / "nz-reference-v1.json"}
+ALLOWED_DATASETS = {
+    "nz-reference-v1": DATASET_DIR / "nz-reference-v1.json",
+    "planning-research-v1": DATASET_DIR / "planning-research-v1.json",
+}
 
 
 def load_dataset(version: str) -> dict:

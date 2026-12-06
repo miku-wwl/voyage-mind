@@ -44,6 +44,14 @@ export type ConstraintCheck = {
   detail: string
 }
 
+export type ConstraintAssessment = {
+  name: string
+  status: 'SATISFIED' | 'VIOLATED' | 'UNVERIFIED' | 'NOT_APPLICABLE'
+  hard: boolean | null
+  detail: string
+  evidence: string[]
+}
+
 export type DailyItinerary = {
   day: number
   date: string | null
@@ -78,6 +86,8 @@ export type Itinerary = {
   total_budget_minor: number
   currency: string
   constraint_checks: ConstraintCheck[]
+  constraint_assessments?: ConstraintAssessment[]
+  solver_outcome?: 'OPTIMAL' | 'FEASIBLE' | 'INFEASIBLE' | 'UNKNOWN' | 'TIMEOUT' | 'INSUFFICIENT_DATA' | null
   assumptions: string[]
   limitations: string[]
   sources: SourceReference[]
@@ -327,8 +337,10 @@ export const api = {
   updateSettings: (body: { default_currency: string }) =>
     request<Preference>('/settings', { method: 'PUT', body: json(body) }),
   evaluations: () => request<{ items: EvaluationRun[] }>('/evaluations'),
-  createEvaluation: (strategy: 'DETERMINISTIC_OR_TOOLS_BASELINE' | 'LANGGRAPH_FIXTURE_AGENT') =>
-    request<EvaluationRun>('/evaluations', { method: 'POST', body: json({ dataset_version: 'nz-reference-v1', strategy }) }),
+  createEvaluation: (
+    strategy: 'DETERMINISTIC_OR_TOOLS_BASELINE' | 'LANGGRAPH_FIXTURE_AGENT',
+    datasetVersion: 'nz-reference-v1' | 'planning-research-v1' = 'nz-reference-v1',
+  ) => request<EvaluationRun>('/evaluations', { method: 'POST', body: json({ dataset_version: datasetVersion, strategy }) }),
   evaluation: (id: string) => request<EvaluationRun>(`/evaluations/${id}`),
 }
 

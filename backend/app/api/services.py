@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -151,6 +152,7 @@ def run_agent_task(run_id_text: str, trip_id_text: str, *, resume: bool = False)
         run.validation_json = result.get("validation_results") or []
         run.final_result_json = {
             "itinerary": itinerary,
+            "solver_outcome": result.get("solver_outcome"),
             "missing_information": result.get("missing_information", []),
             "assumptions": result.get("assumptions", []),
             "candidate_cities": result.get("candidate_cities", []),
@@ -233,18 +235,25 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
         for scenario in dataset["scenarios"]:
             timer = time.perf_counter()
             request = TripRequest.model_validate(scenario["request"])
-            expected = bool(scenario["expected_feasible"])
+            expected = scenario.get("expected_feasible")
             failure_details: list[str] = []
             checks: list[dict[str, Any]] = []
+            constraint_assessments: list[dict[str, Any]] = []
             feasible = False
+            solver_outcome: str | None = None
             tool_call_count = 0
             observations: list[dict[str, Any]] = []
             itinerary_cities: list[str] = []
             initial_feasible: bool | None = None
+            replanning_success: bool | None = None
             if strategy == "LANGGRAPH_FIXTURE_AGENT":
                 result = _run_fixture_evaluation_scenario(scenario, request)
                 feasible = result.get("status") == "completed"
+                solver_outcome = result.get("solver_outcome")
+                if result.get("status") == "awaiting_clarification":
+                    solver_outcome = "INSUFFICIENT_DATA"
                 checks = result.get("validation_results", [])
+                constraint_assessments = result.get("itinerary", {}).get("constraint_assessments", [])
                 tool_call_count = int(result.get("tool_call_count", 0))
                 observations = result.get("observations", [])
                 itinerary_cities = [day["city"] for day in result.get("itinerary", {}).get("days", [])]
@@ -257,12 +266,17 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
             else:
                 try:
                     itinerary = optimize_itinerary(request)
+                    solver_outcome = itinerary.solver_outcome
                     checks = [check.model_dump(mode="json") for check in itinerary.constraint_checks]
+                    constraint_assessments = [
+                        item.model_dump(mode="json") for item in itinerary.constraint_assessments
+                    ]
                     feasible = all(check["passed"] for check in checks)
                     itinerary_cities = [day.city for day in itinerary.days]
                     if not feasible:
                         failure_details = [check["detail"] for check in checks if not check["passed"]]
                 except NoFeasiblePlan as exc:
+                    solver_outcome = exc.outcome
                     checks = [check.model_dump(mode="json") for check in exc.checks]
                     failure_details = [str(exc), *[check["detail"] for check in checks]]
             if scenario.get("category") == "dynamic_replanning" and "initial_request" in scenario:
@@ -271,6 +285,42 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                     initial_feasible = all(check.passed for check in initial_plan.constraint_checks)
                 except NoFeasiblePlan:
                     initial_feasible = False
+            replan_request_data = scenario.get("replan_request")
+            if isinstance(replan_request_data, dict):
+                replan_request = TripRequest.model_validate(replan_request_data)
+                replan_cities: list[str] = []
+                if strategy == "LANGGRAPH_FIXTURE_AGENT":
+                    replanned = _run_fixture_evaluation_scenario(scenario, replan_request)
+                    replanned_outcome = replanned.get("solver_outcome")
+                    replan_cities = [
+                        day["city"] for day in replanned.get("itinerary", {}).get("days", [])
+                    ]
+                else:
+                    try:
+                        replanned_itinerary = optimize_itinerary(replan_request)
+                        replanned_outcome = replanned_itinerary.solver_outcome
+                        replan_cities = [day.city for day in replanned_itinerary.days]
+                    except NoFeasiblePlan as exc:
+                        replanned_outcome = exc.outcome
+                expected_replan_outcomes = scenario.get("expected_replan_outcomes")
+                if not isinstance(expected_replan_outcomes, list):
+                    expected_replan_outcomes = scenario.get("expected_solver_outcomes")
+                if not isinstance(expected_replan_outcomes, list):
+                    expected_feasible = scenario.get("expected_feasible")
+                    expected_replan_outcomes = (
+                        ["OPTIMAL", "FEASIBLE"]
+                        if expected_feasible is True
+                        else ["INFEASIBLE"]
+                        if expected_feasible is False
+                        else ["INSUFFICIENT_DATA"]
+                    )
+                closed_place = (scenario.get("environment_change") or {}).get("place")
+                replanning_success = (
+                    replanned_outcome in expected_replan_outcomes
+                    and (not closed_place or str(closed_place).casefold() not in {
+                        city.casefold() for city in replan_cities
+                    })
+                )
             preferred_cities = _confirmed_preferred_cities(request)
             preference_satisfaction = None
             if preferred_cities:
@@ -289,9 +339,37 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                 failure_recovered = any(item.get("status") == "failed" for item in attempts) and any(
                     item.get("status") == "succeeded" for item in attempts
                 )
+            expected_tool_recovery_match = (
+                failure_recovered == scenario["expected_tool_recovered"]
+                if strategy == "LANGGRAPH_FIXTURE_AGENT"
+                and scenario.get("expected_tool_recovered") is not None
+                else None
+            )
             latency_ms = int((time.perf_counter() - timer) * 1000)
             check_map = {check["name"]: check["passed"] for check in checks}
-            task_success = feasible == expected
+            expected_solver_outcomes = scenario.get("expected_solver_outcomes")
+            outcome_correct = (
+                solver_outcome in expected_solver_outcomes
+                if isinstance(expected_solver_outcomes, list)
+                else feasible == expected
+            )
+            expected_unverified = set(scenario.get("unverified_constraints", []))
+            assessment_map = {item.get("name"): item.get("status") for item in constraint_assessments}
+            unverified_preserved = (
+                all(assessment_map.get(name) == "UNVERIFIED" for name in expected_unverified)
+                if expected_unverified
+                else None
+            )
+            task_success = outcome_correct and unverified_preserved is not False
+            if replanning_success is not None:
+                task_success = task_success and replanning_success
+            if expected_tool_recovery_match is not None:
+                task_success = task_success and expected_tool_recovery_match
+            if scenario.get("category") == "dynamic_replanning" and not isinstance(
+                scenario.get("replan_request"), dict
+            ):
+                # The frozen v0.1.0 dataset records only the changed request, not a before/after pair.
+                replanning_success = task_success
             constraint_metrics = _constraint_metrics(
                 candidate_available=bool(itinerary_cities),
                 check_map=check_map,
@@ -309,12 +387,20 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                         "tool_call_count": tool_call_count,
                         "latency_ms": latency_ms,
                         "data_mode": "SIMULATED_DATA",
-                        "expected_outcome_type": scenario["expected_outcome_type"],
-                        "infeasible_detection_correct": feasible == expected,
+                        "expected_outcome_type": scenario.get(
+                            "expected_outcome_type",
+                            "FEASIBLE" if expected is True else "INFEASIBLE" if expected is False else "INSUFFICIENT_DATA",
+                        ),
+                        "solver_outcome": solver_outcome,
+                        "infeasible_detection_correct": outcome_correct,
+                        "unverified_constraints_preserved": unverified_preserved,
+                        "constraint_assessments": constraint_assessments,
+                        "split": scenario.get("split", "legacy"),
                         "category": scenario["category"],
                         "initial_state_feasible": initial_feasible,
-                        "replanning_success": task_success if scenario["category"] == "dynamic_replanning" else None,
+                        "replanning_success": replanning_success,
                         "tool_failure_recovered": failure_recovered,
+                        "expected_tool_recovery_match": expected_tool_recovery_match,
                     },
                 }
             )
@@ -328,12 +414,20 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
         ]
         feasible_rows = [row for row in rows if row["metrics"]["expected_outcome_type"] == "FEASIBLE"]
         infeasible_rows = [row for row in rows if row["metrics"]["expected_outcome_type"] == "INFEASIBLE"]
+        insufficient_rows = [row for row in rows if row["metrics"]["expected_outcome_type"] == "INSUFFICIENT_DATA"]
         categories = sorted({str(row["metrics"]["category"]) for row in rows})
+        splits = sorted({str(row["metrics"]["split"]) for row in rows})
         summary = {
             "scenario_count": len(rows),
             "strategy": strategy,
+            "source_git_sha": os.environ.get("VOYAGEMIND_SOURCE_GIT_SHA") or os.environ.get("GITHUB_SHA") or "NOT_RECORDED",
             "dataset_sha256": dataset_sha256(version),
             "dataset_license": dataset["license"],
+            "dataset_split_counts": {split: sum(row["metrics"]["split"] == split for row in rows) for split in splits},
+            "solver_outcome_counts": {
+                outcome: sum(row["metrics"]["solver_outcome"] == outcome for row in rows)
+                for outcome in sorted({str(row["metrics"]["solver_outcome"]) for row in rows})
+            },
             "model_provider": "FIXTURE_MODEL" if strategy == "LANGGRAPH_FIXTURE_AGENT" else "NOT_USED",
             "model_name": "fixture-nz-travel-v1" if strategy == "LANGGRAPH_FIXTURE_AGENT" else "NOT_USED",
             "prompt_version": "voyagemind-single-agent-v1" if strategy == "LANGGRAPH_FIXTURE_AGENT" else "NOT_USED",
@@ -349,10 +443,31 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
             },
             "normal_task_success_rate": round(sum(bool(row["success"]) for row in feasible_rows) / max(1, len(feasible_rows)), 4),
             "infeasible_detection_rate": round(sum(bool(row["success"]) for row in infeasible_rows) / max(1, len(infeasible_rows)), 4),
+            "insufficient_data_detection_rate": round(
+                sum(bool(row["success"]) for row in insufficient_rows) / max(1, len(insufficient_rows)), 4
+            ),
+            "unverified_constraint_preservation_rate": round(
+                sum(bool(row["metrics"]["unverified_constraints_preserved"]) for row in rows if row["metrics"]["unverified_constraints_preserved"] is not None)
+                / max(1, sum(1 for row in rows if row["metrics"]["unverified_constraints_preserved"] is not None)),
+                4,
+            ),
+            "split_success_rates": {
+                split: round(
+                    sum(bool(row["success"]) for row in rows if row["metrics"]["split"] == split)
+                    / max(1, sum(1 for row in rows if row["metrics"]["split"] == split)),
+                    4,
+                )
+                for split in splits
+            },
             "replanning_success_rate": round(
                 sum(bool(row["metrics"]["replanning_success"]) for row in rows if row["metrics"]["replanning_success"] is not None)
                 / max(1, sum(1 for row in rows if row["metrics"]["replanning_success"] is not None)),
                 4,
+            ),
+            "replanning_metric_scope": (
+                "Legacy dynamic-replanning rows score expected feasibility for the changed request; no before/after request pair is encoded."
+                if version == "nz-reference-v1"
+                else "Rows with explicit replan_request are re-solved after the authored environment change."
             ),
             "tool_recovery_rate": (
                 round(
@@ -362,6 +477,15 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
                 )
                 if strategy == "LANGGRAPH_FIXTURE_AGENT"
                 else "not measured by the deterministic solver"
+            ),
+            "expected_tool_recovery_accuracy": (
+                round(
+                    sum(bool(row["metrics"]["expected_tool_recovery_match"]) for row in rows if row["metrics"]["expected_tool_recovery_match"] is not None)
+                    / max(1, sum(1 for row in rows if row["metrics"]["expected_tool_recovery_match"] is not None)),
+                    4,
+                )
+                if strategy == "LANGGRAPH_FIXTURE_AGENT"
+                else "not applicable to the deterministic solver"
             ),
             "category_success_rates": {
                 category: round(
@@ -375,6 +499,7 @@ def run_evaluation_task(evaluation_run_id_text: str) -> None:
             "mean_latency_ms": round(sum(row["latency_ms"] for row in rows) / max(1, len(rows)), 2),
             "token_usage": "not available in fixture and deterministic modes",
             "estimated_model_cost_usd": "not applicable; no live model call was made",
+            "live_model_validation": "NOT_TESTED",
         }
         with SessionLocal() as session:
             evaluation = session.get(EvaluationRun, evaluation_run_id)
