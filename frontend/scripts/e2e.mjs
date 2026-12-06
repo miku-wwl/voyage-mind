@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+const baseUrl = process.env.VOYAGEMIND_E2E_BASE_URL ?? 'http://127.0.0.1:5173'
+const outputDir = process.env.VOYAGEMIND_E2E_OUTPUT ?? 'test-results/e2e'
+await mkdir(outputDir, { recursive: true })
+
+const browser = await chromium.launch({ headless: true })
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+const consoleErrors = []
+page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
+page.on('pageerror', (error) => consoleErrors.push(error.message))
+
+async function waitForTripStatus(tripId, status, revision = 1) {
+  const deadline = Date.now() + 120_000
+  let lastTrip = null
+  while (Date.now() < deadline) {
+    lastTrip = await page.evaluate(async (id) => {
+      const response = await fetch(`/api/trips/${id}`, { cache: 'no-store' })
+      return response.ok ? response.json() : null
+    }, tripId)
+    const itineraryReady = status !== 'planned' || (Array.isArray(lastTrip?.itinerary?.days) && lastTrip.itinerary.days.length > 0)
+    if (lastTrip?.status === status && lastTrip.current_revision === revision && itineraryReady) return lastTrip
+    await page.waitForTimeout(300)
+  }
+  throw new Error(`Timed out waiting for trip ${tripId} to reach ${status} at revision ${revision}; last state: ${JSON.stringify({ status: lastTrip?.status, revision: lastTrip?.current_revision, has_itinerary: Boolean(lastTrip?.itinerary) })}`)
+}
+
+async function responseJson(path) {
+  const result = await page.evaluate(async (apiPath) => {
+    const response = await fetch(`/api${apiPath}`, { cache: 'no-store' })
+    return { status: response.status, body: await response.json() }
+  }, path)
+  assert.equal(result.status, 200, `${path} returned ${result.status}`)
+  return result.body
+}
+
+async function waitForEvaluation(evaluationId) {
+  const deadline = Date.now() + 180_000
+  let evaluation = null
+  while (Date.now() < deadline) {
+    evaluation = await responseJson(`/evaluations/${evaluationId}`)
+    if (evaluation.status === 'completed') return evaluation
+    if (evaluation.status === 'failed') throw new Error(`Evaluation ${evaluationId} failed: ${evaluation.failure_reason}`)
+    await page.waitForTimeout(300)
+  }
+  throw new Error(`Timed out waiting for evaluation ${evaluationId}; last status: ${evaluation?.status ?? 'unknown'}`)
+}
+
+try {
+  await page.goto(baseUrl, { waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Overview' }).waitFor()
+  assert.equal(await page.getByText('VoyageMind · Local research mode').count(), 1)
+  assert.equal((await responseJson('/settings')).default_currency, 'NZD')
+  await page.screenshot({ path: `${outputDir}/overview-desktop-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, 'Laptop Overview should not overflow horizontally')
+  await page.screenshot({ path: `${outputDir}/overview-laptop-light.png`, fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Travel goal').fill('Plan three days from Auckland to Rotorua under NZD 3,000, with no more than four hours of driving per day.')
+  await page.getByLabel('Origin').fill('Auckland')
+  await page.getByLabel('Destination or region').fill('Rotorua')
+  await page.getByLabel('Start date').fill('2027-01-10')
+  await page.getByLabel('End date').fill('2027-01-12')
+  await page.getByLabel('Travellers').fill('1')
+  await page.getByLabel('Currency').selectOption('NZD')
+  await page.getByLabel('Total budget').fill('3000')
+  await page.getByLabel('Max daily driving (minutes)').fill('240')
+  await page.getByLabel('Must visit (comma separated)').fill('Rotorua')
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    window.scrollTo(0, 0)
+  })
+  await page.waitForTimeout(100)
+  await page.screenshot({ path: `${outputDir}/new-trip-desktop-light.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Save and start planning' }).click()
+  await page.waitForURL(/\/trips\/[0-9a-f-]+\?workspace=1/i)
+  const tripId = new URL(page.url()).pathname.split('/').at(-1)
+  assert.ok(tripId)
+  const initialTrip = await waitForTripStatus(tripId, 'planned')
+  assert.equal(initialTrip.current_revision, 1)
+  assert.ok(initialTrip.itinerary, 'Planned trip should include its persisted itinerary')
+  assert.equal(initialTrip.itinerary.days.length, 3)
+  assert.equal(initialTrip.itinerary.total_budget_minor, initialTrip.itinerary.days.reduce((total, day) => total + day.estimated_budget_minor, 0))
+  assert.ok(initialTrip.itinerary.days[0].accommodation)
+  assert.ok(initialTrip.itinerary.geojson.features.length >= 3)
+  assert.ok(initialTrip.itinerary.constraint_checks.every((check) => check.passed))
+
+  const runs = await responseJson(`/runs?trip_id=${tripId}`)
+  const firstRun = runs.items[0]
+  assert.equal(firstRun.status, 'completed')
+  assert.ok(firstRun.tool_call_count >= 3)
+  const runDetail = await responseJson(`/runs/${firstRun.id}`)
+  assert.ok(runDetail.tool_calls.length >= 3)
+  assert.equal(runDetail.input_tokens, null)
+  assert.equal(runDetail.estimated_cost_usd, null)
+  const eventResponse = await page.request.get(`${baseUrl}/api/runs/${firstRun.id}/events?after=0`)
+  const persistedEvents = await eventResponse.text()
+  assert.match(persistedEvents, /event: tool\.call/)
+  assert.match(persistedEvents, /event: validation\.completed/)
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Daily itinerary' }).waitFor()
+  await page.getByText('Connected to persisted SSE').waitFor()
+  await page.getByRole('heading', { name: 'Accommodation estimates' }).waitFor()
+  await page.getByRole('heading', { name: 'Constraint checks' }).waitFor()
+  await page.getByRole('heading', { name: 'Sources and assumptions' }).waitFor()
+  await page.locator('[aria-label="Offline itinerary map"] canvas.maplibregl-canvas').waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/trip-workspace-desktop-light.png`, fullPage: true })
+
+  await page.getByLabel('Budget (NZD)').fill('3500')
+  await page.getByRole('button', { name: 'Save revision & replan' }).click()
+  await page.getByText('New revision saved and planning restarted.').waitFor({ timeout: 20_000 })
+  const revisedTrip = await waitForTripStatus(tripId, 'planned', 2)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('Revision 1').waitFor()
+  await page.getByText('Revision 2 · current', { exact: true }).waitFor()
+  await page.locator('[aria-label="Offline itinerary map"] canvas.maplibregl-canvas').waitFor({ timeout: 30_000 })
+  assert.equal(revisedTrip.current_revision, 2)
+  assert.equal(revisedTrip.request.budget_total_minor, 350000)
+  assert.equal((await responseJson(`/trips/${tripId}/revisions`)).length, 2)
+  await page.screenshot({ path: `${outputDir}/trip-revision-desktop-light.png`, fullPage: true })
+
+  await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Travel goal').fill('Try an Auckland to Queenstown road trip with no more than three hours of driving in a day.')
+  await page.getByLabel('Origin').fill('Auckland')
+  await page.getByLabel('Destination or region').fill('Queenstown')
+  await page.getByLabel('Start date').fill('2027-02-01')
+  await page.getByLabel('End date').fill('2027-02-03')
+  await page.getByLabel('Total budget').fill('25000')
+  await page.getByLabel('Max daily driving (minutes)').fill('180')
+  await page.getByRole('button', { name: 'Save and start planning' }).click()
+  await page.waitForURL(/\/trips\/[0-9a-f-]+\?workspace=1/i)
+  const infeasibleTripId = new URL(page.url()).pathname.split('/').at(-1)
+  assert.ok(infeasibleTripId)
+  const infeasibleTrip = await waitForTripStatus(infeasibleTripId, 'infeasible')
+  await page.getByText('No feasible plan').waitFor()
+  assert.equal(infeasibleTrip.status, 'infeasible')
+  const infeasibleRuns = await responseJson(`/runs?trip_id=${infeasibleTripId}`)
+  assert.equal(infeasibleRuns.items[0].status, 'failed')
+  assert.match(infeasibleRuns.items[0].failure_reason, /driving limit/i)
+  await page.screenshot({ path: `${outputDir}/trip-infeasible-desktop-light.png`, fullPage: true })
+
+  await page.goto(`${baseUrl}/trips`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Search trips').waitFor()
+  await page.screenshot({ path: `${outputDir}/my-trips-desktop-light.png`, fullPage: true })
+  await page.getByLabel('Search trips').fill('Rotorua')
+  const listedTrip = page.locator(`a[href="/trips/${tripId}"]:not([data-slot="button"])`)
+  await listedTrip.waitFor()
+  assert.equal((await listedTrip.textContent())?.trim(), 'Auckland → Rotorua')
+  assert.ok((await responseJson(`/trips?search=Rotorua`)).items.some((trip) => trip.id === tripId))
+
+  await page.goto(`${baseUrl}/places`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Search places').fill('Christchurch')
+  const placeCard = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Christchurch', exact: true }) })
+  await placeCard.getByRole('button', { name: 'Prefer', exact: true }).click()
+  await page.getByText('Place saved.').waitFor({ timeout: 10_000 })
+  const savedPlaces = await responseJson('/saved-places')
+  assert.ok(savedPlaces.some((item) => item.place.city === 'Christchurch' && item.preference_type === 'PREFERRED'))
+  await page.screenshot({ path: `${outputDir}/saved-places-desktop-light.png`, fullPage: true })
+
+  await page.goto(`${baseUrl}/memory`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Preference key', { exact: true }).selectOption('preferred_destinations')
+  await page.getByLabel('Value').fill('Queenstown, Wānaka')
+  await page.getByLabel('Source type').selectOption('CONFIRMED_LONG_TERM_MEMORY')
+  await page.getByRole('button', { name: 'Save preference' }).click()
+  await page.getByText('Preference saved.').waitFor({ timeout: 10_000 })
+  await page.screenshot({ path: `${outputDir}/memory-desktop-light.png`, fullPage: true })
+  const preferences = await responseJson('/preferences')
+  assert.ok(preferences.some((item) => item.key === 'preferred_destinations' && item.active))
+
+  await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Travel goal').fill('Draft a future trip using my confirmed destination preferences.')
+  await page.getByRole('button', { name: 'Save as draft' }).click()
+  await page.waitForURL(/\/trips\/[0-9a-f-]+$/i, { waitUntil: 'domcontentloaded' })
+  const preferenceTripId = new URL(page.url()).pathname.split('/').at(-1)
+  const preferenceTrip = await responseJson(`/trips/${preferenceTripId}`)
+  assert.ok(preferenceTrip.request.confirmed_preferences.some((value) => value.includes('preferred_destinations')))
+
+  await page.goto(`${baseUrl}/settings`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Default currency').selectOption('AUD')
+  await page.getByRole('button', { name: 'Save default currency' }).click()
+  await page.getByText('Default currency saved.').waitFor({ timeout: 10_000 })
+  assert.equal((await responseJson('/settings')).default_currency, 'AUD')
+  await page.getByRole('button', { name: 'Dark' }).click()
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'))
+  await page.screenshot({ path: `${outputDir}/settings-desktop-dark.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Light' }).click()
+  await page.waitForFunction(() => document.documentElement.classList.contains('light'))
+
+  await page.goto(`${baseUrl}/new-trip`, { waitUntil: 'networkidle' })
+  assert.equal(await page.getByLabel('Currency').inputValue(), 'AUD')
+
+  await page.goto(`${baseUrl}/agent-activity`, { waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Agent activity' }).waitFor()
+  await page.getByText(firstRun.id.slice(0, 12), { exact: false }).waitFor()
+  await page.screenshot({ path: `${outputDir}/agent-activity-desktop-light.png`, fullPage: true })
+
+  await page.goto(`${baseUrl}/evaluation`, { waitUntil: 'networkidle' })
+  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.getByRole('button', { name: 'Run evaluation' }).click()
+  await page.getByText('Evaluation run started.').waitFor({ timeout: 10_000 })
+  const evaluations = await responseJson('/evaluations')
+  const evaluationId = evaluations.items[0].id
+  const evaluation = await waitForEvaluation(evaluationId)
+  assert.equal(evaluation.summary.scenario_count, 30)
+  assert.equal(evaluation.results.length, 30)
+  assert.ok(evaluation.results.every((result) => result.metrics.task_success))
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByLabel('Evaluation strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
+  await page.waitForFunction(() => {
+    const latestRun = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('nz-reference-v1'))
+    return latestRun?.textContent?.includes('completed') && latestRun.textContent.includes('30 scenarios')
+  }, undefined, { timeout: 30_000 })
+  await page.locator('button').filter({ hasText: 'nz-reference-v1' }).first().click()
+  await page.getByText(`${evaluation.dataset_version} · ${evaluation.strategy}`, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText(evaluation.results[0].scenario_id, { exact: true }).waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${outputDir}/evaluation-desktop-light.png`, fullPage: true })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(baseUrl, { waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Overview' }).waitFor()
+  await page.screenshot({ path: `${outputDir}/overview-mobile-light.png`, fullPage: true })
+  const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+  const overflowCandidates = hasHorizontalOverflow ? await page.evaluate(() => Array.from(document.querySelectorAll('body *')).map((element) => {
+    const rect = element.getBoundingClientRect()
+    const htmlElement = element
+    return {
+      tag: element.tagName,
+      id: htmlElement.id,
+      className: typeof htmlElement.className === 'string' ? htmlElement.className : '',
+      text: htmlElement.innerText?.trim().slice(0, 80),
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      width: Math.round(rect.width),
+      scrollWidth: htmlElement.scrollWidth,
+      clientWidth: htmlElement.clientWidth,
+    }
+  }).filter((element) => element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1).sort((a, b) => b.right - a.right).slice(0, 12)) : []
+  assert.equal(hasHorizontalOverflow, false, `Mobile Overview should not overflow horizontally: ${JSON.stringify(overflowCandidates)}`)
+
+  assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(' | ')}`)
+  await writeFile(`${outputDir}/e2e-state.json`, JSON.stringify({ tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId }, null, 2))
+  console.log(JSON.stringify({ status: 'passed', tripId, firstRunId: firstRun.id, infeasibleTripId, evaluationId, screenshotDirectory: outputDir }))
+} finally {
+  await browser.close()
+}

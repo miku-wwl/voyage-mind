@@ -1,0 +1,397 @@
+from __future__ import annotations
+
+import json
+import os
+from time import perf_counter
+from typing import Any, Callable
+
+import psycopg
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langgraph.checkpoint.postgres import PostgresSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+from psycopg.rows import dict_row
+from sqlalchemy.engine import make_url
+
+from app.agent.provider import (
+    SYSTEM_PROMPT,
+    fixture_agent_message,
+    invoke_live_agent,
+    propose_live_candidates,
+)
+from app.agent.state import AgentState
+from app.config.settings import Settings
+from app.config.settings import settings as default_settings
+from app.domain.schemas import TripItinerary, TripRequest
+from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary, validate_itinerary
+from app.tools.registry import TOOL_DATA_MODES, TOOL_REGISTRY
+from app.tools.simulated_environment import CITY_POINTS
+
+EventSink = Callable[[str, str, str, dict[str, Any]], None]
+CancelCheck = Callable[[], bool]
+
+
+def _checkpoint_dsn(database_url: str) -> str:
+    url = make_url(database_url)
+    if url.drivername.startswith("postgresql+"):
+        url = url.set(drivername="postgresql")
+    return url.render_as_string(hide_password=False)
+
+
+def build_graph(
+    settings: Settings = default_settings,
+    event_sink: EventSink | None = None,
+    cancel_check: CancelCheck | None = None,
+    checkpointer: Any | None = None,
+):
+    emit = event_sink or (lambda *_: None)
+    is_cancelled = cancel_check or (lambda: False)
+
+    def select_tools(state: AgentState) -> dict[str, Any]:
+        if is_cancelled():
+            emit("run.cancelled", "select_tools", "Cancellation requested; execution stopped at a graph boundary.", {})
+            interrupt({"reason": "cancelled", "at_node": "select_tools"})
+        if state.get("step", 0) >= settings.max_steps:
+            emit("run.failed", "select_tools", "Agent step limit reached.", {"max_steps": settings.max_steps})
+            return {"status": "failed", "failure_reason": "Maximum agent steps reached."}
+
+        messages = state.get("messages", [])
+        if settings.model_provider == "FIXTURE_MODEL":
+            response = fixture_agent_message(state)
+        else:
+            response = invoke_live_agent(messages, settings)
+
+        requested_calls = response.tool_calls or []
+        count = state.get("tool_call_count", 0) + len(requested_calls)
+        if count > settings.max_tool_calls:
+            emit("run.failed", "select_tools", "Tool call limit reached.", {"max_tool_calls": settings.max_tool_calls})
+            return {"status": "failed", "failure_reason": "Maximum tool calls reached."}
+        emit(
+            "agent.step",
+            "select_tools",
+            "Agent selected tools or completed its information gathering step.",
+            {"step": state.get("step", 0) + 1, "tool_names": [item["name"] for item in requested_calls]},
+        )
+        return {"messages": [response], "step": state.get("step", 0) + 1, "tool_call_count": count}
+
+    def execute_tools(state: AgentState) -> dict[str, Any]:
+        last = state.get("messages", [])[-1]
+        if not isinstance(last, AIMessage):
+            return {"status": "failed", "failure_reason": "Tool execution received no assistant tool call."}
+        tool_messages: list[ToolMessage] = []
+        observations = list(state.get("observations", []))
+        remaining_failures = dict(state.get("simulated_tool_failures", {}))
+        for call in last.tool_calls:
+            name = call.get("name", "")
+            args = call.get("args", {})
+            tool = TOOL_REGISTRY.get(name)
+            started = perf_counter()
+            status = "succeeded"
+            result: Any
+            try:
+                if tool is None:
+                    raise ValueError(f"Tool {name!r} is not registered")
+                if remaining_failures.get(name, 0) > 0:
+                    remaining_failures[name] -= 1
+                    raise RuntimeError("Injected deterministic transient tool failure.")
+                result = tool.invoke(args)
+                if not isinstance(result, str):
+                    result = json.dumps(result, ensure_ascii=False, default=str)
+            except Exception as exc:  # tool failures are returned as observations, never executed as commands
+                status = "failed"
+                result = json.dumps({"error": str(exc)}, ensure_ascii=False)
+            duration_ms = int((perf_counter() - started) * 1000)
+            tool_messages.append(
+                ToolMessage(
+                    content=result,
+                    tool_call_id=call.get("id", f"tool-{state.get('step', 0)}"),
+                    name=name,
+                    status="success" if status == "succeeded" else "error",
+                )
+            )
+            try:
+                parsed = json.loads(result)
+            except (TypeError, json.JSONDecodeError):
+                parsed = {"summary": result[:500]}
+            source = _find_source(parsed)
+            observation = {
+                "name": name,
+                "arguments": args,
+                "result": parsed,
+                "status": status,
+                "duration_ms": duration_ms,
+                "data_mode": TOOL_DATA_MODES.get(name, "SIMULATED_DATA"),
+                "source": source,
+            }
+            observations.append(observation)
+            emit(
+                "tool.call",
+                "execute_tools",
+                f"{name} returned {status}.",
+                {
+                    "name": name,
+                    "arguments": args,
+                    "output_summary": json.dumps(parsed, ensure_ascii=False, default=str)[:1800],
+                    "status": status,
+                    "duration_ms": duration_ms,
+                    "data_mode": observation["data_mode"],
+                    "source": source,
+                },
+            )
+        return {
+            "messages": tool_messages,
+            "observations": observations,
+            "simulated_tool_failures": remaining_failures,
+        }
+
+    def draft_candidate(state: AgentState) -> dict[str, Any]:
+        request = TripRequest.model_validate(state["request"])
+        missing = []
+        if not request.origin:
+            missing.append("origin")
+        if not request.destination:
+            missing.append("destination")
+        if not request.start_date:
+            missing.append("start_date")
+        if not request.end_date:
+            missing.append("end_date")
+        if missing:
+            emit("clarification.required", "draft_candidate", "Required trip details are missing.", {"fields": missing})
+            return {
+                "status": "awaiting_clarification",
+                "missing_information": missing,
+                "failure_reason": None,
+            }
+
+        if settings.model_provider == "OPENAI_COMPATIBLE":
+            proposal = propose_live_candidates(settings, request, state.get("observations", []))
+            candidate_cities = []
+            for candidate in proposal.candidate_cities:
+                if candidate in CITY_POINTS:
+                    candidate_cities.append(candidate)
+            assumptions = proposal.assumptions
+        else:
+            candidate_cities = _fixture_candidates(request, state.get("observations", []))
+            assumptions = ["Fixture model selected reference destinations deterministically from the request and tool results."]
+        try:
+            destination_query = request.destination or ""
+            destination_key = next(
+                key for key, city in CITY_POINTS.items()
+                if destination_query.casefold() in {city["name"].casefold(), *[alias.casefold() for alias in city["aliases"]]}
+            )
+            candidate_cities = [destination_key, *[key for key in candidate_cities if key != destination_key]]
+        except StopIteration:
+            pass
+        emit(
+            "candidate.created",
+            "draft_candidate",
+            "Candidate destination set created; hard constraints will be solved independently.",
+            {"candidate_city_count": len(candidate_cities), "assumptions": assumptions},
+        )
+        return {"candidate_cities": candidate_cities, "assumptions": assumptions, "status": "planning"}
+
+    def optimize(state: AgentState) -> dict[str, Any]:
+        if state.get("status") == "awaiting_clarification":
+            return {}
+        request = TripRequest.model_validate(state["request"])
+        try:
+            itinerary = optimize_itinerary(request, state.get("candidate_cities"))
+            emit(
+                "solver.completed",
+                "optimize",
+                "OR-Tools produced a candidate itinerary for independent validation.",
+                {"total_budget_minor": itinerary.total_budget_minor, "days": len(itinerary.days)},
+            )
+            return {"itinerary": itinerary.model_dump(mode="json"), "status": "validating"}
+        except NoFeasiblePlan as exc:
+            emit(
+                "solver.infeasible",
+                "optimize",
+                str(exc),
+                {"violations": [check.model_dump(mode="json") for check in exc.checks]},
+            )
+            return {
+                "status": "failed",
+                "failure_reason": str(exc),
+                "validation_results": [check.model_dump(mode="json") for check in exc.checks],
+            }
+
+    def validate(state: AgentState) -> dict[str, Any]:
+        if state.get("status") != "validating" or not state.get("itinerary"):
+            return {}
+        request = TripRequest.model_validate(state["request"])
+        itinerary = TripItinerary.model_validate(state["itinerary"])
+        checks = validate_itinerary(request, itinerary.days, itinerary.total_budget_minor)
+        failed = [check for check in checks if not check.passed]
+        emit(
+            "validation.completed",
+            "validate",
+            "Independent hard-constraint validation completed.",
+            {"passed": not failed, "checks": [check.model_dump(mode="json") for check in checks]},
+        )
+        return {
+            "validation_results": [check.model_dump(mode="json") for check in checks],
+            "status": "failed" if failed else "completed",
+            "failure_reason": "; ".join(check.detail for check in failed) if failed else None,
+        }
+
+    def finish(state: AgentState) -> dict[str, Any]:
+        if state.get("status") == "completed":
+            emit("run.completed", "finish", "Itinerary validated and saved to the trip revision.", {})
+        elif state.get("status") == "failed":
+            emit("run.failed", "finish", state.get("failure_reason") or "Planning failed.", {})
+        return {}
+
+    def route_after_agent(state: AgentState) -> str:
+        if state.get("status") in {"failed", "cancelled"}:
+            return "end"
+        last = state.get("messages", [])[-1]
+        if isinstance(last, AIMessage) and last.tool_calls:
+            return "tools"
+        return "draft"
+
+    def route_after_draft(state: AgentState) -> str:
+        return "end" if state.get("status") == "awaiting_clarification" else "optimize"
+
+    def route_after_validation(state: AgentState) -> str:
+        if state.get("status") == "completed":
+            return "finish"
+        if state.get("status") == "failed" and state.get("replan_count", 0) == 0:
+            return "replan"
+        return "finish"
+
+    def replan(state: AgentState) -> dict[str, Any]:
+        failed_names = {
+            item["name"] for item in state.get("validation_results", []) if not item.get("passed")
+        }
+        current = state.get("candidate_cities", [])
+        revised = current[1:] if len(current) > 1 else current
+        emit(
+            "replanning.started",
+            "replan",
+            "A validation failure triggered one bounded candidate revision.",
+            {"failed_checks": sorted(failed_names), "removed_first_candidate": current[:1]},
+        )
+        return {
+            "candidate_cities": revised,
+            "replan_count": 1,
+            "status": "planning",
+            "itinerary": {},
+            "failure_reason": None,
+        }
+
+    graph = StateGraph(AgentState)
+    graph.add_node("select_tools", select_tools)
+    graph.add_node("execute_tools", execute_tools)
+    graph.add_node("draft_candidate", draft_candidate)
+    graph.add_node("optimize", optimize)
+    graph.add_node("validate", validate)
+    graph.add_node("replan", replan)
+    graph.add_node("finish", finish)
+    graph.add_edge(START, "select_tools")
+    graph.add_conditional_edges(
+        "select_tools", route_after_agent, {"tools": "execute_tools", "draft": "draft_candidate", "end": END}
+    )
+    graph.add_edge("execute_tools", "select_tools")
+    graph.add_conditional_edges(
+        "draft_candidate", route_after_draft, {"optimize": "optimize", "end": END}
+    )
+    graph.add_edge("optimize", "validate")
+    graph.add_conditional_edges(
+        "validate", route_after_validation, {"finish": "finish", "replan": "replan"}
+    )
+    graph.add_edge("replan", "optimize")
+    graph.add_edge("finish", END)
+    return graph.compile(checkpointer=checkpointer)
+
+
+def run_graph(
+    run_id: str,
+    trip_id: str,
+    request: TripRequest,
+    event_sink: EventSink,
+    cancel_check: CancelCheck,
+    settings: Settings = default_settings,
+    resume: bool = False,
+) -> dict[str, Any]:
+    os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
+    with psycopg.connect(
+        _checkpoint_dsn(settings.database_url),
+        autocommit=True,
+        row_factory=dict_row,
+        connect_timeout=5,
+    ) as connection:
+        checkpointer = PostgresSaver(connection)
+        checkpointer.setup()
+        graph = build_graph(settings, event_sink, cancel_check, checkpointer)
+        config = {
+            "configurable": {"thread_id": run_id},
+            "recursion_limit": max(20, settings.max_steps * 4 + 12),
+        }
+        if resume:
+            result = graph.invoke(Command(resume=True), config=config)
+        else:
+            result = graph.invoke(
+                {
+                    "schema_version": 1,
+                    "run_id": run_id,
+                    "trip_id": trip_id,
+                    "request": request.model_dump(mode="json"),
+                    "messages": [
+                        SystemMessage(content=SYSTEM_PROMPT),
+                        HumanMessage(content=request.goal),
+                    ],
+                    "step": 0,
+                    "tool_call_count": 0,
+                    "observations": [],
+                    "candidate_cities": [],
+                    "assumptions": [],
+                    "validation_results": [],
+                    "missing_information": [],
+                    "replan_count": 0,
+                    "status": "running",
+                    "failure_reason": None,
+                },
+                config=config,
+            )
+        result = dict(result)
+        if result.get("__interrupt__"):
+            result["status"] = "cancelled"
+            result["failure_reason"] = "Cancelled by user at a graph boundary."
+        return result
+
+
+def _find_source(result: Any) -> dict[str, Any]:
+    if isinstance(result, dict):
+        source = result.get("source")
+        if isinstance(source, dict):
+            return source
+        for value in result.values():
+            source = _find_source(value)
+            if source:
+                return source
+    elif isinstance(result, list):
+        for value in result:
+            source = _find_source(value)
+            if source:
+                return source
+    return {
+        "uri": "local://voyagemind/simulated-environment/v1",
+        "title": "VoyageMind local deterministic simulation",
+        "license": "Project-authored synthetic data",
+    }
+
+
+def _fixture_candidates(request: TripRequest, observations: list[dict[str, Any]]) -> list[str]:
+    for city in CITY_POINTS.values():
+        if request.destination and request.destination.casefold() in {
+            city["name"].casefold(), *[alias.casefold() for alias in city["aliases"]]
+        }:
+            target = next(key for key, value in CITY_POINTS.items() if value is city)
+            return [target, *[key for key in CITY_POINTS if key != target]]
+    for observation in observations:
+        if observation.get("name") == "search_destinations" and isinstance(observation.get("result"), list):
+            ids = [item.get("id") for item in observation["result"] if item.get("id") in CITY_POINTS]
+            if ids:
+                return ids
+    return list(CITY_POINTS)

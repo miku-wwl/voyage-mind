@@ -1,0 +1,511 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from datetime import timedelta
+
+from ortools.sat.python import cp_model
+
+from app.domain.schemas import (
+    AccommodationEstimate,
+    ConstraintCheck,
+    DailyItinerary,
+    ItineraryActivity,
+    SourceReference,
+    TripItinerary,
+    TripRequest,
+)
+from app.tools.simulated_environment import (
+    CITY_POINTS,
+    normalize_city,
+    route_options,
+    simulated_accommodation,
+)
+
+ACTIVITY_COST_MINOR = 2_500
+
+
+class NoFeasiblePlan(ValueError):
+    def __init__(self, reason: str, checks: list[ConstraintCheck] | None = None):
+        super().__init__(reason)
+        self.checks = checks or []
+
+
+@dataclass(frozen=True)
+class Route:
+    origin: str
+    destination: str
+    distance_m: int
+    travel_minutes: int
+    driving_minutes: int
+    cost_minor: int
+    geometry: dict
+
+
+def _route(origin: str, destination: str, transportation: str) -> Route:
+    if origin.casefold() == destination.casefold():
+        return Route(origin, destination, 0, 0, 0, 0, {"type": "FeatureCollection", "features": []})
+    raw = route_options(origin, destination, transportation)
+    return Route(
+        origin=raw["origin"],
+        destination=raw["destination"],
+        distance_m=raw["distance_m"],
+        travel_minutes=raw["duration_minutes"],
+        driving_minutes=(
+            raw["duration_minutes"]
+            if transportation == "driving"
+            else int(raw["duration_minutes"] * 0.6)
+            if transportation == "mixed"
+            else 0
+        ),
+        cost_minor=raw["estimated_cost_minor"],
+        geometry=raw["geometry"],
+    )
+
+
+def _canonical_city(value: str) -> str:
+    return normalize_city(value)[0]
+
+
+def _confirmed_preferred_cities(request: TripRequest) -> set[str]:
+    values: list[str] = []
+    for preference in request.confirmed_preferences:
+        if preference.startswith("preferred_destinations="):
+            raw = preference.split("=", maxsplit=1)[1]
+            try:
+                parsed = json.loads(raw)
+            except json.JSONDecodeError:
+                parsed = raw
+            if isinstance(parsed, str):
+                values.append(parsed)
+            elif isinstance(parsed, list):
+                values.extend(item for item in parsed if isinstance(item, str))
+        elif "=" not in preference:
+            values.append(preference)
+    result: set[str] = set()
+    for value in values:
+        try:
+            result.add(_canonical_city(value))
+        except ValueError:
+            continue
+    return result
+
+
+def optimize_itinerary(
+    request: TripRequest,
+    candidate_cities: list[str] | None = None,
+    accommodation_nightly_minor: int | None = None,
+) -> TripItinerary:
+    """Choose a deterministic day-by-day route using OR-Tools CP-SAT."""
+    days = request.days
+    if not days:
+        raise NoFeasiblePlan("Start and end dates are required before planning can continue.")
+    if not request.destination:
+        raise NoFeasiblePlan("A destination is required before planning can continue.")
+
+    destination_query = request.destination
+    try:
+        target_city = _canonical_city(destination_query)
+    except ValueError:
+        target_city = None
+
+    if target_city and any(
+        excluded.casefold() in CITY_POINTS[target_city]["name"].casefold()
+        or CITY_POINTS[target_city]["name"].casefold() in excluded.casefold()
+        for excluded in request.excluded_places
+    ):
+        raise NoFeasiblePlan(
+            f"Required destination {CITY_POINTS[target_city]['name']} is excluded by the request.",
+            [ConstraintCheck(name="excluded_places", passed=False, detail="The requested destination is also excluded.")],
+        )
+
+    candidates = candidate_cities or list(CITY_POINTS)
+    keys = []
+    for city in candidates:
+        try:
+            key = _canonical_city(city)
+        except ValueError:
+            continue
+        if key not in keys and not any(
+            excluded.casefold() in CITY_POINTS[key]["name"].casefold()
+            for excluded in request.excluded_places
+        ):
+            keys.append(key)
+    if target_city and target_city not in keys:
+        keys.insert(0, target_city)
+    if not keys:
+        raise NoFeasiblePlan("No destination in the reference catalog satisfies the request.")
+
+    origin_key = None
+    if request.origin:
+        try:
+            origin_key = _canonical_city(request.origin)
+        except ValueError:
+            raise NoFeasiblePlan(f"Origin {request.origin!r} is not in the reference catalog.")
+
+    # A region (e.g. South Island) keeps the tool's returned candidate set. A named
+    # city is a hard destination, while later days may visit nearby catalog cities.
+    if target_city:
+        keys = [target_city, *[key for key in keys if key != target_city]]
+    if len(keys) > 11:
+        keys = keys[:11]
+    preferred_cities = _confirmed_preferred_cities(request).intersection(keys)
+    nightly_stay_costs = {
+        city: (
+            accommodation_nightly_minor
+            if accommodation_nightly_minor is not None
+            else int(simulated_accommodation(CITY_POINTS[city]["name"], 1, request.travellers)[0]["nightly_cost_minor"])
+        )
+        for city in keys
+    }
+
+    model = cp_model.CpModel()
+    visit = {
+        (day, city): model.new_bool_var(f"visit_{day}_{city}")
+        for day in range(days)
+        for city in keys
+    }
+    for day in range(days):
+        model.add_exactly_one(visit[(day, city)] for city in keys)
+
+    transitions: dict[tuple[int, str, str], cp_model.IntVar] = {}
+    route_cache: dict[tuple[str, str], Route] = {}
+
+    def get_route(origin: str, destination: str) -> Route:
+        key = (origin, destination)
+        if key not in route_cache:
+            route_cache[key] = _route(origin, destination, request.transportation)
+        return route_cache[key]
+
+    if origin_key:
+        if target_city:
+            direct_route = _route(origin_key, target_city, request.transportation)
+            if (
+                request.transportation in {"driving", "mixed"}
+                and request.max_daily_driving_minutes is not None
+                and direct_route.driving_minutes > request.max_daily_driving_minutes
+            ):
+                raise NoFeasiblePlan(
+                    "The first transfer exceeds the requested daily driving limit.",
+                    [ConstraintCheck(name="route_feasibility", passed=False, detail=f"First transfer requires {direct_route.driving_minutes} simulated driving minutes; limit is {request.max_daily_driving_minutes}.")],
+                )
+            minimum_nightly = min(nightly_stay_costs.values()) if nightly_stay_costs else 0
+            minimum_required = direct_route.cost_minor + minimum_nightly * max(0, days - 1) + ACTIVITY_COST_MINOR * days
+            if request.budget_total_minor is not None and minimum_required > request.budget_total_minor:
+                raise NoFeasiblePlan(
+                    "The minimum simulated transfer, stay, and activity estimate exceeds the requested budget.",
+                    [ConstraintCheck(name="budget_compliance", passed=False, detail=f"Minimum modeled estimate is {minimum_required} minor units; budget is {request.budget_total_minor}.")],
+                )
+        for city in keys:
+            route = get_route(origin_key, city)
+            if request.transportation in {"driving", "mixed"} and request.max_daily_driving_minutes is not None:
+                if route.driving_minutes > request.max_daily_driving_minutes:
+                    model.add(visit[(0, city)] == 0)
+    for day in range(1, days):
+        arcs = []
+        for previous in keys:
+            for current in keys:
+                arc = model.new_bool_var(f"move_{day}_{previous}_{current}")
+                transitions[(day, previous, current)] = arc
+                arcs.append(arc)
+                model.add(arc <= visit[(day - 1, previous)])
+                model.add(arc <= visit[(day, current)])
+                route = get_route(previous, current)
+                if (
+                    request.transportation in {"driving", "mixed"}
+                    and request.max_daily_driving_minutes is not None
+                    and route.driving_minutes > request.max_daily_driving_minutes
+                ):
+                    model.add(arc == 0)
+        model.add_exactly_one(arcs)
+        for previous in keys:
+            model.add(
+                sum(transitions[(day, previous, current)] for current in keys)
+                == visit[(day - 1, previous)]
+            )
+        for current in keys:
+            model.add(
+                sum(transitions[(day, previous, current)] for previous in keys)
+                == visit[(day, current)]
+            )
+
+    if target_city:
+        model.add(visit[(0, target_city)] == 1)
+
+    for required in request.must_visit:
+        try:
+            required_key = _canonical_city(required)
+        except ValueError:
+            raise NoFeasiblePlan(f"Required place {required!r} is not in the reference catalog.")
+        if required_key not in keys:
+            raise NoFeasiblePlan(f"Required place {required!r} was excluded or unavailable.")
+        model.add(sum(visit[(day, required_key)] for day in range(days)) >= 1)
+
+    route_cost_terms = []
+    if origin_key:
+        for city in keys:
+            route = get_route(origin_key, city)
+            route_cost_terms.append(route.cost_minor * visit[(0, city)])
+    for (day, previous, current), arc in transitions.items():
+        route_cost_terms.append(get_route(previous, current).cost_minor * arc)
+    nights = max(0, days - 1)
+    lodging_cost_terms = [
+        nightly_stay_costs[city] * visit[(day, city)]
+        for day in range(nights)
+        for city in keys
+    ]
+    activity_cost = ACTIVITY_COST_MINOR * days
+    total_budget = (
+        sum(route_cost_terms) + sum(lodging_cost_terms) + activity_cost
+    )
+    if request.budget_total_minor is not None:
+        model.add(total_budget <= request.budget_total_minor)
+
+    unique_city = {city: model.new_bool_var(f"unique_{city}") for city in keys}
+    for city in keys:
+        for day in range(days):
+            model.add(visit[(day, city)] <= unique_city[city])
+        model.add(unique_city[city] <= sum(visit[(day, city)] for day in range(days)))
+    variety_reward = sum(
+        30_000 * unique_city[city]
+        for city in keys
+        if city != target_city
+    )
+    preference_reward = sum(80_000 * unique_city[city] for city in preferred_cities)
+    model.minimize(sum(route_cost_terms) - variety_reward - preference_reward)
+
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = 2.0
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = 0
+    status = solver.solve(model)
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        checks = [
+            ConstraintCheck(name="route_feasibility", passed=False, detail="No route sequence fits the daily travel limit."),
+            ConstraintCheck(name="budget_compliance", passed=False, detail="No route sequence fits within the requested budget."),
+        ]
+        raise NoFeasiblePlan("The solver found no feasible route under the hard constraints.", checks)
+
+    selected = [next(city for city in keys if solver.value(visit[(day, city)])) for day in range(days)]
+    routes: list[Route] = []
+    route_origin = origin_key
+    for city in selected:
+        if route_origin:
+            routes.append(get_route(route_origin, city))
+        else:
+            routes.append(_route(city, city, "driving"))
+        route_origin = city
+
+    daily: list[DailyItinerary] = []
+    features = []
+    coordinates = []
+    if origin_key:
+        origin_city = CITY_POINTS[origin_key]
+        coordinates.append([origin_city["lon"], origin_city["lat"]])
+        features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "city": origin_city["name"],
+                    "role": "origin",
+                    "data_mode": "STATIC_REFERENCE_DATA",
+                    "source_entity": origin_city["qid"],
+                },
+                "geometry": {"type": "Point", "coordinates": coordinates[-1]},
+            }
+        )
+    for index, (city_key, route) in enumerate(zip(selected, routes, strict=True)):
+        city_record = CITY_POINTS[city_key]
+        date_value = request.start_date + timedelta(days=index) if request.start_date else None
+        activity = ItineraryActivity(
+            title=f"Explore {city_record['name']} at your own pace",
+            description=(
+                "Generic planning placeholder based on a city reference point; "
+                "verify specific venues and opening hours before travel."
+            ),
+            place_id=city_key,
+            start_time="10:00",
+            duration_minutes=180,
+            estimated_cost_minor=ACTIVITY_COST_MINOR,
+            data_mode="SIMULATED_DATA",
+        )
+        accommodation = None
+        nightly_cost = 0
+        if index < nights:
+            option = simulated_accommodation(city_record["name"], 1, request.travellers)[0]
+            nightly_cost = nightly_stay_costs[city_key]
+            accommodation = AccommodationEstimate(
+                name=option["name"],
+                city=city_record["name"],
+                nightly_cost_minor=nightly_cost,
+                nights=1,
+                estimated_total_minor=nightly_cost,
+                data_mode="SIMULATED_DATA",
+                source=SourceReference.model_validate(option["source"]),
+            )
+        daily.append(
+            DailyItinerary(
+                day=index + 1,
+                date=date_value,
+                city=city_record["name"],
+                activities=[activity],
+                accommodation=accommodation,
+                travel_minutes=route.travel_minutes,
+                driving_minutes=route.driving_minutes,
+                driving_distance_m=route.distance_m,
+                estimated_budget_minor=route.cost_minor + ACTIVITY_COST_MINOR + nightly_cost,
+            )
+        )
+        point = [city_record["lon"], city_record["lat"]]
+        features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "city": city_record["name"],
+                    "day": index + 1,
+                    "data_mode": "STATIC_REFERENCE_DATA",
+                    "source_entity": city_record["qid"],
+                },
+                "geometry": {"type": "Point", "coordinates": point},
+            }
+        )
+        if not coordinates or coordinates[-1] != point:
+            coordinates.append(point)
+    if len(coordinates) > 1:
+        features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                    "data_mode": "SIMULATED_DATA",
+                    "notice": "Illustrative line only; not a routed road geometry.",
+                },
+                "geometry": {"type": "LineString", "coordinates": coordinates},
+            }
+        )
+
+    computed_total = sum(day.estimated_budget_minor for day in daily)
+    checks = validate_itinerary(request, daily, computed_total)
+    return TripItinerary(
+        summary=f"{days}-day simulated plan with {len(set(selected))} reference city stop(s).",
+        days=daily,
+        total_budget_minor=computed_total,
+        currency=request.currency,
+        constraint_checks=checks,
+        assumptions=[
+            "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
+            "Only city reference coordinates are provided; confirm specific venues independently.",
+            *(["Active confirmed destination preferences were considered as soft optimization rewards."] if preferred_cities else []),
+        ],
+        limitations=[
+            "Travel times use a deterministic distance multiplier and are not road-route data.",
+            "The map line is a straight-line illustration, not a routed road geometry.",
+            "Weather, flight schedules, inventory, accessibility, and opening hours are not queried.",
+        ],
+        sources=[
+            # Each displayed city marker carries its individual entity source in GeoJSON.
+            # This top-level reference identifies the data collection query.
+            SourceReference(
+                uri=env_query_uri(),
+                title="Wikidata Query Service reference coordinates",
+                license="CC0 1.0",
+            )
+        ],
+        geojson={"type": "FeatureCollection", "features": features},
+        data_mode="SIMULATED_DATA",
+    )
+
+
+def env_query_uri() -> str:
+    return "https://query.wikidata.org/sparql"
+
+
+def validate_itinerary(
+    request: TripRequest,
+    days: list[DailyItinerary],
+    total_budget_minor: int,
+) -> list[ConstraintCheck]:
+    """Independent hard-constraint checks; does not trust CP-SAT's status."""
+    checks: list[ConstraintCheck] = []
+    expected_dates = (
+        [request.start_date + timedelta(days=index) for index in range(request.days)]
+        if request.start_date and request.days
+        else []
+    )
+    date_ok = bool(
+        request.start_date
+        and request.end_date
+        and len(days) == request.days
+        and all(day.day == index + 1 and day.date == expected_dates[index] for index, day in enumerate(days))
+    )
+    checks.append(
+        ConstraintCheck(
+            name="date_feasibility",
+            passed=date_ok,
+            detail="One itinerary day exists for each requested date." if date_ok else "Dates are missing or day count differs.",
+        )
+    )
+    max_drive = request.max_daily_driving_minutes
+    route_ok = max_drive is None or all(day.driving_minutes <= max_drive for day in days)
+    checks.append(
+        ConstraintCheck(
+            name="daily_driving_limit",
+            passed=route_ok,
+            detail=(
+                f"All simulated daily driving estimates are at most {max_drive} minutes."
+                if route_ok
+                else f"At least one day exceeds the {max_drive}-minute driving limit."
+            ),
+        )
+    )
+    daily_total = sum(day.estimated_budget_minor for day in days)
+    accounting_ok = daily_total == total_budget_minor
+    checks.append(
+        ConstraintCheck(
+            name="budget_accounting",
+            passed=accounting_ok,
+            detail="The total matches the sum of daily budget estimates." if accounting_ok else "The reported total does not match the daily estimates.",
+        )
+    )
+    budget_ok = request.budget_total_minor is None or daily_total <= request.budget_total_minor
+    checks.append(
+        ConstraintCheck(
+            name="budget_compliance",
+            passed=budget_ok,
+            detail=(
+                "The simulated estimate is within the requested budget."
+                if budget_ok
+                else "The simulated estimate exceeds the requested budget."
+            ),
+        )
+    )
+    excluded_keys = set()
+    for item in request.excluded_places:
+        try:
+            excluded_keys.add(_canonical_city(item))
+        except ValueError:
+            continue
+    selected_keys = {_canonical_city(day.city) for day in days}
+    exclusion_ok = not selected_keys.intersection(excluded_keys)
+    checks.append(
+        ConstraintCheck(
+            name="excluded_places",
+            passed=exclusion_ok,
+            detail="No excluded city is selected." if exclusion_ok else "An excluded city appears in the itinerary.",
+        )
+    )
+    required_keys = set()
+    for item in request.must_visit:
+        try:
+            required_keys.add(_canonical_city(item))
+        except ValueError:
+            continue
+    required_ok = required_keys.issubset(selected_keys)
+    checks.append(
+        ConstraintCheck(
+            name="must_visit_places",
+            passed=required_ok,
+            detail="All required places appear in the itinerary." if required_ok else "At least one required place is missing.",
+        )
+    )
+    return checks

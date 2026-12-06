@@ -1,0 +1,49 @@
+import {
+  Activity,
+  Bookmark,
+  BrainCircuit,
+  Compass,
+  FlaskConical,
+  Map,
+  Plus,
+  Settings,
+} from 'lucide-react'
+import { type SidebarData } from '../types'
+
+export const sidebarData: SidebarData = {
+  user: {
+    name: 'Local Research Workspace',
+    email: 'Local only · no account connected',
+    avatar: '/images/voyagemind-mark.svg',
+  },
+  teams: [
+    {
+      name: 'VoyageMind',
+      logo: Compass,
+      plan: 'Autonomous Travel Planning Agent',
+    },
+  ],
+  navGroups: [
+    {
+      title: 'WORKSPACE',
+      items: [
+        { title: 'Overview', url: '/', icon: Compass },
+        { title: 'New Trip', url: '/new-trip', icon: Plus },
+        { title: 'My Trips', url: '/trips', icon: Map },
+        { title: 'Saved Places', url: '/places', icon: Bookmark },
+      ],
+    },
+    {
+      title: 'AGENT',
+      items: [
+        { title: 'Agent Activity', url: '/agent-activity', icon: Activity },
+        { title: 'Memory', url: '/memory', icon: BrainCircuit },
+        { title: 'Evaluation', url: '/evaluation', icon: FlaskConical },
+      ],
+    },
+    {
+      title: 'SYSTEM',
+      items: [{ title: 'Settings', url: '/settings', icon: Settings }],
+    },
+  ],
+}

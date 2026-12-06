@@ -1,0 +1,45 @@
+[project]
+name = "voyagemind-backend"
+version = "0.1.0"
+requires-python = "==3.13.9"
+dependencies = [
+    "alembic>=1.14,<2",
+    "fastapi>=0.115,<1",
+    "httpx>=0.28,<1",
+    "langchain-openai>=1.8.7",
+    "langgraph==1.2.25",
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "opentelemetry-api>=1.31,<2",
+    "opentelemetry-sdk>=1.31,<2",
+    "ortools>=9.12,<10",
+    "psycopg[binary]>=3.2,<4",
+    "pydantic-settings>=2.7,<3",
+    "sqlalchemy>=2,<3",
+    "uvicorn[standard]>=0.34,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["integration: requires a real PostgreSQL service"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15,<2",
+    "pip-audit>=2.7,<3",
+    "pytest>=8,<10",
+    "pytest-asyncio>=1,<2",
+    "ruff>=0.12,<1",
+]

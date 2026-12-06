@@ -1,0 +1,41 @@
+# Development and validation
+
+## Pinned toolchain
+
+- Python `3.13.9`; dependency resolution is locked by `backend/uv.lock`.
+- Node.js `26.5.0` from `.nvmrc`; `frontend/package.json` pins pnpm `12.23.0`; dependencies are locked by `frontend/pnpm-lock.yaml`.
+- Backend container builds use `python:3.13.9-slim-trixie`; frontend container builds use `node:26.5.0-bookworm-slim`.
+- Both application images run on the same digest-pinned `gcr.io/distroless/cc-debian13:nonroot` base. Compose and CI use PostgreSQL `18.7-bookworm`.
+- uv `0.13.13` is installed by the backend container build and CI.
+
+## Local services
+
+For the default setup, use `docker compose up --build` from the repository root. It starts PostgreSQL, waits for its health check, runs Alembic migrations in the backend entrypoint, then starts the API and frontend. The UI is at <http://127.0.0.1:4173>; API docs are at <http://127.0.0.1:4173/api/docs>. Data lives in the named `voyagemind_postgres_data` volume.
+
+To run services separately, provide a reachable PostgreSQL URL in `VOYAGEMIND_DATABASE_URL`, run migrations from `backend`, start Uvicorn on port 8000, then start the frontend Vite server. The frontend's `/api` proxy defaults to `http://127.0.0.1:8000`. Keep `VOYAGEMIND_MODEL_PROVIDER=FIXTURE_MODEL` and `VOYAGEMIND_MAX_COST_USD=0` for the no-cost mode. Never put a model key in frontend variables.
+
+## Checks
+
+```powershell
+cd D:\workshop\dec\voyage-mind\backend
+uv run --frozen ruff check app tests
+uv run --frozen mypy app
+uv run --frozen pytest -q
+```
+
+PostgreSQL integration tests need the test database configured through `VOYAGEMIND_TEST_DATABASE_URL`; CI supplies a fresh PostgreSQL 18 service and applies Alembic migrations first.
+
+```powershell
+cd D:\workshop\dec\voyage-mind\frontend
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm test
+pnpm build
+node --check scripts/e2e.mjs
+```
+
+The end-to-end journey is run by CI with real Chromium against a production frontend build and PostgreSQL-backed API. It creates and replans trips, checks persisted SSE/tool events, exercises an infeasible request, saves places and preferences, edits settings, runs the 30-case fixture evaluation, checks the mobile overview width, and saves screenshots as a CI artifact. Browser evidence is intentionally not committed to the repository.
+
+## CI and security
+
+`.github/workflows/ci.yml` runs a full-history Gitleaks scan, Ruff, mypy, Python and JavaScript dependency audits, frontend lint/tests/build, PostgreSQL integration tests, the browser flow, restart persistence checks, Docker image builds, and HIGH/CRITICAL Trivy image scans. GitHub Actions are pinned to commit SHAs. The workflow uses fixtures and has no live model or cloud credentials.

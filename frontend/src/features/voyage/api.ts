@@ -1,0 +1,308 @@
+export type TripRequest = {
+  goal: string
+  origin: string | null
+  destination: string | null
+  start_date: string | null
+  end_date: string | null
+  travellers: number
+  currency: string
+  budget_total_minor: number | null
+  transportation: 'driving' | 'public_transit' | 'flight' | 'mixed'
+  travel_style: string
+  accommodation_preference: string
+  max_daily_driving_minutes: number | null
+  max_walking_distance_km: number | null
+  must_visit: string[]
+  excluded_places: string[]
+  additional_requirements: string
+  confirmed_preferences: string[]
+  inferred_assumptions: string[]
+}
+
+export type Trip = {
+  id: string
+  title: string
+  status: string
+  archived: boolean
+  current_revision: number
+  request: TripRequest
+  itinerary: Itinerary | null
+  created_at: string
+  updated_at: string
+}
+
+export type SourceReference = {
+  uri: string
+  title: string
+  license: string
+  retrieved_at: string
+}
+
+export type ConstraintCheck = {
+  name: string
+  passed: boolean
+  detail: string
+}
+
+export type DailyItinerary = {
+  day: number
+  date: string | null
+  city: string
+  accommodation: {
+    name: string
+    city: string
+    nightly_cost_minor: number
+    nights: number
+    estimated_total_minor: number
+    data_mode: string
+    source: SourceReference
+  } | null
+  travel_minutes: number
+  driving_minutes: number
+  driving_distance_m: number
+  estimated_budget_minor: number
+  activities: Array<{
+    title: string
+    description: string
+    place_id: string
+    start_time: string
+    duration_minutes: number
+    estimated_cost_minor: number
+    data_mode: string
+  }>
+}
+
+export type Itinerary = {
+  summary: string
+  days: DailyItinerary[]
+  total_budget_minor: number
+  currency: string
+  constraint_checks: ConstraintCheck[]
+  assumptions: string[]
+  limitations: string[]
+  sources: SourceReference[]
+  geojson: {
+    type: 'FeatureCollection'
+    features: Array<{
+      type: 'Feature'
+      properties?: Record<string, unknown>
+      geometry: { type: string; coordinates: unknown }
+    }>
+  }
+  data_mode: string
+}
+
+export type AgentEvent = {
+  id: number
+  type: string
+  node: string
+  message: string
+  created_at: string
+  data: Record<string, unknown>
+}
+
+export type AgentRun = {
+  id: string
+  trip_id: string
+  trip_revision: number
+  strategy: string
+  model_provider: string
+  model_name: string
+  status: string
+  tool_call_count: number
+  latency_ms: number | null
+  input_tokens: number | null
+  output_tokens: number | null
+  estimated_cost_usd: number | null
+  validation: ConstraintCheck[]
+  final_result: {
+    itinerary?: Itinerary
+    missing_information?: string[]
+    assumptions?: string[]
+    candidate_cities?: string[]
+  } | null
+  failure_reason: string | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+  fixture_mode: boolean
+  tool_calls?: Array<{
+    name: string
+    arguments: Record<string, unknown>
+    output_summary: string
+    status: string
+    duration_ms: number
+    data_mode: string
+    source: SourceReference
+    created_at: string
+  }>
+  events?: AgentEvent[]
+}
+
+export type Place = {
+  id: string
+  name: string
+  city: string
+  category: string
+  latitude: number
+  longitude: number
+  data_mode: string
+  source: SourceReference
+  tags: string[]
+}
+
+export type SavedPlace = {
+  id: string
+  place_id: string
+  place: Place
+  tags: string[]
+  preference_type: 'SAVED_ONLY' | 'PREFERRED' | 'EXCLUDED'
+  created_at: string
+}
+
+export type Preference = {
+  id: string
+  key: string
+  value: unknown
+  source_type: string
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type EvaluationRun = {
+  id: string
+  dataset_version: string
+  strategy: string
+  status: string
+  summary: {
+    scenario_count?: number
+    task_success_rate?: number
+    hard_constraint_satisfaction_rate?: number
+    budget_compliance_rate?: number
+    time_feasibility_rate?: number
+    route_feasibility_rate?: number
+    preference_satisfaction_rate?: number
+    normal_task_success_rate?: number
+    infeasible_detection_rate?: number
+    mean_tool_call_count?: number
+    mean_latency_ms?: number
+    category_success_rates?: Record<string, number>
+    dataset_sha256?: string
+    [key: string]: unknown
+  } | null
+  failure_reason: string | null
+  started_at: string
+  finished_at: string | null
+  results?: Array<{
+    id: string
+    scenario_id: string
+    success: boolean
+    metrics: Record<string, unknown>
+    failure_details: string[]
+    latency_ms: number
+  }>
+}
+
+export type Settings = {
+  agent_mode: string
+  model_provider: string
+  model_name: string
+  data_mode: string
+  max_steps: number
+  max_tool_calls: number
+  timeout_seconds: number
+  max_output_tokens: number
+  default_currency: string
+  paid_api_budget_usd: string
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    ...init,
+    headers: {
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+  })
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as
+      | { detail?: string }
+      | null
+    throw new Error(payload?.detail ?? `Request failed with ${response.status}`)
+  }
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
+
+const json = (body: unknown): string => JSON.stringify(body)
+
+export const api = {
+  overview: () => request<{
+    active_trips: number
+    completed_trips: number
+    saved_places: number
+    planning_success_rate: number | null
+    recent_agent_runs: AgentRun[]
+    recent_evaluations: EvaluationRun[]
+    model_provider: string
+    data_mode: string
+  }>('/overview'),
+  trips: (params = '') => request<{ items: Trip[]; total: number }>(`/trips${params}`),
+  trip: (id: string) => request<Trip>(`/trips/${id}`),
+  createTrip: (body: Partial<TripRequest>) =>
+    request<Trip>('/trips', { method: 'POST', body: json(body) }),
+  updateTrip: (id: string, body: Partial<TripRequest>) =>
+    request<Trip>(`/trips/${id}`, { method: 'PATCH', body: json(body) }),
+  planTrip: (id: string) =>
+    request<AgentRun>(`/trips/${id}/plan`, { method: 'POST' }),
+  replanTrip: (id: string, body: Partial<TripRequest> = {}) =>
+    request<AgentRun>(`/trips/${id}/replan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: json(body),
+    }),
+  revisions: (id: string) =>
+    request<Array<{ id: string; revision_number: number; request: TripRequest; itinerary: Itinerary | null; reason: string }>>(
+      `/trips/${id}/revisions`
+    ),
+  archiveTrip: (id: string, archived = true) =>
+    request<Trip>(`/trips/${id}/archive?archived=${archived}`, { method: 'POST' }),
+  deleteTrip: (id: string) => request<void>(`/trips/${id}`, { method: 'DELETE' }),
+  runs: (params = '') => request<{ items: AgentRun[] }>(`/runs${params}`),
+  run: (id: string) => request<AgentRun>(`/runs/${id}`),
+  cancelRun: (id: string) =>
+    request<AgentRun>(`/runs/${id}/cancel`, { method: 'POST' }),
+  resumeRun: (id: string) =>
+    request<AgentRun>(`/runs/${id}/resume`, { method: 'POST' }),
+  places: (query = '') => request<Place[]>(`/places${query}`),
+  savedPlaces: (query = '') => request<SavedPlace[]>(`/saved-places${query}`),
+  savePlace: (body: { city: string; tags: string[]; preference_type: string }) =>
+    request<SavedPlace>('/saved-places', { method: 'POST', body: json(body) }),
+  deleteSavedPlace: (id: string) =>
+    request<void>(`/saved-places/${id}`, { method: 'DELETE' }),
+  preferences: () => request<Preference[]>('/preferences'),
+  savePreference: (body: {
+    key: string
+    value: unknown
+    source_type: string
+    active: boolean
+  }) => request<Preference>('/preferences', { method: 'PUT', body: json(body) }),
+  deletePreference: (id: string) =>
+    request<void>(`/preferences/${id}`, { method: 'DELETE' }),
+  settings: () => request<Settings>('/settings'),
+  updateSettings: (body: { default_currency: string }) =>
+    request<Preference>('/settings', { method: 'PUT', body: json(body) }),
+  evaluations: () => request<{ items: EvaluationRun[] }>('/evaluations'),
+  createEvaluation: (strategy: 'DETERMINISTIC_OR_TOOLS_BASELINE' | 'LANGGRAPH_FIXTURE_AGENT') =>
+    request<EvaluationRun>('/evaluations', { method: 'POST', body: json({ dataset_version: 'nz-reference-v1', strategy }) }),
+  evaluation: (id: string) => request<EvaluationRun>(`/evaluations/${id}`),
+}
+
+export function money(minor: number, currency = 'NZD'): string {
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100)
+}
+
+export function formatDate(value: string | null): string {
+  return value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)) : '—'
+}

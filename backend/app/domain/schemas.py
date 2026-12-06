@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+from datetime import date as Date
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+DataMode = Literal["SIMULATED_DATA", "STATIC_REFERENCE_DATA", "LIVE_READ_ONLY_DATA"]
+AgentStatus = Literal[
+    "queued", "running", "awaiting_clarification", "completed", "failed", "cancelled"
+]
+
+
+class SourceReference(BaseModel):
+    uri: str
+    title: str
+    license: str
+    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class TripRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    goal: str = Field(min_length=3, max_length=2000)
+    origin: str | None = Field(default=None, max_length=100)
+    destination: str | None = Field(default=None, max_length=100)
+    start_date: Date | None = None
+    end_date: Date | None = None
+    travellers: int = Field(default=1, ge=1, le=12)
+    currency: str = Field(default="NZD", pattern=r"^[A-Z]{3}$")
+    budget_total_minor: int | None = Field(default=None, gt=0, le=100_000_000)
+    transportation: Literal["driving", "public_transit", "flight", "mixed"] = "driving"
+    travel_style: str = Field(default="balanced", max_length=80)
+    accommodation_preference: str = Field(default="flexible", max_length=80)
+    max_daily_driving_minutes: int | None = Field(default=240, ge=0, le=600)
+    max_walking_distance_km: Decimal | None = Field(default=None, ge=0, le=100)
+    must_visit: list[str] = Field(default_factory=list, max_length=20)
+    excluded_places: list[str] = Field(default_factory=list, max_length=20)
+    additional_requirements: str = Field(default="", max_length=2000)
+    confirmed_preferences: list[str] = Field(default_factory=list, max_length=30)
+    inferred_assumptions: list[str] = Field(default_factory=list, max_length=30)
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "TripRequest":
+        if self.start_date and self.end_date:
+            if self.end_date < self.start_date:
+                raise ValueError("end_date must be on or after start_date")
+            if (self.end_date - self.start_date).days > 30:
+                raise ValueError("Trips are limited to 30 nights in this research baseline")
+        return self
+
+    @property
+    def days(self) -> int | None:
+        if self.start_date is None or self.end_date is None:
+            return None
+        return (self.end_date - self.start_date).days + 1
+
+
+class TripCreate(TripRequest):
+    pass
+
+
+class Place(BaseModel):
+    id: str
+    name: str
+    city: str
+    category: str
+    latitude: float
+    longitude: float
+    data_mode: DataMode
+    source: SourceReference
+    tags: list[str] = Field(default_factory=list)
+
+
+class RouteOption(BaseModel):
+    origin: str
+    destination: str
+    distance_m: int = Field(ge=0)
+    duration_minutes: int = Field(ge=0)
+    estimated_cost_minor: int = Field(ge=0)
+    route_type: Literal[
+        "REAL_ROUTED_GEOMETRY", "REFERENCE_ROUTE", "SIMULATED_ROUTE", "STRAIGHT_LINE_ILLUSTRATION"
+    ]
+    geometry: dict
+    data_mode: DataMode
+    source: SourceReference
+
+
+class ItineraryActivity(BaseModel):
+    title: str
+    description: str
+    place_id: str
+    start_time: str
+    duration_minutes: int = Field(gt=0)
+    estimated_cost_minor: int = Field(ge=0)
+    data_mode: DataMode
+
+
+class AccommodationEstimate(BaseModel):
+    name: str
+    city: str
+    nightly_cost_minor: int = Field(ge=0)
+    nights: int = Field(ge=0, le=1)
+    estimated_total_minor: int = Field(ge=0)
+    data_mode: DataMode
+    source: SourceReference
+
+
+class DailyItinerary(BaseModel):
+    day: int = Field(ge=1)
+    date: Date | None = None
+    city: str
+    activities: list[ItineraryActivity]
+    accommodation: AccommodationEstimate | None = None
+    travel_minutes: int = Field(ge=0)
+    driving_minutes: int = Field(ge=0)
+    driving_distance_m: int = Field(ge=0)
+    estimated_budget_minor: int = Field(ge=0)
+
+
+class ConstraintCheck(BaseModel):
+    name: str
+    passed: bool
+    detail: str
+
+
+class TripItinerary(BaseModel):
+    summary: str
+    days: list[DailyItinerary]
+    total_budget_minor: int = Field(ge=0)
+    currency: str
+    constraint_checks: list[ConstraintCheck]
+    assumptions: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+    sources: list[SourceReference] = Field(default_factory=list)
+    geojson: dict
+    data_mode: DataMode
+
+
+class ToolCallResult(BaseModel):
+    name: str
+    arguments: dict
+    output_summary: str
+    status: Literal["succeeded", "failed"]
+    duration_ms: int = Field(ge=0)
+    data_mode: DataMode
+    source: SourceReference
+
+
+class AgentEventOut(BaseModel):
+    id: int
+    event_type: str
+    node: str
+    message: str
+    created_at: datetime
+    data: dict = Field(default_factory=dict)
+
+
+class SettingsOut(BaseModel):
+    agent_mode: Literal["FIXTURE_MODEL", "LIVE_MODEL"]
+    model_provider: str
+    model_name: str
+    data_mode: DataMode
+    max_steps: int
+    max_tool_calls: int
+    timeout_seconds: int
+    max_output_tokens: int
+    default_currency: str
+    paid_api_budget_usd: Decimal = Decimal("0")

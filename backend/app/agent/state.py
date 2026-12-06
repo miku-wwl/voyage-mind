@@ -1,0 +1,26 @@
+from __future__ import annotations
+
+from typing import Annotated, Any, TypedDict
+
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages
+
+
+class AgentState(TypedDict, total=False):
+    schema_version: int
+    run_id: str
+    trip_id: str
+    request: dict[str, Any]
+    messages: Annotated[list[AnyMessage], add_messages]
+    step: int
+    tool_call_count: int
+    observations: list[dict[str, Any]]
+    simulated_tool_failures: dict[str, int]
+    candidate_cities: list[str]
+    assumptions: list[str]
+    itinerary: dict[str, Any]
+    validation_results: list[dict[str, Any]]
+    missing_information: list[str]
+    replan_count: int
+    status: str
+    failure_reason: str | None

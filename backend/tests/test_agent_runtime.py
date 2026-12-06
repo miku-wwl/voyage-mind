@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+from datetime import date
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import Command
+
+from app.agent.provider import SYSTEM_PROMPT
+from app.agent.runtime import build_graph
+from app.agent.state import AgentState
+from app.config.settings import Settings
+from app.domain.schemas import TripRequest
+
+
+def _request() -> TripRequest:
+    return TripRequest(
+        goal="Plan a three-day trip from Auckland to Rotorua.",
+        origin="Auckland",
+        destination="Rotorua",
+        start_date=date(2027, 1, 10),
+        end_date=date(2027, 1, 12),
+        budget_total_minor=300_000,
+    )
+
+
+def _state() -> AgentState:
+    request = _request()
+    return {
+        "schema_version": 1,
+        "run_id": "unit-test-run",
+        "trip_id": "unit-test-trip",
+        "request": request.model_dump(mode="json"),
+        "messages": [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=request.goal)],
+        "step": 0,
+        "tool_call_count": 0,
+        "observations": [],
+        "simulated_tool_failures": {},
+        "candidate_cities": [],
+        "assumptions": [],
+        "validation_results": [],
+        "missing_information": [],
+        "replan_count": 0,
+        "status": "running",
+        "failure_reason": None,
+    }
+
+
+def test_fixture_agent_runs_registered_tools_and_hard_validation() -> None:
+    events: list[tuple[str, str, str, dict]] = []
+    graph = build_graph(
+        Settings(max_steps=12, max_tool_calls=8),
+        event_sink=lambda *event: events.append(event),
+    )
+
+    result = graph.invoke(_state(), config={"configurable": {"thread_id": "fixture-test"}})
+
+    assert result["status"] == "completed"
+    assert result["tool_call_count"] >= 3
+    assert {"search_places", "get_route_options", "search_accommodation"}.issubset(
+        {event[3].get("name") for event in events if event[0] == "tool.call"}
+    )
+    assert all(check["passed"] for check in result["validation_results"])
+    assert any(event[0] == "validation.completed" for event in events)
+
+
+def test_langgraph_checkpoint_resumes_after_a_cancellation_interrupt() -> None:
+    cancelled = [True]
+    graph = build_graph(
+        Settings(max_steps=12, max_tool_calls=8),
+        cancel_check=lambda: cancelled[0],
+        checkpointer=MemorySaver(),
+    )
+    config = {"configurable": {"thread_id": "resume-test"}}
+
+    paused = graph.invoke(_state(), config=config)
+    assert paused.get("__interrupt__")
+
+    cancelled[0] = False
+    resumed = graph.invoke(Command(resume=True), config=config)
+
+    assert resumed["status"] == "completed"
+
+
+def test_fixture_agent_retries_one_transient_tool_failure() -> None:
+    state = _state()
+    state["simulated_tool_failures"] = {"search_places": 1}
+    events: list[tuple[str, str, str, dict]] = []
+    graph = build_graph(
+        Settings(max_steps=12, max_tool_calls=8),
+        event_sink=lambda *event: events.append(event),
+        checkpointer=MemorySaver(),
+    )
+
+    result = graph.invoke(state, config={"configurable": {"thread_id": "tool-retry-test"}})
+
+    assert result["status"] == "completed"
+    attempts = [
+        event[3]["status"]
+        for event in events
+        if event[0] == "tool.call" and event[3].get("name") == "search_places"
+    ]
+    assert attempts == ["failed", "succeeded"]
+    assert result["tool_call_count"] >= 4
