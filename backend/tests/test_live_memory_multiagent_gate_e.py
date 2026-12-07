@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import csv
+from decimal import Decimal
 
 from app.config.settings import Settings
 from scripts.run_live_memory_multiagent_gate_e import (
     _aggregate,
+    _gate_e_phase_remaining,
     _gate_e_run_fields,
+    _load_protocol,
+    _planned_arms,
     _write_csv,
 )
 
@@ -19,8 +23,35 @@ def test_gate_e_run_metadata_uses_the_process_local_live_provider() -> None:
 
     assert run_fields["model_provider"] == "DEEPSEEK_API"
     assert run_fields["model_name"] == "deepseek-flash"
-    assert run_fields["budget_batch_id"] == "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v2"
+    assert run_fields["budget_batch_id"] == "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v3"
     assert str(run_fields["model_budget_cap_usd"]) == "0.015000"
+
+
+def test_gate_e_v3_only_plans_cases_without_v2_model_exposure() -> None:
+    protocol, _, _ = _load_protocol()
+
+    assert [case["id"] for case in protocol["memory_cases"]] == [
+        "current-request-transport-override-02",
+        "confirmed-transport-conflict-03",
+    ]
+    assert [case["id"] for case in protocol["multiagent_cases"]] == [
+        "multiagent-auckland-rotorua-01",
+        "multiagent-queenstown-te-anau-02",
+    ]
+    assert all(arm["scenario_id"] != "semantic-green-spaces-01" for arm in _planned_arms(protocol))
+
+
+def test_gate_e_v3_cap_uses_only_remaining_original_phase_budget() -> None:
+    ledger_batches = [
+        {"estimated_cost_usd": "0.000000", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
+        {"estimated_cost_usd": "0.001949", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
+    ]
+    database_batches = [
+        {"estimated_cost_usd": "0.000000", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
+        {"estimated_cost_usd": "0.001949", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
+    ]
+
+    assert _gate_e_phase_remaining(ledger_batches, database_batches) == Decimal("0.118051")
 
 
 def test_gate_e_failure_rows_without_decisions_aggregate_and_export(tmp_path) -> None:

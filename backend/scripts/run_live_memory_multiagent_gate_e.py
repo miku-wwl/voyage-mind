@@ -58,23 +58,25 @@ from scripts.run_live_planning_comparison import (
     _model_evidence,
 )
 
-STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v2"
+STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v3-uncalled-cases"
 MODEL_NAME = "deepseek-flash"
 PRICING_VERSION = "deepseek-official-pricing-2026-12-07-peak"
-BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v2"
-BATCH_CAP_USD = Decimal("0.120000")
+BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v3"
+BATCH_CAP_USD = Decimal("0.118051")
+GATE_E_PHASE_CAP_USD = Decimal("0.120000")
+GATE_E_BATCH_PREFIX = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent"
 PER_RUN_CAP_USD = Decimal("0.015000")
 MAX_OUTPUT_TOKENS = 500
 MAX_MODEL_CALLS = 60
 MAX_CUMULATIVE_USD = Decimal("1.000000")
-EXPECTED_PROTOCOL_SHA256 = "cdc6b76e89b0f2b2546cfb6c5fefc0d8bd1fc426578684586e8240b52f58fbd4"
+EXPECTED_PROTOCOL_SHA256 = "39e5c426128c4a67b03ad40883e6ceabb425e453c777e4a056766be206a9796f"
 EXPECTED_CONTEXT_FIXTURE_SHA256 = "36c8057957d7cc8094278ebfbfc8c4df93faf99d5b223014531542bcfe567a66"
 EXPECTED_MODEL_ONNX_SHA256 = "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5"
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v2.json"
+PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v3-uncalled-cases.json"
 CONTEXT_FIXTURE_PATH = REPO_ROOT / "backend" / "app" / "memory" / "datasets" / "memory-context-v1.json"
 LEDGER_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
-DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V2.json"
+DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.json"
 
 
 class MemoryAgentDecision(BaseModel):
@@ -131,6 +133,7 @@ def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
         or int(protocol.get("maximum_model_calls", 0)) != MAX_MODEL_CALLS
         or Decimal(str(model_protocol.get("maximum_cumulative_authorized_estimate_usd")))
         != MAX_CUMULATIVE_USD
+        or Decimal(str(model_protocol.get("gate_e_phase_cap_usd"))) != GATE_E_PHASE_CAP_USD
         or Decimal(str(model_protocol.get("embedding_similarity_floor")))
         != Decimal(str(EMBEDDING_MIN_SIMILARITY))
     ):
@@ -146,6 +149,17 @@ def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
         raise RuntimeError("The registered Gate E context strategy set changed.")
     if tuple(protocol.get("multiagent_patterns", [])[1:]) != MULTI_AGENT_PATTERNS:
         raise RuntimeError("The registered Gate E multi-agent pattern set changed.")
+    memory_case_ids = [case.get("id") for case in protocol.get("memory_cases", [])]
+    multiagent_case_ids = [case.get("id") for case in protocol.get("multiagent_cases", [])]
+    if memory_case_ids != ["current-request-transport-override-02", "confirmed-transport-conflict-03"]:
+        raise RuntimeError("Gate E V3 must contain only the two unexposed memory cases, in registered order.")
+    if multiagent_case_ids != ["multiagent-auckland-rotorua-01", "multiagent-queenstown-te-anau-02"]:
+        raise RuntimeError("Gate E V3 must contain only the two unexposed multi-agent cases, in registered order.")
+    exclusions = protocol.get("exposure_exclusions", {})
+    if exclusions.get("v2_exposed_memory_case_ids") != ["semantic-green-spaces-01"]:
+        raise RuntimeError("Gate E V3 must explicitly exclude the memory case exposed in V2.")
+    if exclusions.get("v2_multiagent_model_calls") != 0:
+        raise RuntimeError("Gate E V3 exposure metadata does not confirm the multi-agent cases were uncalled.")
     return protocol, digest, json.loads(CONTEXT_FIXTURE_PATH.read_text(encoding="utf-8"))["context_fixture"]
 
 
@@ -261,6 +275,24 @@ def _batch_snapshot() -> dict[str, Any]:
     }
 
 
+def _held_cost(item: Mapping[str, Any] | ModelBudgetBatch) -> Decimal:
+    def value(key: str) -> Decimal:
+        raw = item.get(key, 0) if isinstance(item, Mapping) else getattr(item, key, 0)
+        return Decimal(raw or 0)
+
+    return value("estimated_cost_usd") + value("reserved_cost_usd") + value("unknown_cost_usd")
+
+
+def _gate_e_phase_remaining(
+    ledger_batches: list[Mapping[str, Any]], database_batches: list[Mapping[str, Any] | ModelBudgetBatch]
+) -> Decimal:
+    ledger_usage = sum((_held_cost(item) for item in ledger_batches), Decimal("0"))
+    database_usage = sum((_held_cost(item) for item in database_batches), Decimal("0"))
+    if ledger_usage != database_usage:
+        raise RuntimeError("Gate E phase usage differs between the cumulative ledger and PostgreSQL.")
+    return GATE_E_PHASE_CAP_USD - database_usage
+
+
 def _preflight(configured: Settings) -> dict[str, Any]:
     ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
     ledger_estimate = Decimal(str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "0")))
@@ -275,6 +307,18 @@ def _preflight(configured: Settings) -> dict[str, Any]:
     prior = next((item for item in ledger.get("additional_batches", []) if item.get("batch_id") == BATCH_ID), None)
     if prior is not None:
         raise RuntimeError("Gate E batch already appears in the historical usage ledger; refusing another run.")
+    ledger_gate_e_batches = [
+        item
+        for item in ledger.get("additional_batches", [])
+        if str(item.get("batch_id", "")).startswith(GATE_E_BATCH_PREFIX)
+    ]
+    db_gate_e_batches = [
+        item for item in db["budget_batches"] if item.batch_id.startswith(GATE_E_BATCH_PREFIX)
+    ]
+    gate_e_phase_remaining = _gate_e_phase_remaining(ledger_gate_e_batches, db_gate_e_batches)
+    if gate_e_phase_remaining < 0 or BATCH_CAP_USD > gate_e_phase_remaining:
+        raise RuntimeError("Gate E V3 cap would exceed the original Gate E phase budget.")
+    db_gate_e_usage = GATE_E_PHASE_CAP_USD - gate_e_phase_remaining
     existing = _batch_snapshot()
     if Decimal(existing["cap_usd"]) > BATCH_CAP_USD:
         raise RuntimeError("Existing Gate E PostgreSQL batch cap exceeds the preregistered limit.")
@@ -306,6 +350,9 @@ def _preflight(configured: Settings) -> dict[str, Any]:
         "batch_cap_usd": str(BATCH_CAP_USD),
         "cumulative_maximum_if_gate_e_uses_full_cap_usd": str(cumulative_baseline + BATCH_CAP_USD),
         "authorized_cumulative_limit_usd": str(MAX_CUMULATIVE_USD),
+        "gate_e_phase_cap_usd": str(GATE_E_PHASE_CAP_USD),
+        "gate_e_prior_held_usage_usd": str(db_gate_e_usage),
+        "gate_e_phase_remaining_before_v3_usd": str(gate_e_phase_remaining),
         "database_deepseek_attempts_before_gate_e": db["attempt_count"],
         "database_deepseek_pending_or_unknown_attempts": db["pending_or_unknown_attempts"],
         "existing_gate_e_batch": existing,
@@ -989,7 +1036,12 @@ def _update_ledger(bundle: dict[str, Any], result_path: Path, csv_path: Path) ->
         Decimal(ledger.get("maximum_cumulative_estimate_after_gate_d_phase_cap_usd", cumulative - gate_e_estimate)),
         known,
     )
-    ledger["maximum_cumulative_estimate_after_gate_e_cap_usd"] = str(prior_max + BATCH_CAP_USD)
+    ledger["maximum_cumulative_estimate_after_gate_e_cap_usd"] = str(
+        max(
+            Decimal(ledger.get("maximum_cumulative_estimate_after_gate_e_cap_usd", "0")),
+            prior_max + BATCH_CAP_USD,
+        )
+    )
     _atomic_write(LEDGER_PATH, ledger)
 
 
