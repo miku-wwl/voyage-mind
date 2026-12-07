@@ -58,23 +58,23 @@ from scripts.run_live_planning_comparison import (
     _model_evidence,
 )
 
-STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v1"
+STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v2"
 MODEL_NAME = "deepseek-flash"
 PRICING_VERSION = "deepseek-official-pricing-2026-12-07-peak"
-BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent"
+BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v2"
 BATCH_CAP_USD = Decimal("0.120000")
 PER_RUN_CAP_USD = Decimal("0.015000")
 MAX_OUTPUT_TOKENS = 500
 MAX_MODEL_CALLS = 60
 MAX_CUMULATIVE_USD = Decimal("1.000000")
-EXPECTED_PROTOCOL_SHA256 = "a869cc14bae7cb1018dc39126c2add0177145387e35dedb89c2ef65f0ca708d1"
+EXPECTED_PROTOCOL_SHA256 = "cdc6b76e89b0f2b2546cfb6c5fefc0d8bd1fc426578684586e8240b52f58fbd4"
 EXPECTED_CONTEXT_FIXTURE_SHA256 = "36c8057957d7cc8094278ebfbfc8c4df93faf99d5b223014531542bcfe567a66"
 EXPECTED_MODEL_ONNX_SHA256 = "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5"
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v1.json"
+PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v2.json"
 CONTEXT_FIXTURE_PATH = REPO_ROOT / "backend" / "app" / "memory" / "datasets" / "memory-context-v1.json"
 LEDGER_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
-DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V1.json"
+DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V2.json"
 
 
 class MemoryAgentDecision(BaseModel):

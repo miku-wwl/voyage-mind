@@ -1,8 +1,11 @@
 # Gate E V1 Post-Run Audit
 
-**Disposition:** `NO_GO_BEFORE_PROVIDER_CALL`  
-**Protocol:** `voyagemind-v2.0-memory-multiagent-live-v1`  
-**Source commit:** `bdd9683cabdd11026b067d43cab6704dd717240c`  
+**Disposition:** `NO_GO_BEFORE_PROVIDER_CALL`
+
+**Protocol:** `voyagemind-v2.0-memory-multiagent-live-v1`
+
+**Source commit:** `bdd9683cabdd11026b067d43cab6704dd717240c`
+
 **Protocol SHA-256:** `a869cc14bae7cb1018dc39126c2add0177145387e35dedb89c2ef65f0ca708d1`
 
 ## What happened

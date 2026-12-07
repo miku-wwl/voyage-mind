@@ -9,8 +9,8 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | Area | v1.0.0 evidence status | Main limitation |
 | --- | --- | --- |
 | Planning strategies | Offline comparison plus bounded live Gate B pilot (20/24 paired arms passed); CPU solver audit corrected a deterministic exclusion defect offline | Six synthetic tasks; one run per arm; no inference about real travel feasibility |
-| Memory and context | Historical 128-row lexical fixture plus Gate E local embedding retrieval diagnostic (24 rows, zero model calls) | Three synthetic cases; retrieval-layer evidence only; Gate E V1 stopped before provider inference due a run-metadata defect |
-| Multi-agent | Offline fixture comparison completed; Gate E live specialist and supervisor pilot has a V1 pre-provider `NO_GO`; correction registration pending | Historical fixture showed no task-success advantage; no live multi-agent output exists |
+| Memory and context | Historical 128-row lexical fixture plus Gate E local embedding diagnostic (24 rows, zero calls); V2 live comparison registered | Three synthetic cases; retrieval-layer evidence only; V1 stopped before provider inference due a run-metadata defect |
+| Multi-agent | Offline fixture comparison completed; Gate E live specialist and supervisor pilot has a V1 pre-provider `NO_GO`; V2 correction registered, awaiting fresh preflight | Historical fixture showed no task-success advantage; no live multi-agent output exists yet |
 | Reward and CPU policy | Historical category-router replay plus fresh CPU LinUCB simulation pilot | Fresh pilot: 26 TRAIN online episodes, zero exploration, 26/26 DEVELOPMENT success for all four routers; no measured improvement, public split, no live-model evidence. |
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
@@ -33,6 +33,7 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [CPU contextual policy-learning pilot](v2.0-cpu-policy-learning-pilot.md) records the preregistered offline experiment, its zero-exploration negative result, and reproducible runner.
 - [Agent Lightning feasibility and native rollout probe](v2.0-agent-lightning-feasibility.md) records current official requirements, local runtime inspection, the preregistered CPU rollout, and the blocked training scope.
 - [Gate E memory and multi-agent live protocol](v2.0-memory-multiagent-live-protocol.md) records the frozen stage limits and execution gates; the [local embedding diagnostic](../../research/results/v1.1.0/MEMORY_EMBEDDING_OFFLINE_DIAGNOSTIC_V1.json) uses no model/API calls.
+- [Gate E V2 correction amendment](v2.0-memory-multiagent-live-v2-amendment.md) records the separate, unexposed correction batch after the V1 pre-provider stop.
 - [Gate A v2 raw results and ledgers](../../research/results/v1.1.0/README.md) contain the preserved provider evidence, cumulative sanitized usage ledgers, and latest Cost Explorer snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.

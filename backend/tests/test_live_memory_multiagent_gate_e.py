@@ -19,7 +19,7 @@ def test_gate_e_run_metadata_uses_the_process_local_live_provider() -> None:
 
     assert run_fields["model_provider"] == "DEEPSEEK_API"
     assert run_fields["model_name"] == "deepseek-flash"
-    assert run_fields["budget_batch_id"] == "voyagemind-v2.0-deepseek-gate-e-memory-multiagent"
+    assert run_fields["budget_batch_id"] == "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v2"
     assert str(run_fields["model_budget_cap_usd"]) == "0.015000"
 
 
