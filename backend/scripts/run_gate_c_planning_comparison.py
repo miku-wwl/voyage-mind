@@ -143,7 +143,10 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
             "result_file": name,
             "result_sha256_verified": True,
             "estimated_cost_usd": Decimal(str(estimate_value)),
-            "attempt_count": row.get("attempt_count", row.get("model_calls", artifact.get("model_calls"))),
+            "attempt_count": row.get(
+                "attempt_count",
+                row.get("model_calls", row.get("model_attempts", artifact.get("model_calls"))),
+            ),
             "input_tokens": row.get("input_tokens", artifact.get("input_tokens")),
             "output_tokens": row.get("output_tokens", artifact.get("output_tokens")),
         }
