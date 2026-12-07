@@ -1,0 +1,31 @@
+{
+  "protocol_id": "REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1_1",
+  "version": "1.1.0",
+  "status": "PREREGISTERED",
+  "supersedes_protocol_id": "REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1",
+  "superseded_protocol_sha256": "ec43099aecbd7bf28d8e3230823038cf729b490b02d967a621fd92113f1edfbf",
+  "supersession_reason": "Adds a single bounded OSRM selected-route geometry request after solver selection; no V1 live calls occurred.",
+  "implementation_source_sha": "66edaaf089d69ae84343c472c48282dbaf964113",
+  "dataset_path": "research/results/v1.1.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_DATASET_V1.json",
+  "dataset_sha256": "ee01bbbcf5497ec42a2928ccb4171c30f4e7d417a517062b0c2dfb38ee1ee670",
+  "primary_question": "Do fresh real route-matrix times/distances and local-date weather forecasts enter deterministic planning with provenance, freshness, and unknown-data safeguards?",
+  "provider_request_limits": {
+    "OSRM_table_requests": 1,
+    "OSRM_selected_route_geometry_requests": 1,
+    "Open_Meteo_forecast_requests": 1,
+    "retries": 0
+  },
+  "provider_use": "Low-volume non-commercial research smoke; use public read-only endpoints only. No DeepSeek, AWS, booking, geocoding, account, or paid provider calls.",
+  "fixed_rules": {
+    "route_matrix": "Use OSRM Table durations and distances only when availability is AVAILABLE and freshness is FRESH or CACHED_FRESH within provider TTL. Use road-network times for the hard driving cap and route-time selection score; preserve synthetic price estimates. A missing or stale route cell falls back to simulation and remains unverified.",
+    "map_geometry": "After solving, make at most one OSRM route request with at most 12 selected catalog waypoints, and only when every selected daily leg used fresh live matrix evidence. Replace the illustrative GeoJSON line only when a fresh complete LineString returns for the same collapsed waypoint sequence; otherwise retain and label the illustration. Geometry is map evidence only and does not change solver metrics.",
+    "weather": "Match forecast daily rows to each city local date using the returned timezone. Precipitation probability >=60% receives a non-budget soft solver penalty. In a partial matrix, UNKNOWN city-dates receive equal conservative penalty; if the entire matrix is unavailable, no weather score is applied. UNKNOWN remains explicit in output.",
+    "revision": "Each case is a new request; the two-hour challenge is a separate fixed comparison, not tuned from provider results. Existing trip revisions must remain immutable."
+  },
+  "evaluation": {
+    "case_1_expected": "At least one route used by the selected itinerary carries LIVE_READ_ONLY_DATA provenance; fresh local-date forecasts populate selected-city weather risk or UNKNOWN; independent hard-constraint checks pass; if every selected leg is live and geometry is complete, the map displays its OSRM route, otherwise it remains explicitly illustrative.",
+    "case_2_expected": "Compare baseline simulated solver outcome and live-matrix solver outcome without changing the request after provider results. Report the actual result, including a genuine infeasibility if the routed drive exceeds 120 minutes.",
+    "failure_handling": "A provider failure, invalid schema, stale cache, missing local date, or unavailable selected geometry is recorded as unavailable/UNKNOWN or left illustrative as appropriate. Do not retry this smoke."
+  },
+  "status_policy": "This bounded integration smoke is not a prospective benchmark and cannot establish general route or weather accuracy."
+}
