@@ -76,7 +76,7 @@ def test_fresh_live_planning_observations_feed_route_and_weather_solver_inputs()
         Settings(data_mode="LIVE_READ_ONLY_DATA", live_data_enabled=True),
         client,
         limiter=_no_wait_limiter(),
-        now=lambda: datetime(2026, 12, 8, tzinfo=timezone.utc),
+        now=lambda: datetime(2026, 12, 8, 0, 0, 2, tzinfo=timezone.utc),
     )
 
     observations = collect_live_planning_observations(
@@ -85,7 +85,7 @@ def test_fresh_live_planning_observations_feed_route_and_weather_solver_inputs()
     agent_observations = as_agent_observations(observations)
     route_matrix, weather_forecasts = solver_inputs_from_observations(
         [item.model_dump(mode="json") for item in observations],
-        now=datetime(2026, 12, 8, tzinfo=timezone.utc),
+        now=datetime(2026, 12, 8, 0, 0, 2, tzinfo=timezone.utc),
     )
 
     assert [item.purpose for item in observations] == ["route", "weather"]
@@ -100,7 +100,7 @@ def test_fresh_live_planning_observations_feed_route_and_weather_solver_inputs()
         "precipitation_probability_percent": 70,
         "timezone": "Pacific/Auckland",
         "weather_code": 61,
-        "retrieved_at": "2026-12-08T00:00:00+00:00",
+        "retrieved_at": "2026-12-08T00:00:02+00:00",
     }
     assert {request.url.host for request in requests} == {
         "router.project-osrm.org",

@@ -37,6 +37,16 @@ def _provider_is_fresh(observation: ProviderObservation, now: datetime) -> bool:
     return 0 <= age <= observation.cache_ttl_seconds
 
 
+def _freshness_reference_time(
+    observation: ProviderObservation, started_at: datetime
+) -> datetime:
+    """Do not compare a just-retrieved response with the pre-request timestamp."""
+    retrieved_at = observation.retrieved_at
+    if retrieved_at is None:
+        return started_at
+    return max(started_at.astimezone(timezone.utc), retrieved_at.astimezone(timezone.utc))
+
+
 def normalize_solver_observation_freshness(
     observations: list[dict[str, Any]],
     *,
@@ -244,7 +254,7 @@ def collect_live_planning_observations(
         route = providers.route_matrix(locations)
         payload = route.model_dump(mode="json")
         payload["request_duration_ms"] = max(0, int((perf_counter() - started) * 1000))
-        usable = _provider_is_fresh(route, current)
+        usable = _provider_is_fresh(route, _freshness_reference_time(route, current))
         observations.append(
             LivePlanningObservation(
                 purpose="route",
@@ -325,7 +335,7 @@ def collect_live_planning_observations(
                                 if (request.start_date + timedelta(days=offset)).isoformat() not in covered
                             ]
             payload["request_duration_ms"] = max(0, int((perf_counter() - started) * 1000))
-            usable = _provider_is_fresh(weather, current)
+            usable = _provider_is_fresh(weather, _freshness_reference_time(weather, current))
             observations.append(
                 LivePlanningObservation(
                     purpose="weather",
