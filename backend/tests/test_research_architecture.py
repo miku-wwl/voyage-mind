@@ -233,6 +233,41 @@ def test_dspy_example_builder_filters_unscorable_scenarios_and_protects_test_spl
         build_dspy_examples("planning-research-v2", "HELD_OUT_TEST", candidate_frozen=True)
 
 
+def test_dspy_targets_include_only_constraints_explicit_in_the_goal_text() -> None:
+    from app.evaluation.dspy_optimization import explicit_constraint_targets
+
+    dataset = load_dataset("planning-research-v2")
+    by_id = {scenario["id"]: scenario for scenario in dataset["scenarios"]}
+
+    balanced = explicit_constraint_targets(by_id["lab-train-01-01"])
+    assert balanced == {
+        "start_date": "2027-01-05",
+        "end_date": "2027-01-06",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "budget_total_minor": 360000,
+        "transportation": "driving",
+    }
+    assert "travellers" not in balanced
+    assert "max_daily_driving_minutes" not in balanced
+
+    zero_budget = explicit_constraint_targets(by_id["lab-train-02-02"])
+    assert zero_budget["budget_total_minor"] == 0
+    assert "travellers" not in zero_budget
+
+    conflict = explicit_constraint_targets(by_id["lab-train-05-01"])
+    assert conflict["must_visit"] == ["Queenstown"]
+    assert conflict["excluded_places"] == ["Queenstown"]
+    assert "origin" not in conflict
+    assert "destination" not in conflict
+
+    missing_dates = explicit_constraint_targets(by_id["lab-train-09-01"])
+    assert missing_dates == {"destination": "Taupō", "travellers": 3}
+
+    walking = explicit_constraint_targets(by_id["lab-train-10-01"])
+    assert walking["max_walking_distance_km"] == 0.5
+
+
 def test_dspy_gepa_uses_the_guarded_reflection_lm_and_current_metric_contract() -> None:
     dspy = pytest.importorskip("dspy")
     from types import SimpleNamespace
@@ -268,6 +303,7 @@ def test_dspy_execution_requires_an_exact_zero_call_readiness_manifest() -> None
 
     keys = (
         "dataset_sha256",
+        "target_label_protocol",
         "source_git_sha",
         "provider",
         "model_identifier",
@@ -440,6 +476,7 @@ def test_dspy_budget_guard_rejects_before_the_provider_call(monkeypatch) -> None
         lm("synthetic prompt that cannot fit in the configured budget")
 
     assert lm.budget_snapshot()["model_call_count"] == 0
+    assert lm.budget_snapshot()["budget_exhaustion_count"] == 1
     assert len(reservation_attempts) == 1
 
 
@@ -554,7 +591,11 @@ def test_dspy_budget_guard_settles_mocked_usage_and_provider_ids(monkeypatch) ->
             "provider_response_id": "mock-response-456",
         }
     ]
+    with pytest.raises(RuntimeError, match="budget exhausted before provider request"):
+        lm("the second provider request must be rejected")
+
     assert lm.budget_snapshot()["model_call_count"] == 1
+    assert lm.budget_snapshot()["budget_exhaustion_count"] == 1
 
 
 def test_fixture_dataset_records_recovery_and_non_recovery() -> None:

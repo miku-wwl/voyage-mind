@@ -8,13 +8,13 @@ DSPy 将模型程序写成签名与模块，再根据指标编译提示或示例
 
 ## VoyageMind 的执行流程
 
-`build_dspy_constraint_program` 以 Trip constraint extraction 为任务；指标对 13 个字段逐项精确匹配。`build_dspy_examples` 只加载 TRAIN/DEVELOPMENT，Validation 必须先冻结候选，Held-out 永不进入优化。Runner 支持零请求 `--prepare` 和严格匹配 readiness artifact 的 `--execute` 两阶段。
+`build_dspy_constraint_program` 以显式约束抽取为任务；指标对 13 个候选字段逐项精确匹配，但目标值只由目标文本中明确出现的约束生成（`explicit-text-constraints-v1`）。这可避免把结构化 TripRequest 中用户没有说出的默认值泄漏到标签。`build_dspy_examples` 只加载 TRAIN/DEVELOPMENT，Validation 必须先冻结候选，Held-out 永不进入优化。Runner 支持零请求 `--prepare` 和严格匹配 readiness artifact 的 `--execute` 两阶段。
 
 源码：`backend/app/evaluation/dspy_optimization.py`、`backend/scripts/run_dspy_optimization.py`、`backend/tests/test_research_architecture.py`。
 
 ## 代码导读
 
-关注 DSPy 3.5.0 的 GEPA 五参数 metric 合约、reflection LM 的独立预算保护、串行最多 60 次调用/256 output tokens，以及 USD 0.10 run/batch cap。DeepSeek 只走官方 API；执行前必须确认 model catalog 和 USD 0.20 只读余额 cushion。预检失败就在模型请求前终止。DSPy 的 canonical OpenAI Chat adapter 在构造请求时识别 `reasoning_effort`；DeepSeek 关闭推理应传 `reasoning_effort="none"`，不能把 DeepSeek 专用的 `thinking={"type":"disabled"}` 当成通用 OpenAI 参数。离线合同测试通过 `build_request` 检查最终请求，不触达网络，也不预留预算。
+关注 DSPy 3.5.0 的 GEPA 五参数 metric 合约、reflection LM 的独立预算保护、20 次优化模型请求（GEPA 指标调用上限为 8）和两轮完整 26 例验证，共最多 72 次请求/256 output tokens；run 与 batch 各封顶 USD 0.10。DeepSeek 只走官方 API；执行前必须确认 model catalog 和 USD 0.20 只读余额 cushion。预检失败就在模型请求前终止。DSPy 的 canonical OpenAI Chat adapter 在构造请求时识别 `reasoning_effort`；DeepSeek 关闭推理应传 `reasoning_effort="none"`，不能把 DeepSeek 专用的 `thinking={"type":"disabled"}` 当成通用 OpenAI 参数。离线合同测试通过 `build_request` 检查最终请求，不触达网络，也不预留预算。
 
 ## 零费用 Lab
 
@@ -22,6 +22,6 @@ DSPy 将模型程序写成签名与模块，再根据指标编译提示或示例
 
 ## 证据、失败与适用范围
 
-旧 Gate F 仅生成过计划，未真实优化。首次真实执行曾在 DSPy 请求构造阶段因参数方言不匹配而停止；账本确认没有创建模型调用记录或预留费用。修复后，DSPy 3.5.0 离线请求合同测试通过。该修复本身不代表 GEPA 已经执行：只有后续真实完成调用、候选结果与冻结验证集都持久化后，才可报告优化结果。小数据提示优化适合低风险探索；它不能替代独立验证，也不能用验证集反复挑候选。
+首次模型参数不兼容的 run 在请求前失败，账本无调用或费用。修正后的一轮真实试验发生 60 次请求并完成基线/候选验证，但当时标签误把结构化请求中未出现在用户文本里的默认值当作真值；该轮 0.358/0.358 只能作为流程探索结果，不能用于判断抽取质量或提示收益。GEPA 还触及当时的 8 次优化请求上限。修订后的 `explicit-text-constraints-v1` 标签和 20 次优化请求上限必须在新 run 中验证；后续结果仍只能代表合成开发/验证集，不能替代独立评估或 held-out 结果。
 
 **参考**：[DSPy 论文](https://arxiv.org/abs/2310.03714)、[GEPA 论文](https://arxiv.org/abs/2507.19457)、[DSPy GEPA API](https://dspy.ai/api/optimizers/GEPA/)。

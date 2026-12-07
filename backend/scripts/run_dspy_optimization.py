@@ -18,6 +18,7 @@ from app.agent.usage_ledger import verify_usage_ledger_chain
 from app.config.settings import Settings, live_provider_configuration_blockers
 from app.evaluation.datasets import dataset_sha256
 from app.evaluation.dspy_optimization import (
+    DSPY_TARGET_LABEL_PROTOCOL,
     MAX_MODEL_OUTPUT_TOKENS,
     build_budget_guarded_dspy_lm,
     build_dspy_constraint_program,
@@ -41,7 +42,9 @@ DEEPSEEK_MODELS_ENDPOINT = "https://api.deepseek.com/models"
 DEEPSEEK_PRICE_VERSION = "deepseek-v4.1-flash-1017-peak-2026-12-08"
 DSPY_RUN_CAP_USD = Decimal("0.100000")
 DSPY_BATCH_CAP_USD = Decimal("0.100000")
-DSPY_MAX_MODEL_CALLS = 60
+DSPY_OPTIMIZER_MODEL_CALLS = 20
+DSPY_VALIDATION_MODEL_CALLS = 52
+DSPY_MAX_MODEL_CALLS = DSPY_OPTIMIZER_MODEL_CALLS + DSPY_VALIDATION_MODEL_CALLS
 DSPY_MAX_OUTPUT_TOKENS = 256
 
 
@@ -185,7 +188,9 @@ def _build_ready_manifest(output_path: Path) -> dict[str, Any]:
     if project_settings.max_output_tokens != DSPY_MAX_OUTPUT_TOKENS:
         raise RuntimeError("The bounded DSPy pilot caps model output at 256 tokens per request.")
     if max_model_calls != DSPY_MAX_MODEL_CALLS:
-        raise RuntimeError("The bounded pilot requires 60 model calls: 8 optimizer and two 26-case validation passes.")
+        raise RuntimeError(
+            "The bounded pilot requires 72 calls: 20 optimizer/GEPA requests and two 26-case validation passes."
+        )
 
     import dspy  # type: ignore[import-not-found, import-untyped]
 
@@ -203,10 +208,13 @@ def _build_ready_manifest(output_path: Path) -> dict[str, Any]:
         development_set, key=lambda example: str(example.scenario_id)
     )[:3]
     optimizer_metric_call_limit = 8
+    optimizer_model_call_limit = max_model_calls - 2 * len(validation_set)
+    if optimizer_model_call_limit != DSPY_OPTIMIZER_MODEL_CALLS:
+        raise RuntimeError("The bounded optimizer model-call allowance does not match the registered pilot.")
     optimizer_lm = build_budget_guarded_dspy_lm(
         run_id=str(run_id),
         settings=project_settings,
-        max_model_calls=optimizer_metric_call_limit,
+        max_model_calls=optimizer_model_call_limit,
         call_kind="dspy_optimization",
     )
     validation_lm = build_budget_guarded_dspy_lm(
@@ -226,6 +234,7 @@ def _build_ready_manifest(output_path: Path) -> dict[str, Any]:
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "dataset_version": "planning-research-v2",
         "dataset_sha256": dataset_sha256("planning-research-v2"),
+        "target_label_protocol": DSPY_TARGET_LABEL_PROTOCOL,
         "source_git_sha": source_sha,
         "optimizer": "DSPy GEPA 3.5.0",
         "provider": project_settings.model_provider,
@@ -243,7 +252,7 @@ def _build_ready_manifest(output_path: Path) -> dict[str, Any]:
         "held_out_test_accessed": False,
         "campaign_ledger_run_id": str(run_id),
         "model_call_limit": max_model_calls,
-        "optimizer_model_call_limit": optimizer_metric_call_limit,
+        "optimizer_model_call_limit": optimizer_model_call_limit,
         "optimizer_metric_call_limit": optimizer_metric_call_limit,
         "validation_model_call_reserve": 2 * len(validation_set),
         "registered_run_budget_cap_usd": registered_run_cap,
@@ -266,6 +275,7 @@ def _verify_prepared_artifact(prepared: dict[str, Any], expected: dict[str, Any]
         raise RuntimeError("The saved DSPy artifact is not a zero-call READY_TO_RUN manifest.")
     keys = (
         "dataset_sha256",
+        "target_label_protocol",
         "source_git_sha",
         "provider",
         "model_identifier",
@@ -522,7 +532,7 @@ def run_optimization(output_path: Path, ready_path: Path) -> dict[str, Any]:
     development_pilot = sorted(
         development_set, key=lambda example: str(example.scenario_id)
     )[:3]
-    optimizer_metric_call_limit = min(8, optimizer_call_limit)
+    optimizer_metric_call_limit = 8
     optimizer = build_dspy_gepa_optimizer(
         max_metric_calls=optimizer_metric_call_limit,
         reflection_lm=optimizer_lm,
@@ -534,6 +544,7 @@ def run_optimization(output_path: Path, ready_path: Path) -> dict[str, Any]:
         "status": "READY_TO_RUN",
         "dataset_version": "planning-research-v2",
         "dataset_sha256": dataset_sha256("planning-research-v2"),
+        "target_label_protocol": DSPY_TARGET_LABEL_PROTOCOL,
         "source_git_sha": source_sha,
         "optimizer": "DSPy GEPA 3.5.0",
         "provider": project_settings.model_provider,
@@ -551,7 +562,7 @@ def run_optimization(output_path: Path, ready_path: Path) -> dict[str, Any]:
         "held_out_test_accessed": False,
         "campaign_ledger_run_id": str(run_id),
         "model_call_limit": max_model_calls,
-        "optimizer_model_call_limit": min(optimizer_call_limit, 8),
+        "optimizer_model_call_limit": optimizer_call_limit,
         "optimizer_metric_call_limit": optimizer_metric_call_limit,
         "validation_model_call_reserve": validation_call_reserve,
         "registered_run_budget_cap_usd": registered_run_cap,
@@ -621,8 +632,16 @@ def run_optimization(output_path: Path, ready_path: Path) -> dict[str, Any]:
         result["error_type"] = type(error).__name__
         result["error_message"] = "Provider error details omitted; inspect the sanitized ledger evidence."
 
+    optimizer_snapshot = optimizer_lm.budget_snapshot()
+    result["optimizer_budget_exhausted"] = optimizer_snapshot["budget_exhaustion_count"] > 0
+    if result["status"] == "COMPLETED_VALIDATION_ONLY" and result["optimizer_budget_exhausted"]:
+        result["status"] = "PARTIAL_OPTIMIZER_BUDGET_EXHAUSTED"
+        result["error_message"] = (
+            "GEPA attempted optimizer requests beyond its registered model-call allowance; "
+            "the guard blocked them before provider requests. Validation completed, but this is a partial optimization."
+        )
     result["budget_guard"] = {
-        "optimizer": optimizer_lm.budget_snapshot(),
+        "optimizer": optimizer_snapshot,
         "validation": validation_lm.budget_snapshot(),
     }
     try:

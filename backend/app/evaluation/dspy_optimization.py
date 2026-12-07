@@ -3,8 +3,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import threading
 from collections.abc import Mapping
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.agent.budget import (
@@ -22,6 +24,7 @@ OFFICIAL_OPENAI_API_BASE = "https://api.openai.com/v1"
 APPROVED_DSPY_MODEL = "openai/gpt-5.4-mini-2026-03-17"
 MIN_REASONING_OUTPUT_TOKENS = 16_000
 MAX_MODEL_OUTPUT_TOKENS = 128_000
+DSPY_TARGET_LABEL_PROTOCOL = "explicit-text-constraints-v1"
 EXTRACTION_FIELDS = (
     "origin",
     "destination",
@@ -37,6 +40,142 @@ EXTRACTION_FIELDS = (
     "confirmed_preferences",
     "additional_requirements",
 )
+
+
+def explicit_constraint_targets(scenario: Mapping[str, Any]) -> dict[str, Any]:
+    """Derive canonical targets only for constraints visible in the user's goal text."""
+    request = scenario.get("request")
+    if not isinstance(request, Mapping):
+        raise ValueError("Research scenario request must be an object.")
+    goal = request.get("goal")
+    if not isinstance(goal, str):
+        raise ValueError("Research scenario goal must be text.")
+
+    targets: dict[str, Any] = {}
+    date_values = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", goal)
+    if len(date_values) >= 2:
+        targets["start_date"], targets["end_date"] = date_values[:2]
+    elif len(date_values) == 1 and re.search(r"\bstart date\b", goal, re.IGNORECASE):
+        targets["start_date"] = date_values[0]
+
+    origin = request.get("origin")
+    destination = request.get("destination")
+    direct_route = False
+    if isinstance(origin, str) and isinstance(destination, str):
+        direct_route = re.search(
+            rf"{re.escape(origin)}\s+to\s+{re.escape(destination)}",
+            goal,
+            re.IGNORECASE,
+        ) is not None
+        if direct_route:
+            targets["origin"] = origin
+            targets["destination"] = destination
+    if not direct_route and isinstance(destination, str):
+        if re.search(rf"\bto\s+{re.escape(destination)}\b", goal, re.IGNORECASE):
+            targets["destination"] = destination
+
+    travellers_match = re.search(
+        r"\b(\d+)\s+travell?ers?\b", goal, re.IGNORECASE
+    )
+    if travellers_match:
+        targets["travellers"] = int(travellers_match.group(1))
+
+    currency = request.get("currency")
+    if isinstance(currency, str):
+        budget_match = re.search(
+            rf"\b{re.escape(currency)}\s*([\d,]+(?:\.\d{{1,2}})?)\b",
+            goal,
+            re.IGNORECASE,
+        )
+        if budget_match:
+            try:
+                targets["budget_total_minor"] = int(
+                    (Decimal(budget_match.group(1).replace(",", "")) * 100).quantize(Decimal("1"))
+                )
+            except InvalidOperation as error:
+                raise ValueError("Explicit budget label is not a valid decimal amount.") from error
+
+    transportation = request.get("transportation")
+    transportation_patterns = {
+        "driving": r"\bdriving plan\b|\btravel by car\b",
+        "public_transit": r"\bpublic transit\b|\bpublic transport\b",
+        "flight": r"\bflight\b|\bflying\b",
+        "mixed": r"\bmixed transport\b|\bmixed modes\b",
+    }
+    if isinstance(transportation, str):
+        mode_pattern = transportation_patterns.get(transportation)
+        if mode_pattern and re.search(mode_pattern, goal, re.IGNORECASE):
+            targets["transportation"] = transportation
+
+    daily_driving_match = re.search(
+        r"\b(\d+)\s+driving minutes per day\b", goal, re.IGNORECASE
+    )
+    if daily_driving_match:
+        targets["max_daily_driving_minutes"] = int(daily_driving_match.group(1))
+
+    walking_match = re.search(
+        r"\b(?:walking|walk)[^.!?]{0,100}?\b(\d+(?:\.\d+)?)\s*km\b",
+        goal,
+        re.IGNORECASE,
+    )
+    if walking_match:
+        targets["max_walking_distance_km"] = float(walking_match.group(1))
+
+    must_visit = request.get("must_visit")
+    if isinstance(must_visit, list):
+        explicit_required_stops = re.search(
+            r"\brequired stops?\s*:\s*([^.!?]+)", goal, re.IGNORECASE
+        )
+        explicitly_conflicting_visits = re.search(
+            r"\bvisit\b[^.!?]+\bbut also exclude\b", goal, re.IGNORECASE
+        )
+        if explicit_required_stops or explicitly_conflicting_visits:
+            targets["must_visit"] = [
+                place
+                for place in must_visit
+                if isinstance(place, str)
+                and (explicit_required_stops and place.casefold() in explicit_required_stops.group(1).casefold()
+                     or explicitly_conflicting_visits and re.search(
+                         rf"\bvisit\s+{re.escape(place)}\b", goal, re.IGNORECASE
+                     ))
+            ]
+
+    excluded_places = request.get("excluded_places")
+    if isinstance(excluded_places, list):
+        explicit_exclusions = re.search(r"\bexclude\b[^.!?]*", goal, re.IGNORECASE)
+        if explicit_exclusions:
+            targets["excluded_places"] = [
+                place
+                for place in excluded_places
+                if isinstance(place, str)
+                and re.search(rf"\bexclude\s+{re.escape(place)}\b", goal, re.IGNORECASE)
+            ]
+
+    preferences = request.get("confirmed_preferences")
+    if isinstance(preferences, list):
+        explicit_preference = re.search(
+            r"\bconfirmed preferred destination\b[^.!?]*", goal, re.IGNORECASE
+        )
+        if explicit_preference:
+            targets["confirmed_preferences"] = [
+                place
+                for place in preferences
+                if isinstance(place, str)
+                and place.casefold() in explicit_preference.group(0).casefold()
+            ]
+
+    explicit_requirements = (
+        r"do not assume a venue is open before\s+\d{1,2}:\d{2}",
+        r"with a stated\s+\d+(?:\.\d+)?-hour duration for each activity",
+        r"do not infer transport schedules from missing data",
+    )
+    for pattern in explicit_requirements:
+        requirement_match = re.search(pattern, goal, re.IGNORECASE)
+        if requirement_match:
+            targets["additional_requirements"] = requirement_match.group(0)
+            break
+
+    return targets
 
 
 def build_dspy_optimization_plan(dataset_version: str = "planning-research-v2") -> dict:
@@ -84,6 +223,7 @@ def build_dspy_optimization_plan(dataset_version: str = "planning-research-v2") 
         "execution_status": "NOT_EXECUTED",
         "dataset_version": dataset_version,
         "dataset_sha256": dataset_sha256(dataset_version),
+        "target_label_protocol": DSPY_TARGET_LABEL_PROTOCOL,
         "dataset_license": dataset["license"],
         "source_git_sha": os.environ.get("VOYAGEMIND_SOURCE_GIT_SHA", "WORKTREE_NOT_COMMITTED"),
         "optimizer": {
@@ -121,7 +261,7 @@ def build_dspy_optimization_plan(dataset_version: str = "planning-research-v2") 
             "estimated_cost",
         ],
         "known_scope_limits": [
-            "No DSPy module was compiled because no live model or paid API budget is authorized.",
+            "This zero-call plan does not compile a DSPy module; use the separately registered two-stage live runner for execution.",
             "Token and cost limits are not applied to this preparation-only plan.",
             "Adversarial tool-content cases require an LLM and remain NOT_TESTED.",
             "Stale or incomplete travel data cases require live data and remain NOT_TESTED.",
@@ -137,11 +277,15 @@ def build_dspy_constraint_program() -> Any:
         raise RuntimeError("Install the optional DSPy extra to build the optimizer program.") from error
 
     class ExtractTripConstraints(dspy.Signature):
-        """Extract only explicit travel constraints from the user's task."""
+        """Extract only travel constraints directly stated in the task; omit absent fields."""
 
         task_goal: str = dspy.InputField(desc="User-authored natural-language travel request")
         constraints_json: str = dspy.OutputField(
-            desc="JSON object matching the VoyageMind TripRequest constraint fields"
+            desc=(
+                "JSON object containing only explicitly stated VoyageMind constraint fields. "
+                "Normalize scalar types, preserve the user's explicit values even if they require "
+                "later validation, and omit unstated fields."
+            )
         )
 
     return dspy.Predict(ExtractTripConstraints)
@@ -169,7 +313,7 @@ def build_dspy_examples(dataset_version: str, split: str, *, candidate_frozen: b
     examples = []
     for scenario in rows:
         request = scenario["request"]
-        expected = {field: request.get(field) for field in EXTRACTION_FIELDS}
+        expected = explicit_constraint_targets(scenario)
         examples.append(
             dspy.Example(
                 scenario_id=scenario["id"],
@@ -324,6 +468,7 @@ def build_budget_guarded_dspy_lm(
             self._provider_call_lock = threading.Lock()
             self._max_model_calls = max_model_calls
             self._model_calls = 0
+            self._budget_exhaustions = 0
             self._attempt_ids: list[str] = []
             provider_options: dict[str, Any] = {}
             if settings.model_provider == "DEEPSEEK_API":
@@ -371,21 +516,30 @@ def build_budget_guarded_dspy_lm(
             )
             with self._budget_lock:
                 if self._model_calls + 1 > self._max_model_calls:
+                    self._budget_exhaustions += 1
                     raise RuntimeError("DSPy model-call budget exhausted before provider request.")
                 next_call_number = self._model_calls + 1
                 operation_key = hashlib.sha256(
                     f"{run_id}:{call_kind}:{next_call_number}:{serialized_prompt}".encode("utf-8")
                 ).hexdigest()
-                attempt_id = reserve_model_call(
-                    run_id=run_id,
-                    settings=settings,
-                    call_kind=call_kind,
-                    input_token_estimate=conservative_input_token_estimate(
-                        {"prompt": prompt, "options": options, "output_token_limit": settings.max_output_tokens}
-                    ),
-                    operation_key=operation_key,
-                    experiment_id=settings.budget_batch_id,
-                )
+                try:
+                    attempt_id = reserve_model_call(
+                        run_id=run_id,
+                        settings=settings,
+                        call_kind=call_kind,
+                        input_token_estimate=conservative_input_token_estimate(
+                            {
+                                "prompt": prompt,
+                                "options": options,
+                                "output_token_limit": settings.max_output_tokens,
+                            }
+                        ),
+                        operation_key=operation_key,
+                        experiment_id=settings.budget_batch_id,
+                    )
+                except Exception:
+                    self._budget_exhaustions += 1
+                    raise
                 self._model_calls = next_call_number
                 self._attempt_ids.append(str(attempt_id))
             with self._provider_call_lock:
@@ -454,6 +608,7 @@ def build_budget_guarded_dspy_lm(
                 return {
                     "model_call_count": self._model_calls,
                     "max_model_calls": self._max_model_calls,
+                    "budget_exhaustion_count": self._budget_exhaustions,
                     "attempt_ids": list(self._attempt_ids),
                     "accounting": "VOYAGEMIND_PROJECT_CAMPAIGN_LEDGER",
                     "confirmed_provider_billing_usd": "NOT_AVAILABLE_FROM_LOCAL_LEDGER",
