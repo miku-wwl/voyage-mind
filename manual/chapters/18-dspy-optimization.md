@@ -22,8 +22,8 @@ DSPy 将模型程序写成签名与模块，再根据指标编译提示或示例
 
 ## 证据、失败与适用范围
 
-首次模型参数不兼容的 run 在请求前失败，0 次调用。b1 使用 60 次请求，但标签泄漏了结构化输入中的隐藏默认值且 GEPA 触及预算上限；0.358/0.358 仅作无效探索。b2 改用 `explicit-text-constraints-v1`，完成 10 次优化和 52 次验证，共 62 次请求；基线与候选均为 **0.9201**，提示未变、没有测得收益。
+首次参数不兼容在请求前失败（0 调用）。b1 的 60 次请求发生结构化默认值标签泄漏并耗尽 GEPA 预算，0.358/0.358 无效。b2 改用 `explicit-text-constraints-v1`，共 62 次请求（10 优化、52 验证）；基线和候选均为 **0.9201**，提示未变、无测得收益。
 
-试点仅在合成数据上搜索提示：未打开 Held-out Test、未做人工盲评，也未更新权重。b2 使用 14,714 个输入和 3,750 个输出 token，估算 USD 0.008940（非供应商账单）。结果见 `research/results/v1.1.0/closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json` 与 `DSPY_VALIDATION_RESULTS.csv`。
+试点只用合成数据搜索提示；未打开 Held-out Test、未盲评、未更新权重。b2 使用 14,714 输入/3,750 输出 token，估算 USD 0.008940（非供应商账单）。结果见 `research/results/v1.1.0/closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json` 与 `DSPY_VALIDATION_RESULTS.csv`。
 
 **参考**：[DSPy 论文](https://arxiv.org/abs/2310.03714)、[GEPA 论文](https://arxiv.org/abs/2507.19457)、[DSPy GEPA API](https://dspy.ai/api/optimizers/GEPA/)。
