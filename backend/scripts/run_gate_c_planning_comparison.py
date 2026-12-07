@@ -172,12 +172,16 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
     verified_gate_b: list[dict[str, Any]] = []
     verified_gate_c: list[dict[str, Any]] = []
     verified_gate_d: list[dict[str, Any]] = []
+    verified_gate_e: list[dict[str, Any]] = []
     for batch in batches:
         if not isinstance(batch, Mapping):
             raise RuntimeError("A prior DeepSeek batch record is malformed.")
         if Decimal(str(batch.get("reserved_cost_usd", "0"))) or Decimal(str(batch.get("unknown_cost_usd", "0"))):
             raise RuntimeError("A prior DeepSeek batch summary has reserved or unknown cost.")
         run_rows = batch.get("runs")
+        if run_rows is None and isinstance(batch.get("result_file"), str):
+            # Gate E V2–V5 use one compact, top-level run record per batch.
+            run_rows = [batch]
         if not isinstance(run_rows, list):
             raise RuntimeError("A prior DeepSeek batch omits its run records.")
         verified_runs = [read_verified(row) for row in run_rows if isinstance(row, Mapping)]
@@ -191,15 +195,18 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
             verified_gate_b.extend(verified_runs)
         elif study_id == "react-vs-plan-execute":
             verified_gate_c.extend(verified_runs)
-        elif study_id == "reflection-repair":
+        elif isinstance(study_id, str) and study_id.startswith("reflection-repair"):
             verified_gate_d.extend(verified_runs)
+        elif isinstance(study_id, str) and study_id.startswith("voyagemind-v2.0-memory-multiagent-live-"):
+            verified_gate_e.extend(verified_runs)
         else:
             raise RuntimeError("The committed DeepSeek ledger contains an unregistered study batch.")
 
     gate_b_total = sum((row["estimated_cost_usd"] for row in verified_gate_b), Decimal("0"))
     gate_c_total = sum((row["estimated_cost_usd"] for row in verified_gate_c), Decimal("0"))
     gate_d_total = sum((row["estimated_cost_usd"] for row in verified_gate_d), Decimal("0"))
-    cumulative = gate_a_total + gate_b_total + gate_c_total + gate_d_total
+    gate_e_total = sum((row["estimated_cost_usd"] for row in verified_gate_e), Decimal("0"))
+    cumulative = gate_a_total + gate_b_total + gate_c_total + gate_d_total + gate_e_total
     if cumulative != Decimal(str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1"))):
         raise RuntimeError("Hash-verified prior results do not sum to the cumulative DeepSeek ledger.")
     return {
@@ -207,8 +214,15 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
         "gate_b_estimated_cost_usd": gate_b_total,
         "gate_c_estimated_cost_usd": gate_c_total,
         "gate_d_estimated_cost_usd": gate_d_total,
+        "gate_e_estimated_cost_usd": gate_e_total,
         "cumulative_estimated_cost_usd": cumulative,
-        "verified_result_artifact_count": len(verified_gate_a) + len(verified_gate_b) + len(verified_gate_c) + len(verified_gate_d),
+        "verified_result_artifact_count": (
+            len(verified_gate_a)
+            + len(verified_gate_b)
+            + len(verified_gate_c)
+            + len(verified_gate_d)
+            + len(verified_gate_e)
+        ),
         "gate_a_runs": verified_gate_a,
     }
 

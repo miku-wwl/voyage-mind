@@ -139,14 +139,25 @@ def test_gate_c_historical_cost_gap_is_reconciled_only_from_hash_verified_result
     gate_d_runs = sum(
         len(batch.get("runs", []))
         for batch in ledger.get("additional_batches", [])
-        if batch.get("study_id") == "reflection-repair"
+        if str(batch.get("study_id", "")).startswith("reflection-repair")
+    )
+    gate_e_runs = sum(
+        (
+            len(batch["runs"])
+            if isinstance(batch.get("runs"), list)
+            else int(isinstance(batch.get("result_file"), str))
+        )
+        for batch in ledger.get("additional_batches", [])
+        if str(batch.get("study_id", "")).startswith("voyagemind-v2.0-memory-multiagent-live-")
     )
 
     assert audit["gate_a_estimated_cost_usd"] == Decimal("0.051385")
     assert audit["gate_b_estimated_cost_usd"] == Decimal("0.067920")
     assert audit["gate_c_estimated_cost_usd"] == Decimal("0.076540")
-    assert audit["cumulative_estimated_cost_usd"] == Decimal("0.195845") + audit["gate_d_estimated_cost_usd"]
-    assert audit["verified_result_artifact_count"] == 8 + gate_d_runs
+    assert audit["gate_d_estimated_cost_usd"] == Decimal("0.004719")
+    assert audit["gate_e_estimated_cost_usd"] == Decimal("0.011699")
+    assert audit["cumulative_estimated_cost_usd"] == Decimal("0.212263")
+    assert audit["verified_result_artifact_count"] == 8 + gate_d_runs + gate_e_runs
 
 
 def test_gate_c_phase_remaining_subtracts_the_prior_v1_spend() -> None:
