@@ -22,8 +22,8 @@ DSPy 将模型程序写成签名与模块，再根据指标编译提示或示例
 
 ## 证据、失败与适用范围
 
-首次模型参数不兼容的 run 在请求前失败，账本无调用或费用。参数修正后的 b1 发生 60 次请求，但标签误把结构化请求中未出现在用户文本里的默认值当作真值，且 GEPA 触及优化预算上限；其 0.358/0.358 仅是无效流程探索，不能代表抽取质量。随后 b2 使用 `explicit-text-constraints-v1`，完整完成 10 次优化模型请求和两轮 26 例验证，共 62 次请求，没有触及预算上限。基线与候选验证准确率均为 **0.9201**，差值为 **0**；GEPA 选中的提示没有变化。因此本次有界真实 API 优化试点已执行完成，结论是没有测得收益，而不是“优化成功”。
+首次模型参数不兼容的 run 在请求前失败，0 次调用。b1 使用 60 次请求，但标签泄漏了结构化输入中的隐藏默认值且 GEPA 触及预算上限；0.358/0.358 仅作无效探索。b2 改用 `explicit-text-constraints-v1`，完成 10 次优化和 52 次验证，共 62 次请求；基线与候选均为 **0.9201**，提示未变、没有测得收益。
 
-这仍只是合成数据上的提示搜索：没有打开 Held-out Test，没有进行独立人工盲评，也没有更新任何模型权重。该次调用共使用 14,714 个输入 token、3,750 个输出 token，价格卡估算 USD 0.008940；这是本地估计，不是供应商账单。可复现实验结果见 `research/results/v1.1.0/closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json` 与 `DSPY_VALIDATION_RESULTS.csv`。
+试点仅在合成数据上搜索提示：未打开 Held-out Test、未做人工盲评，也未更新权重。b2 使用 14,714 个输入和 3,750 个输出 token，估算 USD 0.008940（非供应商账单）。结果见 `research/results/v1.1.0/closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json` 与 `DSPY_VALIDATION_RESULTS.csv`。
 
 **参考**：[DSPy 论文](https://arxiv.org/abs/2310.03714)、[GEPA 论文](https://arxiv.org/abs/2507.19457)、[DSPy GEPA API](https://dspy.ai/api/optimizers/GEPA/)。
