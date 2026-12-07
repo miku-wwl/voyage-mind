@@ -467,6 +467,7 @@ def test_strategy_inventory_does_not_claim_live_validation() -> None:
     assert set(by_id) == {
         "DETERMINISTIC_SOLVER",
         "LLM_DIRECT",
+        "LLM_TOOL_CALLING_NO_SOLVER",
         "LLM_TOOL_CALLING",
         "REACT",
         "PLAN_AND_EXECUTE",
@@ -474,6 +475,8 @@ def test_strategy_inventory_does_not_claim_live_validation() -> None:
         "HYBRID_LLM_OR_TOOLS",
     }
     assert by_id["DETERMINISTIC_SOLVER"]["readiness"] == "READY_OFFLINE"
+    assert by_id["LLM_DIRECT"]["readiness"] == "READY_WITH_FIXTURE"
+    assert by_id["LLM_TOOL_CALLING_NO_SOLVER"]["readiness"] == "READY_WITH_FIXTURE"
     assert by_id["HYBRID_LLM_OR_TOOLS"]["readiness"] == "READY_WITH_FIXTURE"
     assert by_id["PLAN_AND_EXECUTE"]["readiness"] == "NOT_IMPLEMENTED"
     assert "not an independent comparison arm" in by_id["LLM_TOOL_CALLING"]["execution_note"]
@@ -488,7 +491,8 @@ def test_strategy_catalog_is_exposed_without_a_database_dependency() -> None:
     assert response.status_code == 200
     catalog = {item["id"]: item for item in response.json()}
     assert catalog["DETERMINISTIC_SOLVER"]["readiness"] == "READY_OFFLINE"
-    assert catalog["LLM_DIRECT"]["readiness"] == "NOT_IMPLEMENTED"
+    assert catalog["LLM_DIRECT"]["readiness"] == "READY_WITH_FIXTURE"
+    assert catalog["LLM_TOOL_CALLING_NO_SOLVER"]["readiness"] == "READY_WITH_FIXTURE"
 
 
 def test_planning_research_dataset_can_be_started_through_the_api(monkeypatch: pytest.MonkeyPatch) -> None:

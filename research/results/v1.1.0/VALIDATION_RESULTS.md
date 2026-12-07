@@ -30,3 +30,19 @@ The Agent Lightning native-rollout probe is a separate integration smoke; its re
 Ruff and Python bytecode compilation passed for `backend/scripts/run_agent_lightning_native_probe.py`. An isolated WSL Python `3.12.3` environment ran Agent Lightning `1.0.3` with the repository's locked OR-Tools `9.15.6755`. The actual AGL local API Gateway and `LocalReconciler` launched the VoyageMind worker; the rollout reached `succeeded`, the AGL in-memory API returned five task/action/result/observation/reward events, the independent itinerary validator passed the task checks, and the `voyagemind-reward-v1` reward was `0.8889`. No model request, external API call, or training was made.
 
 The first successful run logged a cleanup warning after its API client closed before controller final reconciliation. The runner's exit order was corrected and the same synthetic task was run once more solely to validate cleanup; the retry recorded the same result and reported `controller_shutdown=CLEAN`. Both raw event bundles are preserved. A post-run process check found no remaining AGL controller or server process. This integration smoke is not included in the backend pytest count and is not an independent policy-learning observation.
+
+## DeepSeek Gate A v2 and Gate B registration
+
+The separately versioned DeepSeek Gate A v2 result passed all five registered acceptance checks: 20 model calls, request and response identifiers recorded for all 20, 31,626 input tokens, 6,052 output tokens, 23 synthetic tool executions, and USD `0.016758` estimated cost. The prior v1 attempts remain preserved as `NO_GO`; the new result does not replace them.
+
+Gate B is preregistered as a six-task, four-arm pilot with SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`. Expected feasible labels are backed by independent validator-passing witnesses; infeasible labels have explicit budget lower-bound proofs. Closed-world tools are constrained to the registered fact set, and the open-world deterministic arm is marked as a full-catalog oracle.
+
+| Check | Result |
+| --- | --- |
+| Ruff on backend app, scripts, and tests | Passed |
+| Mypy on backend app | Passed, 49 source files |
+| Mypy on both new runner/registration scripts | Passed, 2 source files |
+| Python bytecode compilation | Passed |
+| Full backend suite | 173 passed, 3 skipped in 31.50 seconds on the final Gate B adapter revision |
+
+These checks did not call a paid model API. The Gate B live run is performed separately by its explicit budgeted runner after a read-only DeepSeek balance preflight.

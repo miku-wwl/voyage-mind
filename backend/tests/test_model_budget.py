@@ -1,3 +1,4 @@
+import json
 import math
 from decimal import Decimal
 from types import SimpleNamespace
@@ -20,6 +21,7 @@ from app.agent.provider import (
     invoke_live_agent,
     live_model,
     propose_live_candidates,
+    propose_live_candidates_with_evidence,
 )
 from app.config.settings import Settings
 from app.domain.schemas import TripRequest
@@ -661,6 +663,139 @@ def test_live_candidate_contract_parses_structured_output_and_settles_usage(
     assert proposal.candidate_cities == ["rotorua"]
     assert proposal.assumptions == ["reference only"]
     assert settlements == [("attempt-structured", (140, 24), "req-unit-test-structured")]
+
+
+def test_candidate_research_adapter_preserves_visible_raw_output_and_city_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    raw = AIMessage(
+        content='{"candidate_cities":["rotorua"],"assumptions":[]}',
+        usage_metadata={"input_tokens": 140, "output_tokens": 24, "total_tokens": 164},
+        response_metadata={"headers": {"x-request-id": "req-candidate-evidence"}},
+    )
+
+    class StructuredFakeModel:
+        def invoke(self, messages):
+            prompt = json.loads(messages[1].content)
+            assert prompt["available_reference_city_ids"] == ["rotorua", "taupo"]
+            assert prompt["planning_context"]["information_condition"] == "CLOSED_WORLD"
+            return {
+                "raw": raw,
+                "parsed": {"candidate_cities": ["rotorua"], "assumptions": []},
+                "parsing_error": None,
+            }
+
+    class FakeModel:
+        def with_structured_output(self, _schema, *, method, include_raw):
+            assert method == "function_calling"
+            assert include_raw is True
+            return StructuredFakeModel()
+
+    monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-candidate-evidence")
+    monkeypatch.setattr(provider, "settle_model_call", lambda *_args, **_kwargs: None)
+
+    proposal, evidence = propose_live_candidates_with_evidence(
+        _live_test_settings(),
+        TripRequest(goal="Select a city in the registered finite candidate set."),
+        [],
+        "run-candidate-evidence",
+        planning_context={"information_condition": "CLOSED_WORLD"},
+        available_city_ids=["rotorua", "taupo"],
+    )
+
+    assert proposal.candidate_cities == ["rotorua"]
+    assert evidence["provider_request_id"] == "req-candidate-evidence"
+    assert evidence["input_tokens"] == 140
+    assert evidence["output_tokens"] == 24
+    assert evidence["raw_output"]["visible_content"] == raw.content
+
+
+def test_direct_plan_adapter_meters_and_preserves_only_visible_output(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    raw = AIMessage(
+        content=(
+            '{"status":"FEASIBLE","days":[],"unknown_constraints_preserved":'
+            '["REAL_ROUTE_GEOMETRY","LIVE_PRICE","LIVE_AVAILABILITY"],'
+            '"summary":"Plan proposal."}<thinking>private reasoning</thinking>'
+        ),
+        usage_metadata={"input_tokens": 200, "output_tokens": 50, "total_tokens": 250},
+        response_metadata={"headers": {"x-request-id": "req-direct-plan"}},
+    )
+
+    class StructuredFakeModel:
+        def invoke(self, messages, *, config):
+            assert messages
+            callback = config["callbacks"][0]
+            callback.on_llm_end(
+                LLMResult(
+                    generations=[[ChatGeneration(message=raw)]],
+                    llm_output={"id": "resp-direct-plan"},
+                )
+            )
+            return {
+                "raw": raw,
+                "parsed": {
+                    "status": "FEASIBLE",
+                    "days": [],
+                    "unknown_constraints_preserved": [
+                        "REAL_ROUTE_GEOMETRY",
+                        "LIVE_PRICE",
+                        "LIVE_AVAILABILITY",
+                    ],
+                    "summary": "Plan proposal.",
+                },
+                "parsing_error": None,
+            }
+
+    class FakeModel:
+        def with_structured_output(self, schema, *, method, include_raw):
+            assert schema.__name__ == "DirectPlanProposal"
+            assert method == "function_calling"
+            assert include_raw is True
+            return StructuredFakeModel()
+
+    deepseek_settings = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="DEEPSEEK_API",
+        model_name="deepseek-flash",
+        api_base="https://api.deepseek.com",
+        deepseek_api_key="unit-test-only",
+        max_cost_usd=Decimal("0.05"),
+        max_batch_cost_usd=Decimal("0.25"),
+        budget_batch_id="voyagemind-test-direct-plan",
+        model_input_usd_per_million_tokens=Decimal("0.30"),
+        model_output_usd_per_million_tokens=Decimal("1.20"),
+        model_pricing_version="offline-deepseek-test",
+    )
+    settlements = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-direct-plan")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, **kwargs: settlements.append((attempt_id, usage, kwargs)),
+    )
+
+    proposal, evidence = provider.propose_live_plan(
+        deepseek_settings,
+        TripRequest(goal="Plan with explicit unknown evidence labels."),
+        {"information_condition": "OPEN_WORLD"},
+        "run-direct-plan",
+    )
+
+    assert proposal.status == "FEASIBLE"
+    assert evidence["provider_request_id"] == "req-direct-plan"
+    assert evidence["provider_response_id"] == "resp-direct-plan"
+    assert "private reasoning" not in evidence["raw_output"]["visible_content"]
+    assert settlements == [
+        (
+            "attempt-direct-plan",
+            (200, 50),
+            {"provider_request_id": "req-direct-plan", "provider_response_id": "resp-direct-plan"},
+        )
+    ]
 
 
 def test_bedrock_candidate_proposal_uses_nova_schema_and_validates_tool_arguments(

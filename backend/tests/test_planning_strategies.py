@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+from app.agent.plan_schemas import DirectPlanProposal, PlanDayProposal
+from app.domain.schemas import TripRequest
+from app.evaluation.planning_strategies import (
+    evaluate_direct_proposal,
+    score_information_discovery,
+)
+from scripts.run_live_planning_comparison import _closed_world_tool_check
+
+DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-strategy-pilot-v1.json"
+
+
+def _request(case_id: str) -> tuple[dict, TripRequest]:
+    dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+    case = next(item for item in dataset["cases"] if item["id"] == case_id)
+    return case, TripRequest.model_validate(case["request"])
+
+
+def test_gate_b_dataset_is_small_preregistered_and_pairwise_new() -> None:
+    dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+    prior = json.loads(
+        (Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-research-v2.json")
+        .read_text(encoding="utf-8")
+    )
+    prior_pairs = {
+        (
+            (item.get("request") or {}).get("origin"),
+            (item.get("request") or {}).get("destination"),
+        )
+        for item in prior["scenarios"]
+    }
+    cases = dataset["cases"]
+    assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
+    assert len(cases) == 6
+    assert sum(item["information_condition"] == "CLOSED_WORLD" for item in cases) == 3
+    assert sum(item["information_condition"] == "OPEN_WORLD" for item in cases) == 3
+    assert all(
+        (
+            item["request"].get("origin"),
+            item["request"].get("destination"),
+        )
+        not in prior_pairs
+        for item in cases
+    )
+    assert all("expected_outcome_basis" in item for item in cases)
+
+
+def test_closed_world_tool_boundary_rejects_unregistered_facts() -> None:
+    case, _ = _request("closed-balanced-north-01")
+
+    assert _closed_world_tool_check(
+        case,
+        "get_route_options",
+        {"origin": "Wellington", "destination": "Auckland", "transportation": "driving"},
+    ) == (True, None)
+    assert _closed_world_tool_check(
+        case,
+        "get_route_options",
+        {"origin": "Wellington", "destination": "Queenstown", "transportation": "driving"},
+    ) == (False, "NOT_IN_REGISTERED_CLOSED_WORLD_FACTS")
+    assert _closed_world_tool_check(
+        case,
+        "search_accommodation",
+        {"destination": "Taupo", "nights": 1, "travellers": 2},
+    ) == (True, None)
+    assert _closed_world_tool_check(
+        case,
+        "search_accommodation",
+        {"destination": "Taupo", "nights": 30, "travellers": 2},
+    ) == (False, "NOT_IN_REGISTERED_CLOSED_WORLD_FACTS")
+
+
+def test_direct_proposal_is_evaluated_without_solver_repair() -> None:
+    case, request = _request("closed-balanced-north-01")
+    proposal = DirectPlanProposal(
+        status="FEASIBLE",
+        days=[
+            PlanDayProposal(day=1, date=date(2027, 2, 8), city_id="auckland"),
+            PlanDayProposal(day=2, date=date(2027, 2, 9), city_id="auckland"),
+        ],
+        unknown_constraints_preserved=[
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY",
+        ],
+        summary="Two days in Rotorua using the registered simulated facts.",
+    )
+
+    result = evaluate_direct_proposal(request, proposal, case["expected_outcome"])
+
+    assert result["task_success"] is True
+    assert result["selected_city_ids"] == ["auckland", "auckland"]
+    assert result["unknown_constraint_preservation_count"] == 3
+    assert "destination_scope" in {item["name"] for item in result["independent_constraint_checks"]}
+
+
+def test_direct_infeasible_budget_violation_is_not_repaired() -> None:
+    case, request = _request("closed-budget-infeasible-03")
+    proposal = DirectPlanProposal(
+        status="FEASIBLE",
+        days=[
+            PlanDayProposal(day=1, date=date(2027, 2, 22), city_id="auckland"),
+            PlanDayProposal(day=2, date=date(2027, 2, 23), city_id="auckland"),
+        ],
+        unknown_constraints_preserved=[],
+        summary="A proposed itinerary.",
+    )
+
+    result = evaluate_direct_proposal(request, proposal, case["expected_outcome"])
+
+    assert result["task_success"] is False
+    assert "budget_compliance" in result["hard_constraint_violations"]
+    assert result["raw_model_proposal"]["status"] == "FEASIBLE"
+
+
+def test_correct_infeasibility_requires_an_empty_itinerary() -> None:
+    case, request = _request("open-budget-infeasible-06")
+    proposal = DirectPlanProposal(
+        status="INFEASIBLE",
+        days=[],
+        unknown_constraints_preserved=[
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY",
+        ],
+        summary="The registered hard budget cannot be met by the simulated minimum.",
+    )
+
+    result = evaluate_direct_proposal(request, proposal, case["expected_outcome"])
+
+    assert result["task_success"] is True
+    assert result["correct_infeasibility_detection"] is True
+
+
+def test_open_world_discovery_counts_only_new_successful_tool_facts() -> None:
+    observations = [
+        {
+            "evidence_id": "tool-observation-01",
+            "tool_name": "search_destinations",
+            "tool_output": {"status": "succeeded", "result": [{"id": "queenstown"}, {"id": "wanaka"}]},
+        },
+        {
+            "evidence_id": "tool-observation-02",
+            "tool_name": "search_places",
+            "tool_output": {"status": "blocked", "reason": "not registered"},
+        },
+    ]
+
+    closed = score_information_discovery("CLOSED_WORLD", observations, [])
+    open_world = score_information_discovery(
+        "OPEN_WORLD",
+        observations,
+        ["tool-observation-01"],
+    )
+    closed_with_static_citation = score_information_discovery(
+        "CLOSED_WORLD",
+        [],
+        ["city:auckland"],
+        known_evidence_ids=["city:auckland"],
+    )
+
+    assert closed["new_information_items_count"] == 0
+    assert closed_with_static_citation["valid_citation_count"] == 1
+    assert open_world["new_information_items_count"] == 2
+    assert open_world["valid_citation_count"] == 1

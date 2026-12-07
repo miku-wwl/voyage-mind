@@ -32,11 +32,20 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
     StrategySpec(
         id="LLM_DIRECT",
         label="Direct structured LLM plan",
-        implementation="DESIGN_ONLY",
+        implementation="IMPLEMENTED",
         requires_model=True,
         uses_tools=False,
         uses_solver=False,
-        execution_note="A separate direct-plan adapter is not implemented; no direct-plan results are reported.",
+        execution_note="A metered structured-plan adapter returns raw, un-repaired itinerary proposals for independent validation.",
+    ),
+    StrategySpec(
+        id="LLM_TOOL_CALLING_NO_SOLVER",
+        label="Tool calling without solver",
+        implementation="IMPLEMENTED",
+        requires_model=True,
+        uses_tools=True,
+        uses_solver=False,
+        execution_note="Bounded local tool calls feed an un-repaired structured itinerary proposal; no solver is invoked.",
     ),
     StrategySpec(
         id="LLM_TOOL_CALLING",
