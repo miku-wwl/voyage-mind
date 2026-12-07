@@ -1,11 +1,17 @@
 # Gate D v3 post-run audit — seeded reflection repair
 
-**Batch:** `voyagemind-v2.0-deepseek-gate-d-reflection-v3`  
-**Study:** `reflection-repair-correction-v3`  
-**Source commit:** `1507fb99e976ae8ffeb69f2a322445f20c1f4452`  
-**Dataset SHA-256:** `17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234`  
-**Raw result SHA-256:** `63b902de81307239f06ac5746d68f22e256d6ba31a1a06ac3d9f44c1d057197e`  
+**Batch:** `voyagemind-v2.0-deepseek-gate-d-reflection-v3`
+
+**Study:** `reflection-repair-correction-v3`
+
+**Source commit:** `1507fb99e976ae8ffeb69f2a322445f20c1f4452`
+
+**Dataset SHA-256:** `17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234`
+
+**Raw result SHA-256:** `63b902de81307239f06ac5746d68f22e256d6ba31a1a06ac3d9f44c1d057197e`
+
 **CSV SHA-256:** `90abe7273d84ec2d53b46c8dfa405a3e166439e1a8863a8ffc2beb7ea33a9d8f`
+
 
 ## Outcome
 
