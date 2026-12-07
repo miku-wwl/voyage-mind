@@ -151,7 +151,11 @@ def _load_dataset() -> tuple[dict[str, Any], str]:
     return dataset, digest
 
 
-def _balance_check(settings_obj: Settings) -> tuple[dict[str, Any], Decimal]:
+def _balance_check(
+    settings_obj: Settings,
+    *,
+    batch_cap_usd: Decimal | None = None,
+) -> tuple[dict[str, Any], Decimal]:
     if not settings_obj.deepseek_api_key:
         raise RuntimeError("DeepSeek API credential is not configured.")
     token = settings_obj.deepseek_api_key.get_secret_value()
@@ -194,17 +198,21 @@ def _balance_check(settings_obj: Settings) -> tuple[dict[str, Any], Decimal]:
         elif currency == "CNY":
             # Haircut is deliberately conservative for this balance gate.
             available += amount / Decimal("10")
-    minimum = BATCH_CAP_USD * Decimal("2")
+    registered_batch_cap = BATCH_CAP_USD if batch_cap_usd is None else batch_cap_usd
+    if not registered_batch_cap.is_finite() or registered_batch_cap <= 0:
+        raise ValueError("The batch cap for the DeepSeek balance check must be positive and finite.")
+    minimum = registered_batch_cap * Decimal("2")
     if available < minimum:
         raise RuntimeError(
-            "Verified DeepSeek balance is below the two-times USD 0.25 pilot cushion; no live calls were started."
+            f"Verified DeepSeek balance is below the required USD {minimum:.6f} "
+            "two-times registered batch-cap cushion; no live calls were started."
         )
     return {
         "checked": True,
         "endpoint": BALANCE_ENDPOINT,
         "http_status": 200,
         "available": True,
-        "minimum_required_usd_equivalent": "0.500000",
+        "minimum_required_usd_equivalent": str(minimum.quantize(Decimal("0.000001"))),
         "two_times_batch_cap_satisfied": True,
         "balance_amount_persisted": False,
         "account_console_accessed": False,

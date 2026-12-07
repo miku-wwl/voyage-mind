@@ -18,6 +18,7 @@ from scripts.run_live_memory_multiagent_gate_e import (
     _load_protocol,
     _write_csv,
 )
+from scripts.run_live_planning_comparison import _balance_check
 
 
 def test_gate_e_run_metadata_uses_the_process_local_live_provider() -> None:
@@ -57,6 +58,33 @@ def test_gate_e_v5_cap_uses_only_remaining_original_phase_budget() -> None:
     ]
 
     assert _gate_e_phase_remaining(ledger_batches, database_batches) == Decimal("0.109909")
+
+
+def test_gate_e_balance_preflight_uses_its_registered_batch_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    available_usd = Decimal("0.250000")
+    monkeypatch.setattr(
+        "scripts.run_live_planning_comparison.httpx.get",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "is_available": True,
+                "balance_infos": [
+                    {"currency": "USD", "total_balance": str(available_usd)},
+                ],
+            },
+        ),
+    )
+    configured = Settings(_env_file=None, deepseek_api_key="synthetic-test-key")
+
+    evidence, balance = _balance_check(configured, batch_cap_usd=Decimal("0.109909"))
+
+    assert evidence["minimum_required_usd_equivalent"] == "0.219818"
+    assert evidence["two_times_batch_cap_satisfied"] is True
+    assert balance == available_usd
+    with pytest.raises(RuntimeError, match="USD 0.500000"):
+        _balance_check(configured)
 
 
 def test_supervisor_plan_prompt_names_the_required_json_property() -> None:

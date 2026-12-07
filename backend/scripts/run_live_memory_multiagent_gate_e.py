@@ -343,7 +343,7 @@ def _preflight(configured: Settings) -> dict[str, Any]:
         raise RuntimeError("Existing Gate E PostgreSQL batch has reserved or unknown cost.")
     if Decimal(existing["estimated_cost_usd"]) > BATCH_CAP_USD:
         raise RuntimeError("Existing Gate E PostgreSQL batch exceeds its preregistered limit.")
-    balance, _balance_equivalent = _balance_check(configured)
+    balance, _balance_equivalent = _balance_check(configured, batch_cap_usd=BATCH_CAP_USD)
     return {
         "provider": "DEEPSEEK_API",
         "official_endpoint": "https://api.deepseek.com",
@@ -1194,7 +1194,10 @@ def main() -> int:
     bundle["finished_at"] = datetime.now(timezone.utc).isoformat()
     bundle["database_batch_ledger_after"] = _batch_snapshot()
     try:
-        post_balance, _post_balance_equivalent = _balance_check(configured)
+        post_balance, _post_balance_equivalent = _balance_check(
+            configured,
+            batch_cap_usd=BATCH_CAP_USD,
+        )
         bundle["execution_balance_check_after"] = {
             **post_balance,
             "balance_amount_persisted": False,
