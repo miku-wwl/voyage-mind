@@ -278,6 +278,9 @@ def _create_run(
     strategy_id: str,
     *,
     live: bool,
+    budget_batch_id: str | None = None,
+    run_budget_cap_usd: Decimal | None = None,
+    study_id: str | None = None,
 ) -> tuple[UUID, UUID]:
     data = request.model_dump(mode="json")
     provider = settings.model_provider if live else "FIXTURE_MODEL"
@@ -310,8 +313,8 @@ def _create_run(
             model_name=model_name,
             status="running",
             tool_call_count=0,
-            model_budget_cap_usd=PER_RUN_CAP_USD if live else Decimal("0"),
-            budget_batch_id=BATCH_ID,
+            model_budget_cap_usd=(run_budget_cap_usd or PER_RUN_CAP_USD) if live else Decimal("0"),
+            budget_batch_id=budget_batch_id or BATCH_ID,
             cancel_requested=False,
             started_at=datetime.now(timezone.utc),
         )
@@ -321,10 +324,10 @@ def _create_run(
             AgentEvent(
                 run_id=run.id,
                 event_type="run.started",
-                node="planning_strategy_pilot",
-                message="Registered Gate B strategy run started.",
+                node=study_id or STUDY_ID,
+                message=f"Registered {study_id or STUDY_ID} strategy run started.",
                 data_json={
-                    "study_id": STUDY_ID,
+                    "study_id": study_id or STUDY_ID,
                     "scenario_id": case_id,
                     "strategy_id": strategy_id,
                     "information_condition": "LIVE_SYNTHETIC_OR_STATIC",
@@ -452,6 +455,9 @@ def _record_tool_call(
     output: Mapping[str, Any],
     data_mode: str,
     duration_ms: int,
+    source_uri: str = "local://voyagemind/planning-strategy-pilot-v1",
+    research_fixture_injection: bool = False,
+    study_id: str = STUDY_ID,
 ) -> None:
     summary = json.dumps(output, ensure_ascii=False, separators=(",", ":"))[:2000]
     ok = output.get("status") == "succeeded"
@@ -466,7 +472,7 @@ def _record_tool_call(
                 duration_ms=max(0, duration_ms),
                 data_mode=data_mode,
                 source_json={
-                    "uri": "local://voyagemind/planning-strategy-pilot-v1",
+                    "uri": source_uri,
                     "license": "Static CC0 references or project-authored synthetic fixtures",
                 },
             )
@@ -475,7 +481,7 @@ def _record_tool_call(
             AgentEvent(
                 run_id=run_id,
                 event_type="tool.call",
-                node="planning_strategy_pilot",
+                node=study_id,
                 message=f"Local simulated tool {name} returned {output.get('status')}.",
                 data_json={
                     "name": name,
@@ -484,7 +490,7 @@ def _record_tool_call(
                     "status": "succeeded" if ok else "failed",
                     "duration_ms": max(0, duration_ms),
                     "data_mode": data_mode,
-                    "research_fixture_injection": False,
+                    "research_fixture_injection": research_fixture_injection,
                 },
             )
         )
@@ -726,6 +732,7 @@ def _finish_run(
     result: dict[str, Any] | None,
     validation: dict[str, Any] | None,
     failure_type: str | None = None,
+    study_id: str = STUDY_ID,
 ) -> None:
     now = datetime.now(timezone.utc)
     with SessionLocal() as session:
@@ -756,8 +763,8 @@ def _finish_run(
             AgentEvent(
                 run_id=run_id,
                 event_type="run.finished" if status == "completed" else "run.failed",
-                node="planning_strategy_pilot",
-                message=f"Registered Gate B strategy run ended with status {status}.",
+                node=study_id,
+                message=f"Registered {study_id} strategy run ended with status {status}.",
                 data_json={"status": status, "latency_ms": max(0, latency_ms), "failure_type": failure_type},
             )
         )

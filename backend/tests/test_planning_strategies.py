@@ -7,8 +7,17 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.agent.plan_schemas import DirectPlanProposal, PlanDayProposal
+from app.agent.plan_schemas import (
+    DirectPlanProposal,
+    ExecutionPlanProposal,
+    ExecutionPlanStep,
+    PlanDayProposal,
+)
 from app.domain.schemas import TripRequest
+from app.evaluation.planning_execution import (
+    completion_condition_satisfied,
+    validate_execution_plan,
+)
 from app.evaluation.planning_strategies import (
     evaluate_direct_proposal,
     evaluate_solver_itinerary,
@@ -16,9 +25,11 @@ from app.evaluation.planning_strategies import (
 )
 from app.planning.optimizer import optimize_itinerary
 from app.tools.simulated_environment import CITY_POINTS, normalize_city
+from scripts.run_gate_c_planning_comparison import _invoke_case_tool, _load_dataset
 from scripts.run_live_planning_comparison import _closed_world_tool_check, _eligible_city_ids
 
 DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-strategy-pilot-v1.json"
+GATE_C_DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "react-vs-plan-execute-v1.json"
 
 
 def _request(case_id: str) -> tuple[dict, TripRequest]:
@@ -54,6 +65,42 @@ def test_gate_b_dataset_is_small_preregistered_and_pairwise_new() -> None:
         for item in cases
     )
     assert all("expected_outcome_basis" in item for item in cases)
+
+
+def test_gate_c_dataset_registers_paired_tasks_and_one_synthetic_fault() -> None:
+    dataset = json.loads(GATE_C_DATASET_PATH.read_text(encoding="utf-8"))
+    cases = dataset["cases"]
+    injected = [item for item in cases if item.get("runtime_conditions")]
+
+    assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
+    assert dataset["methodology"]["task_reuse"]["source_dataset"] == "planning-strategy-pilot-v1"
+    assert "not a held-out or blind test set" in dataset["methodology"]["task_reuse"]["statement"]
+    assert len(cases) == 6
+    assert sum(item["information_condition"] == "CLOSED_WORLD" for item in cases) == 3
+    assert sum(item["information_condition"] == "OPEN_WORLD" for item in cases) == 3
+    assert len(injected) == 1
+    assert injected[0]["runtime_conditions"]["transient_failure_once_tool"] == "search_destinations"
+    assert dataset["model_protocol"]["provider_retries"] == 0
+    assert dataset["model_protocol"]["max_plan_revisions"] == 1
+    loaded, digest = _load_dataset()
+    assert loaded["dataset_version"] == "react-vs-plan-execute-v1"
+    assert len(digest) == 64
+
+
+def test_gate_c_transient_failure_is_injected_once_then_local_tool_recovers() -> None:
+    dataset = json.loads(GATE_C_DATASET_PATH.read_text(encoding="utf-8"))
+    case = next(item for item in dataset["cases"] if item.get("runtime_conditions"))
+    state: dict[str, int] = {}
+
+    first, _mode, injected = _invoke_case_tool(case, "search_destinations", {"query": "North Island"}, state)
+    second, _mode, injected_second = _invoke_case_tool(
+        case, "search_destinations", {"query": "North Island"}, state
+    )
+
+    assert injected is True
+    assert first["status"] == "error"
+    assert injected_second is False
+    assert second["status"] == "succeeded"
 
 
 def test_closed_world_tool_boundary_rejects_unregistered_facts() -> None:
@@ -147,6 +194,97 @@ def test_direct_infeasible_budget_violation_is_not_repaired() -> None:
     assert result["task_success"] is False
     assert "budget_compliance" in result["hard_constraint_violations"]
     assert result["raw_model_proposal"]["status"] == "FEASIBLE"
+
+
+def test_plan_execute_validates_tools_dependencies_and_arguments() -> None:
+    plan = ExecutionPlanProposal(
+        revision_number=0,
+        revision_reason="Initial plan before execution.",
+        completion_condition="ALL_REQUIRED_STEPS_COMPLETED",
+        summary="Look up the requested destination.",
+        steps=[
+            ExecutionPlanStep(
+                step_id="destination-search",
+                required_tool="search_destinations",
+                arguments={"query": "North Island"},
+                expected_output="A bounded list of supported North Island destinations.",
+                completion_condition="RESULT_HAS_CITY_RECORD",
+                failure_policy="REVISE_REMAINING_PLAN",
+            ),
+            ExecutionPlanStep(
+                step_id="place-details",
+                dependencies=["destination-search"],
+                required_tool="get_place_details",
+                arguments={"place_id": "auckland"},
+                expected_output="Reference coordinates for the selected destination.",
+                completion_condition="NON_EMPTY_RESULT",
+                failure_policy="STOP",
+            ),
+        ],
+    )
+
+    validated = validate_execution_plan(plan, expected_revision=0)
+
+    assert validated.steps[0].arguments == {"query": "North Island", "max_results": 11}
+    assert validated.steps[1].dependencies == ["destination-search"]
+
+
+def test_plan_execute_rejects_cycles_and_unregistered_or_invalid_tool_arguments() -> None:
+    def step(step_id: str, dependency: str | None = None) -> ExecutionPlanStep:
+        return ExecutionPlanStep(
+            step_id=step_id,
+            dependencies=[dependency] if dependency else [],
+            required_tool="search_destinations",
+            arguments={"query": "Auckland"},
+            expected_output="A destination list.",
+            completion_condition="NON_EMPTY_RESULT",
+            failure_policy="STOP",
+        )
+
+    base = {
+        "revision_number": 0,
+        "revision_reason": "Initial plan.",
+        "completion_condition": "ALL_REQUIRED_STEPS_COMPLETED",
+        "summary": "Search the local catalog.",
+    }
+    cyclic = ExecutionPlanProposal(**base, steps=[step("first", "second"), step("second", "first")])
+    with pytest.raises(ValueError, match="cycle"):
+        validate_execution_plan(cyclic, expected_revision=0)
+
+    invalid_args = ExecutionPlanProposal(
+        **base,
+        steps=[
+            ExecutionPlanStep(
+                step_id="bad-search",
+                required_tool="search_destinations",
+                arguments={"query": "", "unexpected": True},
+                expected_output="A destination list.",
+                completion_condition="NON_EMPTY_RESULT",
+                failure_policy="STOP",
+            )
+        ],
+    )
+    with pytest.raises(ValidationError):
+        validate_execution_plan(invalid_args, expected_revision=0)
+
+
+def test_plan_execute_completion_conditions_use_actual_tool_observation() -> None:
+    step = ExecutionPlanStep(
+        step_id="search",
+        required_tool="search_destinations",
+        arguments={"query": "Auckland"},
+        expected_output="At least one supported city record.",
+        completion_condition="RESULT_HAS_CITY_RECORD",
+        failure_policy="REVISE_REMAINING_PLAN",
+    )
+
+    assert completion_condition_satisfied(
+        step, {"status": "succeeded", "result": [{"id": "auckland"}]}
+    )
+    assert not completion_condition_satisfied(
+        step, {"status": "error", "result": [{"id": "auckland"}]}
+    )
+    assert not completion_condition_satisfied(step, {"status": "succeeded", "result": []})
 
 
 def test_correct_infeasibility_requires_an_empty_itinerary() -> None:

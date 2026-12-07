@@ -67,18 +67,21 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
         uses_tools=True,
         uses_solver=True,
         execution_note=(
-            "The shared graph provides bounded incremental action-observation turns without storing hidden "
-            "chain-of-thought. It has not been independently compared with Plan-and-Execute."
+            "The shared graph and Gate C pilot runner provide bounded incremental action-observation turns without "
+            "storing hidden chain-of-thought; live comparative results remain separately recorded."
         ),
     ),
     StrategySpec(
         id="PLAN_AND_EXECUTE",
         label="Plan and execute",
-        implementation="DESIGN_ONLY",
+        implementation="IMPLEMENTED",
         requires_model=True,
         uses_tools=True,
         uses_solver=False,
-        execution_note="Task dependencies, plan revision, and per-step completion are not implemented yet.",
+        execution_note=(
+            "A structured, dependency-checked tool plan is generated before execution; actual observations update "
+            "step status and permit one bounded remaining-plan revision."
+        ),
     ),
     StrategySpec(
         id="REFLECTION",
