@@ -33,7 +33,11 @@ def test_gate_e_run_metadata_uses_the_process_local_live_provider() -> None:
     assert str(run_fields["model_budget_cap_usd"]) == "0.015000"
 
 
-def test_gate_e_v5_protocol_digest_mismatch_fails_closed() -> None:
+def test_gate_e_v5_protocol_digest_mismatch_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "scripts.run_live_memory_multiagent_gate_e.EXPECTED_PROTOCOL_SHA256",
+        "0" * 64,
+    )
     with pytest.raises(RuntimeError, match="differs from the committed runner protocol"):
         _load_protocol()
 

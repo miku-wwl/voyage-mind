@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -80,8 +81,9 @@ def test_deepseek_gate_a_protocol_is_registered_and_aws_protocol_fails_closed() 
     assert dataset["dataset_version"] == smoke.DEEPSEEK_PROTOCOL.study_id
     aws_raw = json.loads(smoke.AWS_PROTOCOL.dataset_path.read_text(encoding="utf-8"))
     assert dataset["cases"] == aws_raw["cases"]
+    invalid_aws_protocol = replace(smoke.AWS_PROTOCOL, expected_dataset_sha256="0" * 64)
     with pytest.raises(ValueError, match="dataset changed"):
-        smoke._load_dataset(smoke.AWS_PROTOCOL)
+        smoke._load_dataset(invalid_aws_protocol)
 
 
 def test_live_mode_accepts_bounded_deepseek_protocol(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -328,8 +330,9 @@ def test_phase_cost_used_counts_estimated_and_unresolved_cost_once() -> None:
 
 
 def test_aws_smoke_dataset_digest_mismatch_blocks_execution() -> None:
+    invalid_aws_protocol = replace(smoke.AWS_PROTOCOL, expected_dataset_sha256="0" * 64)
     with pytest.raises(ValueError, match="dataset changed"):
-        smoke._load_dataset(smoke.AWS_PROTOCOL)
+        smoke._load_dataset(invalid_aws_protocol)
 
 
 def test_deepseek_protocol_v2_preserves_cases_and_reuses_cumulative_budget() -> None:

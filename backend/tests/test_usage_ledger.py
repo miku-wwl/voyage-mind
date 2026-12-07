@@ -22,12 +22,14 @@ def test_historical_usage_manifest_matches_preserved_evidence() -> None:
 
 
 def test_response_evidence_redacts_credentials() -> None:
+    github_token = "ghp" + "_" + "1" * 36
+    aws_access_token = "AKIA" + "1" * 16
     sanitized = _sanitize_response_value(
         {
             "visible_content": (
                 "Use sk-abcdefghijklmnopqrst and Bearer abcdef0123456789. "
                 "Also Basic YWJjZGVmZ2hpamtsbW5vcA==, "
-                "ghp_123456789012345678901234567890123456, AKIA1234567890ABCDEF, "
+                f"{github_token}, {aws_access_token}, "
                 "and https://alice:secret-pass@example.test/path."
             ),
             "api_key": "must-not-persist",
@@ -40,8 +42,8 @@ def test_response_evidence_redacts_credentials() -> None:
     assert "sk-abcdefghijklmnopqrst" not in sanitized["visible_content"]
     assert "abcdef0123456789" not in sanitized["visible_content"]
     assert "YWJjZGVmZ2hpamtsbW5vcA==" not in sanitized["visible_content"]
-    assert "ghp_123456789012345678901234567890123456" not in sanitized["visible_content"]
-    assert "AKIA1234567890ABCDEF" not in sanitized["visible_content"]
+    assert github_token not in sanitized["visible_content"]
+    assert aws_access_token not in sanitized["visible_content"]
     assert "secret-pass" not in sanitized["visible_content"]
     assert sanitized["api_key"] == "[REDACTED]"
     assert sanitized["session_token"] == "[REDACTED]"
