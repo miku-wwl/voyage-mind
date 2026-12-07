@@ -16,6 +16,7 @@ from scripts.run_live_reflection_study import (
     _apply_seed_mutation,
     _evaluate,
     _feedback,
+    _initial_candidate_passes,
     _live_call,
     _load_dataset,
     _write_json,
@@ -162,6 +163,42 @@ def test_gate_d_correction_retest_is_frozen_to_only_uncalled_cases() -> None:
     assert hashlib.sha256(raw).hexdigest() == correction_retest.DATASET_SHA256
     assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
     assert tuple(case["id"] for case in dataset["cases"]) == correction_retest.EXPECTED_CASE_IDS
-    assert dataset["correction_retest"]["prior_exposed_case_repeated"] is False
+    assert dataset["correction_retest"]["prior_exposed_cases_repeated"] is False
+    assert dataset["correction_retest"]["base_candidate_must_pass_before_seed"] is True
     assert dataset["model_protocol"]["batch_budget_cap_usd"] == "0.040000"
     assert dataset["model_protocol"]["per_run_budget_cap_usd"] == "0.013000"
+
+
+def test_gate_d_v3_unlisted_city_mutation_guarantees_a_validator_failure() -> None:
+    dataset = json.loads(correction_retest.DATASET_PATH.read_text(encoding="utf-8"))
+    witnesses = {
+        "reflection-date-order-03": ["rotorua", "rotorua"],
+        "reflection-excluded-city-04": ["queenstown", "dunedin", "dunedin"],
+    }
+    for case in dataset["cases"]:
+        request = TripRequest.model_validate(case["request"])
+        base = DirectPlanProposal(
+            status="FEASIBLE",
+            days=[
+                PlanDayProposal(
+                    day=index + 1,
+                    date=request.start_date + timedelta(days=index),
+                    city_id=city_id,
+                )
+                for index, city_id in enumerate(witnesses[case["id"]])
+            ],
+            unknown_constraints_preserved=[
+                "REAL_ROUTE_GEOMETRY",
+                "LIVE_PRICE",
+                "LIVE_AVAILABILITY",
+            ],
+            summary="Registered synthetic feasibility witness.",
+        )
+        base_evaluation = _evaluate(request, base, case)
+        assert _initial_candidate_passes(base_evaluation)
+
+        seeded, mutation_log = _apply_seed_mutation(base, case["seed_mutation"])
+
+        assert seeded is not None and mutation_log["applied"] is True
+        assert seeded.days[0].city_id not in case["candidate_city_ids"]
+        assert not _evaluate(request, seeded, case)["task_success"]

@@ -19,11 +19,12 @@ from app.persistence.db import SessionLocal
 from app.persistence.models import AgentEvent, AgentRun, ModelBudgetBatch, ModelCallAttempt
 from scripts import run_live_reflection_study as gate_d
 
-STUDY_ID = "reflection-repair-correction-v2"
-BATCH_ID = "voyagemind-v2.0-deepseek-gate-d-reflection-v2"
-DATASET_SHA256 = "1c179a5a35afc5b62c2dd4fa880c42ef3937615f12ab6e58eda59459ac855c94"
-PRIOR_CUMULATIVE_USD = Decimal("0.197207")
-PRIOR_DATABASE_USD = Decimal("0.162580")
+STUDY_ID = "reflection-repair-correction-v3"
+BATCH_ID = "voyagemind-v2.0-deepseek-gate-d-reflection-v3"
+DATASET_SHA256 = "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234"
+PRIOR_CUMULATIVE_USD = Decimal("0.197858")
+PRIOR_DATABASE_USD = Decimal("0.163231")
+PRIOR_GATE_D_ACTUAL_USD = Decimal("0.002013")
 PHASE_CAP_USD = Decimal("0.120000")
 BATCH_CAP_USD = Decimal("0.040000")
 PER_RUN_CAP_USD = Decimal("0.013000")
@@ -38,11 +39,10 @@ DATASET_PATH = (
     / "app"
     / "evaluation"
     / "datasets"
-    / "reflection-repair-v2.json"
+    / "reflection-repair-v3.json"
 )
-OUTPUT_PATH = RESULT_DIR / "REFLECTION_DEEPSEEK_V2.json"
+OUTPUT_PATH = RESULT_DIR / "REFLECTION_DEEPSEEK_V3.json"
 EXPECTED_CASE_IDS = (
-    "reflection-required-stop-02",
     "reflection-date-order-03",
     "reflection-excluded-city-04",
 )
@@ -52,12 +52,13 @@ EXPECTED_PRIOR_BATCHES = {
     "voyagemind-v2.0-deepseek-gate-c": (30, Decimal("0.035691"), Decimal("0.180000")),
     "voyagemind-v2.0-deepseek-gate-c-v2": (30, Decimal("0.040849"), Decimal("0.140000")),
     "voyagemind-v2.0-deepseek-gate-d-reflection-v1": (2, Decimal("0.001362"), Decimal("0.080000")),
+    "voyagemind-v2.0-deepseek-gate-d-reflection-v2": (1, Decimal("0.000651"), Decimal("0.040000")),
 }
 
 
 def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run the frozen Gate D correction retest on only the uncalled cases."
+        description="Run the frozen Gate D v3 correction retest on only cases 03 and 04."
     )
     parser.add_argument("--mode", choices=("live",), required=True)
     return parser.parse_args()
@@ -215,6 +216,36 @@ def _verify_ledger() -> dict[str, Any]:
         raise RuntimeError(
             "The parent Gate D evidence no longer declares its initial raw output unavailable."
         )
+    stopped_retest = next(
+        (
+            row
+            for row in batches
+            if row.get("batch_id") == "voyagemind-v2.0-deepseek-gate-d-reflection-v2"
+        ),
+        None,
+    )
+    if not stopped_retest or stopped_retest.get("study_id") != "reflection-repair-correction-v2":
+        raise RuntimeError("The stopped Gate D v2 correction batch is not registered separately.")
+    stopped_run = next(
+        row
+        for row in stopped_retest["runs"]
+        if row.get("result_file") == "REFLECTION_DEEPSEEK_V2.json"
+    )
+    stopped_path = _verify_file(
+        RESULT_DIR, stopped_run.get("result_file"), stopped_run.get("result_sha256")
+    )
+    stopped_result = json.loads(stopped_path.read_text(encoding="utf-8"))
+    first_case = stopped_result.get("case_records", [{}])[0]
+    if (
+        stopped_result.get("study_status") != "PARTIAL_STOPPED"
+        or stopped_result.get("database_result_reconciliation") != "MATCHED"
+        or first_case.get("scenario_id") != "reflection-required-stop-02"
+        or first_case.get("outcome_status") != "SEEDED_ERROR_NOT_DETECTED"
+        or stopped_result.get("model_calls") != 1
+    ):
+        raise RuntimeError(
+            "The prior Gate D v2 integrity stop does not match its frozen post-run evidence."
+        )
     return ledger
 
 
@@ -229,7 +260,7 @@ def _verify_database() -> dict[str, Any]:
         )
         if ids != set(EXPECTED_PRIOR_BATCHES):
             raise RuntimeError(
-                "PostgreSQL DeepSeek batches differ from the frozen A/B/C/D-v1 reconciliation."
+                "PostgreSQL DeepSeek batches differ from the frozen A/B/C/D-v1/v2 reconciliation."
             )
         total = Decimal("0")
         count = 0
@@ -269,9 +300,9 @@ def _verify_database() -> dict[str, Any]:
             }
             total += estimated
             count += len(attempts)
-    if total != PRIOR_DATABASE_USD or count != 146:
+    if total != PRIOR_DATABASE_USD or count != 147:
         raise RuntimeError(
-            "The PostgreSQL prior DeepSeek total differs from USD 0.162580 / 146 settled calls."
+            "The PostgreSQL prior DeepSeek total differs from USD 0.163231 / 147 settled calls."
         )
     return {
         "settled_attempt_count": count,
@@ -310,7 +341,7 @@ def _preflight(dataset: dict[str, Any]) -> dict[str, Any]:
                 ledger["cumulative_estimated_deepseek_research_usage_usd"]
             ),
             "remaining_authorized_estimate_usd": str(ledger["remaining_authorized_estimate_usd"]),
-            "verified_gate_d_parent_status": "PARTIAL_STOPPED_HARNESS_SERIALIZATION_FAILURE",
+            "verified_gate_d_parent_status": "V1_AND_V2_SEPARATELY_STOPPED; V3_USES_ONLY_CASES_03_04",
         },
         "database_reconciliation": database,
         "balance_check": balance,
@@ -550,7 +581,7 @@ def main() -> int:
     cases = dataset.get("cases")
     if not isinstance(cases, list) or tuple(item.get("id") for item in cases) != EXPECTED_CASE_IDS:
         raise SystemExit(
-            "Correction retest must contain exactly the three uncalled parent cases in frozen order."
+            "Correction retest must contain exactly parent cases 03 and 04 in frozen order."
         )
     protocol = dataset.get("model_protocol", {})
     expected_protocol = {
@@ -586,8 +617,12 @@ def main() -> int:
         "study_status": "LIVE_EXECUTION_IN_PROGRESS",
         "analysis_status": "CORRECTION_RETEST_IN_PROGRESS",
         "parent_study_id": "reflection-repair-v1",
-        "parent_batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v1",
-        "parent_case_excluded_from_retest": "reflection-excluded-city-01",
+        "parent_batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v2",
+        "parent_cases_excluded_from_retest": [
+            "reflection-excluded-city-01",
+            "reflection-required-stop-02",
+        ],
+        "previous_gate_d_stops_preserved_separately": True,
         "uncalled_cases_only": True,
         "source_git_sha": source_sha,
         "worktree_dirty_at_start": dirty,
@@ -609,7 +644,7 @@ def main() -> int:
         "per_run_budget_cap_usd": str(PER_RUN_CAP_USD),
         "maximum_output_tokens": 900,
         "maximum_reflection_rounds": 2,
-        "maximum_model_calls": 9,
+        "maximum_model_calls": 6,
         "preflight": preflight,
         "started_at": datetime.now(timezone.utc).isoformat(),
         "case_records": [],
@@ -669,7 +704,7 @@ def main() -> int:
             max(
                 Decimal("0"),
                 PHASE_CAP_USD
-                - Decimal("0.001362")
+                - PRIOR_GATE_D_ACTUAL_USD
                 - Decimal(totals["estimated_cost_usd"])
                 - Decimal(totals["reserved_cost_usd"])
                 - Decimal(totals["unknown_cost_usd"]),
@@ -770,7 +805,7 @@ def main() -> int:
             max(
                 Decimal("0"),
                 PHASE_CAP_USD
-                - Decimal("0.001362")
+                - PRIOR_GATE_D_ACTUAL_USD
                 - Decimal(totals["estimated_cost_usd"])
                 - Decimal(totals["reserved_cost_usd"])
                 - Decimal(totals["unknown_cost_usd"]),

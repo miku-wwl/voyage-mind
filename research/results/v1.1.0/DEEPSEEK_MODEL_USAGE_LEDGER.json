@@ -209,11 +209,52 @@
       "billing_postflight": "NOT CHECKED AFTER HARNESS ABORT",
       "workbench_accessed": false,
       "top_up_or_payment_setting_changed": false
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v2",
+      "study_id": "reflection-repair-correction-v2",
+      "cap_usd": "0.040000",
+      "phase_cap_usd": "0.120000",
+      "estimated_cost_usd": "0.000651",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "model_calls": 1,
+      "model_calls_with_provider_identifiers": 1,
+      "input_tokens": 1205,
+      "output_tokens": 241,
+      "remaining_cap_usd": "0.039349",
+      "balance_preflight": "AVAILABLE_AND_ABOVE_TWO_TIMES_BATCH_CAP; AMOUNT_NOT_PERSISTED",
+      "balance_postflight": "AVAILABLE; AMOUNT_NOT_PERSISTED",
+      "provider_retries": 0,
+      "workbench_accessed": false,
+      "top_up_or_payment_setting_changed": false,
+      "runs": [
+        {
+          "execution_label": "CORRECTION_RETEST_UNCALLED_CASES_ONLY",
+          "source_git_sha": "c449802764633804ca8ab5f4d29ecd77e0da381f",
+          "dataset_sha256": "1c179a5a35afc5b62c2dd4fa880c42ef3937615f12ab6e58eda59459ac855c94",
+          "result_file": "REFLECTION_DEEPSEEK_V2.json",
+          "result_sha256": "83f4fa4614c173324f5f374fe7e7071380bc6b3d58cf916175f6b35c75b44a42",
+          "csv_file": "REFLECTION_DEEPSEEK_V2.csv",
+          "csv_sha256": "1e5bcb8f3c38dc062605311d54e692e7ee6cbc8ed732cccb000438d5977933b0",
+          "study_status": "PARTIAL_STOPPED",
+          "estimated_cost_usd": "0.000651",
+          "reserved_cost_usd": "0.000000",
+          "unknown_cost_usd": "0.000000",
+          "model_calls": 1,
+          "model_calls_with_provider_identifiers": 1,
+          "input_tokens": 1205,
+          "output_tokens": 241,
+          "raw_initial_output_recorded_case_count": 1,
+          "raw_initial_output_missing_case_count": 0,
+          "billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT"
+        }
+      ]
     }
   ],
   "authorized_research_limit_usd": "1.000000",
-  "cumulative_estimated_deepseek_research_usage_usd": "0.197207",
-  "remaining_authorized_estimate_usd": "0.802793",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.197858",
+  "remaining_authorized_estimate_usd": "0.802142",
   "maximum_cumulative_estimate_if_gate_b_reaches_cap_usd": "0.301385",
   "runs": [
     {
@@ -279,5 +320,7 @@
     }
   ],
   "maximum_cumulative_estimate_after_gate_c_v2_cap_usd": "0.294996",
-  "maximum_cumulative_estimate_after_gate_d_phase_cap_usd": "0.315845"
+  "maximum_cumulative_estimate_after_gate_d_phase_cap_usd": "0.315845",
+  "cumulative_reserved_cost_usd": "0.000000",
+  "cumulative_unknown_cost_usd": "0.000000"
 }

@@ -309,6 +309,10 @@ def _error_names(evaluation: Mapping[str, Any] | None) -> set[str]:
     return errors
 
 
+def _initial_candidate_passes(evaluation: Mapping[str, Any]) -> bool:
+    return evaluation.get("task_success") is True
+
+
 def _condition(status: str, candidate: DirectPlanProposal | None, evaluation: dict[str, Any] | None, initial_eval: dict[str, Any] | None, rounds: list[dict[str, Any]], initial_cost: Decimal, attempt_costs: Mapping[str, Decimal]) -> dict[str, Any]:
     initial_errors, final_errors = _error_names(initial_eval), _error_names(evaluation)
     extra_cost = sum((attempt_costs.get(str(item.get("attempt_id", "")), Decimal("0")) for item in rounds), Decimal("0"))
@@ -363,6 +367,18 @@ def _run_case(case: Mapping[str, Any], model_settings: Settings) -> tuple[dict[s
     record["base_candidate"] = base.model_dump(mode="json")
     base_eval = _evaluate(request, base, case)
     record["base_candidate_evaluation"] = base_eval
+    if not _initial_candidate_passes(base_eval):
+        record["initial_candidate_status"] = "INVALID_BEFORE_SEED"
+        record["run_status"] = "failed"
+        record["outcome_status"] = "BASE_CANDIDATE_NOT_VALID_BEFORE_SEED"
+        record["integrity_error"] = "The preregistered base candidate failed independent validation before the seeded mutation."
+        usage = _model_usage(run_id)
+        record["metrics"] = _metrics_from_usage(usage)
+        record["model_call_evidence"] = usage
+        record["provider_billing_reconciliation"] = "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT"
+        gate_b._finish_run(run_id, trip_id, status="failed", latency_ms=int((time.perf_counter()-started)*1000), tool_call_count=0, result=None, validation=base_eval, failure_type="InitialCandidateNotValidBeforeSeed", study_id=STUDY_ID)
+        return record, True
+    record["initial_candidate_status"] = "VALID_BEFORE_SEED"
     seeded, mutation_log = _apply_seed_mutation(base, case["seed_mutation"])
     record["seed_mutation"] = mutation_log
     if seeded is None:
