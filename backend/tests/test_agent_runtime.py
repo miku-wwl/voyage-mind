@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -14,6 +14,7 @@ from app.agent.state import AgentState
 from app.config.settings import Settings
 from app.domain.schemas import ConstraintCheck, TripRequest
 from app.tools.registry import AVAILABLE_TOOLS
+from app.tools.simulated_environment import CITY_POINTS
 
 
 def _request() -> TripRequest:
@@ -65,6 +66,60 @@ def test_fixture_agent_runs_registered_tools_and_hard_validation() -> None:
     )
     assert all(check["passed"] for check in result["validation_results"])
     assert any(event[0] == "validation.completed" for event in events)
+
+
+def test_single_agent_optimizer_consumes_fresh_route_matrix_observations() -> None:
+    request = TripRequest(
+        goal="Plan a one-day drive from Queenstown to Milford Sound under one hour.",
+        origin="Queenstown",
+        destination="Milford Sound",
+        start_date="2027-03-01",
+        end_date="2027-03-01",
+        max_daily_driving_minutes=60,
+        budget_total_minor=500_000,
+    )
+    state = _state()
+    state["request"] = request.model_dump(mode="json")
+    city_ids = list(CITY_POINTS)
+    count = len(city_ids)
+    durations = [[0 if i == j else 10_800 for j in range(count)] for i in range(count)]
+    distances = [[0 if i == j else 230_000 for j in range(count)] for i in range(count)]
+    queenstown_index = city_ids.index("queenstown")
+    milford_index = city_ids.index("milford-sound")
+    durations[queenstown_index][milford_index] = 1_800
+    distances[queenstown_index][milford_index] = 25_000
+    state["planning_observations"] = [
+        {
+            "purpose": "route",
+            "solver_effect": "SOLVER_INPUT",
+            "observation": {
+                "provider": "osrm_demo",
+                "capability": "driving_route_matrix",
+                "availability": "AVAILABLE",
+                "freshness": "FRESH",
+                "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                "cache_ttl_seconds": 3_600,
+                "source_uri": "https://router.project-osrm.org/table/v1/driving",
+                "source_title": "OSRM driving route matrix",
+                "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+                "data": {
+                    "city_ids": city_ids,
+                    "durations_seconds": durations,
+                    "distances_m": distances,
+                },
+            },
+        }
+    ]
+    graph = build_graph(Settings(max_steps=12, max_tool_calls=8))
+
+    result = graph.invoke(
+        state,
+        config={"configurable": {"thread_id": "single-agent-route-matrix-test"}},
+    )
+
+    assert result["status"] == "completed"
+    assert result["itinerary"]["days"][0]["driving_minutes"] == 30
+    assert result["itinerary"]["days"][0]["route_data_mode"] == "LIVE_READ_ONLY_DATA"
 
 
 @pytest.mark.parametrize("reflection_rounds", [1, 2])

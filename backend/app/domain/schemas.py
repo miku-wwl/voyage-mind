@@ -132,6 +132,11 @@ class DailyItinerary(BaseModel):
     route_availability_status: Literal[
         "CONFIRMED", "UNVERIFIED", "UNAVAILABLE", "NOT_APPLICABLE"
     ] = "UNVERIFIED"
+    route_data_mode: DataMode = "SIMULATED_DATA"
+    route_source: SourceReference | None = None
+    weather_risk_status: Literal["HIGH", "LOW", "UNKNOWN"] = "UNKNOWN"
+    precipitation_probability_percent: int | None = Field(default=None, ge=0, le=100)
+    weather_timezone: str | None = None
     estimated_budget_minor: int = Field(ge=0)
 
 
@@ -159,7 +164,7 @@ class LivePlanningObservation(BaseModel):
     status: Literal["succeeded", "unavailable", "disabled", "skipped"]
     observation: dict[str, Any] | None = None
     note: str | None = None
-    solver_effect: Literal["ADVISORY_ONLY"] = "ADVISORY_ONLY"
+    solver_effect: Literal["ADVISORY_ONLY", "SOLVER_INPUT"] = "ADVISORY_ONLY"
 
 
 SolverOutcome = Literal[

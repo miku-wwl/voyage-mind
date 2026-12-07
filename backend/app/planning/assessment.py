@@ -116,16 +116,10 @@ def assess_request_constraints(
     elif "UNAVAILABLE" in route_availability_statuses:
         transport_assessment_status = "VIOLATED"
         transport_detail = "At least one selected route candidate is explicitly marked unavailable."
-    elif (
-        "CONFIRMED" in route_availability_statuses
-        and route_availability_statuses.issubset({"CONFIRMED", "NOT_APPLICABLE"})
-    ):
-        transport_assessment_status = "SATISFIED"
-        transport_detail = "Each selected route with a transport leg has provider-confirmed availability."
     else:
         transport_assessment_status = "UNVERIFIED"
         transport_detail = (
-            "The request requires transport availability evidence for its travel dates, but the selected route candidates have no timetable or provider confirmation."
+            "The request requires date-specific transport availability, but route-network data do not confirm schedules, closures, or service operation."
         )
 
     result.extend(
@@ -216,13 +210,51 @@ def assess_request_constraints(
             ),
             ConstraintAssessment(
                 name="route_data_quality",
-                status="UNVERIFIED" if days else "NOT_APPLICABLE",
+                status=(
+                    "NOT_APPLICABLE"
+                    if not days or not any(day.driving_distance_m > 0 for day in days)
+                    else "SATISFIED"
+                    if all(
+                        day.route_data_mode == "LIVE_READ_ONLY_DATA"
+                        for day in days
+                        if day.driving_distance_m > 0
+                    )
+                    else "UNVERIFIED"
+                ),
                 hard=False,
                 detail=(
-                    "Route feasibility is checked against deterministic simulated estimates, not live routed geometry or conditions."
-                    if days
+                    "Selected road segments use provider-routed distance and duration; the result does not include live traffic, closures, or a detailed road polyline."
+                    if days and all(
+                        day.route_data_mode == "LIVE_READ_ONLY_DATA"
+                        for day in days
+                        if day.driving_distance_m > 0
+                    ) and any(day.driving_distance_m > 0 for day in days)
+                    else "Route feasibility uses deterministic simulated estimates because fresh route-matrix cells were not available for every selected segment."
+                    if days and any(day.driving_distance_m > 0 for day in days)
                     else f"No candidate route is available to assess ({solver_outcome})."
                 ),
+                evidence=[
+                    f"route_data_mode:{day.route_data_mode.casefold()}"
+                    for day in days
+                    if day.driving_distance_m > 0
+                ],
+            ),
+            ConstraintAssessment(
+                name="route_operational_conditions",
+                status=(
+                    "UNVERIFIED"
+                    if any(day.route_data_mode == "LIVE_READ_ONLY_DATA" for day in days)
+                    else "NOT_APPLICABLE"
+                ),
+                hard=False,
+                detail=(
+                    "Live route-network distances and durations do not provide traffic, road-closure, or access-condition confirmation."
+                    if any(day.route_data_mode == "LIVE_READ_ONLY_DATA" for day in days)
+                    else "No live road-route matrix was used."
+                ),
+                evidence=["live_route_matrix_excludes_conditions"]
+                if any(day.route_data_mode == "LIVE_READ_ONLY_DATA" for day in days)
+                else [],
             ),
         ]
     )

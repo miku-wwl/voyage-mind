@@ -76,6 +76,11 @@ export type DailyItinerary = {
   driving_minutes: number
   driving_distance_m: number
   route_availability_status?: 'CONFIRMED' | 'UNVERIFIED' | 'UNAVAILABLE' | 'NOT_APPLICABLE'
+  route_data_mode?: 'SIMULATED_DATA' | 'STATIC_REFERENCE_DATA' | 'LIVE_READ_ONLY_DATA'
+  route_source?: SourceReference | null
+  weather_risk_status?: 'HIGH' | 'LOW' | 'UNKNOWN'
+  precipitation_probability_percent?: number | null
+  weather_timezone?: string | null
   estimated_budget_minor: number
   activities: Array<{
     title: string
@@ -512,7 +517,7 @@ export type LivePlanningObservation = {
   status: 'succeeded' | 'unavailable' | 'disabled' | 'skipped'
   observation: ProviderObservation | null
   note: string | null
-  solver_effect: 'ADVISORY_ONLY'
+  solver_effect: 'ADVISORY_ONLY' | 'SOLVER_INPUT'
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

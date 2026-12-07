@@ -55,6 +55,114 @@ def test_optimizer_returns_accommodation_budget_and_provenance() -> None:
     assert all(check.passed for check in itinerary.constraint_checks)
 
 
+def test_fresh_live_route_matrix_changes_hard_driving_feasibility() -> None:
+    request = TripRequest(
+        goal="Plan a one-day drive from Queenstown to Milford Sound under one hour.",
+        origin="Queenstown",
+        destination="Milford Sound",
+        start_date="2027-03-01",
+        end_date="2027-03-01",
+        max_daily_driving_minutes=60,
+        budget_total_minor=500_000,
+    )
+
+    try:
+        optimize_itinerary(request)
+    except NoFeasiblePlan as error:
+        assert error.outcome == "INFEASIBLE"
+    else:
+        raise AssertionError("The simulated Queenstown-to-Milford route should exceed one hour.")
+
+    itinerary = optimize_itinerary(
+        request,
+        live_route_matrix={
+            ("queenstown", "milford-sound"): {
+                "availability_status": "CONFIRMED",
+                "duration_seconds": 1_800,
+                "distance_m": 25_000,
+                "source": {
+                    "uri": "https://router.project-osrm.org/table/v1/driving",
+                    "title": "OSRM driving route matrix",
+                    "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+                    "retrieved_at": "2026-12-07T21:00:00+00:00",
+                },
+            }
+        },
+    )
+
+    assert itinerary.days[0].driving_minutes == 30
+    assert itinerary.days[0].driving_distance_m == 25_000
+    assert itinerary.days[0].route_data_mode == "LIVE_READ_ONLY_DATA"
+    assert itinerary.days[0].route_source is not None
+    assert itinerary.days[0].route_source.title == "OSRM driving route matrix"
+    assert all(check.passed for check in itinerary.constraint_checks)
+    assert itinerary.real_world_feasibility_status == "REAL_WORLD_FEASIBILITY_UNVERIFIED"
+
+
+def test_local_date_weather_penalty_changes_route_and_unknown_is_not_safe() -> None:
+    request = TripRequest(
+        goal="Plan a two-day Rotorua break.",
+        destination="Rotorua",
+        start_date="2027-03-01",
+        end_date="2027-03-02",
+        budget_total_minor=500_000,
+    )
+
+    simulated = optimize_itinerary(request, ["rotorua", "taupo"])
+    forecast_aware = optimize_itinerary(
+        request,
+        ["rotorua", "taupo"],
+        weather_forecasts={
+            ("rotorua", "2027-03-01"): {
+                "precipitation_probability_percent": 10,
+                "timezone": "Pacific/Auckland",
+            },
+            ("rotorua", "2027-03-02"): {
+                "precipitation_probability_percent": 10,
+                "timezone": "Pacific/Auckland",
+            },
+            ("taupo", "2027-03-01"): {
+                "precipitation_probability_percent": 10,
+                "timezone": "Pacific/Auckland",
+            },
+            ("taupo", "2027-03-02"): {
+                "precipitation_probability_percent": 80,
+                "timezone": "Pacific/Auckland",
+            },
+        },
+    )
+    partial_forecast = optimize_itinerary(
+        request,
+        ["rotorua", "taupo"],
+        weather_forecasts={
+            ("rotorua", "2027-03-01"): {
+                "precipitation_probability_percent": 10,
+                "timezone": "Pacific/Auckland",
+            },
+            ("rotorua", "2027-03-02"): {
+                "precipitation_probability_percent": 10,
+                "timezone": "Pacific/Auckland",
+            },
+            ("taupo", "2027-03-01"): {
+                "precipitation_probability_percent": 10,
+                "timezone": "Pacific/Auckland",
+            },
+        },
+    )
+    unknown_forecast = optimize_itinerary(request, ["rotorua", "taupo"])
+
+    assert simulated.days[1].city == "Taupō"
+    assert forecast_aware.days[1].city == "Rotorua"
+    assert forecast_aware.days[1].weather_risk_status == "LOW"
+    assert forecast_aware.days[1].precipitation_probability_percent == 10
+    assert forecast_aware.days[1].weather_timezone == "Pacific/Auckland"
+    assert partial_forecast.days[1].city == "Rotorua"
+    assert partial_forecast.days[1].weather_risk_status == "LOW"
+    assert unknown_forecast.days[0].weather_risk_status == "UNKNOWN"
+    assert unknown_forecast.constraint_assessments[-1].name == "weather_forecast_coverage"
+    assert unknown_forecast.constraint_assessments[-1].status == "UNVERIFIED"
+
+
 def test_optimizer_rejects_a_destination_excluded_by_the_request() -> None:
     request = TripRequest(
         goal="Plan a weekend in Queenstown.",

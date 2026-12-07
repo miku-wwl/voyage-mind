@@ -169,6 +169,111 @@ def test_osrm_route_returns_actual_geometry_and_explicit_units() -> None:
     }
 
 
+def test_osrm_route_matrix_normalizes_missing_paths_and_preserves_city_order() -> None:
+    locations = [
+        ("auckland", -36.8509, 174.7645),
+        ("rotorua", -38.1368, 176.2497),
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "/table/v1/driving/174.7645,-36.8509;176.2497,-38.1368" in str(request.url)
+        assert request.url.params["annotations"] == "duration,distance"
+        return httpx.Response(
+            200,
+            json={
+                "code": "Ok",
+                "durations": [[0, 10_800.4], [None, 0]],
+                "distances": [[0, 230_000.2], [None, 0]],
+            },
+        )
+
+    registry = TravelProviderRegistry(
+        _live_settings(), httpx.Client(transport=httpx.MockTransport(handler)), limiter=_no_wait_limiter()
+    )
+    result = registry.route_matrix(locations)
+
+    assert result.availability == "AVAILABLE"
+    assert result.capability == "driving_route_matrix"
+    assert result.data["city_ids"] == ["auckland", "rotorua"]
+    assert result.data["durations_seconds"] == [[0, 10_800], [None, 0]]
+    assert result.data["distances_m"] == [[0, 230_000], [None, 0]]
+    assert result.data["unreachable_pairs"] == [{"origin": "rotorua", "destination": "auckland"}]
+    assert result.license.startswith("OpenStreetMap data under ODbL")
+
+
+def test_osrm_selected_route_path_returns_bounded_waypoint_geometry_and_legs() -> None:
+    locations = [
+        ("queenstown", -45.0311, 168.6625),
+        ("te-anau", -45.4141, 167.7172),
+        ("milford-sound", -44.673, 167.925),
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "/route/v1/driving/168.6625,-45.0311;167.7172,-45.4141;167.925,-44.673" in str(request.url)
+        assert request.url.params["overview"] == "simplified"
+        assert request.url.params["geometries"] == "geojson"
+        assert request.url.params["steps"] == "false"
+        return httpx.Response(
+            200,
+            json={
+                "code": "Ok",
+                "routes": [
+                    {
+                        "distance": 290_000.4,
+                        "duration": 14_400.2,
+                        "legs": [
+                            {"distance": 180_000.1, "duration": 8_000.2},
+                            {"distance": 110_000.3, "duration": 6_400.0},
+                        ],
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": [[168.6625, -45.0311], [167.7172, -45.4141], [167.925, -44.673]],
+                        },
+                    }
+                ],
+            },
+        )
+
+    registry = TravelProviderRegistry(
+        _live_settings(), httpx.Client(transport=httpx.MockTransport(handler)), limiter=_no_wait_limiter()
+    )
+    result = registry.route_path(locations)
+
+    assert result.availability == "AVAILABLE"
+    assert result.capability == "selected_route_geometry"
+    assert result.data["city_ids"] == ["queenstown", "te-anau", "milford-sound"]
+    assert result.data["geometry_status"] == "COMPLETE"
+    assert result.data["legs"] == [
+        {"distance_m": 180_000, "duration_seconds": 8_000},
+        {"distance_m": 110_000, "duration_seconds": 6_400},
+    ]
+
+
+def test_osrm_route_matrix_rejects_non_finite_and_boolean_values() -> None:
+    locations = [("auckland", -36.8509, 174.7645), ("rotorua", -38.1368, 176.2497)]
+
+    for bad_value in (float("nan"), float("inf"), True):
+        registry = TravelProviderRegistry(
+            _live_settings(),
+            httpx.Client(
+                transport=httpx.MockTransport(
+                    lambda _request, bad=bad_value: httpx.Response(
+                        200,
+                        json={
+                            "code": "Ok",
+                            "durations": [[0, bad], [3600, 0]],
+                            "distances": [[0, 100_000], [100_000, 0]],
+                        },
+                    )
+                )
+            ),
+            limiter=_no_wait_limiter(),
+        )
+        result = registry.route_matrix(locations)
+        assert result.availability == "UNAVAILABLE"
+        assert result.error is not None and result.error.code == "invalid_provider_response"
+
+
 def test_osrm_oversized_geometry_is_omitted_with_distance_time_only_label() -> None:
     coordinates = [[174.76 + index / 100_000, -36.85] for index in range(1501)]
     registry = TravelProviderRegistry(
@@ -246,6 +351,44 @@ def test_weather_forecast_has_units_window_and_failure_is_sanitized() -> None:
     assert failed.availability == "UNAVAILABLE"
     assert failed.error is not None and failed.error.code == "http_503"
     assert "secret upstream detail" not in failed.model_dump_json()
+
+
+def test_open_meteo_weather_matrix_maps_local_time_forecasts_to_city_ids() -> None:
+    locations = [("auckland", -36.85, 174.76), ("rotorua", -38.13, 176.25)]
+    payload = [
+        {
+            "latitude": latitude,
+            "longitude": longitude,
+            "timezone": timezone_name,
+            "daily": {
+                "time": ["2026-12-09"],
+                "weather_code": [61],
+                "temperature_2m_max": [19],
+                "temperature_2m_min": [12],
+                "precipitation_probability_max": [70],
+            },
+        }
+        for (_city_id, latitude, longitude), timezone_name in zip(
+            locations, ["Pacific/Auckland", "Pacific/Auckland"], strict=True
+        )
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["latitude"] == "-36.85,-38.13"
+        assert request.url.params["longitude"] == "174.76,176.25"
+        assert request.url.params["timezone"] == "auto"
+        return httpx.Response(200, json=payload)
+
+    registry = TravelProviderRegistry(
+        _live_settings(), httpx.Client(transport=httpx.MockTransport(handler)), limiter=_no_wait_limiter()
+    )
+    result = registry.weather_matrix(locations, forecast_days=1)
+
+    assert result.availability == "AVAILABLE"
+    assert result.capability == "weather_forecast_matrix"
+    assert [item["city_id"] for item in result.data["city_forecasts"]] == ["auckland", "rotorua"]
+    assert result.data["city_forecasts"][1]["forecast"]["timezone"] == "Pacific/Auckland"
+    assert result.data["city_forecasts"][0]["forecast"]["daily"][0]["precipitation_probability_max"] == 70
 
 
 def test_coordinate_and_forecast_bounds_fail_before_network() -> None:

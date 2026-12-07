@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.agent.provider import invoke_live_agent, invoke_live_structured
 from app.config.settings import Settings
 from app.domain.schemas import TripItinerary, TripRequest
+from app.planning.live_observations import solver_inputs_from_observations
 from app.planning.optimizer import (
     NoFeasiblePlan,
     SolverConfiguration,
@@ -388,6 +389,7 @@ class SharedExecutionBudget:
 class MultiAgentState(TypedDict, total=False):
     pattern: str
     request: dict[str, Any]
+    planning_observations: list[dict[str, Any]]
     scenario: dict[str, Any]
     live_agent_evidence: Annotated[list[dict[str, Any]], add]
     solver_configuration: dict[str, Any]
@@ -945,10 +947,15 @@ def _budget_optimizer_node(state: MultiAgentState, budget: SharedExecutionBudget
     try:
         solver_values = state.get("solver_configuration") or {}
         solver = SolverConfiguration(**solver_values)
+        route_matrix, weather_forecasts = solver_inputs_from_observations(
+            state.get("planning_observations", [])
+        )
         itinerary = optimize_itinerary(
             request,
             candidates,
             solver_configuration=solver,
+            live_route_matrix=route_matrix,
+            weather_forecasts=weather_forecasts,
         )
         return {
             "candidate_cities": candidates,
@@ -1371,6 +1378,7 @@ def run_multi_agent_pattern(
     checkpointer: Any | None = None,
     thread_id: str | None = None,
     resume: bool = False,
+    planning_observations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if pattern not in MULTI_AGENT_PATTERNS:
         raise ValueError(f"Unknown multi-agent pattern: {pattern}")
@@ -1431,6 +1439,7 @@ def run_multi_agent_pattern(
     initial: MultiAgentState = {
         "pattern": pattern,
         "request": request.model_dump(mode="json"),
+        "planning_observations": list(planning_observations or []),
         "scenario": scenario or {},
         "live_agent_evidence": [],
         "solver_configuration": {

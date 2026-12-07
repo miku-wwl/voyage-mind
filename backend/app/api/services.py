@@ -39,8 +39,11 @@ from app.persistence.models import (
 )
 from app.planning.assessment import derive_feasibility_statuses
 from app.planning.live_observations import (
+    apply_selected_route_geometry,
     as_agent_observations,
     collect_live_planning_observations,
+    normalize_solver_observation_freshness,
+    selected_route_geometry_locations,
 )
 from app.planning.optimizer import (
     NoFeasiblePlan,
@@ -51,6 +54,7 @@ from app.planning.optimizer import (
 from app.planning.optimizer import (
     SolverConfiguration as PlannerSolverConfiguration,
 )
+from app.tools.providers import get_travel_providers
 
 
 def append_event(
@@ -87,6 +91,144 @@ def append_event(
         session.commit()
 
 
+def _persist_external_observations(run_id: UUID, observations: list[dict[str, Any]]) -> None:
+    with SessionLocal() as session:
+        run = session.get(AgentRun, run_id)
+        if run is None:
+            return
+        result = dict(run.final_result_json or {})
+        result["external_observations"] = observations
+        run.final_result_json = result
+        session.commit()
+
+
+def _enrich_selected_route_geometry(
+    run_id: UUID,
+    request: TripRequest,
+    itinerary: dict[str, Any],
+    observations: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Fetch one bounded map geometry for a route sequence already selected by OR-Tools."""
+    geometry_scope = "selected_itinerary_road_geometry"
+    existing_index = next(
+        (
+            index
+            for index, item in enumerate(observations)
+            if isinstance(item, dict)
+            and isinstance(item.get("subject"), dict)
+            and item["subject"].get("scope") == geometry_scope
+        ),
+        None,
+    )
+    if existing_index is not None:
+        existing = observations[existing_index]
+        provider_observation = existing.get("observation")
+        if isinstance(provider_observation, dict):
+            applied, reason = apply_selected_route_geometry(
+                itinerary, request, provider_observation
+            )
+            if not applied and existing.get("status") == "succeeded":
+                existing["note"] = (
+                    f"{existing.get('note') or ''} {reason} The saved geometry was not reapplied after the selected itinerary changed; the request was not repeated."
+                ).strip()
+        else:
+            existing["note"] = (
+                f"{existing.get('note') or ''} A prior geometry request attempt has no persisted response; retry is suppressed by the one-request protocol."
+            ).strip()
+        return observations
+
+    locations, skip_reason = selected_route_geometry_locations(request, itinerary)
+    subject = {
+        "scope": geometry_scope,
+        "city_ids": ",".join(location[0] for location in locations) if locations else "",
+    }
+    if not locations:
+        observations.append(
+            {
+                "purpose": "route",
+                "subject": subject,
+                "status": "skipped",
+                "observation": None,
+                "note": skip_reason,
+                "solver_effect": "ADVISORY_ONLY",
+            }
+        )
+        _persist_external_observations(run_id, observations)
+        append_event(
+            run_id,
+            "planning.route_geometry",
+            "map_evidence",
+            "Selected route geometry was not requested because the route is not eligible for a bounded live overlay.",
+            {"status": "skipped", "reason": skip_reason},
+        )
+        return observations
+
+    marker = {
+        "purpose": "route",
+        "subject": subject,
+        "status": "unavailable",
+        "observation": None,
+        "note": "One non-retryable OSRM selected-route geometry attempt was recorded before dispatch.",
+        "solver_effect": "ADVISORY_ONLY",
+    }
+    observations.append(marker)
+    _persist_external_observations(run_id, observations)
+    append_event(
+        run_id,
+        "planning.route_geometry_requested",
+        "map_evidence",
+        "One selected-route geometry request is starting after deterministic route selection.",
+        {"city_ids": [location[0] for location in locations], "max_waypoints": 12},
+    )
+
+    started = time.perf_counter()
+    try:
+        provider = get_travel_providers().route_path(locations)
+        provider_payload = provider.model_dump(mode="json")
+        provider_payload["request_duration_ms"] = max(
+            0, int((time.perf_counter() - started) * 1000)
+        )
+        status = "succeeded" if provider.availability == "AVAILABLE" else "unavailable"
+        applied, reason = apply_selected_route_geometry(
+            itinerary, request, provider_payload
+        )
+        if applied:
+            note = reason
+        elif provider.availability != "AVAILABLE":
+            note = "The OSRM geometry request was unavailable; the map retains its explicitly illustrative line."
+        else:
+            note = f"The provider response was recorded, but the map retains its illustrative line. {reason}"
+    except Exception as exc:
+        provider_payload = None
+        status = "unavailable"
+        applied = False
+        note = f"The OSRM geometry attempt ended with {exc.__class__.__name__}; no retry was made and the map retains its illustrative line."
+
+    observations[-1] = {
+        "purpose": "route",
+        "subject": subject,
+        "status": status,
+        "observation": provider_payload,
+        "note": note,
+        "solver_effect": "ADVISORY_ONLY",
+    }
+    _persist_external_observations(run_id, observations)
+    append_event(
+        run_id,
+        "planning.route_geometry",
+        "map_evidence",
+        note,
+        {
+            "status": status,
+            "geometry_applied": applied,
+            "city_ids": [location[0] for location in locations],
+            "provider": provider_payload.get("provider") if provider_payload else None,
+            "geometry_status": (provider_payload.get("data") or {}).get("geometry_status") if provider_payload else None,
+        },
+    )
+    return observations
+
+
 def _run_multi_agent_product(
     run_id: str,
     request: TripRequest,
@@ -94,6 +236,7 @@ def _run_multi_agent_product(
     cancel_check: Any,
     *,
     resume: bool,
+    planning_observations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
     with psycopg.connect(
@@ -126,6 +269,7 @@ def _run_multi_agent_product(
             checkpointer=checkpointer,
             thread_id=run_id,
             resume=resume,
+            planning_observations=planning_observations,
         )
 
 
@@ -177,19 +321,20 @@ def run_agent_task(
             item.model_dump(mode="json")
             for item in collect_live_planning_observations(request)
         ]
-        if external_observations:
-            with SessionLocal() as session:
-                run = session.get(AgentRun, run_id)
-                if run is not None:
-                    run.final_result_json = {"external_observations": external_observations}
-                    session.commit()
+    external_observations = normalize_solver_observation_freshness(external_observations)
+    if external_observations and not resume:
+        with SessionLocal() as session:
+            run = session.get(AgentRun, run_id)
+            if run is not None:
+                run.final_result_json = {"external_observations": external_observations}
+                session.commit()
 
     if external_observations:
         append_event(
             run_id,
             "planning.external_observations",
             "planning_context",
-            "Read-only route and weather evidence was attached separately from simulated solver inputs.",
+            "Read-only route/weather evidence was recorded; only fresh observations marked SOLVER_INPUT are passed to the deterministic planner.",
             {
                 "items": [
                     {
@@ -216,7 +361,12 @@ def run_agent_task(
     try:
         if strategy in MULTI_AGENT_PATTERNS:
             result = _run_multi_agent_product(
-                str(run_id), request, event_sink, cancel_check, resume=resume
+                str(run_id),
+                request,
+                event_sink,
+                cancel_check,
+                resume=resume,
+                planning_observations=external_observations,
             )
         else:
             result = run_graph(
@@ -233,6 +383,7 @@ def run_agent_task(
                         for item in external_observations
                     ]
                 ),
+                initial_planning_observations=external_observations,
             )
     except Exception as exc:
         reason = str(exc).strip() or exc.__class__.__name__
@@ -257,6 +408,14 @@ def run_agent_task(
     latency_ms = int((time.perf_counter() - started) * 1000)
     failure_reason = result.get("failure_reason")
     itinerary = result.get("itinerary") or None
+    if (
+        status == "completed"
+        and request.include_live_observations
+        and isinstance(itinerary, dict)
+    ):
+        external_observations = _enrich_selected_route_geometry(
+            run_id, request, itinerary, external_observations
+        )
     if isinstance(itinerary, dict) and external_observations:
         itinerary["external_observations"] = external_observations
     with SessionLocal() as session:

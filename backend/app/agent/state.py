@@ -11,6 +11,7 @@ class AgentState(TypedDict, total=False):
     run_id: str
     trip_id: str
     request: dict[str, Any]
+    planning_observations: list[dict[str, Any]]
     messages: Annotated[list[AnyMessage], add_messages]
     step: int
     tool_call_count: int

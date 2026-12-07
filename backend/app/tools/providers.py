@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -135,7 +136,7 @@ class TravelProviderRegistry:
             },
             {
                 "id": "osrm_demo",
-                "capabilities": ["driving_route", "route_distance", "route_duration", "route_geometry"],
+                "capabilities": ["driving_route", "driving_route_matrix", "selected_route_geometry", "route_distance", "route_duration", "route_geometry"],
                 "mode": "LIVE_READ_ONLY_DATA",
                 "enabled": enabled,
                 "endpoint": OSRM_BASE,
@@ -163,7 +164,7 @@ class TravelProviderRegistry:
             "data_mode": self.config.data_mode,
             "live_provider_calls_enabled": enabled,
             "providers": providers,
-            "notice": "Live provider results are separate read-only observations; they are not silently merged into simulated itineraries.",
+            "notice": "Live route and weather data affect planning only when the user opts in and the evidence is fresh; prices, schedules, traffic, and access conditions remain unverified.",
         }
 
     def geocode(self, query: str, max_results: int = 5) -> ProviderObservation:
@@ -233,6 +234,64 @@ class TravelProviderRegistry:
             rate_limit_message="The public OSRM demo is limited to light use at no more than one request per second.",
         )
 
+    def route_matrix(
+        self, locations: list[tuple[str, float, float]]
+    ) -> ProviderObservation:
+        """Fetch one bounded OSRM driving duration/distance matrix for known cities."""
+        if not 2 <= len(locations) <= 12:
+            raise ValueError("route matrix must contain between 2 and 12 locations")
+        city_ids = [city_id for city_id, _latitude, _longitude in locations]
+        if len(set(city_ids)) != len(city_ids) or any(not city_id or len(city_id) > 64 for city_id in city_ids):
+            raise ValueError("route matrix city IDs must be unique non-empty values")
+        for _city_id, latitude, longitude in locations:
+            self._validate_coordinates(latitude, longitude)
+        coordinate_path = ";".join(
+            f"{longitude},{latitude}" for _city_id, latitude, longitude in locations
+        )
+        params = {"annotations": "duration,distance"}
+        return self._request_observation(
+            provider="osrm_demo",
+            capability="driving_route_matrix",
+            url=f"{OSRM_BASE}/table/v1/driving/{coordinate_path}",
+            params=params,
+            cache_ttl=3_600,
+            minimum_interval=1.05,
+            license="OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            source_title="OSRM driving route matrix over OpenStreetMap data",
+            attribution="© OpenStreetMap contributors (ODbL); routing by OSRM",
+            result_transform=lambda payload: self._normalize_osrm_table(payload, city_ids),
+            rate_limit_message="The public OSRM demo is limited to light use at no more than one request per second.",
+        )
+
+    def route_path(
+        self, locations: list[tuple[str, float, float]]
+    ) -> ProviderObservation:
+        """Fetch one simplified road geometry for the solver-selected waypoint sequence."""
+        if not 2 <= len(locations) <= 12:
+            raise ValueError("route path must contain between 2 and 12 locations")
+        city_ids = [city_id for city_id, _latitude, _longitude in locations]
+        if any(not city_id or len(city_id) > 64 for city_id in city_ids):
+            raise ValueError("route path city IDs must be non-empty values")
+        for _city_id, latitude, longitude in locations:
+            self._validate_coordinates(latitude, longitude)
+        coordinate_path = ";".join(
+            f"{longitude},{latitude}" for _city_id, latitude, longitude in locations
+        )
+        params = {"overview": "simplified", "geometries": "geojson", "steps": "false"}
+        return self._request_observation(
+            provider="osrm_demo",
+            capability="selected_route_geometry",
+            url=f"{OSRM_BASE}/route/v1/driving/{coordinate_path}",
+            params=params,
+            cache_ttl=3_600,
+            minimum_interval=1.05,
+            license="OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            source_title="OSRM road geometry for the selected itinerary path",
+            attribution="© OpenStreetMap contributors (ODbL); routing by OSRM",
+            result_transform=lambda payload: self._normalize_osrm_route_path(payload, city_ids),
+            rate_limit_message="The public OSRM demo is limited to light use at no more than one request per second.",
+        )
+
     def weather(self, latitude: float, longitude: float, forecast_days: int = 3) -> ProviderObservation:
         self._validate_coordinates(latitude, longitude)
         if not 1 <= forecast_days <= 16:
@@ -259,6 +318,44 @@ class TravelProviderRegistry:
             source_title="Open-Meteo weather forecast",
             attribution="Weather data by Open-Meteo; underlying sources vary by forecast model.",
             result_transform=self._normalize_open_meteo,
+            rate_limit_message="The free tier has provider-defined rate limits; VoyageMind caps this app to 100 requests per provider per day.",
+        )
+
+    def weather_matrix(
+        self,
+        locations: list[tuple[str, float, float]],
+        forecast_days: int = 3,
+    ) -> ProviderObservation:
+        """Fetch local-time forecasts for a bounded set of reference cities in one request."""
+        if not 1 <= len(locations) <= 11:
+            raise ValueError("weather matrix must contain between 1 and 11 locations")
+        city_ids = [city_id for city_id, _latitude, _longitude in locations]
+        if len(set(city_ids)) != len(city_ids) or any(not city_id or len(city_id) > 64 for city_id in city_ids):
+            raise ValueError("weather matrix city IDs must be unique non-empty values")
+        if not 1 <= forecast_days <= 16:
+            raise ValueError("forecast_days must be between 1 and 16")
+        for _city_id, latitude, longitude in locations:
+            self._validate_coordinates(latitude, longitude)
+        params = {
+            "latitude": ",".join(str(latitude) for _city_id, latitude, _longitude in locations),
+            "longitude": ",".join(str(longitude) for _city_id, _latitude, longitude in locations),
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+            "forecast_days": forecast_days,
+            "timezone": "auto",
+            "temperature_unit": "celsius",
+            "models": "best_match",
+        }
+        return self._request_observation(
+            provider="open_meteo",
+            capability="weather_forecast_matrix",
+            url=f"{OPEN_METEO_BASE}/v1/forecast",
+            params=params,
+            cache_ttl=900,
+            minimum_interval=0.0,
+            license="CC BY 4.0",
+            source_title="Open-Meteo local-time city weather forecast matrix",
+            attribution="Weather data by Open-Meteo; underlying sources vary by forecast model.",
+            result_transform=lambda payload: self._normalize_open_meteo_matrix(payload, city_ids),
             rate_limit_message="The free tier has provider-defined rate limits; VoyageMind caps this app to 100 requests per provider per day.",
         )
 
@@ -364,7 +461,7 @@ class TravelProviderRegistry:
             error = ProviderError(code="provider_timeout", message="The provider did not respond before the configured timeout.", retryable=True)
         except httpx.HTTPError:
             error = ProviderError(code="provider_network_error", message="The provider request failed before a usable response was received.", retryable=True)
-        except (ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError):
+        except (ValueError, TypeError, KeyError, IndexError, OverflowError, json.JSONDecodeError):
             error = ProviderError(code="invalid_provider_response", message="The provider response did not match the expected schema.", retryable=False)
         else:
             retrieved = self._now()
@@ -388,7 +485,7 @@ class TravelProviderRegistry:
                 freshness="FRESH",
                 forecast_window=self._forecast_window(parsed) if capability == "weather_forecast" else None,
                 data=parsed,
-                limitations=[rate_limit_message, "Provider outputs are external observations and are not merged into fixture itinerary estimates."],
+                limitations=[rate_limit_message, "External observations enter planning only when the user opts in and the values pass freshness checks."],
             )
         return self._failure(
             provider,
@@ -488,14 +585,44 @@ class TravelProviderRegistry:
         coordinates = geometry.get("coordinates")
         if not isinstance(coordinates, list) or len(coordinates) < 2:
             raise ValueError("invalid_provider_response")
+        distance = route.get("distance")
+        duration = route.get("duration")
+        if (
+            not isinstance(distance, (int, float))
+            or isinstance(distance, bool)
+            or not math.isfinite(float(distance))
+            or distance < 0
+            or not isinstance(duration, (int, float))
+            or isinstance(duration, bool)
+            or not math.isfinite(float(duration))
+            or duration < 0
+        ):
+            raise ValueError("invalid_provider_response")
+        normalized_coordinates: list[list[float]] = []
+        for point in coordinates:
+            if not isinstance(point, list) or len(point) < 2:
+                raise ValueError("invalid_provider_response")
+            longitude, latitude = point[0], point[1]
+            if (
+                not isinstance(longitude, (int, float))
+                or isinstance(longitude, bool)
+                or not math.isfinite(float(longitude))
+                or not -180 <= longitude <= 180
+                or not isinstance(latitude, (int, float))
+                or isinstance(latitude, bool)
+                or not math.isfinite(float(latitude))
+                or not -90 <= latitude <= 90
+            ):
+                raise ValueError("invalid_provider_response")
+            normalized_coordinates.append([float(longitude), float(latitude)])
         geometry_truncated = len(coordinates) > 1500
         return {
-            "distance_m": round(float(route["distance"])),
-            "duration_seconds": round(float(route["duration"])),
+            "distance_m": round(float(distance)),
+            "duration_seconds": round(float(duration)),
             "geometry": (
                 None
                 if geometry_truncated
-                else {"type": "LineString", "coordinates": coordinates}
+                else {"type": "LineString", "coordinates": normalized_coordinates}
             ),
             "geometry_truncated": geometry_truncated,
             "geometry_status": "OMITTED_RESPONSE_POINT_LIMIT" if geometry_truncated else "COMPLETE",
@@ -505,6 +632,98 @@ class TravelProviderRegistry:
                 else "Simplified road geometry returned by OSRM."
             ),
             "route_type": "REAL_ROUTE_DISTANCE_TIME_ONLY" if geometry_truncated else "REAL_ROUTED_GEOMETRY",
+        }
+
+    @staticmethod
+    def _normalize_osrm_table(payload: Any, city_ids: list[str]) -> dict[str, Any]:
+        if not isinstance(payload, dict) or payload.get("code") != "Ok":
+            raise ValueError("invalid_provider_response")
+        durations = payload.get("durations")
+        distances = payload.get("distances")
+        count = len(city_ids)
+        if not isinstance(durations, list) or not isinstance(distances, list):
+            raise ValueError("invalid_provider_response")
+        if len(durations) != count or len(distances) != count:
+            raise ValueError("invalid_provider_response")
+
+        def normalize_matrix(values: list[Any]) -> list[list[int | None]]:
+            normalized: list[list[int | None]] = []
+            for row in values:
+                if not isinstance(row, list) or len(row) != count:
+                    raise ValueError("invalid_provider_response")
+                normalized_row: list[int | None] = []
+                for value in row:
+                    if value is None:
+                        normalized_row.append(None)
+                    elif (
+                        isinstance(value, (int, float))
+                        and not isinstance(value, bool)
+                        and math.isfinite(float(value))
+                        and value >= 0
+                    ):
+                        normalized_row.append(round(value))
+                    else:
+                        raise ValueError("invalid_provider_response")
+                normalized.append(normalized_row)
+            return normalized
+
+        duration_matrix = normalize_matrix(durations)
+        distance_matrix = normalize_matrix(distances)
+        unreachable = [
+            {"origin": city_ids[i], "destination": city_ids[j]}
+            for i in range(count)
+            for j in range(count)
+            if i != j and (duration_matrix[i][j] is None or distance_matrix[i][j] is None)
+        ]
+        return {
+            "city_ids": city_ids,
+            "durations_seconds": duration_matrix,
+            "distances_m": distance_matrix,
+            "unreachable_pairs": unreachable,
+        }
+
+    @classmethod
+    def _normalize_osrm_route_path(
+        cls, payload: Any, city_ids: list[str]
+    ) -> dict[str, Any]:
+        if not isinstance(payload, dict) or payload.get("code") != "Ok":
+            raise ValueError("invalid_provider_response")
+        routes = payload.get("routes")
+        if not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
+            raise ValueError("invalid_provider_response")
+        route = routes[0]
+        legs = route.get("legs")
+        if not isinstance(legs, list) or len(legs) != len(city_ids) - 1:
+            raise ValueError("invalid_provider_response")
+        normalized_legs = []
+        for leg in legs:
+            if not isinstance(leg, dict):
+                raise ValueError("invalid_provider_response")
+            distance = leg.get("distance")
+            duration = leg.get("duration")
+            if (
+                not isinstance(distance, (int, float))
+                or isinstance(distance, bool)
+                or not math.isfinite(float(distance))
+                or not isinstance(duration, (int, float))
+                or isinstance(duration, bool)
+                or not math.isfinite(float(duration))
+                or distance < 0
+                or duration < 0
+            ):
+                raise ValueError("invalid_provider_response")
+            normalized_legs.append(
+                {"distance_m": round(distance), "duration_seconds": round(duration)}
+            )
+        normalized = cls._normalize_osrm_route(payload)
+        return {
+            "city_ids": city_ids,
+            "distance_m": normalized["distance_m"],
+            "duration_seconds": normalized["duration_seconds"],
+            "geometry": normalized["geometry"],
+            "geometry_status": normalized["geometry_status"],
+            "geometry_notice": normalized["geometry_notice"],
+            "legs": normalized_legs,
         }
 
     @staticmethod
@@ -523,19 +742,68 @@ class TravelProviderRegistry:
         )
         rows = []
         for index, forecast_date in enumerate(dates):
+            if not isinstance(forecast_date, str):
+                raise ValueError("invalid_provider_response")
             row: dict[str, Any] = {"date": str(forecast_date)}
             for field in fields:
                 values = daily.get(field)
-                row[field] = values[index] if isinstance(values, list) and index < len(values) else None
+                value = values[index] if isinstance(values, list) and index < len(values) else None
+                if value is not None:
+                    if field == "weather_code":
+                        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                            raise ValueError("invalid_provider_response")
+                    elif (
+                        not isinstance(value, (int, float))
+                        or isinstance(value, bool)
+                        or not math.isfinite(float(value))
+                    ):
+                        raise ValueError("invalid_provider_response")
+                    if field == "precipitation_probability_max" and not 0 <= value <= 100:
+                        raise ValueError("invalid_provider_response")
+                row[field] = value
             rows.append(row)
+        latitude = payload.get("latitude")
+        longitude = payload.get("longitude")
+        if (
+            not isinstance(latitude, (int, float))
+            or isinstance(latitude, bool)
+            or not math.isfinite(float(latitude))
+            or not -90 <= latitude <= 90
+            or not isinstance(longitude, (int, float))
+            or isinstance(longitude, bool)
+            or not math.isfinite(float(longitude))
+            or not -180 <= longitude <= 180
+            or not isinstance(payload.get("timezone"), str)
+            or not payload["timezone"]
+        ):
+            raise ValueError("invalid_provider_response")
         return {
-            "latitude": float(payload["latitude"]),
-            "longitude": float(payload["longitude"]),
-            "timezone": str(payload.get("timezone", "UTC")),
+            "latitude": float(latitude),
+            "longitude": float(longitude),
+            "timezone": payload["timezone"],
             "elevation_m": float(payload["elevation"]) if payload.get("elevation") is not None else None,
             "daily": rows,
             "forecast_window_start": rows[0]["date"] if rows else None,
             "forecast_window_end": rows[-1]["date"] if rows else None,
+        }
+
+    @classmethod
+    def _normalize_open_meteo_matrix(
+        cls, payload: Any, city_ids: list[str]
+    ) -> dict[str, Any]:
+        if len(city_ids) == 1 and isinstance(payload, dict):
+            payloads = [payload]
+        elif isinstance(payload, list):
+            payloads = payload
+        else:
+            raise ValueError("invalid_provider_response")
+        if len(payloads) != len(city_ids):
+            raise ValueError("invalid_provider_response")
+        return {
+            "city_forecasts": [
+                {"city_id": city_id, "forecast": cls._normalize_open_meteo(item)}
+                for city_id, item in zip(city_ids, payloads, strict=True)
+            ]
         }
 
     @staticmethod

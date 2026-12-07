@@ -17,6 +17,9 @@ export default function ItineraryMap({
   dark: boolean
   onSelectDay: (day: number | null) => void
 }) {
+  const hasRoutedGeometry = itinerary.geojson.features.some(
+    (feature) => feature.geometry.type === 'LineString' && feature.properties?.route_type === 'REAL_ROUTED_GEOMETRY',
+  )
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const selectDayRef = useRef(onSelectDay)
@@ -42,7 +45,8 @@ export default function ItineraryMap({
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.on('load', () => {
       map.addSource('itinerary', { type: 'geojson', data: itinerary.geojson as never })
-      map.addLayer({ id: 'illustrative-route', type: 'line', source: 'itinerary', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#0f766e', 'line-width': 4, 'line-dasharray': [1.5, 1.5], 'line-opacity': 0.85 } })
+      map.addLayer({ id: 'illustrative-route', type: 'line', source: 'itinerary', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['any', ['!', ['has', 'route_type']], ['==', ['get', 'route_type'], 'STRAIGHT_LINE_ILLUSTRATION']]], paint: { 'line-color': '#0f766e', 'line-width': 4, 'line-dasharray': [1.5, 1.5], 'line-opacity': 0.85 } })
+      map.addLayer({ id: 'routed-road', type: 'line', source: 'itinerary', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'route_type'], 'REAL_ROUTED_GEOMETRY']], paint: { 'line-color': '#0f766e', 'line-width': 4, 'line-opacity': 0.9 } })
       map.addLayer({ id: 'city-points', type: 'circle', source: 'itinerary', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 8, 'circle-color': ['case', ['==', ['get', 'role'], 'origin'], '#2563eb', '#0f766e'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } })
       if (selectedDayRef.current !== null) map.setFilter('city-points', ['all', ['==', ['geometry-type'], 'Point'], ['any', ['!', ['has', 'day']], ['==', ['get', 'day'], selectedDayRef.current]]])
       for (const feature of points) {
@@ -84,7 +88,7 @@ export default function ItineraryMap({
     <div className='overflow-hidden rounded-xl border'>
       <div ref={container} className='h-[340px] w-full' aria-label='Offline itinerary map' />
       <div className='flex flex-wrap items-center justify-between gap-2 border-t bg-card px-4 py-3 text-xs text-muted-foreground'>
-        <span>Offline reference map. Dashed route lines are straight-line illustrations, not roads or navigation.</span>
+        <span>{hasRoutedGeometry ? 'Solid line: selected OSRM road geometry from OpenStreetMap (ODbL); excludes live traffic and navigation guarantees. Dashed lines are illustrations.' : 'Offline reference map. Dashed route lines are straight-line illustrations, not roads or navigation.'}</span>
         <button className='font-medium text-primary underline underline-offset-2' onClick={() => { selectDayRef.current(null); mapRef.current?.fitBounds(mapRef.current.getBounds(), { padding: 50, maxZoom: 5 }) }}>Show all stops</button>
       </div>
     </div>

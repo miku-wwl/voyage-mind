@@ -24,6 +24,7 @@ from app.agent.state import AgentState
 from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.config.settings import settings as default_settings
 from app.domain.schemas import TripItinerary, TripRequest
+from app.planning.live_observations import solver_inputs_from_observations
 from app.planning.optimizer import (
     NoFeasiblePlan,
     SolverConfiguration,
@@ -330,6 +331,9 @@ def build_graph(
         if state.get("status") == "awaiting_clarification":
             return {}
         request = TripRequest.model_validate(state["request"])
+        route_matrix, weather_forecasts = solver_inputs_from_observations(
+            state.get("planning_observations", [])
+        )
         try:
             itinerary = optimize_itinerary(
                 request,
@@ -339,12 +343,19 @@ def build_graph(
                     workers=settings.solver_workers,
                     random_seed=settings.solver_random_seed,
                 ),
+                live_route_matrix=route_matrix,
+                weather_forecasts=weather_forecasts,
             )
             emit(
                 "solver.completed",
                 "optimize",
                 "OR-Tools produced a candidate itinerary for independent validation.",
-                {"total_budget_minor": itinerary.total_budget_minor, "days": len(itinerary.days)},
+                {
+                    "total_budget_minor": itinerary.total_budget_minor,
+                    "days": len(itinerary.days),
+                    "live_route_pairs_applied": len(route_matrix),
+                    "weather_city_dates_applied": len(weather_forecasts),
+                },
             )
             return {
                 "itinerary": itinerary.model_dump(mode="json"),
@@ -558,6 +569,7 @@ def run_graph(
     resume: bool = False,
     research_simulation: dict[str, Any] | None = None,
     initial_observations: list[dict[str, Any]] | None = None,
+    initial_planning_observations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if research_simulation is not None and not isinstance(research_simulation, dict):
         raise ValueError("Research simulation hooks must be an object.")
@@ -611,6 +623,7 @@ def run_graph(
                     "step": 0,
                     "tool_call_count": 0,
                     "observations": list(initial_observations or []),
+                    "planning_observations": list(initial_planning_observations or []),
                     "simulated_tool_failures": {},
                     "simulated_tool_failure_once": fail_first_tool_once,
                     "simulated_tool_result_injections": result_injections,
