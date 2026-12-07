@@ -1,11 +1,12 @@
 {
-  "captured_at_utc": "2026-12-07T14:28:32.102078+00:00",
+  "captured_at_utc": "2026-12-07T15:48:24.683520+00:00",
+  "source_git_sha": "0c67fbbf242c91c3a2e9290ac9677c4737139393",
   "purpose": "single low-volume, read-only route/weather integration smoke",
   "trip": {
     "origin": "Auckland",
     "destination": "Rotorua",
-    "start_date": "2026-12-10",
-    "end_date": "2026-12-11"
+    "start_date": "2026-12-09",
+    "end_date": "2026-12-10"
   },
   "model_calls": 0,
   "paid_calls": 0,
@@ -25,8 +26,8 @@
         "capability": "driving_route",
         "availability": "AVAILABLE",
         "data_mode": "LIVE_READ_ONLY_DATA",
-        "requested_at": "2026-12-07T14:28:29.581832Z",
-        "retrieved_at": "2026-12-07T14:28:31.210674Z",
+        "requested_at": "2026-12-07T15:48:22.820443Z",
+        "retrieved_at": "2026-12-07T15:48:23.970287Z",
         "request_parameters": {
           "overview": "simplified",
           "geometries": "geojson",
@@ -234,7 +235,7 @@
           "The public OSRM demo is limited to light use at no more than one request per second.",
           "Provider outputs are external observations and are not merged into fixture itinerary estimates."
         ],
-        "request_duration_ms": 1629
+        "request_duration_ms": 1150
       },
       "note": "Read-only route evidence for the primary transfer; the itinerary solver still uses simulated distances and times.",
       "solver_effect": "ADVISORY_ONLY"
@@ -243,8 +244,8 @@
       "purpose": "weather",
       "subject": {
         "destination": "Rotorua",
-        "start_date": "2026-12-10",
-        "end_date": "2026-12-11"
+        "start_date": "2026-12-09",
+        "end_date": "2026-12-10"
       },
       "status": "succeeded",
       "observation": {
@@ -252,13 +253,13 @@
         "capability": "weather_forecast",
         "availability": "AVAILABLE",
         "data_mode": "LIVE_READ_ONLY_DATA",
-        "requested_at": "2026-12-07T14:28:31.211092Z",
-        "retrieved_at": "2026-12-07T14:28:32.101387Z",
+        "requested_at": "2026-12-07T15:48:23.970634Z",
+        "retrieved_at": "2026-12-07T15:48:24.682680Z",
         "request_parameters": {
           "latitude": -38.137777777,
           "longitude": 176.251388888,
           "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-          "forecast_days": 5,
+          "forecast_days": 4,
           "timezone": "auto",
           "temperature_unit": "celsius",
           "models": "best_match"
@@ -281,7 +282,7 @@
         "freshness": "FRESH",
         "forecast_window": {
           "start": "2026-12-08",
-          "end": "2026-12-12"
+          "end": "2026-12-11"
         },
         "data": {
           "latitude": -38.13708,
@@ -294,46 +295,39 @@
               "weather_code": 51,
               "temperature_2m_max": 21.8,
               "temperature_2m_min": 15.1,
-              "precipitation_probability_max": 45
+              "precipitation_probability_max": 27
             },
             {
               "date": "2026-12-09",
               "weather_code": 51,
               "temperature_2m_max": 19.7,
               "temperature_2m_min": 10.9,
-              "precipitation_probability_max": 86
+              "precipitation_probability_max": 78
             },
             {
               "date": "2026-12-10",
               "weather_code": 53,
               "temperature_2m_max": 19.3,
               "temperature_2m_min": 12.6,
-              "precipitation_probability_max": 47
+              "precipitation_probability_max": 61
             },
             {
               "date": "2026-12-11",
               "weather_code": 95,
               "temperature_2m_max": 20.6,
               "temperature_2m_min": 15.7,
-              "precipitation_probability_max": 88
-            },
-            {
-              "date": "2026-12-12",
-              "weather_code": 51,
-              "temperature_2m_max": 19.7,
-              "temperature_2m_min": 10.6,
-              "precipitation_probability_max": 37
+              "precipitation_probability_max": 85
             }
           ],
           "forecast_window_start": "2026-12-08",
-          "forecast_window_end": "2026-12-12",
+          "forecast_window_end": "2026-12-11",
           "requested_trip_date_range": {
-            "start": "2026-12-10",
-            "end": "2026-12-11"
+            "start": "2026-12-09",
+            "end": "2026-12-10"
           },
           "trip_dates_covered": [
-            "2026-12-10",
-            "2026-12-11"
+            "2026-12-09",
+            "2026-12-10"
           ]
         },
         "error": null,
@@ -341,13 +335,10 @@
           "The free tier has provider-defined rate limits; VoyageMind caps this app to 100 requests per provider per day.",
           "Provider outputs are external observations and are not merged into fixture itinerary estimates."
         ],
-        "request_duration_ms": 890
+        "request_duration_ms": 712
       },
       "note": "Forecast values are short-lived model estimates. The app keeps them separate from the solver and marks dates outside the forecast window as uncovered.",
       "solver_effect": "ADVISORY_ONLY"
     }
-  ],
-  "source_git_sha": null,
-  "evidence_status": "LEGACY_UNBOUND_SOURCE",
-  "provenance_note": "Preserved historical smoke captured before the tracked source-bound runner was added. It is useful as prior observation only and is not source-bound acceptance evidence; replace by executing the tracked runner from a clean commit."
+  ]
 }

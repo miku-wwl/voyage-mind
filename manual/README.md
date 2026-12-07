@@ -39,8 +39,9 @@
 ## 证据基线
 
 - 基线工程合并：PR #10 已正常合入，merge commit `8a8d18ced6f96445df1a832997555fc7fe633e2c`；精确主分支后续检查应另查，不把候选 CI 当作当前分支 CI。
-- 本轮增量目标：产品 Reflection、多智能体控制流、路线/天气只读观察、DSPy GEPA 运行器以及教材。运行器合约、应用测试与静态检查已通过；任何后续提交都必须重新检查。
-- 路线/天气：一次 OSRM 公共演示端点与一次 Open-Meteo 免费预报请求成功。结果以 `ADVISORY_ONLY` 保存；它们还不是把实时距离、天气风险写入求解器的端到端行程验证。
-- DSPy/GEPA：实际优化依赖提交后的清洁 Source SHA、专用预算账本、USD 0.20 实时只读余额余量预检和已登记的 USD 0.10 单次上限。执行前提不满足就保持 `NOT_EXECUTED`。
+- 本轮增量实现提交：`0c67fbbf242c91c3a2e9290ac9677c4737139393`，包含产品 Reflection、多智能体控制流、路线/天气只读观察、DSPy GEPA 运行器与教材。专用 PostgreSQL 上的 232 项后端回归、Ruff、mypy 和 Alembic schema check 均通过。
+- 路线/天气：跟踪 runner 在干净 SHA `0c67fbbf242c91c3a2e9290ac9677c4737139393` 上各请求 OSRM 公共演示端点与 Open-Meteo 免费预报一次。最新结果为 FRESH、`ADVISORY_ONLY`，未进入求解器约束。
+- DSPy/GEPA：当前官方 API 模型目录和只读余额端点都返回 HTTP 200，余额至少达到 USD 0.20 cushion；具体余额未留存或披露。真实优化仍需清洁 SHA、从历史 manifest 重建且哈希验证通过的专用账本、已登记的 USD 0.10 run/batch 上限与 60 次请求硬上限。
+- 账本：旧研究数据库的累计费用值与历史 manifest 一致，但其中历史事件摘要无法通过当前 verifier；原库未被改写。新建隔离研究库从相同的校验过 manifest 导入后，DeepSeek/AWS 链均可验证；AWS 的 UNKNOWN 仍禁止 AWS 新调用。
 - 学习：LinUCB 的三种子离线模拟没有学到超越固定 OR-Tools 基线的路由策略；Agent Lightning 做过原生 CPU rollout/event integration，但没有执行优化器、更新模型权重或训练模型。
 - 外部研究硬门：人工盲测、真正 Held-out 独立评估、LLM 权重训练和 AWS 新调用仍未完成；AWS 既有未知用量需先由最终账单核清。
