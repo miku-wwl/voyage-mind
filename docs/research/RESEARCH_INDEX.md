@@ -8,14 +8,14 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 
 | Area | v1.0.0 evidence status | Main limitation |
 | --- | --- | --- |
-| Planning strategies | Offline comparison completed on TRAIN and VALIDATION | One run per strategy/split; 8 of 34 cases per run were NOT_TESTED |
-| Memory and context | Offline synthetic comparison completed | Eight scenarios; lexical keyword overlap, no embedding model |
-| Multi-agent | Offline fixture comparison completed | No live model calls; extra workers did not improve task success |
+| Planning strategies | Offline comparison plus bounded live Gate B pilot (20/24 paired arms passed); CPU solver audit corrected a deterministic exclusion defect offline | Six synthetic tasks; one run per arm; no inference about real travel feasibility |
+| Memory and context | Historical 128-row lexical fixture plus Gate E local embedding retrieval diagnostic (24 rows, zero model calls) | Three synthetic cases; retrieval-layer evidence only; live model decision comparison pending preflight |
+| Multi-agent | Offline fixture comparison completed; Gate E live specialist and supervisor pilot registered but not yet executed | Historical fixture showed no task-success advantage; live comparison pending preflight |
 | Reward and CPU policy | Historical category-router replay plus fresh CPU LinUCB simulation pilot | Fresh pilot: 26 TRAIN online episodes, zero exploration, 26/26 DEVELOPMENT success for all four routers; no measured improvement, public split, no live-model evidence. |
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
-| Live LLM agents | DeepSeek and AWS Bedrock Gate A both returned `NO_GO`; all paid downstream gates are blocked | DeepSeek passed 4/5 correction cases but exhausted its tool-call cap on infeasible-budget handling. Both AWS Converse attempts returned `ValidationException`; USD 0.011583 remains unknown, with no model response or tool call observed. |
-| DeepSeek provider and Gate A | Two five-case batches returned `NO_GO`; the corrected batch passed 4/5 cases | Total 40 calls, USD 0.034627 estimated spend, no unknown or reserved costs. The infeasible-budget case exhausted the eight-tool-call limit before handoff; no downstream paid phase started. |
+| Live LLM agents | DeepSeek Gate A v2 passed its five registered checks; bounded Gates B–D ran with documented partial/seeded scopes; Gate E live work is pending preflight. AWS Bedrock remains `NO_GO`. | Gate A v1 and correction failures remain preserved. AWS Converse attempts returned `ValidationException`; USD 0.011583 remains unknown, with no model response or tool call observed. DeepSeek transaction-level billing is unavailable; the sanitized token-price estimate through Gate D is USD 0.200564. |
+| DeepSeek provider and Gate A | Two initial/correction batches were `NO_GO`; the separately bounded Gate A v2 run passed all five registered checks | Three Gate A batches: 60 calls, USD 0.051385 estimated spend, no unknown or reserved costs. These are token-price estimates, not a transaction-level billing statement. |
 | Agent Lightning native rollout/training | Bounded WSL local rollout/event integration passed after one cleanup retry; native optimization NOT_TESTED; model-weight training BLOCKED. | Two same-condition runs produced five events and reward `0.8889`; the retry only verifies clean shutdown and is not an independent sample. No `model_request` event or training-eligible trajectory. CPU LinUCB is a separate VoyageMind policy pilot, not Agent Lightning training. |
 | LLM weight training | NOT_EXECUTED | No model weights were trained or changed |
 
@@ -32,6 +32,7 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [AWS Bedrock Gate A correction addendum](v1.1.0-bedrock-gate-a-correction-addendum.md) records the one bounded retry after Nova schema normalization and restoration of its unknown-cost ledger hold; it also returned `NO_GO`.
 - [CPU contextual policy-learning pilot](v2.0-cpu-policy-learning-pilot.md) records the preregistered offline experiment, its zero-exploration negative result, and reproducible runner.
 - [Agent Lightning feasibility and native rollout probe](v2.0-agent-lightning-feasibility.md) records current official requirements, local runtime inspection, the preregistered CPU rollout, and the blocked training scope.
+- [Gate E memory and multi-agent live protocol](v2.0-memory-multiagent-live-protocol.md) records the frozen stage limits and execution gates; the [local embedding diagnostic](../../research/results/v1.1.0/MEMORY_EMBEDDING_OFFLINE_DIAGNOSTIC_V1.json) uses no model/API calls.
 - [Gate A v2 raw results and ledgers](../../research/results/v1.1.0/README.md) contain the preserved provider evidence, cumulative sanitized usage ledgers, and latest Cost Explorer snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.
