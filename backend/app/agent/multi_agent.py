@@ -33,6 +33,14 @@ SUPERVISOR_WORKERS = "MULTI_AGENT_SUPERVISOR_WORKERS"
 PARALLEL_RESEARCH_WORKERS = "MULTI_AGENT_PARALLEL_RESEARCH"
 MULTI_AGENT_PATTERNS = (SEQUENTIAL_SPECIALISTS, SUPERVISOR_WORKERS, PARALLEL_RESEARCH_WORKERS)
 RESEARCH_ROLES = ("destination_research", "transportation", "accommodation")
+SUPERVISOR_PLAN_OUTPUT_FIELD = "worker_roles"
+SUPERVISOR_PLAN_OUTPUT_EXAMPLE = '{"worker_roles":["destination_research"]}'
+SUPERVISOR_PLAN_SYSTEM_PROMPT = (
+    "You are the VoyageMind supervisor. Select which bounded research specialists should run for this request. "
+    "Choose only roles from the supplied available list. Return exactly one JSON object using the top-level key "
+    f"{SUPERVISOR_PLAN_OUTPUT_FIELD!r}; do not use selected_roles or add a type field. "
+    f"Example shape: {SUPERVISOR_PLAN_OUTPUT_EXAMPLE}. Do not provide hidden reasoning."
+)
 _TOOL_EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="voyagemind-multi-agent-tool")
 MultiAgentPattern = Literal[
     "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
@@ -963,11 +971,7 @@ def _supervisor_graph(budget: SharedExecutionBudget):
             plan, evidence = invoke_live_structured(
                 budget.live_model_settings,
                 SupervisorWorkerPlan,
-                (
-                    "You are the VoyageMind supervisor. Select which bounded research specialists should run "
-                    "for this request. Choose only roles from the supplied available list. Do not provide hidden "
-                    "reasoning; return the required JSON object only."
-                ),
+                SUPERVISOR_PLAN_SYSTEM_PROMPT,
                 {
                     "trip_request": request.model_dump(mode="json"),
                     "available_worker_roles": tasks,

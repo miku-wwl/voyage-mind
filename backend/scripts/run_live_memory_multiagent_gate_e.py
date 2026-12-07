@@ -19,6 +19,8 @@ from sqlalchemy import select
 
 from app.agent.multi_agent import (
     MULTI_AGENT_PATTERNS,
+    SUPERVISOR_PLAN_OUTPUT_EXAMPLE,
+    SUPERVISOR_PLAN_OUTPUT_FIELD,
     run_multi_agent_pattern,
 )
 from app.agent.provider import (
@@ -58,11 +60,11 @@ from scripts.run_live_planning_comparison import (
     _model_evidence,
 )
 
-STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v4-concise-summary"
+STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v5-supervisor-output-key"
 MODEL_NAME = "deepseek-flash"
 PRICING_VERSION = "deepseek-official-pricing-2026-12-07-peak"
-BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v4"
-BATCH_CAP_USD = Decimal("0.116203")
+BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v5"
+BATCH_CAP_USD = Decimal("0.109909")
 GATE_E_PHASE_CAP_USD = Decimal("0.120000")
 GATE_E_BATCH_PREFIX = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent"
 PER_RUN_CAP_USD = Decimal("0.015000")
@@ -70,14 +72,14 @@ MAX_OUTPUT_TOKENS = 500
 MAX_MEMORY_SUMMARY_CHARS = 300
 MAX_MODEL_CALLS = 60
 MAX_CUMULATIVE_USD = Decimal("1.000000")
-EXPECTED_PROTOCOL_SHA256 = "db9489346cab14ad010a57983c516af13411f5eb6708953e838102341ff60ba4"
+EXPECTED_PROTOCOL_SHA256 = "35653d7e30de30e5a0aee2f887ec5ed75773ddc6f9db8d08b1e2c39d2ec92e5a"
 EXPECTED_CONTEXT_FIXTURE_SHA256 = "36c8057957d7cc8094278ebfbfc8c4df93faf99d5b223014531542bcfe567a66"
 EXPECTED_MODEL_ONNX_SHA256 = "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5"
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v4-concise-summary.json"
+PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v5-supervisor-output-key.json"
 CONTEXT_FIXTURE_PATH = REPO_ROOT / "backend" / "app" / "memory" / "datasets" / "memory-context-v1.json"
 LEDGER_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
-DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.json"
+DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.json"
 
 
 class MemoryAgentDecision(BaseModel):
@@ -154,18 +156,27 @@ def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
         raise RuntimeError("The registered Gate E multi-agent pattern set changed.")
     memory_case_ids = [case.get("id") for case in protocol.get("memory_cases", [])]
     multiagent_case_ids = [case.get("id") for case in protocol.get("multiagent_cases", [])]
-    if memory_case_ids != ["confirmed-transport-conflict-03"]:
-        raise RuntimeError("Gate E V4 must contain only the final unexposed memory case.")
-    if multiagent_case_ids != ["multiagent-auckland-rotorua-01", "multiagent-queenstown-te-anau-02"]:
-        raise RuntimeError("Gate E V4 must contain only the two unexposed multi-agent cases, in registered order.")
+    if memory_case_ids:
+        raise RuntimeError("Gate E V5 must not repeat any previously exposed memory case.")
+    if multiagent_case_ids != ["multiagent-queenstown-te-anau-02"]:
+        raise RuntimeError("Gate E V5 must contain only the unexposed multi-agent case.")
     exclusions = protocol.get("exposure_exclusions", {})
     if exclusions.get("prior_exposed_memory_case_ids") != [
         "semantic-green-spaces-01",
         "current-request-transport-override-02",
+        "confirmed-transport-conflict-03",
     ]:
-        raise RuntimeError("Gate E V4 must explicitly exclude all memory cases exposed in V2 and V3.")
-    if exclusions.get("prior_multiagent_model_calls") != 0:
-        raise RuntimeError("Gate E V4 exposure metadata does not confirm the multi-agent cases were uncalled.")
+        raise RuntimeError("Gate E V5 must explicitly exclude all memory cases exposed in V2 through V4.")
+    if exclusions.get("prior_exposed_multiagent_case_ids") != ["multiagent-auckland-rotorua-01"]:
+        raise RuntimeError("Gate E V5 must explicitly exclude the multi-agent case exposed in V4.")
+    if exclusions.get("prior_multiagent_model_calls") != 5:
+        raise RuntimeError("Gate E V5 exposure metadata does not match the V4 multi-agent call count.")
+    prompt_constraints = protocol.get("multiagent_prompt_constraints", {})
+    if (
+        prompt_constraints.get("supervisor_plan_output_key") != SUPERVISOR_PLAN_OUTPUT_FIELD
+        or prompt_constraints.get("supervisor_plan_output_example") != SUPERVISOR_PLAN_OUTPUT_EXAMPLE
+    ):
+        raise RuntimeError("Gate E V5 supervisor prompt constraints differ from the runner implementation.")
     return protocol, digest, json.loads(CONTEXT_FIXTURE_PATH.read_text(encoding="utf-8"))["context_fixture"]
 
 
