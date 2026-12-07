@@ -84,7 +84,7 @@ The prospective schema now allows a concise summary up to 1,200 characters and t
 
 The schema-limit correction run used source `a4dbcbb242d61913f04ee4ee1d8224346b08b25f`, the unchanged dataset SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`, and prompt version `voyagemind-gate-b-planning-strategies-json-schema-v3`. All 24 arms executed: 20 passed and four failed evaluations. The 42 model calls retained 42 request IDs and 42 response IDs, used 99,085 input tokens and 10,224 output tokens, and cost USD `0.042011` estimated. V1–V3 database batch totals are USD `0.067920` estimated, USD `0` reserved, USD `0` unknown, and USD `0.182080` remaining under its USD `0.25` cap. The postflight balance API check remained above the registered cushion; amounts were not stored.
 
-The failures are task outcomes, not provider or harness errors: two direct open-world responses and one tool-only open-world response reported `INSUFFICIENT_DATA`; the raw deterministic open North Island plan violated `excluded_places` because the full static city catalog was passed without filtering. A CPU-only diagnostic with the excluded-city filter produced a passing Auckland–Rotorua–Wellington plan. The forthcoming independent baseline-audit artifact will preserve that correction separately from the immutable V3 result.
+The failures are task outcomes, not provider or harness errors: two direct open-world responses and one tool-only open-world response reported `INSUFFICIENT_DATA`; the raw deterministic open North Island plan violated `excluded_places` because the full static city catalog was passed without filtering. A CPU-only diagnostic with the excluded-city filter produced a passing Auckland–Rotorua–Wellington plan. The independent baseline-audit artifact below preserves that correction separately from the immutable V3 result.
 
 | Strategy | Closed-world task success | Open-world task success |
 | --- | ---: | ---: |
@@ -103,3 +103,7 @@ The 176-test result below includes the new excluded-city baseline regression. Th
 | Mypy on baseline audit runner | Passed, 1 source file |
 | Python bytecode compilation | Passed |
 | Full backend suite | 176 passed, 3 skipped in 28.92 seconds |
+
+## Offline deterministic-baseline audit
+
+The audit runner from source `75a05122f35a37fae88e20380f7d47a9b18efed0` verified the V3 result SHA-256 `b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6` and the registered dataset hash before rerunning only the deterministic arms with request-excluded cities filtered. All six corrected solver runs passed, including all three open-world tasks. The audit recorded zero model calls, zero travel API calls, and USD `0` API spend. The original V3 JSON/CSV was not modified or reclassified.
