@@ -1,0 +1,90 @@
+{
+  "artifact_type": "supplemental_immutable_audit",
+  "protocol_id": "GATE_E_V7_VALIDATION",
+  "study_id": "voyagemind-v2.0-memory-multiagent-live-v7-validation",
+  "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v7-validation",
+  "status": "NON_COMPLIANT_PARTIAL_STOPPED",
+  "raw_result_path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V7_VALIDATION.json",
+  "raw_result_sha256": "5709037e722959382529b16154b42d6732fba980bad75be9f7113118d555ee53",
+  "raw_csv_path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V7_VALIDATION.csv",
+  "raw_csv_sha256": "f5dd95314ba82ae17d9f0e63b896f623cd78863393508e47c91869b14b70dc33",
+  "dataset_version": "memory-multiagent-live-v7-validation",
+  "dataset_sha256": "48b07a022f9db47e854f42a3b7829b09ee6dae6d0144cf98ab19dbdb0dc2cb9e",
+  "protocol_sha256": "b461c3a202f42a1e3cfc90f67d406240fd22b9732bd6b95c2ce202c940cfd0d0",
+  "execution": {
+    "registered_maximum_model_calls": 50,
+    "actual_model_calls": 53,
+    "overrun_calls": 3,
+    "attempt_count": 53,
+    "batch_cap_usd": "0.070000",
+    "settled_estimated_cost_usd": "0.020561",
+    "remaining_batch_cap_usd": "0.049439",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.000000",
+    "provider_retries": 0,
+    "study_status_from_immutable_runner": "PARTIAL_STOPPED",
+    "stopping_reason": "REGISTERED_MAXIMUM_MODEL_CALLS_REACHED",
+    "billing_basis": "Provider token usage estimate; no transaction-level statement."
+  },
+  "outcomes": {
+    "planned_records": 20,
+    "completed_records": 18,
+    "blocked_records": 2,
+    "multiagent": {
+      "DIRECT_LLM_BASELINE": {
+        "planned": 6,
+        "completed": 5,
+        "blocked": 1,
+        "task_successes": 4
+      },
+      "MULTI_AGENT_SUPERVISOR_WORKERS": {
+        "planned": 6,
+        "completed": 5,
+        "blocked": 1,
+        "task_successes": 5
+      }
+    },
+    "memory_arms_completed": 8,
+    "memory_arms_task_success": 0,
+    "notes": [
+      "All model scenarios used synthetic/static or simulated travel context.",
+      "Only five of six planned multi-agent task pairs completed before the global call cap.",
+      "A successful V7 Supervisor path is evidenced in five completed tasks; the overall protocol is not compliant because the registered 50-call ceiling was exceeded."
+    ],
+    "memory_context_arms": 8,
+    "complete_multiagent_task_pairs": 5
+  },
+  "root_cause": {
+    "class": "RUNNER_BUDGET_ENFORCEMENT_DEFECT",
+    "detail": "The runner checked the global protocol call ceiling at arm boundaries, while one Supervisor arm could perform multiple model calls. It began with 45 calls in the batch and ended with 53 before the boundary check ran.",
+    "raw_result_mutated": false,
+    "v7_replayed": false
+  },
+  "remediation": {
+    "commit": "23385d8085776e1106940d8d7c88408049382658",
+    "source_path": "backend/scripts/run_live_memory_multiagent.py",
+    "source_sha256_normalized": "b78e82c817fc6052979e8c5e889dd9115fb921e36413b07b7ae2d3c03307c052",
+    "test_path": "backend/tests/test_gate_e_protocols.py",
+    "test_sha256_normalized": "377561589c572790cf00abaab6a6e512953e29797accc4469f7b6049e37bdd48",
+    "behavior": "Each arm is clamped to the protocol-wide remaining model-call count; a new arm is skipped when remaining calls cannot cover its minimum safe budget.",
+    "targeted_tests": "41 passed across test_multi_agent.py, test_live_memory_multiagent_gate_e.py, and test_gate_e_protocols.py; Ruff and compileall passed.",
+    "paid_live_regression_after_fix": false
+  },
+  "cumulative_ledger_after_v7": {
+    "estimated_usd": "0.256728",
+    "model_calls": 407,
+    "input_tokens": 572072,
+    "output_tokens": 70766,
+    "reserved_usd": "0.000000",
+    "unknown_usd": "0.000000",
+    "event_count": 389,
+    "hash_chain_valid": true,
+    "gate_e_phase_held_usd": "0.038163",
+    "campaign_ceiling_usd": "1.000000"
+  },
+  "authorization": {
+    "deepseek_workbench_accessed": false,
+    "top_up": false,
+    "aws_inference_used": false
+  }
+}
