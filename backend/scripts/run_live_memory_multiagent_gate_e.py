@@ -108,6 +108,11 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _normalized_text_sha256(path: Path) -> str:
+    """Hash text assets consistently across LF and Windows CRLF checkouts."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def _git_state() -> tuple[str, bool]:
     sha = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, check=True, capture_output=True, text=True
@@ -121,7 +126,7 @@ def _git_state() -> tuple[str, bool]:
 
 
 def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
-    raw = PROTOCOL_PATH.read_bytes()
+    raw = PROTOCOL_PATH.read_bytes().replace(b"\r\n", b"\n")
     digest = hashlib.sha256(raw).hexdigest()
     if digest != EXPECTED_PROTOCOL_SHA256:
         raise RuntimeError("The registered Gate E protocol differs from the committed runner protocol.")
@@ -144,7 +149,7 @@ def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
         != Decimal(str(EMBEDDING_MIN_SIMILARITY))
     ):
         raise RuntimeError("Gate E runner limits differ from the committed preregistration.")
-    context_hash = _sha256(CONTEXT_FIXTURE_PATH)
+    context_hash = _normalized_text_sha256(CONTEXT_FIXTURE_PATH)
     if context_hash != EXPECTED_CONTEXT_FIXTURE_SHA256:
         raise RuntimeError("The historical memory context fixture changed after registration.")
     if protocol.get("context_fixture_source", {}).get("sha256") != context_hash:
