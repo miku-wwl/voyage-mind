@@ -8,18 +8,21 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
+import psycopg
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg.rows import dict_row
 from sqlalchemy import select
 
 from app.agent.budget import mark_reserved_calls_unknown
-from app.agent.multi_agent import MULTI_AGENT_PATTERNS
+from app.agent.multi_agent import MULTI_AGENT_PATTERNS, run_multi_agent_pattern
 from app.agent.provider import SYSTEM_PROMPT
-from app.agent.runtime import build_graph, run_graph
+from app.agent.runtime import _checkpoint_dsn, build_graph, run_graph
 from app.agent.state import AgentState
 from app.api.schemas import EvaluationConfiguration
-from app.config.settings import settings
-from app.domain.schemas import TripRequest
+from app.config.settings import LIVE_MODEL_PROVIDERS, settings
+from app.domain.schemas import LivePlanningObservation, TripRequest
 from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
 from app.evaluation.multi_agent import evaluate_multi_agent_dataset
 from app.evaluation.trajectory import build_evaluation_trajectory
@@ -35,6 +38,10 @@ from app.persistence.models import (
     TripRevision,
 )
 from app.planning.assessment import derive_feasibility_statuses
+from app.planning.live_observations import (
+    as_agent_observations,
+    collect_live_planning_observations,
+)
 from app.planning.optimizer import (
     NoFeasiblePlan,
     _canonical_city,
@@ -80,6 +87,48 @@ def append_event(
         session.commit()
 
 
+def _run_multi_agent_product(
+    run_id: str,
+    request: TripRequest,
+    event_sink: Any,
+    cancel_check: Any,
+    *,
+    resume: bool,
+) -> dict[str, Any]:
+    os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
+    with psycopg.connect(
+        _checkpoint_dsn(settings.database_connection_url),
+        autocommit=True,
+        row_factory=dict_row,
+        connect_timeout=5,
+    ) as connection:
+        checkpointer = PostgresSaver(connection)
+        checkpointer.setup()
+        solver_configuration = PlannerSolverConfiguration(
+            time_limit_seconds=settings.solver_time_limit_seconds,
+            workers=settings.solver_workers,
+            random_seed=settings.solver_random_seed,
+        )
+        live_settings = settings if settings.model_provider in LIVE_MODEL_PROVIDERS else None
+        return run_multi_agent_pattern(
+            request.planning_strategy,
+            request,
+            max_tool_calls=settings.max_tool_calls,
+            max_agent_calls=max(8, settings.max_steps * 2),
+            max_supervisor_turns=max(4, settings.max_steps),
+            worker_timeout_ms=max(1000, settings.timeout_seconds * 1000),
+            max_model_calls=max(1, settings.max_steps),
+            cancel_check=cancel_check,
+            solver_configuration=solver_configuration,
+            live_model_settings=live_settings,
+            live_run_id=run_id if live_settings is not None else None,
+            event_sink=event_sink,
+            checkpointer=checkpointer,
+            thread_id=run_id,
+            resume=resume,
+        )
+
+
 def run_agent_task(
     run_id_text: str,
     trip_id_text: str,
@@ -90,6 +139,8 @@ def run_agent_task(
     run_id = UUID(run_id_text)
     trip_id = UUID(trip_id_text)
     started = time.perf_counter()
+    external_observations = []
+    strategy = "SINGLE_AGENT_LANGGRAPH"
     if resume:
         mark_reserved_calls_unknown(run_id)
     with SessionLocal() as session:
@@ -97,6 +148,7 @@ def run_agent_task(
         trip = session.get(Trip, trip_id)
         if not run or not trip:
             return
+        strategy = run.strategy
         if run.model_provider != settings.model_provider or run.model_name != settings.model_name:
             run.status = "failed"
             run.failure_reason = "Model provider or model name changed after this run was queued; start a new run."
@@ -113,10 +165,45 @@ def run_agent_task(
         run.failure_reason = None
         run.cancel_requested = False if resume else run.cancel_requested
         trip.status = "planning"
-        request = TripRequest.model_validate(run.final_result_json["request"] if resume and run.final_result_json and "request" in run.final_result_json else trip.request_json)
+        previous_result = run.final_result_json or {}
+        request = TripRequest.model_validate(previous_result["request"] if resume and "request" in previous_result else trip.request_json)
+        trip_revision_number = run.trip_revision
+        if resume:
+            external_observations = previous_result.get("external_observations", [])
         session.commit()
 
-    append_event(run_id, "run.started", "runtime", "LangGraph planning run started.", {"trip_id": str(trip_id), "revision": run.trip_revision})
+    if not resume:
+        external_observations = [
+            item.model_dump(mode="json")
+            for item in collect_live_planning_observations(request)
+        ]
+        if external_observations:
+            with SessionLocal() as session:
+                run = session.get(AgentRun, run_id)
+                if run is not None:
+                    run.final_result_json = {"external_observations": external_observations}
+                    session.commit()
+
+    if external_observations:
+        append_event(
+            run_id,
+            "planning.external_observations",
+            "planning_context",
+            "Read-only route and weather evidence was attached separately from simulated solver inputs.",
+            {
+                "items": [
+                    {
+                        "purpose": item.get("purpose"),
+                        "status": item.get("status"),
+                        "provider": (item.get("observation") or {}).get("provider"),
+                        "solver_effect": item.get("solver_effect", "ADVISORY_ONLY"),
+                    }
+                    for item in external_observations
+                ]
+            },
+        )
+
+    append_event(run_id, "run.started", "runtime", "LangGraph planning run started.", {"trip_id": str(trip_id), "revision": trip_revision_number})
 
     def event_sink(event_type: str, node: str, message: str, data: dict[str, Any]) -> None:
         append_event(run_id, event_type, node, message, data)
@@ -127,15 +214,26 @@ def run_agent_task(
             return current is None or current.cancel_requested
 
     try:
-        result = run_graph(
-            str(run_id),
-            str(trip_id),
-            request,
-            event_sink,
-            cancel_check,
-            resume=resume,
-            research_simulation=research_simulation,
-        )
+        if strategy in MULTI_AGENT_PATTERNS:
+            result = _run_multi_agent_product(
+                str(run_id), request, event_sink, cancel_check, resume=resume
+            )
+        else:
+            result = run_graph(
+                str(run_id),
+                str(trip_id),
+                request,
+                event_sink,
+                cancel_check,
+                resume=resume,
+                research_simulation=research_simulation,
+                initial_observations=as_agent_observations(
+                    [
+                        LivePlanningObservation.model_validate(item)
+                        for item in external_observations
+                    ]
+                ),
+            )
     except Exception as exc:
         reason = str(exc).strip() or exc.__class__.__name__
         latency_ms = int((time.perf_counter() - started) * 1000)
@@ -159,6 +257,8 @@ def run_agent_task(
     latency_ms = int((time.perf_counter() - started) * 1000)
     failure_reason = result.get("failure_reason")
     itinerary = result.get("itinerary") or None
+    if isinstance(itinerary, dict) and external_observations:
+        itinerary["external_observations"] = external_observations
     with SessionLocal() as session:
         run = session.get(AgentRun, run_id)
         trip = session.get(Trip, trip_id)
@@ -174,6 +274,13 @@ def run_agent_task(
             "missing_information": result.get("missing_information", []),
             "assumptions": result.get("assumptions", []),
             "candidate_cities": result.get("candidate_cities", []),
+            "reflection_history": result.get("reflection_history", []),
+            "candidate_history": result.get("candidate_history", []),
+            "worker_results": result.get("worker_results", []),
+            "worker_assembly": result.get("assembly", {}),
+            "agent_call_count": result.get("agent_call_count", 0),
+            "supervisor_turn_count": result.get("supervisor_turn_count", 0),
+            "external_observations": external_observations,
         }
         run.failure_reason = (failure_reason or "")[:1000] or None
         run.finished_at = datetime.now(timezone.utc) if status != "cancelled" else None

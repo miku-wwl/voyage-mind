@@ -57,6 +57,7 @@ from app.tools.simulated_environment import CITY_POINTS
 from scripts.run_live_planning_comparison import (
     _balance_check,
     _finish_run,
+    _model_catalog_check,
     _model_evidence,
 )
 
@@ -107,6 +108,11 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _normalized_text_sha256(path: Path) -> str:
+    """Hash text assets consistently across LF and Windows CRLF checkouts."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def _git_state() -> tuple[str, bool]:
     sha = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, check=True, capture_output=True, text=True
@@ -120,7 +126,7 @@ def _git_state() -> tuple[str, bool]:
 
 
 def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
-    raw = PROTOCOL_PATH.read_bytes()
+    raw = PROTOCOL_PATH.read_bytes().replace(b"\r\n", b"\n")
     digest = hashlib.sha256(raw).hexdigest()
     if digest != EXPECTED_PROTOCOL_SHA256:
         raise RuntimeError("The registered Gate E protocol differs from the committed runner protocol.")
@@ -143,7 +149,7 @@ def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
         != Decimal(str(EMBEDDING_MIN_SIMILARITY))
     ):
         raise RuntimeError("Gate E runner limits differ from the committed preregistration.")
-    context_hash = _sha256(CONTEXT_FIXTURE_PATH)
+    context_hash = _normalized_text_sha256(CONTEXT_FIXTURE_PATH)
     if context_hash != EXPECTED_CONTEXT_FIXTURE_SHA256:
         raise RuntimeError("The historical memory context fixture changed after registration.")
     if protocol.get("context_fixture_source", {}).get("sha256") != context_hash:
@@ -343,7 +349,8 @@ def _preflight(configured: Settings) -> dict[str, Any]:
         raise RuntimeError("Existing Gate E PostgreSQL batch has reserved or unknown cost.")
     if Decimal(existing["estimated_cost_usd"]) > BATCH_CAP_USD:
         raise RuntimeError("Existing Gate E PostgreSQL batch exceeds its preregistered limit.")
-    balance, _balance_equivalent = _balance_check(configured)
+    model_catalog = _model_catalog_check(configured)
+    balance, _balance_equivalent = _balance_check(configured, batch_cap_usd=BATCH_CAP_USD)
     return {
         "provider": "DEEPSEEK_API",
         "official_endpoint": "https://api.deepseek.com",
@@ -354,6 +361,7 @@ def _preflight(configured: Settings) -> dict[str, Any]:
         "account_console_accessed": False,
         "deepseek_workbench_accessed": False,
         "top_up_or_payment_setting_changed": False,
+        "official_read_only_model_catalog_check": model_catalog,
         "official_read_only_balance_check": balance,
         "local_embedding_model": {
             "id": MODEL_ID,
@@ -1194,7 +1202,10 @@ def main() -> int:
     bundle["finished_at"] = datetime.now(timezone.utc).isoformat()
     bundle["database_batch_ledger_after"] = _batch_snapshot()
     try:
-        post_balance, _post_balance_equivalent = _balance_check(configured)
+        post_balance, _post_balance_equivalent = _balance_check(
+            configured,
+            batch_cap_usd=BATCH_CAP_USD,
+        )
         bundle["execution_balance_check_after"] = {
             **post_balance,
             "balance_amount_persisted": False,

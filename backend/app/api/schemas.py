@@ -22,6 +22,14 @@ class TripPatch(BaseModel):
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     budget_total_minor: int | None = Field(default=None, gt=0, le=100_000_000)
     transportation: Literal["driving", "public_transit", "flight", "mixed"] | None = None
+    planning_strategy: Literal[
+        "SINGLE_AGENT_LANGGRAPH",
+        "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "MULTI_AGENT_PARALLEL_RESEARCH",
+    ] | None = None
+    include_live_observations: bool | None = None
+    reflection_rounds: int | None = Field(default=None, ge=0, le=2)
     travel_style: str | None = Field(default=None, max_length=80)
     accommodation_preference: str | None = Field(default=None, max_length=80)
     max_daily_driving_minutes: int | None = Field(default=None, ge=0, le=600)

@@ -1,0 +1,344 @@
+{
+  "captured_at_utc": "2026-12-07T15:48:24.683520+00:00",
+  "source_git_sha": "0c67fbbf242c91c3a2e9290ac9677c4737139393",
+  "purpose": "single low-volume, read-only route/weather integration smoke",
+  "trip": {
+    "origin": "Auckland",
+    "destination": "Rotorua",
+    "start_date": "2026-12-09",
+    "end_date": "2026-12-10"
+  },
+  "model_calls": 0,
+  "paid_calls": 0,
+  "bookings_or_payments": 0,
+  "solver_effect": "ADVISORY_ONLY",
+  "observations": [
+    {
+      "purpose": "route",
+      "subject": {
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "scope": "primary_origin_to_destination_transfer"
+      },
+      "status": "succeeded",
+      "observation": {
+        "provider": "osrm_demo",
+        "capability": "driving_route",
+        "availability": "AVAILABLE",
+        "data_mode": "LIVE_READ_ONLY_DATA",
+        "requested_at": "2026-12-07T15:48:22.820443Z",
+        "retrieved_at": "2026-12-07T15:48:23.970287Z",
+        "request_parameters": {
+          "overview": "simplified",
+          "geometries": "geojson",
+          "steps": "false"
+        },
+        "coordinates": {
+          "origin_latitude": -36.849166666,
+          "origin_longitude": 174.765277777,
+          "destination_latitude": -38.137777777,
+          "destination_longitude": 176.251388888
+        },
+        "units": {},
+        "source_uri": "https://router.project-osrm.org/route/v1/driving/174.765277777,-36.849166666;176.251388888,-38.137777777",
+        "source_title": "OSRM driving route over OpenStreetMap data",
+        "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+        "attribution": "© OpenStreetMap contributors (ODbL); routing by OSRM",
+        "cache_ttl_seconds": 3600,
+        "cache_hit": false,
+        "cache_age_seconds": null,
+        "freshness": "FRESH",
+        "forecast_window": null,
+        "data": {
+          "distance_m": 226712,
+          "duration_seconds": 10370,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                174.765232,
+                -36.849156
+              ],
+              [
+                174.76862,
+                -36.867679
+              ],
+              [
+                174.847079,
+                -36.92272
+              ],
+              [
+                174.863125,
+                -36.959961
+              ],
+              [
+                174.904554,
+                -37.011331
+              ],
+              [
+                174.910641,
+                -37.040893
+              ],
+              [
+                174.984012,
+                -37.165863
+              ],
+              [
+                174.983005,
+                -37.193098
+              ],
+              [
+                175.038065,
+                -37.255245
+              ],
+              [
+                175.06675,
+                -37.307052
+              ],
+              [
+                175.062794,
+                -37.338305
+              ],
+              [
+                175.121006,
+                -37.404261
+              ],
+              [
+                175.126778,
+                -37.427861
+              ],
+              [
+                175.151398,
+                -37.444426
+              ],
+              [
+                175.166223,
+                -37.508081
+              ],
+              [
+                175.190801,
+                -37.532703
+              ],
+              [
+                175.185618,
+                -37.579134
+              ],
+              [
+                175.206029,
+                -37.59891
+              ],
+              [
+                175.210274,
+                -37.676924
+              ],
+              [
+                175.293228,
+                -37.72635
+              ],
+              [
+                175.349075,
+                -37.797759
+              ],
+              [
+                175.344267,
+                -37.818336
+              ],
+              [
+                175.405597,
+                -37.867049
+              ],
+              [
+                175.475166,
+                -37.870312
+              ],
+              [
+                175.587531,
+                -37.945363
+              ],
+              [
+                175.628037,
+                -37.952071
+              ],
+              [
+                175.667949,
+                -37.941826
+              ],
+              [
+                175.707955,
+                -37.984261
+              ],
+              [
+                175.728533,
+                -37.985774
+              ],
+              [
+                175.74483,
+                -37.973901
+              ],
+              [
+                175.818137,
+                -38.00089
+              ],
+              [
+                175.844877,
+                -37.991087
+              ],
+              [
+                175.870777,
+                -38.000797
+              ],
+              [
+                175.903073,
+                -38.000182
+              ],
+              [
+                175.9723,
+                -38.02985
+              ],
+              [
+                176.051573,
+                -38.038381
+              ],
+              [
+                176.121975,
+                -38.071689
+              ],
+              [
+                176.174429,
+                -38.072617
+              ],
+              [
+                176.192442,
+                -38.087066
+              ],
+              [
+                176.214199,
+                -38.089242
+              ],
+              [
+                176.235197,
+                -38.136372
+              ],
+              [
+                176.251424,
+                -38.137779
+              ]
+            ]
+          },
+          "geometry_truncated": false,
+          "geometry_status": "COMPLETE",
+          "geometry_notice": "Simplified road geometry returned by OSRM.",
+          "route_type": "REAL_ROUTED_GEOMETRY"
+        },
+        "error": null,
+        "limitations": [
+          "The public OSRM demo is limited to light use at no more than one request per second.",
+          "Provider outputs are external observations and are not merged into fixture itinerary estimates."
+        ],
+        "request_duration_ms": 1150
+      },
+      "note": "Read-only route evidence for the primary transfer; the itinerary solver still uses simulated distances and times.",
+      "solver_effect": "ADVISORY_ONLY"
+    },
+    {
+      "purpose": "weather",
+      "subject": {
+        "destination": "Rotorua",
+        "start_date": "2026-12-09",
+        "end_date": "2026-12-10"
+      },
+      "status": "succeeded",
+      "observation": {
+        "provider": "open_meteo",
+        "capability": "weather_forecast",
+        "availability": "AVAILABLE",
+        "data_mode": "LIVE_READ_ONLY_DATA",
+        "requested_at": "2026-12-07T15:48:23.970634Z",
+        "retrieved_at": "2026-12-07T15:48:24.682680Z",
+        "request_parameters": {
+          "latitude": -38.137777777,
+          "longitude": 176.251388888,
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+          "forecast_days": 4,
+          "timezone": "auto",
+          "temperature_unit": "celsius",
+          "models": "best_match"
+        },
+        "coordinates": {
+          "latitude": -38.137777777,
+          "longitude": 176.251388888
+        },
+        "units": {
+          "temperature": "°C",
+          "precipitation_probability": "%"
+        },
+        "source_uri": "https://api.open-meteo.com/v1/forecast",
+        "source_title": "Open-Meteo weather forecast",
+        "license": "CC BY 4.0",
+        "attribution": "Weather data by Open-Meteo; underlying sources vary by forecast model.",
+        "cache_ttl_seconds": 900,
+        "cache_hit": false,
+        "cache_age_seconds": null,
+        "freshness": "FRESH",
+        "forecast_window": {
+          "start": "2026-12-08",
+          "end": "2026-12-11"
+        },
+        "data": {
+          "latitude": -38.13708,
+          "longitude": 176.23988,
+          "timezone": "Pacific/Auckland",
+          "elevation_m": 291.0,
+          "daily": [
+            {
+              "date": "2026-12-08",
+              "weather_code": 51,
+              "temperature_2m_max": 21.8,
+              "temperature_2m_min": 15.1,
+              "precipitation_probability_max": 27
+            },
+            {
+              "date": "2026-12-09",
+              "weather_code": 51,
+              "temperature_2m_max": 19.7,
+              "temperature_2m_min": 10.9,
+              "precipitation_probability_max": 78
+            },
+            {
+              "date": "2026-12-10",
+              "weather_code": 53,
+              "temperature_2m_max": 19.3,
+              "temperature_2m_min": 12.6,
+              "precipitation_probability_max": 61
+            },
+            {
+              "date": "2026-12-11",
+              "weather_code": 95,
+              "temperature_2m_max": 20.6,
+              "temperature_2m_min": 15.7,
+              "precipitation_probability_max": 85
+            }
+          ],
+          "forecast_window_start": "2026-12-08",
+          "forecast_window_end": "2026-12-11",
+          "requested_trip_date_range": {
+            "start": "2026-12-09",
+            "end": "2026-12-10"
+          },
+          "trip_dates_covered": [
+            "2026-12-09",
+            "2026-12-10"
+          ]
+        },
+        "error": null,
+        "limitations": [
+          "The free tier has provider-defined rate limits; VoyageMind caps this app to 100 requests per provider per day.",
+          "Provider outputs are external observations and are not merged into fixture itinerary estimates."
+        ],
+        "request_duration_ms": 712
+      },
+      "note": "Forecast values are short-lived model estimates. The app keeps them separate from the solver and marks dates outside the forecast window as uncovered.",
+      "solver_effect": "ADVISORY_ONLY"
+    }
+  ]
+}

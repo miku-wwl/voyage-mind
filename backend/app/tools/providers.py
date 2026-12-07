@@ -154,7 +154,7 @@ class TravelProviderRegistry:
                 "terms_url": OPEN_METEO_PRICING,
                 "license": "Weather data CC BY 4.0; attribution required",
                 "commercial_use": "Free endpoint is for non-commercial evaluation/prototyping; commercial use needs a paid licence.",
-                "rate_limit": "Free tier limits apply; this app caps calls at 100/provider/day.",
+                "rate_limit": "Free non-commercial tier limits apply; this app caps calls at 100/provider/day and forecasts at 16 days.",
                 "cache_ttl_seconds": 900,
             },
         ]
@@ -235,8 +235,8 @@ class TravelProviderRegistry:
 
     def weather(self, latitude: float, longitude: float, forecast_days: int = 3) -> ProviderObservation:
         self._validate_coordinates(latitude, longitude)
-        if not 1 <= forecast_days <= 7:
-            raise ValueError("forecast_days must be between 1 and 7")
+        if not 1 <= forecast_days <= 16:
+            raise ValueError("forecast_days must be between 1 and 16")
         params = {
             "latitude": latitude,
             "longitude": longitude,

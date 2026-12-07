@@ -31,7 +31,7 @@ class RouteRequest(BaseModel):
 class WeatherRequest(BaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
-    forecast_days: int = Field(default=3, ge=1, le=7)
+    forecast_days: int = Field(default=3, ge=1, le=16)
 
 
 @router.get("")

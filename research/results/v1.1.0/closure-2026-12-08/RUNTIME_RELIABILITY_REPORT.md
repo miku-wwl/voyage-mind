@@ -7,12 +7,12 @@ The live model path now reserves against project, run, and batch caps before inv
 ## Acceptance evidence
 
 - Dedicated PostgreSQL migration and historical usage import reached head `20261207_0006`; import was idempotent.
-- Backend regression: `217 passed` against the dedicated closure database. GitHub CI independently passed the PostgreSQL integration suite after the manifest digest was made independent of checkout line endings.
+- Backend regression on the current research branch: `237 passed` at source `99f1df02dbb0ef64bd0ed2c85a3bd629715a3139` against isolated `voyagemind_closure_test_20261208e`; Ruff, mypy and Alembic check passed. GitHub CI for this newer branch is pending.
 - Ruff: passed for `app`, `tests`, and `scripts`.
-- Mypy: passed for 52 application source files.
+- Mypy: passed for 54 source files.
 - Browser/API E2E: passed using fixture model and simulated travel data. Trip creation, revision, completed run, and infeasible request persisted after API restart.
-- No live provider call occurred in the closure; live failure modes were covered with mocked provider responses and PostgreSQL concurrency tests.
-- Exact PR head `6cc77496e728b0b5ef071fef149226c5a25acfa2` also passed GitHub CI, including migrations, PostgreSQL integration, browser restart persistence, and container runtime health.
+- The backend regression suite used fixture/simulated mode and made no live provider calls. Separately, the bounded DSPy research runs issued 122 DeepSeek API requests under their registered run/batch caps; those costs and response evidence are reported in `DSPY_OPTIMIZATION_RESULTS.json` and `COST_RECONCILIATION.json`.
+- PR #10 head `6cc77496e728b0b5ef071fef149226c5a25acfa2` was merged after CI passed migrations, PostgreSQL integration, browser restart persistence, and container runtime health. This does not constitute CI for the current research branch.
 
 ## Limits
 

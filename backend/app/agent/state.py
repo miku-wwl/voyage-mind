@@ -23,6 +23,8 @@ class AgentState(TypedDict, total=False):
     assumptions: list[str]
     itinerary: dict[str, Any]
     validation_results: list[dict[str, Any]]
+    reflection_history: list[dict[str, Any]]
+    candidate_history: list[dict[str, Any]]
     missing_information: list[str]
     replan_count: int
     status: str

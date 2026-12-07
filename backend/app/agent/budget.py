@@ -12,7 +12,11 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from app.agent.usage_ledger import append_usage_event, canonical_json
+from app.agent.usage_ledger import (
+    append_usage_event,
+    canonical_json,
+    verify_usage_ledger_chain,
+)
 from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
@@ -21,6 +25,7 @@ from app.persistence.models import (
     ModelBudgetBatch,
     ModelBudgetCampaign,
     ModelCallAttempt,
+    ModelUsageLedgerEvent,
 )
 
 USD_QUANTUM = Decimal("0.000001")
@@ -147,6 +152,18 @@ def reserve_model_call(
             if Decimal(campaign.unknown_cost_usd or 0) > 0:
                 raise ModelBudgetError(
                     "Provider has unresolved historical usage; live calls remain blocked."
+                )
+            usage_events = session.scalars(
+                select(ModelUsageLedgerEvent)
+                .where(
+                    ModelUsageLedgerEvent.campaign_id == campaign.campaign_id,
+                    ModelUsageLedgerEvent.provider == campaign.provider,
+                )
+                .order_by(ModelUsageLedgerEvent.event_sequence)
+            ).all()
+            if not verify_usage_ledger_chain(usage_events):
+                raise ModelBudgetError(
+                    "Provider usage ledger failed integrity verification; live calls remain blocked."
                 )
             campaign_used = (
                 Decimal(campaign.estimated_cost_usd or 0)

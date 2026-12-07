@@ -3,11 +3,17 @@ from __future__ import annotations
 from datetime import date as Date
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DataMode = Literal["SIMULATED_DATA", "STATIC_REFERENCE_DATA", "LIVE_READ_ONLY_DATA"]
+PlanningStrategy = Literal[
+    "SINGLE_AGENT_LANGGRAPH",
+    "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+    "MULTI_AGENT_SUPERVISOR_WORKERS",
+    "MULTI_AGENT_PARALLEL_RESEARCH",
+]
 AgentStatus = Literal[
     "queued", "running", "awaiting_clarification", "completed", "failed", "cancelled"
 ]
@@ -32,6 +38,9 @@ class TripRequest(BaseModel):
     currency: str = Field(default="NZD", pattern=r"^[A-Z]{3}$")
     budget_total_minor: int | None = Field(default=None, gt=0, le=100_000_000)
     transportation: Literal["driving", "public_transit", "flight", "mixed"] = "driving"
+    planning_strategy: PlanningStrategy = "SINGLE_AGENT_LANGGRAPH"
+    include_live_observations: bool = False
+    reflection_rounds: int = Field(default=0, ge=0, le=2)
     travel_style: str = Field(default="balanced", max_length=80)
     accommodation_preference: str = Field(default="flexible", max_length=80)
     max_daily_driving_minutes: int | None = Field(default=240, ge=0, le=600)
@@ -44,6 +53,8 @@ class TripRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_dates(self) -> "TripRequest":
+        if self.planning_strategy.startswith("MULTI_AGENT_") and self.reflection_rounds:
+            raise ValueError("Reflection rounds can only be used with the single-agent LangGraph strategy")
         if self.start_date and self.end_date:
             if self.end_date < self.start_date:
                 raise ValueError("end_date must be on or after start_date")
@@ -140,6 +151,17 @@ class ConstraintAssessment(BaseModel):
     evidence: list[str] = Field(default_factory=list)
 
 
+class LivePlanningObservation(BaseModel):
+    """A short-lived public-provider observation kept separate from solver inputs."""
+
+    purpose: Literal["route", "weather"]
+    subject: dict[str, str] = Field(default_factory=dict)
+    status: Literal["succeeded", "unavailable", "disabled", "skipped"]
+    observation: dict[str, Any] | None = None
+    note: str | None = None
+    solver_effect: Literal["ADVISORY_ONLY"] = "ADVISORY_ONLY"
+
+
 SolverOutcome = Literal[
     "OPTIMAL",
     "FEASIBLE",
@@ -182,6 +204,7 @@ class TripItinerary(BaseModel):
     assumptions: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     sources: list[SourceReference] = Field(default_factory=list)
+    external_observations: list[LivePlanningObservation] = Field(default_factory=list)
     geojson: dict
     data_mode: DataMode
 

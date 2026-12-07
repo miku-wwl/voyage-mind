@@ -86,11 +86,15 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
     StrategySpec(
         id="REFLECTION",
         label="Validator-guided reflection",
-        implementation="DESIGN_ONLY",
+        implementation="IMPLEMENTED",
         requires_model=True,
         uses_tools=False,
         uses_solver=False,
-        execution_note="Bounded model revision from independent validator feedback is not implemented yet.",
+        execution_note=(
+            "A request can enable one or two bounded revision rounds. Each failed candidate is preserved with "
+            "independent validator feedback; revised reference-city IDs are schema-checked, re-solved, and revalidated. "
+            "Fixture mode exercises the same control flow without claiming model reasoning."
+        ),
     ),
     StrategySpec(
         id="HYBRID_LLM_OR_TOOLS",
