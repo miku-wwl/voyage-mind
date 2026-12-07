@@ -1,0 +1,21 @@
+{
+  "local_build": "PASSED",
+  "images": [
+    {
+      "tag": "voyage-mind-backend:latest",
+      "build_status": "PASSED"
+    },
+    {
+      "tag": "voyage-mind-frontend:latest",
+      "build_status": "PASSED"
+    }
+  ],
+  "published": false,
+  "registry": "Docker Hub",
+  "registry_push_rights": "NOT_VERIFIED",
+  "push_attempted": false,
+  "image_vulnerability_scan": "NOT_RUN_LOCAL_SCANNERS_UNAVAILABLE",
+  "prior_scan_evidence": "v0.5.0 acceptance recorded eight low-severity OS-package findings without a scanner-provided fixed version; that result is not a scan of these newly built images.",
+  "persistent_cloud_resources": false,
+  "decision": "Keep images local; do not claim registry publication or current image scan acceptance."
+}

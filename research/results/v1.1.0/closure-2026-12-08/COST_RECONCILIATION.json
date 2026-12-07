@@ -1,0 +1,50 @@
+{
+  "as_of_client_date": "2026-12-08",
+  "deepseek": {
+    "access_mode": "API_ONLY",
+    "workbench_or_console_accessed": false,
+    "historical_model_calls": 218,
+    "historical_input_tokens": 476555,
+    "historical_output_tokens": 57661,
+    "historical_estimated_cost_usd": "0.212263",
+    "closure_completion_requests": 0,
+    "closure_estimated_new_cost_usd": "0.000000",
+    "authorized_cumulative_estimate_ceiling_usd": "1.000000",
+    "cumulative_estimate_headroom_usd": "0.787737",
+    "registered_minimum_experiment_cap_usd": "0.001800",
+    "required_read_only_balance_cushion_usd": "0.003600",
+    "api_models_preflight": "HTTP_200_MODEL_AVAILABLE",
+    "api_balance_preflight": "HTTP_200_INSUFFICIENT_FOR_REGISTERED_CAP_WITH_2X_CUSHION",
+    "exact_balance_disclosed": false,
+    "reserved_usd": "0.000000",
+    "unknown_usd": "0.000000",
+    "transaction_level_billing": "NOT_AVAILABLE_FROM_RECORDED_API_EVIDENCE",
+    "automatic_top_up_setting": "NOT_EXPOSED_BY_READ_ONLY_API"
+  },
+  "aws": {
+    "authorized_incremental_ceiling_usd": "5.000000",
+    "operational_cap_usd": "4.000000",
+    "protected_reserve_usd": "1.000000",
+    "prior_cost_explorer_estimate_usd": "0.040000",
+    "prior_bedrock_unknown_usage_usd": "0.011583",
+    "prior_conservative_incremental_estimate_usd": "0.051583",
+    "closure_aws_calls": 0,
+    "closure_estimated_new_cost_usd": "0.000000",
+    "operational_cap_headroom_usd": "3.948417",
+    "protected_reserve_touched": false,
+    "final_billing_status": "PENDING",
+    "persistent_resources_created": false
+  },
+  "travel_services": {
+    "paid_api_calls": 0,
+    "bookings": 0,
+    "payments": 0
+  },
+  "training": {
+    "model_calls": 0,
+    "model_weight_updates": 0,
+    "gpu_or_cloud_training": false,
+    "cpu_policy_learning_model_cost_usd": "0.000000"
+  },
+  "accounting_note": "The imported DeepSeek totals are token-price estimates, not provider transaction records. AWS unknown usage remains conservatively reserved until final billing evidence exists."
+}

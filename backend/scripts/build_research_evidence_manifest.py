@@ -139,7 +139,8 @@ def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
                 (
                     str(child).lower()
                     for key, child in value.items()
-                    if str(key).lower() in {"source_git_sha", "observed_source_git_sha"}
+                    if str(key).lower()
+                    in {"source_git_sha", "observed_source_git_sha", "baseline_main_sha"}
                     and isinstance(child, str)
                     and HASH_VALUE.fullmatch(child)
                 ),

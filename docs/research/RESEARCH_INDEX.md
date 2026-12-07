@@ -23,6 +23,8 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 
 The current v2.0 research branch also remains `PARTIAL_GO`, not a completed v2.0.0 release: DeepSeek Gate A passed, Gates B–D produced bounded results with documented limitations, Gate E stopped partial after every registered case had been exposed, and DSPy stayed preparation-only. AWS Bedrock Gate A remains `NO_GO`; the two request attempts retain unknown usage and final billing is pending. No model weights, GPU/cloud training, paid travel calls, or persistent AWS resources were used.
 
+The 2026-12-08 final closure adds a project-wide cumulative usage ledger, local reliability/security acceptance, a fresh three-seed CPU policy study, and browser/runtime evidence. It remains `PARTIAL_GO`: this closure made zero billable DeepSeek requests, opened no held-out data, ran no DSPy optimization or weight training, and did not publish container images. See [`closure-2026-12-08`](../../research/results/v1.1.0/closure-2026-12-08/RESEARCH_INDEX.md) for the dated evidence package and [`closure-2026-12-08/FINAL_ACCEPTANCE.json`](../../research/results/v1.1.0/closure-2026-12-08/FINAL_ACCEPTANCE.json) for machine-readable gates.
+
 ## Start here
 
 - [Research results](RESEARCH_RESULTS.md) summarizes the frozen findings and the negative results.
@@ -34,6 +36,7 @@ The current v2.0 research branch also remains `PARTIAL_GO`, not a completed v2.0
 - [AWS Bedrock Gate A correction addendum](v1.1.0-bedrock-gate-a-correction-addendum.md) records the one bounded retry after Nova schema normalization and restoration of its unknown-cost ledger hold; it also returned `NO_GO`.
 - [CPU contextual policy-learning pilot](v2.0-cpu-policy-learning-pilot.md) records the preregistered offline experiment, its zero-exploration negative result, and reproducible runner.
 - [Agent Lightning feasibility and native rollout probe](v2.0-agent-lightning-feasibility.md) records current official requirements, local runtime inspection, the preregistered CPU rollout, and the blocked training scope.
+- [2026-12-08 final closure](../../research/results/v1.1.0/closure-2026-12-08/RESEARCH_INDEX.md) records cumulative budget reconciliation, local engineering checks, the CPU policy rerun, visual/browser evidence, and unresolved release gates.
 - [Gate E memory and multi-agent live protocol](v2.0-memory-multiagent-live-protocol.md) records the frozen stage limits and execution gates; the [local embedding diagnostic](../../research/results/v1.1.0/MEMORY_EMBEDDING_OFFLINE_DIAGNOSTIC_V1.json) uses no model/API calls.
 - [Gate E V2 correction amendment](v2.0-memory-multiagent-live-v2-amendment.md) records the separate, unexposed correction batch after the V1 pre-provider stop.
 - [Gate E V2 post-run audit](../../research/results/v1.1.0/GATE_E_V2_POST_RUN_AUDIT.md) reconciles its four calls, schema failure, and zero unknown usage.

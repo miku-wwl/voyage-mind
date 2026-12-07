@@ -1,0 +1,14 @@
+{
+  "native_local_rollout_integration": "PRIOR_BOUNDED_PASS",
+  "evidence": [
+    "../AGENT_LIGHTNING_NATIVE_ROLLOUT.json",
+    "../AGENT_LIGHTNING_NATIVE_ROLLOUT_INITIAL.json",
+    "../../../../docs/research/v2.0-agent-lightning-feasibility.md"
+  ],
+  "native_optimization": "NOT_EXECUTED",
+  "model_weight_training": "NOT_EXECUTED",
+  "model_request_trajectory_available": false,
+  "gpu_or_cloud_training": false,
+  "new_model_calls": 0,
+  "interpretation": "The prior local CPU probe exercised Agent Lightning rollout/event integration with the deterministic VoyageMind solver and an in-memory store. It did not run an optimizer or update model weights. The separate CPU LinUCB study is not Agent Lightning training."
+}
