@@ -27,4 +27,4 @@ class DirectPlanProposal(BaseModel):
     unknown_constraints_preserved: list[
         Literal["REAL_ROUTE_GEOMETRY", "LIVE_PRICE", "LIVE_AVAILABILITY"]
     ] = Field(default_factory=list, max_length=3)
-    summary: str = Field(min_length=1, max_length=500, description="Brief user-facing summary, not chain-of-thought.")
+    summary: str = Field(min_length=1, max_length=1200, description="Concise user-facing summary, not chain-of-thought.")

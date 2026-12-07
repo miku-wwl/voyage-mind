@@ -4,6 +4,9 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pytest
+from pydantic import ValidationError
+
 from app.agent.plan_schemas import DirectPlanProposal, PlanDayProposal
 from app.domain.schemas import TripRequest
 from app.evaluation.planning_strategies import (
@@ -97,6 +100,18 @@ def test_direct_proposal_is_evaluated_without_solver_repair() -> None:
     assert result["selected_city_ids"] == ["auckland", "auckland"]
     assert result["unknown_constraint_preservation_count"] == 3
     assert "destination_scope" in {item["name"] for item in result["independent_constraint_checks"]}
+
+
+def test_direct_proposal_summary_limit_fits_registered_output_budget() -> None:
+    accepted = DirectPlanProposal(
+        status="FEASIBLE",
+        days=[],
+        summary="x" * 900,
+    )
+
+    assert len(accepted.summary) == 900
+    with pytest.raises(ValidationError):
+        DirectPlanProposal(status="FEASIBLE", days=[], summary="x" * 1201)
 
 
 def test_direct_infeasible_budget_violation_is_not_repaired() -> None:

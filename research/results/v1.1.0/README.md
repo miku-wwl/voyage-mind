@@ -1,6 +1,6 @@
 # VoyageMind v1.1.0–v2.0 Research Evidence
 
-This folder preserves the authorized real-model Gate A attempts and later research evidence. The initial DeepSeek batches and both AWS Bedrock attempts remain `NO_GO`; a separate bounded DeepSeek Gate A v2 run passed all five registered acceptance checks. Gate B is registered as a six-task pilot. Its first live execution is retained as `PARTIAL_STOPPED`; an adapter correction and a separately labeled retest are documented in the Gate B amendment. Raw results and cumulative usage ledgers are retained below.
+This folder preserves the authorized real-model Gate A attempts and later research evidence. The initial DeepSeek batches and both AWS Bedrock attempts remain `NO_GO`; a separate bounded DeepSeek Gate A v2 run passed all five registered acceptance checks. Gate B is registered as a six-task pilot. Its initial and JSON-mode executions are retained as `PARTIAL_STOPPED`; adapter and schema-limit amendments document the prospective correction run. Raw results and cumulative usage ledgers are retained below.
 
 | File | Contents |
 | --- | --- |
@@ -11,7 +11,10 @@ This folder preserves the authorized real-model Gate A attempts and later resear
 | `DEEPSEEK_MODEL_USAGE_LEDGER.json` | Sanitized cumulative PostgreSQL token/cost summary for the three Gate A batches plus Gate B; provider transaction-level billing is not available from the balance endpoint. |
 | `PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json` | Preserved first Gate B live execution from source commit `8042221af96ec1af2df079c54d990b117302dec2`; SHA-256 `2cd644654d7f05d067ad480f1b3a764ffb753eb8afb2fd5664fa3c1a5cb84642`. One deterministic arm passed; the first direct-plan response settled with known usage but failed structured parsing, so the batch stopped and 22 later arms were blocked. |
 | `PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv` | Row-level export for the first Gate B execution; SHA-256 `31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1`. |
-| `GATE_B_CORRECTION_AMENDMENT.md` | Versioned correction protocol; preserves the initial attempt and registers the JSON Output adapter retest without changing the original six-task dataset. |
+| `PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json` | Preserved JSON-mode correction run from source commit `f4daca51b7861c55d83b8fbc44634d9146c8848e`; SHA-256 `32032b90d94e5612a95470aa6f125e4df2a5dca239b2d4d9fc9a455e470b46a0`. Fourteen arms passed; one output exceeded the 500-character schema summary limit and stopped the batch, with nine later arms blocked. |
+| `PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.csv` | Row-level export for the JSON-mode correction run; SHA-256 `91b4c4d046073a3946665bd2c8cdb2f2084b2e852453c62576f44107ba012cf4`. |
+| `GATE_B_CORRECTION_AMENDMENT.md` | Versioned JSON Output adapter correction protocol; preserves the initial attempt without changing the original six-task dataset. |
+| `GATE_B_SCHEMA_LIMIT_AMENDMENT.md` | Records the measured summary-length failure and registers the 1,200-character schema correction before another live run. |
 | `../../../backend/app/evaluation/datasets/planning-strategy-pilot-v1.json` | Gate B registered synthetic pilot dataset; six paired tasks, three closed-world and three open-world. SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`. |
 | `AWS_LEDGER_RESTORATION.json` | Records the exact restoration of the prior USD `0.005853` AWS `UNKNOWN` attempt from the committed ledger snapshot into the active database before any compatibility retest. |
 | `MODEL_USAGE_LEDGER.json` | Sanitized PostgreSQL snapshot: one `UNKNOWN` attempt, USD `0.005853` held, no reported tokens. |
@@ -46,6 +49,10 @@ The new `planning-strategy-pilot-v1` preregistration defines four independent ar
 ## Gate B initial live execution
 
 The initial execution stopped under the registered no-retry rule after the first direct-plan model response returned no parsed proposal. The deterministic arm passed; 22 subsequent arms were blocked. The response had one request ID and one response ID, 2,178 input tokens and 385 output tokens, and settled estimated usage USD `0.001116`; reserved and unknown costs are both zero. The API balance check remained above its two-times-batch-cap gate after execution. The prior adapter did not persist the visible response or the parsing exception detail, so the exact parse cause is not established; the correction protocol records this evidence gap rather than substituting a cause. See the amendment and immutable raw result above.
+
+## Gate B JSON-mode correction run
+
+The separately labeled JSON-mode run completed 15/24 arms: 14 passed and one failed, so nine later arms were blocked. It recorded 21/21 request and response IDs, 60,799 input tokens, 5,452 output tokens, and USD `0.024793` estimated usage. No usage is pending or unknown. The failed response's sanitized visible JSON exceeded the old 500-character summary limit by 43 characters; offline schema validation and the independent task evaluator both accept that same unmodified response under the prospectively amended 1,200-character maximum, with zero hard-constraint violations. The V2 result remains a failed arm and is not reclassified. A new schema-limit amendment precedes the next run; Gate B cumulative database usage is USD `0.025909` with USD `0.224091` remaining under the same USD `0.25` cap.
 
 ## AWS Bedrock Gate A correction retest
 

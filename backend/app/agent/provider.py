@@ -392,7 +392,8 @@ def propose_live_plan(
             "Never relax a hard constraint. "
             "Use only supplied facts; preserve unknown route geometry, live prices, and live availability. "
             "Do not claim real bookings or current inventory. If infeasible or information is insufficient, "
-            "return that status with no days. The summary is user-facing and must not contain chain-of-thought."
+            "return that status with no days. Keep the user-facing summary concise and at most 1,200 characters; "
+            "it must not contain chain-of-thought."
         ),
     }
     messages = [

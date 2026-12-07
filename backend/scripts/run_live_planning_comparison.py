@@ -45,7 +45,7 @@ from app.tools.registry import TOOL_DATA_MODES, TOOL_REGISTRY
 from app.tools.simulated_environment import CITY_POINTS, normalize_city
 
 STUDY_ID = "planning-strategy-pilot-v1"
-PROMPT_VERSION = "voyagemind-gate-b-planning-strategies-json-v2"
+PROMPT_VERSION = "voyagemind-gate-b-planning-strategies-json-schema-v3"
 EXPECTED_DATASET_SHA256 = "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833"
 MODEL_NAME = "deepseek-flash"
 PRICING_VERSION = "deepseek-official-pricing-2026-12-07-peak"
@@ -79,6 +79,13 @@ PRIOR_RESULT_PATH = (
     / "v1.1.0"
     / "PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json"
 )
+SCHEMA_LIMIT_PRIOR_RESULT_PATH = (
+    REPO_ROOT
+    / "research"
+    / "results"
+    / "v1.1.0"
+    / "PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json"
+)
 BALANCE_ENDPOINT = "https://api.deepseek.com/user/balance"
 STRATEGIES = (
     "DETERMINISTIC_SOLVER",
@@ -96,9 +103,10 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
     parser.add_argument(
         "--execution-label",
-        choices=("INITIAL", "CORRECTION_RETEST"),
+        choices=("INITIAL", "CORRECTION_RETEST", "SCHEMA_LIMIT_RETEST"),
         default="INITIAL",
     )
+    parser.add_argument("--prior-result", type=Path)
     return parser.parse_args()
 
 
@@ -1276,14 +1284,20 @@ def main() -> int:
 
     preflight, pre_balance_equivalent = _preflight_batch(dataset, settings)
     prior_execution: dict[str, str] | None = None
-    if args.execution_label == "CORRECTION_RETEST":
-        if not PRIOR_RESULT_PATH.is_file():
+    if args.execution_label != "INITIAL":
+        default_prior = (
+            SCHEMA_LIMIT_PRIOR_RESULT_PATH
+            if args.execution_label == "SCHEMA_LIMIT_RETEST"
+            else PRIOR_RESULT_PATH
+        )
+        prior_result_path = (args.prior_result or default_prior).resolve()
+        if not prior_result_path.is_file():
             raise SystemExit("A correction retest requires the separately preserved initial result.")
-        if args.output.resolve() == PRIOR_RESULT_PATH.resolve():
-            raise SystemExit("A correction retest cannot overwrite its initial result.")
+        if args.output.resolve() == prior_result_path:
+            raise SystemExit("A correction retest cannot overwrite its prior result.")
         prior_execution = {
-            "result_file": str(PRIOR_RESULT_PATH.resolve()),
-            "sha256": hashlib.sha256(PRIOR_RESULT_PATH.read_bytes()).hexdigest(),
+            "result_file": str(prior_result_path),
+            "sha256": hashlib.sha256(prior_result_path.read_bytes()).hexdigest(),
         }
     run_group_id = str(uuid4())
     bundle: dict[str, Any] = {

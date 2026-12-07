@@ -61,3 +61,21 @@ The initial adapter recorded only the generic harness failure type and did not p
 | Mypy on live comparison runner | Passed, 1 source file |
 | Python bytecode compilation | Passed |
 | Full backend suite after the JSON Output correction | 174 passed, 3 skipped in 33.74 seconds |
+
+## Gate B JSON-mode execution and schema-limit amendment
+
+The JSON-mode retest ran from source `f4daca51b7861c55d83b8fbc44634d9146c8848e`. It completed 15/24 arms: 14 passes, one schema failure, and nine blocked arms. The 21 settled model calls retained 21 request IDs and 21 response IDs, with 60,799 input tokens, 5,452 output tokens, and USD `0.024793` estimated usage. The failed response was preserved in sanitized visible form; the exact Pydantic error was `string_too_long` because its 543-character summary exceeded the 500-character schema maximum. Batch totals, including the initial V1 call, are 22 settled calls, 62,977 input tokens, 5,837 output tokens, USD `0.025909` estimated, and USD `0` reserved or unknown.
+
+Offline-only diagnostic: the unmodified visible response passes `DirectPlanProposal` and the same independent evaluator with a 1,200-character summary limit; it has no hard-constraint violations and preserves all three registered unknowns. V2 remains recorded as failed, and the diagnostic is not used to change its outcome. `GATE_B_SCHEMA_LIMIT_AMENDMENT.md` registers a prospective retest with the larger summary bound and same 600-token output cap.
+
+## Gate B summary-limit correction validation
+
+The prospective schema now allows a concise summary up to 1,200 characters and the prompt states that limit. A focused regression accepts a 900-character summary and rejects 1,201 characters; this does not modify or re-score the V2 result. No paid API call was made during this correction.
+
+| Check | Result |
+| --- | --- |
+| Ruff on backend app, scripts, and tests | Passed |
+| Mypy on backend app | Passed, 49 source files |
+| Mypy on both live runner scripts | Passed, 2 source files |
+| Python bytecode compilation | Passed |
+| Full backend suite | 175 passed, 3 skipped in 29.64 seconds |
