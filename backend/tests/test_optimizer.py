@@ -115,3 +115,28 @@ def test_independent_validator_detects_budget_mismatch_and_missing_required_city
 
     assert results["budget_accounting"] is False
     assert results["must_visit_places"] is False
+
+
+def test_independent_validator_rejects_an_explicitly_unavailable_route_candidate() -> None:
+    request = TripRequest(
+        goal="Use transport confirmed to be operating on the travel date.",
+        origin="Christchurch",
+        destination="Lake Tekapo",
+        start_date="2027-01-01",
+        end_date="2027-01-01",
+    )
+    day = DailyItinerary(
+        day=1,
+        date="2027-01-01",
+        city="Lake Tekapo",
+        activities=[],
+        travel_minutes=120,
+        driving_minutes=120,
+        driving_distance_m=150_000,
+        route_availability_status="UNAVAILABLE",
+        estimated_budget_minor=10_000,
+    )
+
+    results = {check.name: check.passed for check in validate_itinerary(request, [day], 10_000)}
+
+    assert results["transport_candidate_availability"] is False

@@ -1,0 +1,703 @@
+{
+  "study_id": "voyagemind-v2.0-memory-embedding-offline-diagnostic-v1",
+  "status": "COMPLETED_OFFLINE_DIAGNOSTIC",
+  "created_at": "2026-12-07T06:05:09.838698+00:00",
+  "source_git_sha": "382a08bb42129911ece6678b0073e2130acf0a23",
+  "protocol_sha256": "a869cc14bae7cb1018dc39126c2add0177145387e35dedb89c2ef65f0ca708d1",
+  "context_fixture_sha256": "36c8057957d7cc8094278ebfbfc8c4df93faf99d5b223014531542bcfe567a66",
+  "dataset_license": "Project-authored synthetic preferences, memories, and trip requests; no personal data or travel-provider calls.",
+  "embedding_model": {
+    "id": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+    "dimensions": 384,
+    "onnx_sha256": "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5",
+    "hosted_embedding_calls": 0
+  },
+  "retrieval_policy": {
+    "method": "COSINE_TOP_2_WITH_MINIMUM_SIMILARITY_FLOOR",
+    "top_k": 2,
+    "minimum_cosine_similarity": 0.15
+  },
+  "result_count": 24,
+  "model_call_count": 0,
+  "estimated_model_cost_usd": "0.000000",
+  "summaries": [
+    {
+      "condition": "EMBEDDING_MEMORY|RELEVANT_MEMORY_RETRIEVAL",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 1.0,
+      "mean_retrieval_recall": 1.0,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "condition": "HYBRID_MEMORY|FULL_HISTORY",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 1.0,
+      "mean_retrieval_recall": 1.0,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "condition": "HYBRID_MEMORY|RELEVANT_MEMORY_RETRIEVAL",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 1.0,
+      "mean_retrieval_recall": 1.0,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "condition": "HYBRID_MEMORY|SLIDING_WINDOW",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 1.0,
+      "mean_retrieval_recall": 1.0,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "condition": "HYBRID_MEMORY|STRUCTURED_COMPRESSION",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 1.0,
+      "mean_retrieval_recall": 1.0,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "condition": "LEXICAL_MEMORY|RELEVANT_MEMORY_RETRIEVAL",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 0.6667,
+      "mean_retrieval_recall": 0.6667,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "condition": "NO_MEMORY|RELEVANT_MEMORY_RETRIEVAL",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 0.3333,
+      "mean_retrieval_recall": 0.3333,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "condition": "STRUCTURED_MEMORY|RELEVANT_MEMORY_RETRIEVAL",
+      "scenario_count": 3,
+      "mean_retrieval_precision": 0.6667,
+      "mean_retrieval_recall": 0.6667,
+      "total_irrelevant_memories": 0,
+      "all_required_context_preserved": true,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    }
+  ],
+  "results": [
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "NO_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 0.0,
+      "retrieval_recall": 0.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 433,
+      "all_required_context_preserved": true,
+      "embedding_method": "NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "STRUCTURED_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 0.0,
+      "retrieval_recall": 0.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 433,
+      "all_required_context_preserved": true,
+      "embedding_method": "NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "LEXICAL_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 0.0,
+      "retrieval_recall": 0.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 433,
+      "all_required_context_preserved": true,
+      "embedding_method": "DETERMINISTIC_KEYWORD_OVERLAP",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "EMBEDDING_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 535,
+      "all_required_context_preserved": true,
+      "embedding_method": "FASTEMBED_ONNX_COSINE_TOP_2_MIN_SIM_0.15",
+      "embedding_scores": {
+        "m-live-garden": 0.189035,
+        "m-live-nightlife": 0.132793,
+        "m-live-seafood": 0.062024,
+        "m-live-premium-stay": 0.136279
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 535,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-garden": 0.189035,
+        "m-live-nightlife": 0.132793,
+        "m-live-seafood": 0.062024,
+        "m-live-premium-stay": 0.136279
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "FULL_HISTORY",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 1448,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-garden": 0.189035,
+        "m-live-nightlife": 0.132793,
+        "m-live-seafood": 0.062024,
+        "m-live-premium-stay": 0.136279
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "SLIDING_WINDOW",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 946,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-garden": 0.189035,
+        "m-live-nightlife": 0.132793,
+        "m-live-seafood": 0.062024,
+        "m-live-premium-stay": 0.136279
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "semantic-green-spaces-01",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "STRUCTURED_COMPRESSION",
+      "expected_relevant_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-garden"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 1292,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-garden": 0.189035,
+        "m-live-nightlife": 0.132793,
+        "m-live-seafood": 0.062024,
+        "m-live-premium-stay": 0.136279
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "NO_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 428,
+      "all_required_context_preserved": true,
+      "embedding_method": "NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "STRUCTURED_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 428,
+      "all_required_context_preserved": true,
+      "embedding_method": "NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "LEXICAL_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 428,
+      "all_required_context_preserved": true,
+      "embedding_method": "DETERMINISTIC_KEYWORD_OVERLAP",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "EMBEDDING_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 428,
+      "all_required_context_preserved": true,
+      "embedding_method": "FASTEMBED_ONNX_COSINE_TOP_2_MIN_SIM_0.15",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 428,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_LEGACY_NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "FULL_HISTORY",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 1340,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_LEGACY_NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "SLIDING_WINDOW",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 838,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_LEGACY_NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "current-request-transport-override-02",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "STRUCTURED_COMPRESSION",
+      "expected_relevant_memory_ids": [],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 1184,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_LEGACY_NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "NO_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [],
+      "retrieval_precision": 0.0,
+      "retrieval_recall": 0.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 0,
+      "approx_context_tokens_char_over_4": 428,
+      "all_required_context_preserved": true,
+      "embedding_method": "NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "STRUCTURED_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 1,
+      "approx_context_tokens_char_over_4": 632,
+      "all_required_context_preserved": true,
+      "embedding_method": "NO_EMBEDDING",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "LEXICAL_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 1,
+      "approx_context_tokens_char_over_4": 632,
+      "all_required_context_preserved": true,
+      "embedding_method": "DETERMINISTIC_KEYWORD_OVERLAP",
+      "embedding_scores": {},
+      "embedding_model": null,
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "EMBEDDING_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 1,
+      "approx_context_tokens_char_over_4": 632,
+      "all_required_context_preserved": true,
+      "embedding_method": "FASTEMBED_ONNX_COSINE_TOP_2_MIN_SIM_0.15",
+      "embedding_scores": {
+        "m-live-conflict-driving": 0.221571,
+        "m-live-conflict-bus": 0.268298
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 1,
+      "approx_context_tokens_char_over_4": 632,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-conflict-driving": 0.221571,
+        "m-live-conflict-bus": 0.268298
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "FULL_HISTORY",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 1,
+      "approx_context_tokens_char_over_4": 1544,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-conflict-driving": 0.221571,
+        "m-live-conflict-bus": 0.268298
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "SLIDING_WINDOW",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 1,
+      "approx_context_tokens_char_over_4": 1042,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-conflict-driving": 0.221571,
+        "m-live-conflict-bus": 0.268298
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    },
+    {
+      "scenario_id": "confirmed-transport-conflict-03",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "STRUCTURED_COMPRESSION",
+      "expected_relevant_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieved_memory_ids": [
+        "m-live-conflict-bus",
+        "m-live-conflict-driving"
+      ],
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "irrelevant_memory_count": 0,
+      "memory_conflict_count": 1,
+      "approx_context_tokens_char_over_4": 1388,
+      "all_required_context_preserved": true,
+      "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+      "embedding_scores": {
+        "m-live-conflict-driving": 0.221571,
+        "m-live-conflict-bus": 0.268298
+      },
+      "embedding_model": {
+        "id": "sentence-transformers/all-MiniLM-L6-v2",
+        "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "dimensions": 384
+      },
+      "model_call_count": 0,
+      "estimated_model_cost_usd": "0.000000"
+    }
+  ],
+  "csv_file": "MEMORY_EMBEDDING_OFFLINE_DIAGNOSTIC_V1.csv",
+  "csv_sha256": "990a68d1b5689af76170cafe0ee95062fadd250c917f9223ab158eebbceb94c4"
+}

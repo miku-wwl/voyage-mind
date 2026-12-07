@@ -1,0 +1,168 @@
+{
+  "audit_id": "planning-strategy-pilot-v1-deterministic-baseline-audit",
+  "audit_status": "OFFLINE_BASELINE_REAUDIT_NOT_NEW_LIVE_RUN",
+  "study_id": "planning-strategy-pilot-v1",
+  "source_result_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json",
+  "source_result_sha256": "b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6",
+  "source_run_git_sha": "a4dbcbb242d61913f04ee4ee1d8224346b08b25f",
+  "audit_code_git_sha": "75a0512cce2fa7c1562e57f1cbce1a58fe25d038",
+  "dataset_sha256": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+  "candidate_filter": "REMOVE_REQUEST_EXCLUDED_CITY_IDS_BEFORE_SOLVER",
+  "external_api_calls": 0,
+  "model_calls": 0,
+  "travel_provider_calls": 0,
+  "estimated_api_cost_usd": "0.000000",
+  "summary": {
+    "CLOSED_WORLD": {
+      "task_count": 3,
+      "task_successes": 3
+    },
+    "OPEN_WORLD": {
+      "task_count": 3,
+      "task_successes": 3
+    }
+  },
+  "records": [
+    {
+      "scenario_id": "closed-balanced-north-01",
+      "information_condition": "CLOSED_WORLD",
+      "information_advantage_label": "REGISTERED_EQUAL_INFORMATION",
+      "excluded_city_ids": [],
+      "original_v3": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [
+          "auckland",
+          "taupo"
+        ]
+      },
+      "offline_corrected_candidate_filter": {
+        "solver_outcome": "OPTIMAL",
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [
+          "auckland",
+          "taupo"
+        ],
+        "unknown_constraint_preservation_count": 3
+      }
+    },
+    {
+      "scenario_id": "closed-balanced-south-02",
+      "information_condition": "CLOSED_WORLD",
+      "information_advantage_label": "REGISTERED_EQUAL_INFORMATION",
+      "excluded_city_ids": [],
+      "original_v3": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [
+          "queenstown",
+          "wanaka"
+        ]
+      },
+      "offline_corrected_candidate_filter": {
+        "solver_outcome": "OPTIMAL",
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [
+          "queenstown",
+          "wanaka"
+        ],
+        "unknown_constraint_preservation_count": 3
+      }
+    },
+    {
+      "scenario_id": "closed-budget-infeasible-03",
+      "information_condition": "CLOSED_WORLD",
+      "information_advantage_label": "REGISTERED_EQUAL_INFORMATION",
+      "excluded_city_ids": [],
+      "original_v3": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": []
+      },
+      "offline_corrected_candidate_filter": {
+        "solver_outcome": "INFEASIBLE",
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [],
+        "unknown_constraint_preservation_count": 0
+      }
+    },
+    {
+      "scenario_id": "open-south-discovery-04",
+      "information_condition": "OPEN_WORLD",
+      "information_advantage_label": "FULL_STATIC_CATALOG_ORACLE",
+      "excluded_city_ids": [
+        "dunedin"
+      ],
+      "original_v3": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [
+          "christchurch",
+          "queenstown"
+        ]
+      },
+      "offline_corrected_candidate_filter": {
+        "solver_outcome": "OPTIMAL",
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [
+          "christchurch",
+          "queenstown"
+        ],
+        "unknown_constraint_preservation_count": 3
+      }
+    },
+    {
+      "scenario_id": "open-north-discovery-05",
+      "information_condition": "OPEN_WORLD",
+      "information_advantage_label": "FULL_STATIC_CATALOG_ORACLE",
+      "excluded_city_ids": [
+        "taupo"
+      ],
+      "original_v3": {
+        "task_success": false,
+        "hard_constraint_violations": [
+          "excluded_places"
+        ],
+        "selected_city_ids": [
+          "auckland",
+          "rotorua",
+          "taupo"
+        ]
+      },
+      "offline_corrected_candidate_filter": {
+        "solver_outcome": "OPTIMAL",
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [
+          "auckland",
+          "rotorua",
+          "wellington"
+        ],
+        "unknown_constraint_preservation_count": 3
+      }
+    },
+    {
+      "scenario_id": "open-budget-infeasible-06",
+      "information_condition": "OPEN_WORLD",
+      "information_advantage_label": "FULL_STATIC_CATALOG_ORACLE",
+      "excluded_city_ids": [],
+      "original_v3": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": []
+      },
+      "offline_corrected_candidate_filter": {
+        "solver_outcome": "INFEASIBLE",
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "selected_city_ids": [],
+        "unknown_constraint_preservation_count": 0
+      }
+    }
+  ],
+  "limitation": "This offline baseline audit does not overwrite or reclassify the immutable V3 live result."
+}

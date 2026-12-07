@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from app.config.settings import Settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.persistence.db import SessionLocal
 from app.persistence.models import AgentEvent, AgentRun, ModelBudgetBatch, ModelCallAttempt
 
@@ -89,7 +89,7 @@ def reserve_model_call(
             run = session.scalar(select(AgentRun).where(AgentRun.id == run_uuid).with_for_update())
             if run is None:
                 raise ModelBudgetError("Live model call has no persisted run budget.")
-            if run.model_provider != "OPENAI_COMPATIBLE":
+            if run.model_provider not in LIVE_MODEL_PROVIDERS:
                 raise ModelBudgetError("Model budget ledger rejected a non-live provider call.")
             batch_id = run.budget_batch_id or settings.budget_batch_id
             session.execute(
@@ -178,6 +178,8 @@ def settle_model_call(
     usage: tuple[int, int] | None,
     *,
     failure_type: str | None = None,
+    provider_request_id: str | None = None,
+    provider_response_id: str | None = None,
 ) -> None:
     """Settle known token usage; unknown usage stays charged against available budget."""
     with SessionLocal() as session:
@@ -218,17 +220,22 @@ def settle_model_call(
                 if batch is not None:
                     batch.unknown_cost_usd = Decimal(batch.unknown_cost_usd or 0) + reservation
                 if run is not None:
+                    event_data: dict[str, Any] = {
+                        "attempt_id": str(attempt_id),
+                        "held_cost_usd": str(reservation),
+                        "failure_type": attempt.failure_type,
+                    }
+                    if provider_request_id:
+                        event_data["provider_request_id"] = provider_request_id[:200]
+                    if provider_response_id:
+                        event_data["provider_response_id"] = provider_response_id[:200]
                     session.add(
                         AgentEvent(
                             run_id=run_id,
                             event_type="model.call.usage_unknown",
                             node=attempt.call_kind,
                             message="Provider usage could not be confirmed; the full reservation remains charged against the budget.",
-                            data_json={
-                                "attempt_id": str(attempt_id),
-                                "held_cost_usd": str(reservation),
-                                "failure_type": attempt.failure_type,
-                            },
+                            data_json=event_data,
                         )
                     )
                 return
@@ -257,26 +264,43 @@ def settle_model_call(
                 batch.output_tokens += output_tokens
                 batch.estimated_cost_usd = Decimal(batch.estimated_cost_usd or 0) + actual
             if run is not None:
+                event_data = {
+                    "attempt_id": str(attempt_id),
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "estimated_cost_usd": str(actual),
+                    "pricing_version": attempt.pricing_version,
+                    "confirmed_billing_usd": None,
+                }
+                if provider_request_id:
+                    event_data["provider_request_id"] = provider_request_id[:200]
+                if provider_response_id:
+                    event_data["provider_response_id"] = provider_response_id[:200]
                 session.add(
                     AgentEvent(
                         run_id=run_id,
                         event_type="model.call.estimated",
                         node=attempt.call_kind,
                         message="Provider token usage was recorded and priced using the configured versioned rate card.",
-                        data_json={
-                            "attempt_id": str(attempt_id),
-                            "input_tokens": input_tokens,
-                            "output_tokens": output_tokens,
-                            "estimated_cost_usd": str(actual),
-                            "pricing_version": attempt.pricing_version,
-                            "confirmed_billing_usd": None,
-                        },
+                        data_json=event_data,
                     )
                 )
 
 
-def mark_model_call_unknown(attempt_id: UUID, failure_type: str) -> None:
-    settle_model_call(attempt_id, None, failure_type=failure_type)
+def mark_model_call_unknown(
+    attempt_id: UUID,
+    failure_type: str,
+    *,
+    provider_request_id: str | None = None,
+    provider_response_id: str | None = None,
+) -> None:
+    settle_model_call(
+        attempt_id,
+        None,
+        failure_type=failure_type,
+        provider_request_id=provider_request_id,
+        provider_response_id=provider_response_id,
+    )
 
 
 def mark_reserved_calls_unknown(run_id: UUID) -> None:

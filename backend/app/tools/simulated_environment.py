@@ -132,6 +132,7 @@ def route_options(origin: str, destination: str, transportation: str = "driving"
         route_type="STRAIGHT_LINE_ILLUSTRATION",
         geometry=geometry,
         data_mode="SIMULATED_DATA",
+        availability_status="UNVERIFIED",
         source=SourceReference(
             uri=f"{WIKIDATA_BASE}{origin_city['qid']} and {WIKIDATA_BASE}{destination_city['qid']}",
             title="Simulated travel estimate derived from reference coordinates",

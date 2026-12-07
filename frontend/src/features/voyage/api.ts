@@ -52,6 +52,10 @@ export type ConstraintAssessment = {
   evidence: string[]
 }
 
+export type SolverStatus = 'SOLVER_OPTIMAL' | 'SOLVER_FEASIBLE' | 'INFEASIBLE' | 'UNKNOWN' | 'TIMEOUT' | 'INSUFFICIENT_DATA'
+export type ModelFeasibilityStatus = 'MODEL_FEASIBLE' | 'MODEL_INFEASIBLE' | 'INSUFFICIENT_DATA' | 'NOT_EVALUATED'
+export type RealWorldFeasibilityStatus = 'REAL_WORLD_FEASIBILITY_VERIFIED' | 'REAL_WORLD_FEASIBILITY_UNVERIFIED' | 'INSUFFICIENT_DATA' | 'NOT_ASSESSED'
+
 export type DailyItinerary = {
   day: number
   date: string | null
@@ -68,6 +72,7 @@ export type DailyItinerary = {
   travel_minutes: number
   driving_minutes: number
   driving_distance_m: number
+  route_availability_status?: 'CONFIRMED' | 'UNVERIFIED' | 'UNAVAILABLE' | 'NOT_APPLICABLE'
   estimated_budget_minor: number
   activities: Array<{
     title: string
@@ -88,6 +93,9 @@ export type Itinerary = {
   constraint_checks: ConstraintCheck[]
   constraint_assessments?: ConstraintAssessment[]
   solver_outcome?: 'OPTIMAL' | 'FEASIBLE' | 'INFEASIBLE' | 'UNKNOWN' | 'TIMEOUT' | 'INSUFFICIENT_DATA' | null
+  solver_status?: SolverStatus | null
+  model_feasibility_status?: ModelFeasibilityStatus | null
+  real_world_feasibility_status?: RealWorldFeasibilityStatus | null
   assumptions: string[]
   limitations: string[]
   sources: SourceReference[]

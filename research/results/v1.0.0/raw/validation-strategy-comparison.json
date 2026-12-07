@@ -1,0 +1,888 @@
+{
+  "dataset_version": "planning-research-v2",
+  "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+  "comparison_type": "DESCRIPTIVE_PAIRED_SCENARIO_COMPARISON",
+  "statistical_significance": "NOT_COMPUTED",
+  "scenario_count": 26,
+  "scored_scenario_count": 26,
+  "runs": [
+    {
+      "id": "7e12018d-ba64-4039-92e1-52e81004881c",
+      "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+      "summary": {
+        "budgets": {
+          "token_budget": 0,
+          "cost_budget_usd": "0",
+          "budget_enforcement": "NOT_APPLICABLE_NO_LIVE_MODEL_CALL",
+          "estimated_cost_usd": 0,
+          "confirmed_billing_usd": 0
+        },
+        "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+        "tool_mode": "SIMULATED_DATA",
+        "model_mode": "NOT_USED",
+        "model_name": "NOT_USED",
+        "token_usage": "not available in fixture and deterministic modes",
+        "experiment_id": "7e12018d-ba64-4039-92e1-52e81004881c",
+        "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+        "model_provider": "NOT_USED",
+        "prompt_version": "NOT_USED",
+        "runtime_limits": {
+          "max_steps": 12,
+          "max_tool_calls": 8
+        },
+        "scenario_count": 34,
+        "selected_split": "VALIDATION",
+        "source_git_sha": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+        "dataset_license": "Project-authored synthetic tasks; city references use the existing Wikidata CC0-backed fixture catalog; routes, schedules, costs, and observations are simulated.",
+        "dataset_version": "planning-research-v2",
+        "mean_latency_ms": 12.85,
+        "memory_strategy": "NOT_APPLIED",
+        "applied_controls": [
+          "dataset",
+          "strategy",
+          "selected_split",
+          "solver_configuration",
+          "solver_configuration"
+        ],
+        "context_strategy": "NOT_APPLIED",
+        "model_identifier": "NOT_USED",
+        "known_limitations": [
+          "All route, schedule, price, and provider observations in this evaluation are simulated.",
+          "Offline fixture decisions are not evidence of live LLM quality or billing.",
+          "Memory and context controls are recorded but not applied by this planning evaluator.",
+          "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        ],
+        "task_success_rate": 0.9231,
+        "failure_categories": {
+          "unverified_constraint_loss": 2
+        },
+        "tool_recovery_rate": "not measured by the deterministic solver",
+        "split_success_rates": {
+          "VALIDATION": 0.9231
+        },
+        "dataset_split_counts": {
+          "VALIDATION": 34
+        },
+        "mean_tool_call_count": 0.0,
+        "not_applied_controls": [
+          "memory_strategy",
+          "context_strategy",
+          "token_budget",
+          "cost_budget_usd"
+        ],
+        "solver_configuration": {
+          "engine": "OR-Tools CP-SAT",
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "live_model_validation": "NOT_TESTED",
+        "not_tested_dimensions": {
+          "memory_precedence": "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "adversarial_tool_content": "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "context_relevance_budget": "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "stale_and_incomplete_data": "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        },
+        "scored_scenario_count": 26,
+        "solver_outcome_counts": {
+          "OPTIMAL": 28,
+          "INFEASIBLE": 4,
+          "INSUFFICIENT_DATA": 2
+        },
+        "time_feasibility_rate": 1.0,
+        "budget_compliance_rate": 1.0,
+        "category_success_rates": {
+          "budget_boundary": 1.0,
+          "balanced_planning": 1.0,
+          "memory_precedence": null,
+          "dynamic_replanning": 1.0,
+          "driving_time_boundary": 1.0,
+          "tool_failure_recovery": 1.0,
+          "must_visit_requirements": 1.0,
+          "adversarial_tool_content": null,
+          "context_relevance_budget": null,
+          "opening_hours_unverified": 1.0,
+          "walking_limit_unverified": 1.0,
+          "hard_constraint_conflicts": 1.0,
+          "preference_aware_requests": 1.0,
+          "stale_and_incomplete_data": null,
+          "missing_or_unsupported_data": 1.0,
+          "activity_duration_unverified": 1.0,
+          "transport_availability_unverified": 0.0
+        },
+        "route_feasibility_rate": 1.0,
+        "replanning_metric_scope": "Rows with explicit replan_request are re-solved after the authored environment change.",
+        "replanning_success_rate": 1.0,
+        "selected_scenario_count": 34,
+        "estimated_model_cost_usd": "not applicable; no live model call was made",
+        "normal_task_success_rate": 0.9,
+        "infeasible_detection_rate": 1.0,
+        "not_tested_scenario_count": 8,
+        "tool_configuration_version": "simulated-nz-tools-v1",
+        "preference_satisfaction_rate": 1.0,
+        "selected_scenario_ids_sha256": "0787158930e36b9683f1b7c5b78cbcba35adc4bc464dd528b3f3750eb7cffcae",
+        "expected_tool_recovery_accuracy": "not applicable to the deterministic solver",
+        "insufficient_data_detection_rate": 1.0,
+        "hard_constraint_satisfaction_rate": 1.0,
+        "unverified_constraint_preservation_rate": 0.75
+      },
+      "configuration": {
+        "solver": {
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "max_steps": 12,
+        "tool_mode": "SIMULATED_DATA",
+        "model_mode": "FIXTURE_MODEL",
+        "token_budget": 0,
+        "max_tool_calls": 8,
+        "prompt_version": "voyagemind-single-agent-v1",
+        "selected_split": "VALIDATION",
+        "cost_budget_usd": "0",
+        "memory_strategy": "NOT_APPLIED",
+        "context_strategy": "NOT_APPLIED",
+        "model_identifier": "fixture-nz-travel-v1",
+        "multi_agent_pattern": null
+      }
+    },
+    {
+      "id": "b413b808-1637-44ee-9b77-0e9068c7707a",
+      "strategy": "LANGGRAPH_FIXTURE_AGENT",
+      "summary": {
+        "budgets": {
+          "token_budget": 0,
+          "cost_budget_usd": "0",
+          "budget_enforcement": "NOT_APPLICABLE_NO_LIVE_MODEL_CALL",
+          "estimated_cost_usd": 0,
+          "confirmed_billing_usd": 0
+        },
+        "strategy": "LANGGRAPH_FIXTURE_AGENT",
+        "tool_mode": "SIMULATED_DATA",
+        "model_mode": "FIXTURE_MODEL",
+        "model_name": "fixture-nz-travel-v1",
+        "token_usage": "not available in fixture and deterministic modes",
+        "experiment_id": "b413b808-1637-44ee-9b77-0e9068c7707a",
+        "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+        "model_provider": "FIXTURE_MODEL",
+        "prompt_version": "voyagemind-single-agent-v1",
+        "runtime_limits": {
+          "max_steps": 12,
+          "max_tool_calls": 8
+        },
+        "scenario_count": 34,
+        "selected_split": "VALIDATION",
+        "source_git_sha": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+        "dataset_license": "Project-authored synthetic tasks; city references use the existing Wikidata CC0-backed fixture catalog; routes, schedules, costs, and observations are simulated.",
+        "dataset_version": "planning-research-v2",
+        "mean_latency_ms": 61.0,
+        "memory_strategy": "NOT_APPLIED",
+        "applied_controls": [
+          "dataset",
+          "strategy",
+          "selected_split",
+          "solver_configuration",
+          "max_steps",
+          "max_tool_calls",
+          "model_mode"
+        ],
+        "context_strategy": "NOT_APPLIED",
+        "model_identifier": "fixture-nz-travel-v1",
+        "known_limitations": [
+          "All route, schedule, price, and provider observations in this evaluation are simulated.",
+          "Offline fixture decisions are not evidence of live LLM quality or billing.",
+          "Memory and context controls are recorded but not applied by this planning evaluator.",
+          "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        ],
+        "task_success_rate": 0.9231,
+        "failure_categories": {
+          "unverified_constraint_loss": 2
+        },
+        "tool_recovery_rate": 0.0294,
+        "split_success_rates": {
+          "VALIDATION": 0.9231
+        },
+        "dataset_split_counts": {
+          "VALIDATION": 34
+        },
+        "mean_tool_call_count": 3.09,
+        "not_applied_controls": [
+          "memory_strategy",
+          "context_strategy",
+          "token_budget",
+          "cost_budget_usd"
+        ],
+        "solver_configuration": {
+          "engine": "OR-Tools CP-SAT",
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "live_model_validation": "NOT_TESTED",
+        "not_tested_dimensions": {
+          "memory_precedence": "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "adversarial_tool_content": "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "context_relevance_budget": "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "stale_and_incomplete_data": "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        },
+        "scored_scenario_count": 26,
+        "solver_outcome_counts": {
+          "OPTIMAL": 28,
+          "INFEASIBLE": 4,
+          "INSUFFICIENT_DATA": 2
+        },
+        "time_feasibility_rate": 1.0,
+        "budget_compliance_rate": 1.0,
+        "category_success_rates": {
+          "budget_boundary": 1.0,
+          "balanced_planning": 1.0,
+          "memory_precedence": null,
+          "dynamic_replanning": 1.0,
+          "driving_time_boundary": 1.0,
+          "tool_failure_recovery": 1.0,
+          "must_visit_requirements": 1.0,
+          "adversarial_tool_content": null,
+          "context_relevance_budget": null,
+          "opening_hours_unverified": 1.0,
+          "walking_limit_unverified": 1.0,
+          "hard_constraint_conflicts": 1.0,
+          "preference_aware_requests": 1.0,
+          "stale_and_incomplete_data": null,
+          "missing_or_unsupported_data": 1.0,
+          "activity_duration_unverified": 1.0,
+          "transport_availability_unverified": 0.0
+        },
+        "route_feasibility_rate": 1.0,
+        "replanning_metric_scope": "Rows with explicit replan_request are re-solved after the authored environment change.",
+        "replanning_success_rate": 1.0,
+        "selected_scenario_count": 34,
+        "estimated_model_cost_usd": "not applicable; no live model call was made",
+        "normal_task_success_rate": 0.9,
+        "infeasible_detection_rate": 1.0,
+        "not_tested_scenario_count": 8,
+        "tool_configuration_version": "simulated-nz-tools-v1",
+        "preference_satisfaction_rate": 1.0,
+        "selected_scenario_ids_sha256": "0787158930e36b9683f1b7c5b78cbcba35adc4bc464dd528b3f3750eb7cffcae",
+        "expected_tool_recovery_accuracy": 1.0,
+        "insufficient_data_detection_rate": 1.0,
+        "hard_constraint_satisfaction_rate": 1.0,
+        "unverified_constraint_preservation_rate": 0.75
+      },
+      "configuration": {
+        "solver": {
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "max_steps": 12,
+        "tool_mode": "SIMULATED_DATA",
+        "model_mode": "FIXTURE_MODEL",
+        "token_budget": 0,
+        "max_tool_calls": 8,
+        "prompt_version": "voyagemind-single-agent-v1",
+        "selected_split": "VALIDATION",
+        "cost_budget_usd": "0",
+        "memory_strategy": "NOT_APPLIED",
+        "context_strategy": "NOT_APPLIED",
+        "model_identifier": "fixture-nz-travel-v1",
+        "multi_agent_pattern": null
+      }
+    },
+    {
+      "id": "b8270233-cecd-41ea-b328-189dbf31b1e3",
+      "strategy": "MULTI_AGENT_PARALLEL_RESEARCH",
+      "summary": {
+        "budgets": {
+          "token_budget": 0,
+          "cost_budget_usd": "0",
+          "budget_enforcement": "NOT_APPLICABLE_NO_LIVE_MODEL_CALL",
+          "estimated_cost_usd": 0,
+          "confirmed_billing_usd": 0
+        },
+        "pattern": "MULTI_AGENT_PARALLEL_RESEARCH",
+        "data_mode": "SIMULATED_DATA",
+        "tool_mode": "SIMULATED_DATA",
+        "created_at": "2026-12-07T04:11:11.639371+13:00",
+        "model_mode": "NOT_USED",
+        "input_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "split_counts": {
+          "VALIDATION": 34
+        },
+        "experiment_id": "b8270233-cecd-41ea-b328-189dbf31b1e3",
+        "output_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+        "p95_latency_ms": 53.189,
+        "prompt_version": "NOT_USED",
+        "runtime_limits": {
+          "max_steps": 12,
+          "max_tool_calls": 8
+        },
+        "scenario_count": 34,
+        "selected_split": "VALIDATION",
+        "source_git_sha": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+        "dataset_license": "Project-authored synthetic tasks; city references use the existing Wikidata CC0-backed fixture catalog; routes, schedules, costs, and observations are simulated.",
+        "dataset_version": "planning-research-v2",
+        "mean_latency_ms": 29.046,
+        "memory_strategy": "NOT_APPLIED",
+        "applied_controls": [
+          "dataset",
+          "strategy",
+          "selected_split",
+          "solver_configuration",
+          "max_tool_calls",
+          "max_steps"
+        ],
+        "context_strategy": "NOT_APPLIED",
+        "model_call_count": 0,
+        "model_identifier": "NOT_USED",
+        "known_limitations": [
+          "All route, schedule, price, and provider observations in this evaluation are simulated.",
+          "Offline fixture decisions are not evidence of live LLM quality or billing.",
+          "Memory and context controls are recorded but not applied by this planning evaluator.",
+          "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        ],
+        "median_latency_ms": 26.645,
+        "task_success_rate": 0.9231,
+        "estimated_cost_usd": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "failure_categories": {
+          "unverified_constraint_loss": 2
+        },
+        "shared_batch_budget": {
+          "budget_basis": "per-scenario limits multiplied by primary and dynamic-replan execution count",
+          "max_tool_calls": 288,
+          "execution_count": 36,
+          "max_agent_calls": 432,
+          "tool_call_count": 109,
+          "agent_call_count": 243,
+          "workers_share_one_ledger": true
+        },
+        "split_success_rates": {
+          "VALIDATION": 0.9231
+        },
+        "mean_tool_call_count": 3.206,
+        "not_applied_controls": [
+          "memory_strategy",
+          "context_strategy",
+          "token_budget",
+          "cost_budget_usd"
+        ],
+        "solver_configuration": {
+          "engine": "OR-Tools CP-SAT",
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "failure_recovery_rate": 0.5,
+        "live_model_validation": "NOT_TESTED",
+        "mean_agent_call_count": 7.147,
+        "not_tested_dimensions": {
+          "memory_precedence": "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "adversarial_tool_content": "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "context_relevance_budget": "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "stale_and_incomplete_data": "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        },
+        "scored_scenario_count": 26,
+        "time_feasibility_rate": 1.0,
+        "total_tool_call_count": 109,
+        "worker_contract_roles": [
+          "Destination Research Agent",
+          "Transportation Agent",
+          "Accommodation Agent",
+          "Budget and Optimization Agent",
+          "Itinerary Assembly Agent",
+          "Independent Validation Agent"
+        ],
+        "budget_compliance_rate": 1.0,
+        "category_success_rates": {
+          "budget_boundary": 1.0,
+          "balanced_planning": 1.0,
+          "memory_precedence": null,
+          "dynamic_replanning": 1.0,
+          "driving_time_boundary": 1.0,
+          "tool_failure_recovery": 1.0,
+          "must_visit_requirements": 1.0,
+          "adversarial_tool_content": null,
+          "context_relevance_budget": null,
+          "opening_hours_unverified": 1.0,
+          "walking_limit_unverified": 1.0,
+          "hard_constraint_conflicts": 1.0,
+          "preference_aware_requests": 1.0,
+          "stale_and_incomplete_data": null,
+          "missing_or_unsupported_data": 1.0,
+          "activity_duration_unverified": 1.0,
+          "transport_availability_unverified": 0.0
+        },
+        "route_feasibility_rate": 1.0,
+        "total_agent_call_count": 243,
+        "total_model_call_count": 0,
+        "replanning_success_rate": 1.0,
+        "selected_scenario_count": 34,
+        "mean_parallel_efficiency": 0.6115,
+        "worker_timeout_semantics": "the coordinator returns at the configured deadline and requests future cancellation; Python cannot forcibly stop an already-running synchronous tool, so each blocking adapter must also set its own I/O timeout",
+        "not_tested_scenario_count": 8,
+        "shared_budget_per_scenario": {
+          "max_tool_calls": 8,
+          "max_agent_calls": 12,
+          "workers_share_one_ledger": true
+        },
+        "tool_configuration_version": "simulated-nz-tools-v1",
+        "agent_call_count_definition": "reserved specialist, supervisor, solver, assembly, and validation node invocations; not LLM calls",
+        "failure_recovery_case_count": 2,
+        "total_specialist_call_count": 111,
+        "preference_satisfaction_rate": 1.0,
+        "selected_scenario_ids_sha256": "0787158930e36b9683f1b7c5b78cbcba35adc4bc464dd528b3f3750eb7cffcae",
+        "selected_split_scenario_count": 34,
+        "hard_constraint_violation_rate": 0.0,
+        "mean_duplicate_tool_call_count": 0.088,
+        "parallel_efficiency_definition": "sum of measured local worker service time divided by (worker span × workers with recorded service time); CPU-only deterministic tools make this a scheduling diagnostic, not travel-provider speedup",
+        "synthetic_token_estimate_method": "serialized structured worker/context characters divided by four; not model token usage",
+        "total_duplicate_tool_call_count": 3,
+        "expected_failure_recovery_match_rate": 1.0,
+        "mean_synthetic_context_token_estimate": 4574.912,
+        "unverified_constraint_preservation_rate": 0.75
+      },
+      "configuration": {
+        "solver": {
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "max_steps": 12,
+        "tool_mode": "SIMULATED_DATA",
+        "model_mode": "FIXTURE_MODEL",
+        "token_budget": 0,
+        "max_tool_calls": 8,
+        "prompt_version": "voyagemind-single-agent-v1",
+        "selected_split": "VALIDATION",
+        "cost_budget_usd": "0",
+        "memory_strategy": "NOT_APPLIED",
+        "context_strategy": "NOT_APPLIED",
+        "model_identifier": "fixture-nz-travel-v1",
+        "multi_agent_pattern": "MULTI_AGENT_PARALLEL_RESEARCH"
+      }
+    },
+    {
+      "id": "ec3b9964-84d2-415e-b710-f6b5da2ea7b6",
+      "strategy": "MULTI_AGENT_SUPERVISOR_WORKERS",
+      "summary": {
+        "budgets": {
+          "token_budget": 0,
+          "cost_budget_usd": "0",
+          "budget_enforcement": "NOT_APPLICABLE_NO_LIVE_MODEL_CALL",
+          "estimated_cost_usd": 0,
+          "confirmed_billing_usd": 0
+        },
+        "pattern": "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "data_mode": "SIMULATED_DATA",
+        "tool_mode": "SIMULATED_DATA",
+        "created_at": "2026-12-07T04:11:10.30272+13:00",
+        "model_mode": "NOT_USED",
+        "input_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "split_counts": {
+          "VALIDATION": 34
+        },
+        "experiment_id": "ec3b9964-84d2-415e-b710-f6b5da2ea7b6",
+        "output_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+        "p95_latency_ms": 45.789,
+        "prompt_version": "NOT_USED",
+        "runtime_limits": {
+          "max_steps": 12,
+          "max_tool_calls": 8
+        },
+        "scenario_count": 34,
+        "selected_split": "VALIDATION",
+        "source_git_sha": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+        "dataset_license": "Project-authored synthetic tasks; city references use the existing Wikidata CC0-backed fixture catalog; routes, schedules, costs, and observations are simulated.",
+        "dataset_version": "planning-research-v2",
+        "mean_latency_ms": 27.312,
+        "memory_strategy": "NOT_APPLIED",
+        "applied_controls": [
+          "dataset",
+          "strategy",
+          "selected_split",
+          "solver_configuration",
+          "max_tool_calls",
+          "max_steps"
+        ],
+        "context_strategy": "NOT_APPLIED",
+        "model_call_count": 0,
+        "model_identifier": "NOT_USED",
+        "known_limitations": [
+          "All route, schedule, price, and provider observations in this evaluation are simulated.",
+          "Offline fixture decisions are not evidence of live LLM quality or billing.",
+          "Memory and context controls are recorded but not applied by this planning evaluator.",
+          "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        ],
+        "median_latency_ms": 25.227,
+        "task_success_rate": 0.9231,
+        "estimated_cost_usd": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "failure_categories": {
+          "unverified_constraint_loss": 2
+        },
+        "shared_batch_budget": {
+          "budget_basis": "per-scenario limits multiplied by primary and dynamic-replan execution count",
+          "max_tool_calls": 288,
+          "execution_count": 36,
+          "max_agent_calls": 432,
+          "tool_call_count": 109,
+          "agent_call_count": 384,
+          "workers_share_one_ledger": true
+        },
+        "split_success_rates": {
+          "VALIDATION": 0.9231
+        },
+        "mean_tool_call_count": 3.206,
+        "not_applied_controls": [
+          "memory_strategy",
+          "context_strategy",
+          "token_budget",
+          "cost_budget_usd"
+        ],
+        "solver_configuration": {
+          "engine": "OR-Tools CP-SAT",
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "failure_recovery_rate": 0.5,
+        "live_model_validation": "NOT_TESTED",
+        "mean_agent_call_count": 11.294,
+        "not_tested_dimensions": {
+          "memory_precedence": "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "adversarial_tool_content": "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "context_relevance_budget": "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "stale_and_incomplete_data": "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        },
+        "scored_scenario_count": 26,
+        "time_feasibility_rate": 1.0,
+        "total_tool_call_count": 109,
+        "worker_contract_roles": [
+          "Destination Research Agent",
+          "Transportation Agent",
+          "Accommodation Agent",
+          "Budget and Optimization Agent",
+          "Itinerary Assembly Agent",
+          "Independent Validation Agent"
+        ],
+        "budget_compliance_rate": 1.0,
+        "category_success_rates": {
+          "budget_boundary": 1.0,
+          "balanced_planning": 1.0,
+          "memory_precedence": null,
+          "dynamic_replanning": 1.0,
+          "driving_time_boundary": 1.0,
+          "tool_failure_recovery": 1.0,
+          "must_visit_requirements": 1.0,
+          "adversarial_tool_content": null,
+          "context_relevance_budget": null,
+          "opening_hours_unverified": 1.0,
+          "walking_limit_unverified": 1.0,
+          "hard_constraint_conflicts": 1.0,
+          "preference_aware_requests": 1.0,
+          "stale_and_incomplete_data": null,
+          "missing_or_unsupported_data": 1.0,
+          "activity_duration_unverified": 1.0,
+          "transport_availability_unverified": 0.0
+        },
+        "route_feasibility_rate": 1.0,
+        "total_agent_call_count": 384,
+        "total_model_call_count": 0,
+        "replanning_success_rate": 1.0,
+        "selected_scenario_count": 34,
+        "mean_parallel_efficiency": null,
+        "worker_timeout_semantics": "the coordinator returns at the configured deadline and requests future cancellation; Python cannot forcibly stop an already-running synchronous tool, so each blocking adapter must also set its own I/O timeout",
+        "not_tested_scenario_count": 8,
+        "shared_budget_per_scenario": {
+          "max_tool_calls": 8,
+          "max_agent_calls": 12,
+          "workers_share_one_ledger": true
+        },
+        "tool_configuration_version": "simulated-nz-tools-v1",
+        "agent_call_count_definition": "reserved specialist, supervisor, solver, assembly, and validation node invocations; not LLM calls",
+        "failure_recovery_case_count": 2,
+        "total_specialist_call_count": 109,
+        "preference_satisfaction_rate": 1.0,
+        "selected_scenario_ids_sha256": "0787158930e36b9683f1b7c5b78cbcba35adc4bc464dd528b3f3750eb7cffcae",
+        "selected_split_scenario_count": 34,
+        "hard_constraint_violation_rate": 0.0,
+        "mean_duplicate_tool_call_count": 0.088,
+        "parallel_efficiency_definition": "sum of measured local worker service time divided by (worker span × workers with recorded service time); CPU-only deterministic tools make this a scheduling diagnostic, not travel-provider speedup",
+        "synthetic_token_estimate_method": "serialized structured worker/context characters divided by four; not model token usage",
+        "total_duplicate_tool_call_count": 3,
+        "expected_failure_recovery_match_rate": 1.0,
+        "mean_synthetic_context_token_estimate": 4605.412,
+        "unverified_constraint_preservation_rate": 0.75
+      },
+      "configuration": {
+        "solver": {
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "max_steps": 12,
+        "tool_mode": "SIMULATED_DATA",
+        "model_mode": "FIXTURE_MODEL",
+        "token_budget": 0,
+        "max_tool_calls": 8,
+        "prompt_version": "voyagemind-single-agent-v1",
+        "selected_split": "VALIDATION",
+        "cost_budget_usd": "0",
+        "memory_strategy": "NOT_APPLIED",
+        "context_strategy": "NOT_APPLIED",
+        "model_identifier": "fixture-nz-travel-v1",
+        "multi_agent_pattern": "MULTI_AGENT_SUPERVISOR_WORKERS"
+      }
+    },
+    {
+      "id": "d3899412-38df-45c9-8668-194e52d2eebf",
+      "strategy": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+      "summary": {
+        "budgets": {
+          "token_budget": 0,
+          "cost_budget_usd": "0",
+          "budget_enforcement": "NOT_APPLICABLE_NO_LIVE_MODEL_CALL",
+          "estimated_cost_usd": 0,
+          "confirmed_billing_usd": 0
+        },
+        "pattern": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        "data_mode": "SIMULATED_DATA",
+        "tool_mode": "SIMULATED_DATA",
+        "created_at": "2026-12-07T04:11:09.003301+13:00",
+        "model_mode": "NOT_USED",
+        "input_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "split_counts": {
+          "VALIDATION": 34
+        },
+        "experiment_id": "d3899412-38df-45c9-8668-194e52d2eebf",
+        "output_tokens": "NOT_AVAILABLE_NO_MODEL_CALL",
+        "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+        "p95_latency_ms": 37.882,
+        "prompt_version": "NOT_USED",
+        "runtime_limits": {
+          "max_steps": 12,
+          "max_tool_calls": 8
+        },
+        "scenario_count": 34,
+        "selected_split": "VALIDATION",
+        "source_git_sha": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+        "dataset_license": "Project-authored synthetic tasks; city references use the existing Wikidata CC0-backed fixture catalog; routes, schedules, costs, and observations are simulated.",
+        "dataset_version": "planning-research-v2",
+        "mean_latency_ms": 22.439,
+        "memory_strategy": "NOT_APPLIED",
+        "applied_controls": [
+          "dataset",
+          "strategy",
+          "selected_split",
+          "solver_configuration",
+          "max_tool_calls",
+          "max_steps"
+        ],
+        "context_strategy": "NOT_APPLIED",
+        "model_call_count": 0,
+        "model_identifier": "NOT_USED",
+        "known_limitations": [
+          "All route, schedule, price, and provider observations in this evaluation are simulated.",
+          "Offline fixture decisions are not evidence of live LLM quality or billing.",
+          "Memory and context controls are recorded but not applied by this planning evaluator.",
+          "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        ],
+        "median_latency_ms": 20.454,
+        "task_success_rate": 0.9231,
+        "estimated_cost_usd": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "failure_categories": {
+          "unverified_constraint_loss": 2
+        },
+        "shared_batch_budget": {
+          "budget_basis": "per-scenario limits multiplied by primary and dynamic-replan execution count",
+          "max_tool_calls": 288,
+          "execution_count": 36,
+          "max_agent_calls": 432,
+          "tool_call_count": 109,
+          "agent_call_count": 207,
+          "workers_share_one_ledger": true
+        },
+        "split_success_rates": {
+          "VALIDATION": 0.9231
+        },
+        "mean_tool_call_count": 3.206,
+        "not_applied_controls": [
+          "memory_strategy",
+          "context_strategy",
+          "token_budget",
+          "cost_budget_usd"
+        ],
+        "solver_configuration": {
+          "engine": "OR-Tools CP-SAT",
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "failure_recovery_rate": 0.5,
+        "live_model_validation": "NOT_TESTED",
+        "mean_agent_call_count": 6.088,
+        "not_tested_dimensions": {
+          "memory_precedence": "Memory records are fixture metadata; memory retrieval and preference conflict resolution are NOT_TESTED by the planning evaluator.",
+          "adversarial_tool_content": "Fixture payload only; LLM interpretation and resistance are NOT_TESTED.",
+          "context_relevance_budget": "Context records are fixture metadata; token-budgeted retrieval and context relevance are NOT_TESTED by the planning evaluator.",
+          "stale_and_incomplete_data": "Metadata fixture only; the planning evaluator does not integrate live freshness or price feeds."
+        },
+        "scored_scenario_count": 26,
+        "time_feasibility_rate": 1.0,
+        "total_tool_call_count": 109,
+        "worker_contract_roles": [
+          "Destination Research Agent",
+          "Transportation Agent",
+          "Accommodation Agent",
+          "Budget and Optimization Agent",
+          "Itinerary Assembly Agent",
+          "Independent Validation Agent"
+        ],
+        "budget_compliance_rate": 1.0,
+        "category_success_rates": {
+          "budget_boundary": 1.0,
+          "balanced_planning": 1.0,
+          "memory_precedence": null,
+          "dynamic_replanning": 1.0,
+          "driving_time_boundary": 1.0,
+          "tool_failure_recovery": 1.0,
+          "must_visit_requirements": 1.0,
+          "adversarial_tool_content": null,
+          "context_relevance_budget": null,
+          "opening_hours_unverified": 1.0,
+          "walking_limit_unverified": 1.0,
+          "hard_constraint_conflicts": 1.0,
+          "preference_aware_requests": 1.0,
+          "stale_and_incomplete_data": null,
+          "missing_or_unsupported_data": 1.0,
+          "activity_duration_unverified": 1.0,
+          "transport_availability_unverified": 0.0
+        },
+        "route_feasibility_rate": 1.0,
+        "total_agent_call_count": 207,
+        "total_model_call_count": 0,
+        "replanning_success_rate": 1.0,
+        "selected_scenario_count": 34,
+        "mean_parallel_efficiency": null,
+        "worker_timeout_semantics": "the coordinator returns at the configured deadline and requests future cancellation; Python cannot forcibly stop an already-running synchronous tool, so each blocking adapter must also set its own I/O timeout",
+        "not_tested_scenario_count": 8,
+        "shared_budget_per_scenario": {
+          "max_tool_calls": 8,
+          "max_agent_calls": 12,
+          "workers_share_one_ledger": true
+        },
+        "tool_configuration_version": "simulated-nz-tools-v1",
+        "agent_call_count_definition": "reserved specialist, supervisor, solver, assembly, and validation node invocations; not LLM calls",
+        "failure_recovery_case_count": 2,
+        "total_specialist_call_count": 111,
+        "preference_satisfaction_rate": 1.0,
+        "selected_scenario_ids_sha256": "0787158930e36b9683f1b7c5b78cbcba35adc4bc464dd528b3f3750eb7cffcae",
+        "selected_split_scenario_count": 34,
+        "hard_constraint_violation_rate": 0.0,
+        "mean_duplicate_tool_call_count": 0.088,
+        "parallel_efficiency_definition": "sum of measured local worker service time divided by (worker span × workers with recorded service time); CPU-only deterministic tools make this a scheduling diagnostic, not travel-provider speedup",
+        "synthetic_token_estimate_method": "serialized structured worker/context characters divided by four; not model token usage",
+        "total_duplicate_tool_call_count": 3,
+        "expected_failure_recovery_match_rate": 1.0,
+        "mean_synthetic_context_token_estimate": 4555.412,
+        "unverified_constraint_preservation_rate": 0.75
+      },
+      "configuration": {
+        "solver": {
+          "workers": 1,
+          "random_seed": 0,
+          "time_limit_seconds": 2.0
+        },
+        "max_steps": 12,
+        "tool_mode": "SIMULATED_DATA",
+        "model_mode": "FIXTURE_MODEL",
+        "token_budget": 0,
+        "max_tool_calls": 8,
+        "prompt_version": "voyagemind-single-agent-v1",
+        "selected_split": "VALIDATION",
+        "cost_budget_usd": "0",
+        "memory_strategy": "NOT_APPLIED",
+        "context_strategy": "NOT_APPLIED",
+        "model_identifier": "fixture-nz-travel-v1",
+        "multi_agent_pattern": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS"
+      }
+    }
+  ],
+  "comparisons_to_first_run": [
+    {
+      "baseline_run_id": "7e12018d-ba64-4039-92e1-52e81004881c",
+      "candidate_run_id": "b413b808-1637-44ee-9b77-0e9068c7707a",
+      "baseline_strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+      "candidate_strategy": "LANGGRAPH_FIXTURE_AGENT",
+      "scenario_count": 26,
+      "total_scenario_count": 34,
+      "scored_scenario_count": 26,
+      "baseline_task_success_rate": 0.9231,
+      "candidate_task_success_rate": 0.9231,
+      "task_success_rate_delta": 0.0,
+      "paired_improvements": 0,
+      "paired_regressions": 0,
+      "paired_ties": 26
+    },
+    {
+      "baseline_run_id": "7e12018d-ba64-4039-92e1-52e81004881c",
+      "candidate_run_id": "b8270233-cecd-41ea-b328-189dbf31b1e3",
+      "baseline_strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+      "candidate_strategy": "MULTI_AGENT_PARALLEL_RESEARCH",
+      "scenario_count": 26,
+      "total_scenario_count": 34,
+      "scored_scenario_count": 26,
+      "baseline_task_success_rate": 0.9231,
+      "candidate_task_success_rate": 0.9231,
+      "task_success_rate_delta": 0.0,
+      "paired_improvements": 0,
+      "paired_regressions": 0,
+      "paired_ties": 26
+    },
+    {
+      "baseline_run_id": "7e12018d-ba64-4039-92e1-52e81004881c",
+      "candidate_run_id": "ec3b9964-84d2-415e-b710-f6b5da2ea7b6",
+      "baseline_strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+      "candidate_strategy": "MULTI_AGENT_SUPERVISOR_WORKERS",
+      "scenario_count": 26,
+      "total_scenario_count": 34,
+      "scored_scenario_count": 26,
+      "baseline_task_success_rate": 0.9231,
+      "candidate_task_success_rate": 0.9231,
+      "task_success_rate_delta": 0.0,
+      "paired_improvements": 0,
+      "paired_regressions": 0,
+      "paired_ties": 26
+    },
+    {
+      "baseline_run_id": "7e12018d-ba64-4039-92e1-52e81004881c",
+      "candidate_run_id": "d3899412-38df-45c9-8668-194e52d2eebf",
+      "baseline_strategy": "DETERMINISTIC_OR_TOOLS_BASELINE",
+      "candidate_strategy": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+      "scenario_count": 26,
+      "total_scenario_count": 34,
+      "scored_scenario_count": 26,
+      "baseline_task_success_rate": 0.9231,
+      "candidate_task_success_rate": 0.9231,
+      "task_success_rate_delta": 0.0,
+      "paired_improvements": 0,
+      "paired_regressions": 0,
+      "paired_ties": 26
+    }
+  ]
+}

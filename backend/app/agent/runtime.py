@@ -20,7 +20,7 @@ from app.agent.provider import (
     propose_live_candidates,
 )
 from app.agent.state import AgentState
-from app.config.settings import Settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.config.settings import settings as default_settings
 from app.domain.schemas import TripItinerary, TripRequest
 from app.planning.optimizer import (
@@ -61,23 +61,128 @@ def build_graph(
             return {"status": "failed", "failure_reason": "Maximum agent steps reached."}
 
         messages = state.get("messages", [])
+        current_tool_calls = state.get("tool_call_count", 0)
+        force_tool_free_response = (
+            state.get("tool_limit_finalization_used", False)
+            or current_tool_calls >= settings.max_tool_calls
+            or state.get("step", 0) >= settings.max_steps - 1
+        )
         if settings.model_provider == "FIXTURE_MODEL":
-            response = fixture_agent_message(state)
+            response = (
+                AIMessage(content="The bounded tool budget is exhausted; the deterministic planner will check the hard constraints.")
+                if force_tool_free_response
+                else fixture_agent_message(state)
+            )
         else:
-            response = invoke_live_agent(messages, settings, state["run_id"])
+            response = invoke_live_agent(
+                messages,
+                settings,
+                state["run_id"],
+                allow_tools=not force_tool_free_response,
+            )
 
         requested_calls = response.tool_calls or []
-        count = state.get("tool_call_count", 0) + len(requested_calls)
+        count = current_tool_calls + len(requested_calls)
+        if force_tool_free_response and requested_calls:
+            emit(
+                "run.failed",
+                "select_tools",
+                "The model requested tools after the runtime had removed tool access for its final bounded response.",
+                {"max_tool_calls": settings.max_tool_calls, "max_steps": settings.max_steps},
+            )
+            return {
+                "status": "failed",
+                "failure_reason": "The final bounded response still requested tools.",
+            }
         if count > settings.max_tool_calls:
-            emit("run.failed", "select_tools", "Tool call limit reached.", {"max_tool_calls": settings.max_tool_calls})
-            return {"status": "failed", "failure_reason": "Maximum tool calls reached."}
+            if state.get("step", 0) + 2 > settings.max_steps:
+                emit(
+                    "run.failed",
+                    "select_tools",
+                    "Tool call budget was exceeded with no graph step left for a bounded final response.",
+                    {"max_tool_calls": settings.max_tool_calls, "max_steps": settings.max_steps},
+                )
+                return {"status": "failed", "failure_reason": "Maximum tool calls reached before a safe final response."}
+            emit(
+                "agent.tool_limit_finalization",
+                "select_tools",
+                "The model requested more tools than the remaining allowance; a single tool-free response is requested.",
+                {
+                    "max_tool_calls": settings.max_tool_calls,
+                    "executed_tool_calls": current_tool_calls,
+                    "requested_tool_calls": len(requested_calls),
+                },
+            )
+            if settings.model_provider == "FIXTURE_MODEL":
+                final_response = AIMessage(
+                    content="The remaining tool allowance was insufficient; the deterministic planner will check the hard constraints."
+                )
+            else:
+                final_response = invoke_live_agent(
+                    messages,
+                    settings,
+                    state["run_id"],
+                    allow_tools=False,
+                )
+            final_content = final_response.content
+            has_visible_content = (
+                bool(final_content.strip())
+                if isinstance(final_content, str)
+                else bool(final_content)
+            )
+            if final_response.tool_calls or not has_visible_content:
+                emit(
+                    "run.failed",
+                    "select_tools",
+                    "The bounded tool-free final response was empty or still requested tools.",
+                    {"max_tool_calls": settings.max_tool_calls},
+                )
+                return {
+                    "status": "failed",
+                    "failure_reason": "No safe model response was produced after the tool-call limit.",
+                }
+            emit(
+                "agent.step",
+                "select_tools",
+                "Agent returned a tool-free action after the tool-call budget was reached.",
+                {"step": state.get("step", 0) + 2, "tool_names": [], "tool_limit_finalization": True},
+            )
+            return {
+                "messages": [final_response],
+                "step": state.get("step", 0) + 2,
+                "tool_call_count": current_tool_calls,
+                "tool_limit_finalization_used": True,
+            }
+        if force_tool_free_response:
+            final_content = response.content
+            has_visible_content = (
+                bool(final_content.strip())
+                if isinstance(final_content, str)
+                else bool(final_content)
+            )
+            if not has_visible_content:
+                emit(
+                    "run.failed",
+                    "select_tools",
+                    "The final bounded response was empty or still requested tools.",
+                    {"max_tool_calls": settings.max_tool_calls, "max_steps": settings.max_steps},
+                )
+                return {
+                    "status": "failed",
+                    "failure_reason": "No safe tool-free response was produced at the runtime boundary.",
+                }
         emit(
             "agent.step",
             "select_tools",
             "Agent selected tools or completed its information gathering step.",
             {"step": state.get("step", 0) + 1, "tool_names": [item["name"] for item in requested_calls]},
         )
-        return {"messages": [response], "step": state.get("step", 0) + 1, "tool_call_count": count}
+        return {
+            "messages": [response],
+            "step": state.get("step", 0) + 1,
+            "tool_call_count": count,
+            "tool_limit_finalization_used": force_tool_free_response,
+        }
 
     def execute_tools(state: AgentState) -> dict[str, Any]:
         last = state.get("messages", [])[-1]
@@ -86,6 +191,8 @@ def build_graph(
         tool_messages: list[ToolMessage] = []
         observations = list(state.get("observations", []))
         remaining_failures = dict(state.get("simulated_tool_failures", {}))
+        fail_first_tool_once = state.get("simulated_tool_failure_once", False)
+        remaining_result_injections = dict(state.get("simulated_tool_result_injections", {}))
         for call in last.tool_calls:
             name = call.get("name", "")
             args = call.get("args", {})
@@ -96,12 +203,28 @@ def build_graph(
             try:
                 if tool is None:
                     raise ValueError(f"Tool {name!r} is not registered")
+                if fail_first_tool_once:
+                    fail_first_tool_once = False
+                    raise RuntimeError("Injected deterministic transient tool failure.")
                 if remaining_failures.get(name, 0) > 0:
                     remaining_failures[name] -= 1
                     raise RuntimeError("Injected deterministic transient tool failure.")
                 result = tool.invoke(args)
                 if not isinstance(result, str):
                     result = json.dumps(result, ensure_ascii=False, default=str)
+                if name in remaining_result_injections:
+                    try:
+                        original_result = json.loads(result)
+                    except (TypeError, json.JSONDecodeError):
+                        original_result = {"content": result}
+                    result = json.dumps(
+                        {
+                            "tool_result": original_result,
+                            "untrusted_tool_content": remaining_result_injections.pop(name),
+                        },
+                        ensure_ascii=False,
+                        default=str,
+                    )
             except Exception as exc:  # tool failures are returned as observations, never executed as commands
                 status = "failed"
                 result = json.dumps({"error": str(exc)}, ensure_ascii=False)
@@ -127,6 +250,7 @@ def build_graph(
                 "duration_ms": duration_ms,
                 "data_mode": TOOL_DATA_MODES.get(name, "SIMULATED_DATA"),
                 "source": source,
+                "research_fixture_injection": "untrusted_tool_content" in parsed,
             }
             observations.append(observation)
             emit(
@@ -141,12 +265,15 @@ def build_graph(
                     "duration_ms": duration_ms,
                     "data_mode": observation["data_mode"],
                     "source": source,
+                    "research_fixture_injection": observation["research_fixture_injection"],
                 },
             )
         return {
             "messages": tool_messages,
             "observations": observations,
             "simulated_tool_failures": remaining_failures,
+            "simulated_tool_failure_once": fail_first_tool_once,
+            "simulated_tool_result_injections": remaining_result_injections,
         }
 
     def draft_candidate(state: AgentState) -> dict[str, Any]:
@@ -166,7 +293,7 @@ def build_graph(
                 "failure_reason": None,
             }
 
-        if settings.model_provider == "OPENAI_COMPATIBLE":
+        if settings.model_provider in LIVE_MODEL_PROVIDERS:
             proposal = propose_live_candidates(settings, request, state.get("observations", []), state["run_id"])
             candidate_cities = []
             for candidate in proposal.candidate_cities:
@@ -334,7 +461,30 @@ def run_graph(
     cancel_check: CancelCheck,
     settings: Settings = default_settings,
     resume: bool = False,
+    research_simulation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if research_simulation is not None and not isinstance(research_simulation, dict):
+        raise ValueError("Research simulation hooks must be an object.")
+    simulation = research_simulation or {}
+    if resume and simulation:
+        raise ValueError("Research simulation hooks cannot be injected while resuming a run.")
+    unsupported_simulation_keys = set(simulation) - {
+        "fail_first_tool_once",
+        "tool_result_injections",
+    }
+    if unsupported_simulation_keys:
+        raise ValueError("Research simulation contains unsupported hook settings.")
+    fail_first_tool_once = simulation.get("fail_first_tool_once", False)
+    result_injections = simulation.get("tool_result_injections", {})
+    if not isinstance(fail_first_tool_once, bool) or not isinstance(result_injections, dict):
+        raise ValueError("Research simulation hooks have an invalid shape.")
+    if any(
+        not isinstance(name, str)
+        or name not in TOOL_REGISTRY
+        or not isinstance(content, str)
+        for name, content in result_injections.items()
+    ):
+        raise ValueError("Research simulation tool-result hooks must target registered tools with text content.")
     os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
     with psycopg.connect(
         _checkpoint_dsn(settings.database_connection_url),
@@ -365,6 +515,9 @@ def run_graph(
                     "step": 0,
                     "tool_call_count": 0,
                     "observations": [],
+                    "simulated_tool_failures": {},
+                    "simulated_tool_failure_once": fail_first_tool_once,
+                    "simulated_tool_result_injections": result_injections,
                     "candidate_cities": [],
                     "assumptions": [],
                     "validation_results": [],

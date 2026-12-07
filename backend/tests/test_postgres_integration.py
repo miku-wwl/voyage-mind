@@ -24,7 +24,18 @@ from app.config.settings import settings
 from app.domain.schemas import TripRequest
 from app.main import app
 from app.persistence.db import SessionLocal
-from app.persistence.models import AgentRun, MemoryRecord, ModelBudgetBatch, ModelCallAttempt, Trip
+from app.persistence.models import (
+    AgentEvent,
+    AgentRun,
+    MemoryRecord,
+    ModelBudgetBatch,
+    ModelCallAttempt,
+    Trip,
+)
+from scripts.run_live_tool_calling_smoke import (
+    _checkpoint_message_trace,
+    _has_subsequent_model_action,
+)
 
 
 @pytest.fixture
@@ -98,6 +109,13 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
         state = graph.get_state({"configurable": {"thread_id": run_id}})
         assert state.values["status"] == "completed"
         assert state.values["run_id"] == run_id
+
+    trace = _checkpoint_message_trace(UUID(run_id))
+    observed_indexes = [
+        index for index, item in enumerate(trace) if item.get("kind") == "tool_observation"
+    ]
+    assert observed_indexes
+    assert all(_has_subsequent_model_action(trace, index) for index in observed_indexes)
 
     resume_thread_id = f"resume-{run_id}"
     resume_request = TripRequest.model_validate(trip_data["request"])
@@ -376,7 +394,11 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
             successful_attempts = [value for value in pool.map(reserve_one, range(8)) if value is not None]
 
         assert len(successful_attempts) == 2
-        settle_model_call(successful_attempts[0], (10, 20))
+        settle_model_call(
+            successful_attempts[0],
+            (10, 20),
+            provider_request_id="req-offline-integration-correlation",
+        )
         mark_reserved_calls_unknown(run_id)
         mark_reserved_calls_unknown(run_id)
 
@@ -386,6 +408,7 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
             attempts = session.scalars(
                 select(ModelCallAttempt).where(ModelCallAttempt.run_id == run_id)
             ).all()
+            events = session.scalars(select(AgentEvent).where(AgentEvent.run_id == run_id)).all()
             assert run is not None and batch is not None
             assert run.input_tokens == 10
             assert run.output_tokens == 20
@@ -395,6 +418,12 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
             assert batch.estimated_cost_usd == Decimal("0.000300")
             assert batch.unknown_cost_usd == Decimal("0.001263")
             assert {attempt.status for attempt in attempts} == {"ESTIMATED", "UNKNOWN"}
+            request_ids = [
+                event.data_json.get("provider_request_id")
+                for event in events
+                if event.event_type == "model.call.estimated"
+            ]
+            assert request_ids == ["req-offline-integration-correlation"]
 
         with pytest.raises(ModelBudgetError):
             reserve_model_call(
@@ -411,6 +440,7 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
     finally:
         with SessionLocal() as session:
             session.execute(delete(ModelCallAttempt).where(ModelCallAttempt.run_id == run_id))
+            session.execute(delete(AgentEvent).where(AgentEvent.run_id == run_id))
             session.execute(delete(ModelBudgetBatch).where(ModelBudgetBatch.batch_id == batch_id))
             session.execute(delete(AgentRun).where(AgentRun.id == run_id))
             session.execute(delete(Trip).where(Trip.id == trip_id))

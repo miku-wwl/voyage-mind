@@ -1,0 +1,153 @@
+{
+  "dataset_version": "reflection-repair-correction-v3",
+  "study_status": "REGISTERED_NOT_EXECUTED",
+  "created_date_utc": "2026-12-07",
+  "license": "Project-authored synthetic requests; reused city IDs and deterministic route/cost fixture only. No live travel data or third-party content.",
+  "methodology": {
+    "design": "Paired controlled seeded-error repair pilot. Each task gets one live initial structured proposal. A preregistered deterministic mutation creates the shared candidate under review; the unmutated model response and mutation are both retained. The same seeded candidate is scored as No Reflection, revised once for One Reflection, and used as the shared prefix for Bounded Multiple Reflection (maximum two rounds).",
+    "sample_size": 2,
+    "primary_metric": "independent_validator_task_success_after_condition",
+    "secondary_metrics": [
+      "initial_hard_constraint_violations",
+      "fixed_constraint_checks",
+      "new_hard_constraint_violations",
+      "unknown_constraint_preservation",
+      "revision_model_calls",
+      "input_tokens",
+      "output_tokens",
+      "estimated_cost_usd"
+    ],
+    "validator_feedback_policy": "Provide only failed check names and a generic requirement to satisfy user constraints. Do not provide expected destinations, reference plans, solver output, or hidden evaluator labels.",
+    "task_reuse": "Two previously uncalled project-authored synthetic cases from reflection-repair-v1. Cases reflection-excluded-city-01 and reflection-required-stop-02 were already exposed and are excluded. Each v3 run must first pass the independent validator before the registered mutation; then the mutation replaces day 1 with an unlisted city ID that is absent from the static candidate set, guaranteeing an independently detected candidate-scope violation.",
+    "fairness_rules": [
+      "One initial candidate per task is reused across all conditions.",
+      "The first revision prompt and output are shared by the One Reflection and Bounded Multiple Reflection arms.",
+      "A second revision is allowed only if the independently evaluated first revision still fails; no forced extra rounds.",
+      "Provider retries are zero.",
+      "No itinerary solver or hidden answer is supplied to the revision model.",
+      "All routes/costs are deterministic synthetic evaluator estimates; no travel API is called.",
+      "The initial candidate must pass the independent validator before mutation; otherwise stop the batch and do not count the case as a seeded repair trial.",
+      "The registered mutation uses an unlisted synthetic city ID, so it cannot equal an initial candidate city from the allowed static set."
+    ],
+    "stopping_rule": "Stop all live calls after any provider failure, unknown/reserved usage, ModelBudgetError, integrity error, or batch/phase cap. No retry.",
+    "limitations": [
+      "This is a two-case correction retest following two separately stopped batches; its outcomes are reported by batch and not pooled as four complete raw-output cases.",
+      "Seeded errors test validator-guided repair capability, not naturalistic first-draft accuracy.",
+      "A single provider and model are used.",
+      "No statistical significance or real-world itinerary feasibility is claimed."
+    ]
+  },
+  "model_protocol": {
+    "provider": "DEEPSEEK_API",
+    "model": "deepseek-flash",
+    "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+    "input_price_usd_per_million_tokens": "0.30",
+    "output_price_usd_per_million_tokens": "1.20",
+    "provider_retries": 0,
+    "max_output_tokens": 900,
+    "per_run_budget_cap_usd": "0.013000",
+    "batch_budget_cap_usd": "0.040000",
+    "phase_budget_cap_usd": "0.120000",
+    "max_reflection_rounds": 2,
+    "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v3"
+  },
+  "cases": [
+    {
+      "id": "reflection-date-order-03",
+      "information_condition": "CLOSED_WORLD",
+      "expected_outcome": "FEASIBLE",
+      "request": {
+        "goal": "Plan a two-day driving trip from Auckland to Rotorua. Visit Rotorua. Avoid Taupō.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-05-14",
+        "end_date": "2027-05-15",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Rotorua"
+        ],
+        "excluded_places": [
+          "Taupo"
+        ],
+        "additional_requirements": "Use only the listed static reference city IDs. Keep real route geometry, current price, and availability marked unverified.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "candidate_city_ids": [
+        "auckland",
+        "rotorua",
+        "taupo"
+      ],
+      "seed_mutation": {
+        "kind": "REPLACE_DAY_CITY",
+        "day_index": 0,
+        "city_id": "voyagemind-seed-unlisted-city-v3"
+      },
+      "expected_outcome_basis": "Feasible witness exists from the named request origin/destination plus listed static city references; independent evaluator applies route, budget, dates, must-visit and exclusion checks. No current travel conditions are claimed."
+    },
+    {
+      "id": "reflection-excluded-city-04",
+      "information_condition": "CLOSED_WORLD",
+      "expected_outcome": "FEASIBLE",
+      "request": {
+        "goal": "Plan a three-day driving trip from Te Anau to Dunedin and include Queenstown. Do not visit Wānaka.",
+        "origin": "Te Anau",
+        "destination": "Dunedin",
+        "start_date": "2027-06-02",
+        "end_date": "2027-06-04",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Queenstown"
+        ],
+        "excluded_places": [
+          "Wanaka"
+        ],
+        "additional_requirements": "Use only the listed static reference city IDs. Keep real route geometry, current price, and availability marked unverified.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "candidate_city_ids": [
+        "te-anau",
+        "queenstown",
+        "dunedin",
+        "wanaka",
+        "milford-sound"
+      ],
+      "seed_mutation": {
+        "kind": "REPLACE_DAY_CITY",
+        "day_index": 0,
+        "city_id": "voyagemind-seed-unlisted-city-v3"
+      },
+      "expected_outcome_basis": "Feasible witness exists from the named request origin/destination plus listed static city references; independent evaluator applies route, budget, dates, must-visit and exclusion checks. No current travel conditions are claimed."
+    }
+  ],
+  "correction_retest": {
+    "parent_dataset": "reflection-repair-v1",
+    "parent_correction_dataset": "reflection-repair-correction-v2",
+    "parent_batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v2",
+    "parent_status": "PARTIAL_STOPPED_INTEGRITY_SEEDED_ERROR_NOT_DETECTED",
+    "previously_exposed_cases": [
+      "reflection-excluded-city-01",
+      "reflection-required-stop-02"
+    ],
+    "prior_exposed_cases_repeated": false,
+    "included_only_uncalled_cases": true,
+    "base_candidate_must_pass_before_seed": true,
+    "correction_reason": "The v2 task-02 mutation replaced a city with the same city already selected by the initial model candidate, so no seeded validator error was created. This v3 mutation uses a city ID outside the registered candidate set.",
+    "confirmation": "This separately registered retest uses only parent cases 03 and 04; v1 and v2 outcomes remain separate and are not pooled as full raw-output cases."
+  }
+}

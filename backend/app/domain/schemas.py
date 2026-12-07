@@ -85,6 +85,7 @@ class RouteOption(BaseModel):
     ]
     geometry: dict
     data_mode: DataMode
+    availability_status: Literal["CONFIRMED", "UNVERIFIED", "UNAVAILABLE", "NOT_APPLICABLE"] = "UNVERIFIED"
     source: SourceReference
 
 
@@ -117,6 +118,9 @@ class DailyItinerary(BaseModel):
     travel_minutes: int = Field(ge=0)
     driving_minutes: int = Field(ge=0)
     driving_distance_m: int = Field(ge=0)
+    route_availability_status: Literal[
+        "CONFIRMED", "UNVERIFIED", "UNAVAILABLE", "NOT_APPLICABLE"
+    ] = "UNVERIFIED"
     estimated_budget_minor: int = Field(ge=0)
 
 
@@ -145,6 +149,24 @@ SolverOutcome = Literal[
     "INSUFFICIENT_DATA",
 ]
 
+SolverStatus = Literal[
+    "SOLVER_OPTIMAL",
+    "SOLVER_FEASIBLE",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "TIMEOUT",
+    "INSUFFICIENT_DATA",
+]
+ModelFeasibilityStatus = Literal[
+    "MODEL_FEASIBLE", "MODEL_INFEASIBLE", "INSUFFICIENT_DATA", "NOT_EVALUATED"
+]
+RealWorldFeasibilityStatus = Literal[
+    "REAL_WORLD_FEASIBILITY_VERIFIED",
+    "REAL_WORLD_FEASIBILITY_UNVERIFIED",
+    "INSUFFICIENT_DATA",
+    "NOT_ASSESSED",
+]
+
 
 class TripItinerary(BaseModel):
     summary: str
@@ -154,6 +176,9 @@ class TripItinerary(BaseModel):
     constraint_checks: list[ConstraintCheck]
     constraint_assessments: list[ConstraintAssessment] = Field(default_factory=list)
     solver_outcome: SolverOutcome | None = None
+    solver_status: SolverStatus | None = None
+    model_feasibility_status: ModelFeasibilityStatus | None = None
+    real_world_feasibility_status: RealWorldFeasibilityStatus | None = None
     assumptions: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     sources: list[SourceReference] = Field(default_factory=list)

@@ -26,10 +26,11 @@ from app.api.schemas import (
     TripPatch,
 )
 from app.api.services import run_agent_task, run_evaluation_task
-from app.config.settings import settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, live_provider_configuration_blockers, settings
 from app.domain.schemas import SettingsOut, TripCreate, TripRequest
 from app.evaluation.datasets import ALLOWED_DATASETS, load_dataset, select_evaluation_scenarios
 from app.memory.context import ContextBudgetExceeded, build_context_preview
+from app.memory.embeddings import EmbeddingModelUnavailable
 from app.memory.evaluation import evaluate_memory_context_dataset
 from app.memory.schemas import ContextPreviewRequest, MemoryCreate, MemoryType, MemoryUpdate
 from app.persistence.db import SessionLocal, get_db
@@ -114,7 +115,7 @@ def _create_run(session: Session, trip: Trip, background_tasks: BackgroundTasks)
         strategy="SINGLE_AGENT_LANGGRAPH",
         model_provider=settings.model_provider,
         model_name=settings.model_name,
-        model_budget_cap_usd=settings.max_cost_usd if settings.model_provider == "OPENAI_COMPATIBLE" else Decimal("0"),
+        model_budget_cap_usd=settings.max_cost_usd if settings.model_provider in LIVE_MODEL_PROVIDERS else Decimal("0"),
         budget_batch_id=settings.budget_batch_id,
         status="queued",
         tool_call_count=0,
@@ -610,31 +611,8 @@ def delete_preference(preference_id: UUID, session: Session = Depends(get_db)) -
 @router.get("/settings")
 def get_settings(session: Session = Depends(get_db)) -> dict[str, Any]:
     currency = session.scalar(select(UserPreference.value_json).where(UserPreference.key == "default_currency"))
-    live_configured = bool(
-        settings.api_key
-        and settings.api_base
-        and settings.max_cost_usd > 0
-        and settings.max_batch_cost_usd > 0
-        and settings.model_input_usd_per_million_tokens is not None
-        and settings.model_output_usd_per_million_tokens is not None
-        and settings.model_pricing_version
-    )
-    live_model_blockers: list[str] = []
-    if settings.model_provider == "OPENAI_COMPATIBLE":
-        if not settings.api_key:
-            live_model_blockers.append("VOYAGEMIND_API_KEY is not configured in the backend environment.")
-        if not settings.api_base:
-            live_model_blockers.append("VOYAGEMIND_API_BASE is not configured in the backend environment.")
-        if settings.max_cost_usd <= 0:
-            live_model_blockers.append("The per-run model cost cap is USD 0.")
-        if settings.max_batch_cost_usd <= 0:
-            live_model_blockers.append("The shared batch model cost cap is USD 0.")
-        if (
-            settings.model_input_usd_per_million_tokens is None
-            or settings.model_output_usd_per_million_tokens is None
-            or not settings.model_pricing_version
-        ):
-            live_model_blockers.append("A versioned input/output token price card is not configured.")
+    live_model_blockers = live_provider_configuration_blockers(settings)
+    live_configured = settings.model_provider in LIVE_MODEL_PROVIDERS and not live_model_blockers
     batch = session.get(ModelBudgetBatch, settings.budget_batch_id)
     effective_batch_cap = min(batch.cap_usd, settings.max_batch_cost_usd) if batch else settings.max_batch_cost_usd
     return SettingsOut(
@@ -642,7 +620,7 @@ def get_settings(session: Session = Depends(get_db)) -> dict[str, Any]:
         agent_mode=settings.model_mode,
         model_provider=settings.model_provider,
         model_name=settings.model_name,
-        live_model_ready=settings.model_provider == "OPENAI_COMPATIBLE" and live_configured,
+        live_model_ready=live_configured,
         live_model_blockers=live_model_blockers,
         data_mode=settings.data_mode,
         max_steps=settings.max_steps,
@@ -1040,6 +1018,8 @@ def preview_memory_context(
             422,
             detail={"message": str(exc), "estimated_tokens": exc.estimated_tokens, "token_budget": exc.token_budget},
         ) from exc
+    except EmbeddingModelUnavailable as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
 
 
 @router.post("/memory/evaluate")

@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from app.memory.context import (
     CONTEXT_STRATEGIES,
-    MEMORY_STRATEGIES,
+    LEGACY_MEMORY_STRATEGIES,
     build_context_preview,
     canonical_key,
 )
@@ -46,7 +46,7 @@ def evaluate_memory_context_dataset() -> dict[str, Any]:
         forbidden_preferences = {
             canonical_key(key) for key in scenario.get("forbidden_preferences", [])
         }
-        for memory_strategy in MEMORY_STRATEGIES:
+        for memory_strategy in LEGACY_MEMORY_STRATEGIES:
             full_request = ContextPreviewRequest(
                 goal=scenario["goal"],
                 current_request=scenario["current_request"],
@@ -62,13 +62,17 @@ def evaluate_memory_context_dataset() -> dict[str, Any]:
                 token_budget=100_000,
                 as_of=as_of,
             )
-            full_preview = build_context_preview(full_request, records, now=as_of)
+            full_preview = build_context_preview(
+                full_request, records, now=as_of, include_embeddings=False
+            )
             full_tokens = full_preview["estimated_tokens_char_over_4"]
 
             for context_strategy in CONTEXT_STRATEGIES:
                 request = full_request.model_copy(update={"context_strategy": context_strategy})
                 started = time.perf_counter()
-                preview = build_context_preview(request, records, now=as_of)
+                preview = build_context_preview(
+                    request, records, now=as_of, include_embeddings=False
+                )
                 latency_ms = (time.perf_counter() - started) * 1000
                 returned_ids = {
                     str(record["id"]) for record in preview["context"]["memories"] if record.get("id")
@@ -148,7 +152,7 @@ def evaluate_memory_context_dataset() -> dict[str, Any]:
         "dataset_sha256": dataset_sha,
         "dataset_license": dataset["license"],
         "dataset_scenario_count": len(dataset["scenarios"]),
-        "memory_strategies": list(MEMORY_STRATEGIES),
+        "memory_strategies": list(LEGACY_MEMORY_STRATEGIES),
         "context_strategies": list(CONTEXT_STRATEGIES),
         "retrieval_method": "DETERMINISTIC_KEYWORD_OVERLAP; no embedding model",
         "token_estimator": "UTF-8 JSON character count divided by four; approximate, not provider token usage",

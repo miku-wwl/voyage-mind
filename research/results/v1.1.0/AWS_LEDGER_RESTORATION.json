@@ -1,0 +1,27 @@
+{
+  "restoration_date_local": "2026-12-07",
+  "database_name": "voyagemind",
+  "campaign_batch_id": "voyagemind-v2.0-aws-cumulative",
+  "source_snapshot": "MODEL_USAGE_LEDGER.json",
+  "source_snapshot_sha256": "185f26f96b029743e6f256afbfb4b47d312e96324d3a44055366eb286805b3a8",
+  "state_before": {
+    "batch_present": false,
+    "attempt_present": false,
+    "run_present": false,
+    "other_aws_attempts_present": false
+  },
+  "action": "RESTORED_EXISTING_UNKNOWN_HOLD_FROM_COMMITTED_SNAPSHOT",
+  "state_after": {
+    "batch_present": true,
+    "batch_cap_usd": "3.970000",
+    "batch_estimated_cost_usd": "0.000000",
+    "batch_reserved_cost_usd": "0.000000",
+    "batch_unknown_cost_usd": "0.005853",
+    "attempt_id": "045c6c6a-5df8-422d-8b86-4cd44664ef30",
+    "attempt_status": "UNKNOWN",
+    "attempt_failure_type": "ValidationException",
+    "attempt_reserved_cost_usd": "0.005853",
+    "old_run_recreated": false
+  },
+  "effect_on_spend": "NO_NEW_PROVIDER_REQUEST_OR_CHARGE; EXISTING_UNKNOWN_COST_HOLD_RESTORED_FOR_CUMULATIVE_ENFORCEMENT"
+}

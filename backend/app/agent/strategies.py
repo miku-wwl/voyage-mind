@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from app.config.settings import Settings
+from app.config.settings import LIVE_MODEL_PROVIDERS, Settings, live_provider_configuration_blockers
 
 StrategyImplementation = Literal["IMPLEMENTED", "DESIGN_ONLY"]
 
@@ -32,11 +32,20 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
     StrategySpec(
         id="LLM_DIRECT",
         label="Direct structured LLM plan",
-        implementation="DESIGN_ONLY",
+        implementation="IMPLEMENTED",
         requires_model=True,
         uses_tools=False,
         uses_solver=False,
-        execution_note="A separate direct-plan adapter is not implemented; no direct-plan results are reported.",
+        execution_note="A metered structured-plan adapter returns raw, un-repaired itinerary proposals for independent validation.",
+    ),
+    StrategySpec(
+        id="LLM_TOOL_CALLING_NO_SOLVER",
+        label="Tool calling without solver",
+        implementation="IMPLEMENTED",
+        requires_model=True,
+        uses_tools=True,
+        uses_solver=False,
+        execution_note="Bounded local tool calls feed an un-repaired structured itinerary proposal; no solver is invoked.",
     ),
     StrategySpec(
         id="LLM_TOOL_CALLING",
@@ -45,7 +54,10 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
         requires_model=True,
         uses_tools=True,
         uses_solver=True,
-        execution_note="The LangGraph loop selects registered tools, observes results, then solves and validates with OR-Tools.",
+        execution_note=(
+            "Gate A uses the shared tool-and-solver runtime; this catalog entry is not an independent "
+            "comparison arm. A no-solver tool-calling ablation requires a separate implementation."
+        ),
     ),
     StrategySpec(
         id="REACT",
@@ -54,16 +66,22 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
         requires_model=True,
         uses_tools=True,
         uses_solver=True,
-        execution_note="The graph records bounded tool actions and observations without storing hidden chain-of-thought.",
+        execution_note=(
+            "The shared graph and Gate C pilot runner provide bounded incremental action-observation turns without "
+            "storing hidden chain-of-thought; live comparative results remain separately recorded."
+        ),
     ),
     StrategySpec(
         id="PLAN_AND_EXECUTE",
         label="Plan and execute",
-        implementation="DESIGN_ONLY",
+        implementation="IMPLEMENTED",
         requires_model=True,
         uses_tools=True,
         uses_solver=False,
-        execution_note="Task dependencies, plan revision, and per-step completion are not implemented yet.",
+        execution_note=(
+            "A structured, dependency-checked tool plan is generated before execution; actual observations update "
+            "step status and permit one bounded remaining-plan revision."
+        ),
     ),
     StrategySpec(
         id="REFLECTION",
@@ -88,14 +106,8 @@ STRATEGY_REGISTRY: tuple[StrategySpec, ...] = (
 
 def strategy_catalog(settings: Settings) -> list[dict[str, object]]:
     live_ready = (
-        settings.model_provider == "OPENAI_COMPATIBLE"
-        and settings.api_key is not None
-        and settings.api_base is not None
-        and settings.max_cost_usd > 0
-        and settings.max_batch_cost_usd > 0
-        and settings.model_input_usd_per_million_tokens is not None
-        and settings.model_output_usd_per_million_tokens is not None
-        and settings.model_pricing_version is not None
+        settings.model_provider in LIVE_MODEL_PROVIDERS
+        and not live_provider_configuration_blockers(settings)
     )
     catalog: list[dict[str, object]] = []
     for spec in STRATEGY_REGISTRY:

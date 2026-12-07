@@ -14,6 +14,7 @@ from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluat
 from app.evaluation.dspy_optimization import build_dspy_optimization_plan
 from app.main import app
 from app.persistence.db import get_db
+from app.planning.assessment import derive_feasibility_statuses, transport_availability_requested
 from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary
 from scripts.evaluate_planning_research import (
     candidate_constraint_check,
@@ -392,6 +393,64 @@ def test_unsupported_hard_requirements_remain_unverified() -> None:
     assert assessments["estimated_price_data"].status == "UNVERIFIED"
 
 
+def test_transport_availability_requirement_is_preserved_for_driving_cases() -> None:
+    dataset = load_dataset("planning-research-v2")
+    cases = [
+        scenario
+        for scenario in dataset["scenarios"]
+        if scenario["id"] in {"lab-validation-13-01", "lab-validation-13-02"}
+    ]
+
+    assert len(cases) == 2
+    for scenario in cases:
+        request = TripRequest.model_validate(scenario["request"])
+        itinerary = optimize_itinerary(request)
+        assessments = {item.name: item for item in itinerary.constraint_assessments}
+
+        assert request.transportation == "driving"
+        assert transport_availability_requested(request)
+        assert assessments["transport_availability"].status == "UNVERIFIED"
+        assert assessments["free_text_requirements"].status == "UNVERIFIED"
+        assert all(day.route_availability_status == "UNVERIFIED" for day in itinerary.days)
+        assert itinerary.solver_status == "SOLVER_OPTIMAL"
+        assert itinerary.model_feasibility_status == "MODEL_FEASIBLE"
+        assert itinerary.real_world_feasibility_status == "REAL_WORLD_FEASIBILITY_UNVERIFIED"
+
+
+def test_feasibility_statuses_keep_solver_model_and_world_evidence_separate() -> None:
+    request = TripRequest(
+        goal="Plan a short Rotorua visit.",
+        destination="Rotorua",
+        start_date="2027-01-10",
+        end_date="2027-01-11",
+    )
+    itinerary = optimize_itinerary(request)
+
+    assert itinerary.solver_status == "SOLVER_OPTIMAL"
+    assert itinerary.solver_outcome == "OPTIMAL"
+    assert itinerary.model_feasibility_status == "MODEL_FEASIBLE"
+    assert itinerary.real_world_feasibility_status == "REAL_WORLD_FEASIBILITY_UNVERIFIED"
+    assert derive_feasibility_statuses("INSUFFICIENT_DATA", [], []) == (
+        "INSUFFICIENT_DATA",
+        "INSUFFICIENT_DATA",
+        "INSUFFICIENT_DATA",
+    )
+
+
+def test_driving_request_without_availability_requirement_does_not_invent_one() -> None:
+    request = TripRequest(
+        goal="Plan a two-day Rotorua visit.",
+        destination="Rotorua",
+        start_date="2027-01-10",
+        end_date="2027-01-11",
+    )
+
+    assert not transport_availability_requested(request)
+    itinerary = optimize_itinerary(request)
+    assessments = {item.name: item for item in itinerary.constraint_assessments}
+    assert assessments["transport_availability"].status == "NOT_APPLICABLE"
+
+
 def test_missing_trip_dates_are_not_reported_as_infeasible() -> None:
     request = TripRequest(goal="Plan a short trip to Rotorua.", destination="Rotorua")
 
@@ -408,6 +467,7 @@ def test_strategy_inventory_does_not_claim_live_validation() -> None:
     assert set(by_id) == {
         "DETERMINISTIC_SOLVER",
         "LLM_DIRECT",
+        "LLM_TOOL_CALLING_NO_SOLVER",
         "LLM_TOOL_CALLING",
         "REACT",
         "PLAN_AND_EXECUTE",
@@ -415,8 +475,13 @@ def test_strategy_inventory_does_not_claim_live_validation() -> None:
         "HYBRID_LLM_OR_TOOLS",
     }
     assert by_id["DETERMINISTIC_SOLVER"]["readiness"] == "READY_OFFLINE"
+    assert by_id["LLM_DIRECT"]["readiness"] == "READY_WITH_FIXTURE"
+    assert by_id["LLM_TOOL_CALLING_NO_SOLVER"]["readiness"] == "READY_WITH_FIXTURE"
     assert by_id["HYBRID_LLM_OR_TOOLS"]["readiness"] == "READY_WITH_FIXTURE"
-    assert by_id["PLAN_AND_EXECUTE"]["readiness"] == "NOT_IMPLEMENTED"
+    assert by_id["PLAN_AND_EXECUTE"]["implementation"] == "IMPLEMENTED"
+    assert by_id["PLAN_AND_EXECUTE"]["readiness"] == "READY_WITH_FIXTURE"
+    assert "not an independent comparison arm" in by_id["LLM_TOOL_CALLING"]["execution_note"]
+    assert "bounded incremental action-observation turns" in by_id["REACT"]["execution_note"]
     assert all(item["live_model_validation"] == "NOT_TESTED" for item in catalog)
 
 
@@ -427,7 +492,8 @@ def test_strategy_catalog_is_exposed_without_a_database_dependency() -> None:
     assert response.status_code == 200
     catalog = {item["id"]: item for item in response.json()}
     assert catalog["DETERMINISTIC_SOLVER"]["readiness"] == "READY_OFFLINE"
-    assert catalog["LLM_DIRECT"]["readiness"] == "NOT_IMPLEMENTED"
+    assert catalog["LLM_DIRECT"]["readiness"] == "READY_WITH_FIXTURE"
+    assert catalog["LLM_TOOL_CALLING_NO_SOLVER"]["readiness"] == "READY_WITH_FIXTURE"
 
 
 def test_planning_research_dataset_can_be_started_through_the_api(monkeypatch: pytest.MonkeyPatch) -> None:

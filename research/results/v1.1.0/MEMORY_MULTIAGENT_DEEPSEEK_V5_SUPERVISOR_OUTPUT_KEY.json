@@ -1,0 +1,1585 @@
+{
+  "study_id": "voyagemind-v2.0-memory-multiagent-live-v5-supervisor-output-key",
+  "study_status": "PARTIAL_STOPPED",
+  "dataset_version": "memory-multiagent-live-v5-supervisor-output-key",
+  "dataset_sha256": "35653d7e30de30e5a0aee2f887ec5ed75773ddc6f9db8d08b1e2c39d2ec92e5a",
+  "source_git_sha": "422df525dfd94f231534e7b2af334d5522262ce1",
+  "worktree_dirty_at_start": false,
+  "execution_mode": "LIVE_DEEPSEEK_API_WITH_SYNTHETIC_MEMORY_AND_SIMULATED_LOCAL_TRAVEL_TOOLS",
+  "model_provider": "DEEPSEEK_API",
+  "model_identifier": "deepseek-flash",
+  "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+  "api_credential_recorded": false,
+  "api_base_recorded": false,
+  "deepseek_workbench_accessed": false,
+  "provider_retries": 0,
+  "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v5",
+  "batch_budget_cap_usd": "0.109909",
+  "per_run_budget_cap_usd": "0.015000",
+  "maximum_output_tokens": 500,
+  "memory_summary_prompt_limit_chars": 300,
+  "maximum_model_calls": 60,
+  "planned_run_count": 4,
+  "preflight": {
+    "provider": "DEEPSEEK_API",
+    "official_endpoint": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+    "api_credential_configured": true,
+    "api_credential_value_recorded": false,
+    "account_console_accessed": false,
+    "deepseek_workbench_accessed": false,
+    "top_up_or_payment_setting_changed": false,
+    "official_read_only_balance_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/user/balance",
+      "http_status": 200,
+      "available": true,
+      "minimum_required_usd_equivalent": "0.500000",
+      "two_times_batch_cap_satisfied": true,
+      "balance_amount_persisted": false,
+      "account_console_accessed": false,
+      "top_up_or_payment_setting_changed": false
+    },
+    "local_embedding_model": {
+      "id": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+      "dimensions": 384,
+      "onnx_sha256_verified": true,
+      "local_files_only": true,
+      "network_download_during_experiment": false
+    },
+    "cumulative_baseline_estimate_usd": "0.210655",
+    "batch_cap_usd": "0.109909",
+    "cumulative_maximum_if_gate_e_uses_full_cap_usd": "0.320564",
+    "authorized_cumulative_limit_usd": "1.000000",
+    "gate_e_phase_cap_usd": "0.120000",
+    "gate_e_prior_held_usage_usd": "0.010091",
+    "gate_e_phase_remaining_before_v3_usd": "0.109909",
+    "database_deepseek_attempts_before_gate_e": 172,
+    "database_deepseek_pending_or_unknown_attempts": 0,
+    "existing_gate_e_batch": {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v5",
+      "exists": false,
+      "cap_usd": "0.109909",
+      "estimated_cost_usd": "0.000000",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "attempt_count": 0
+    }
+  },
+  "started_at": "2026-12-07T06:54:31.479061+00:00",
+  "records": [
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "DIRECT_LLM_BASELINE",
+      "run_id": "06519cf4-8bd7-44dc-bc74-1e803ab9f5d8",
+      "trip_id": "b29872d6-ff36-4b32-9c96-3aa9b5ee77ba",
+      "request": {
+        "goal": "Plan a relaxed two-day driving trip from Queenstown to Te Anau.",
+        "origin": "Queenstown",
+        "destination": "Te Anau",
+        "start_date": "2027-03-10",
+        "end_date": "2027-03-11",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 700000,
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Te Anau"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "Use only the supplied request and static or simulated local evidence. No booking or live availability.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "data_mode": "STATIC_REFERENCE_OR_SIMULATED_TOOLS_ONLY",
+      "direct_proposal": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-03-10",
+            "city_id": "te-anau",
+            "evidence_ids": [
+              "STATIC_CITY_CATALOG"
+            ]
+          },
+          {
+            "day": 2,
+            "date": "2027-03-11",
+            "city_id": "te-anau",
+            "evidence_ids": [
+              "STATIC_CITY_CATALOG"
+            ]
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "A relaxed two-day driving trip for 2 from Queenstown to Te Anau on 10–11 March 2027, within your NZD 7,000 budget cap. Te Anau is the only destination in the supplied catalog, so both nights are based there. Route timing, prices, and accommodation availability are unverified; no bookings have been made."
+      },
+      "model_output_evidence": {
+        "attempt_id": "1a21dba9-b78a-419c-9123-1c457c357b3f",
+        "provider_request_id": "4d71b7c3804b86730d408c10408dc8f6",
+        "provider_response_id": "3f09fcea-bf9d-4f89-b465-86ac80e00915",
+        "input_tokens": 987,
+        "output_tokens": 187,
+        "raw_output": {
+          "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-03-10\",\"city_id\":\"te-anau\",\"evidence_ids\":[\"STATIC_CITY_CATALOG\"]},{\"day\":2,\"date\":\"2027-03-11\",\"city_id\":\"te-anau\",\"evidence_ids\":[\"STATIC_CITY_CATALOG\"]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"A relaxed two-day driving trip for 2 from Queenstown to Te Anau on 10–11 March 2027, within your NZD 7,000 budget cap. Te Anau is the only destination in the supplied catalog, so both nights are based there. Route timing, prices, and accommodation availability are unverified; no bookings have been made.\"}",
+          "tool_calls": [],
+          "finish_reason": "stop"
+        }
+      },
+      "evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All simulated daily driving estimates are at most 240 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          },
+          {
+            "name": "proposal_day_order",
+            "passed": true,
+            "detail": "The proposal has one consecutively numbered day for every requested date."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "te-anau",
+          "te-anau"
+        ],
+        "evidence_ids": [
+          "STATIC_CITY_CATALOG"
+        ],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-03-10",
+              "city_id": "te-anau",
+              "evidence_ids": [
+                "STATIC_CITY_CATALOG"
+              ]
+            },
+            {
+              "day": 2,
+              "date": "2027-03-11",
+              "city_id": "te-anau",
+              "evidence_ids": [
+                "STATIC_CITY_CATALOG"
+              ]
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "A relaxed two-day driving trip for 2 from Queenstown to Te Anau on 10–11 March 2027, within your NZD 7,000 budget cap. Te Anau is the only destination in the supplied catalog, so both nights are based there. Route timing, prices, and accommodation availability are unverified; no bookings have been made."
+        }
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "metrics": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "tool_calls_executed": 0,
+        "input_tokens": 987,
+        "output_tokens": 187,
+        "estimated_cost_usd": "0.000521",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1493
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "1a21dba9-b78a-419c-9123-1c457c357b3f",
+            "call_kind": "multiagent_direct_baseline",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 5615,
+            "input_tokens": 987,
+            "output_tokens": 187,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002856",
+            "estimated_cost_usd": "0.000521",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "1a21dba9-b78a-419c-9123-1c457c357b3f",
+            "provider_request_id": "4d71b7c3804b86730d408c10408dc8f6",
+            "provider_response_id": "3f09fcea-bf9d-4f89-b465-86ac80e00915"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 987,
+        "output_tokens": 187,
+        "estimated_cost_usd": "0.000521",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+      "run_id": "ab667789-15b1-4c26-9baf-d540e316d081",
+      "trip_id": "143be947-ca3b-40e6-9b4f-27bbf5550cf8",
+      "request": {
+        "goal": "Plan a relaxed two-day driving trip from Queenstown to Te Anau.",
+        "origin": "Queenstown",
+        "destination": "Te Anau",
+        "start_date": "2027-03-10",
+        "end_date": "2027-03-11",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 700000,
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Te Anau"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "Use only the supplied request and static or simulated local evidence. No booking or live availability.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "data_mode": "STATIC_REFERENCE_OR_SIMULATED_TOOLS_ONLY",
+      "multiagent_output": {
+        "status": "completed",
+        "solver_outcome": "OPTIMAL",
+        "failure_reason": null,
+        "itinerary": {
+          "summary": "2-day simulated plan with 2 reference city stop(s).",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-03-10",
+              "city": "Te Anau",
+              "activities": [
+                {
+                  "title": "Explore Te Anau at your own pace",
+                  "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                  "place_id": "te-anau",
+                  "start_time": "10:00",
+                  "duration_minutes": 180,
+                  "estimated_cost_minor": 2500,
+                  "data_mode": "SIMULATED_DATA"
+                }
+              ],
+              "accommodation": {
+                "name": "Synthetic central stay option A",
+                "city": "Te Anau",
+                "nightly_cost_minor": 19000,
+                "nights": 1,
+                "estimated_total_minor": 19000,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind synthetic accommodation fixture",
+                  "license": "Project-authored synthetic data",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                }
+              },
+              "travel_minutes": 98,
+              "driving_minutes": 98,
+              "driving_distance_m": 117868,
+              "route_availability_status": "UNVERIFIED",
+              "estimated_budget_minor": 25507
+            },
+            {
+              "day": 2,
+              "date": "2027-03-11",
+              "city": "Milford Sound",
+              "activities": [
+                {
+                  "title": "Explore Milford Sound at your own pace",
+                  "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                  "place_id": "milford-sound",
+                  "start_time": "10:00",
+                  "duration_minutes": 180,
+                  "estimated_cost_minor": 2500,
+                  "data_mode": "SIMULATED_DATA"
+                }
+              ],
+              "accommodation": null,
+              "travel_minutes": 96,
+              "driving_minutes": 96,
+              "driving_distance_m": 115933,
+              "route_availability_status": "UNVERIFIED",
+              "estimated_budget_minor": 6441
+            }
+          ],
+          "total_budget_minor": 31948,
+          "currency": "NZD",
+          "constraint_checks": [
+            {
+              "name": "date_feasibility",
+              "passed": true,
+              "detail": "One itinerary day exists for each requested date."
+            },
+            {
+              "name": "daily_driving_limit",
+              "passed": true,
+              "detail": "All simulated daily driving estimates are at most 240 minutes."
+            },
+            {
+              "name": "budget_accounting",
+              "passed": true,
+              "detail": "The total matches the sum of daily budget estimates."
+            },
+            {
+              "name": "budget_compliance",
+              "passed": true,
+              "detail": "The simulated estimate is within the requested budget."
+            },
+            {
+              "name": "excluded_places",
+              "passed": true,
+              "detail": "No excluded city is selected."
+            },
+            {
+              "name": "must_visit_places",
+              "passed": true,
+              "detail": "All required places appear in the itinerary."
+            }
+          ],
+          "constraint_assessments": [
+            {
+              "name": "date_feasibility",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "One itinerary day exists for each requested date.",
+              "evidence": [
+                "date_feasibility"
+              ]
+            },
+            {
+              "name": "daily_driving_limit",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "All simulated daily driving estimates are at most 240 minutes.",
+              "evidence": [
+                "daily_driving_limit"
+              ]
+            },
+            {
+              "name": "budget_accounting",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "The total matches the sum of daily budget estimates.",
+              "evidence": [
+                "budget_accounting"
+              ]
+            },
+            {
+              "name": "budget_compliance",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "The simulated estimate is within the requested budget.",
+              "evidence": [
+                "budget_compliance"
+              ]
+            },
+            {
+              "name": "excluded_places",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "No excluded city is selected.",
+              "evidence": [
+                "excluded_places"
+              ]
+            },
+            {
+              "name": "must_visit_places",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "All required places appear in the itinerary.",
+              "evidence": [
+                "must_visit_places"
+              ]
+            },
+            {
+              "name": "maximum_walking_distance",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No maximum walking distance was requested.",
+              "evidence": []
+            },
+            {
+              "name": "free_text_requirements",
+              "status": "UNVERIFIED",
+              "hard": null,
+              "detail": "Additional requirements need a reviewed structured interpretation before they can be verified.",
+              "evidence": []
+            },
+            {
+              "name": "opening_hours",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No opening-hours requirement was detected in the request.",
+              "evidence": []
+            },
+            {
+              "name": "activity_duration",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No activity-duration requirement was detected in the request.",
+              "evidence": []
+            },
+            {
+              "name": "accommodation_continuity",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No accommodation-continuity requirement was detected.",
+              "evidence": []
+            },
+            {
+              "name": "transport_availability",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No timetable-based transport availability check was requested.",
+              "evidence": []
+            },
+            {
+              "name": "estimated_price_data",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Budget compliance is checked against simulated estimates; current prices and inventory are not queried.",
+              "evidence": []
+            },
+            {
+              "name": "route_data_quality",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Route feasibility is checked against deterministic simulated estimates, not live routed geometry or conditions.",
+              "evidence": []
+            }
+          ],
+          "solver_outcome": "OPTIMAL",
+          "solver_status": "SOLVER_OPTIMAL",
+          "model_feasibility_status": "MODEL_FEASIBLE",
+          "real_world_feasibility_status": "REAL_WORLD_FEASIBILITY_UNVERIFIED",
+          "assumptions": [
+            "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
+            "Only city reference coordinates are provided; confirm specific venues independently.",
+            "Candidate assembled with MULTI_AGENT_SEQUENTIAL_SPECIALISTS using bounded offline specialist workers."
+          ],
+          "limitations": [
+            "Travel times use a deterministic distance multiplier and are not road-route data.",
+            "The map line is a straight-line illustration, not a routed road geometry.",
+            "Weather, flight schedules, inventory, accessibility, and opening hours are not queried.",
+            "Specialist travel evidence is static reference or synthetic data; it is not live inventory."
+          ],
+          "sources": [
+            {
+              "uri": "https://query.wikidata.org/sparql",
+              "title": "Wikidata Query Service reference coordinates",
+              "license": "CC0 1.0",
+              "retrieved_at": "2026-12-07T06:54:37.014044Z"
+            },
+            {
+              "uri": "https://www.wikidata.org/entity/Q613602 and https://www.wikidata.org/entity/Q1154973",
+              "title": "Simulated travel estimate derived from reference coordinates",
+              "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+              "retrieved_at": "2026-12-06T00:00:00Z"
+            },
+            {
+              "uri": "local://voyagemind/simulated-environment/v1",
+              "title": "VoyageMind local deterministic simulation",
+              "license": "Project-authored synthetic data",
+              "retrieved_at": "2026-12-07T06:54:37.015333Z"
+            }
+          ],
+          "geojson": {
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Queenstown",
+                  "role": "origin",
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q613602"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    168.6625,
+                    -45.031111111
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Te Anau",
+                  "day": 1,
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q1154973"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    167.717178055,
+                    -45.414116111
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Milford Sound",
+                  "day": 2,
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q32277796"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    167.925,
+                    -44.673
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "data_mode": "SIMULATED_DATA",
+                  "notice": "Illustrative line only; not a routed road geometry."
+                },
+                "geometry": {
+                  "type": "LineString",
+                  "coordinates": [
+                    [
+                      168.6625,
+                      -45.031111111
+                    ],
+                    [
+                      167.717178055,
+                      -45.414116111
+                    ],
+                    [
+                      167.925,
+                      -44.673
+                    ]
+                  ]
+                }
+              }
+            ]
+          },
+          "data_mode": "SIMULATED_DATA"
+        },
+        "cities": [
+          "Te Anau",
+          "Milford Sound"
+        ],
+        "validation_results": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All simulated daily driving estimates are at most 240 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          }
+        ],
+        "constraint_assessments": [
+          {
+            "name": "date_feasibility",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "One itinerary day exists for each requested date.",
+            "evidence": [
+              "date_feasibility"
+            ]
+          },
+          {
+            "name": "daily_driving_limit",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All simulated daily driving estimates are at most 240 minutes.",
+            "evidence": [
+              "daily_driving_limit"
+            ]
+          },
+          {
+            "name": "budget_accounting",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The total matches the sum of daily budget estimates.",
+            "evidence": [
+              "budget_accounting"
+            ]
+          },
+          {
+            "name": "budget_compliance",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The simulated estimate is within the requested budget.",
+            "evidence": [
+              "budget_compliance"
+            ]
+          },
+          {
+            "name": "excluded_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "No excluded city is selected.",
+            "evidence": [
+              "excluded_places"
+            ]
+          },
+          {
+            "name": "must_visit_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All required places appear in the itinerary.",
+            "evidence": [
+              "must_visit_places"
+            ]
+          },
+          {
+            "name": "maximum_walking_distance",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No maximum walking distance was requested.",
+            "evidence": []
+          },
+          {
+            "name": "free_text_requirements",
+            "status": "UNVERIFIED",
+            "hard": null,
+            "detail": "Additional requirements need a reviewed structured interpretation before they can be verified.",
+            "evidence": []
+          },
+          {
+            "name": "opening_hours",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No opening-hours requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "activity_duration",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No activity-duration requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "accommodation_continuity",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No accommodation-continuity requirement was detected.",
+            "evidence": []
+          },
+          {
+            "name": "transport_availability",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No timetable-based transport availability check was requested.",
+            "evidence": []
+          },
+          {
+            "name": "estimated_price_data",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Budget compliance is checked against simulated estimates; current prices and inventory are not queried.",
+            "evidence": []
+          },
+          {
+            "name": "route_data_quality",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Route feasibility is checked against deterministic simulated estimates, not live routed geometry or conditions.",
+            "evidence": []
+          }
+        ],
+        "observations": [
+          {
+            "name": "get_route_options",
+            "arguments": {
+              "origin": "Queenstown",
+              "destination": "Te Anau",
+              "transportation": "driving"
+            },
+            "result": {
+              "origin": "Queenstown",
+              "destination": "Te Anau",
+              "distance_m": 117868,
+              "duration_minutes": 98,
+              "estimated_cost_minor": 4007,
+              "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+              "geometry": {
+                "type": "Feature",
+                "properties": {
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "data_mode": "SIMULATED_DATA",
+                  "origin": "Queenstown",
+                  "destination": "Te Anau",
+                  "notice": "Illustrative line only; not a routed road geometry."
+                },
+                "geometry": {
+                  "type": "LineString",
+                  "coordinates": [
+                    [
+                      168.6625,
+                      -45.031111111
+                    ],
+                    [
+                      167.717178055,
+                      -45.414116111
+                    ]
+                  ]
+                }
+              },
+              "data_mode": "SIMULATED_DATA",
+              "availability_status": "UNVERIFIED",
+              "source": {
+                "uri": "https://www.wikidata.org/entity/Q613602 and https://www.wikidata.org/entity/Q1154973",
+                "title": "Simulated travel estimate derived from reference coordinates",
+                "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                "retrieved_at": "2026-12-06T00:00:00Z"
+              }
+            },
+            "status": "succeeded",
+            "duration_ms": 2.202,
+            "data_mode": "SIMULATED_DATA",
+            "source": {
+              "uri": "https://www.wikidata.org/entity/Q613602 and https://www.wikidata.org/entity/Q1154973",
+              "title": "Simulated travel estimate derived from reference coordinates",
+              "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+              "retrieved_at": "2026-12-06T00:00:00Z"
+            },
+            "role": "transportation",
+            "attempt": 1,
+            "started_ns": 286468404743200,
+            "finished_ns": 286468406945000
+          },
+          {
+            "name": "search_accommodation",
+            "arguments": {
+              "destination": "Te Anau",
+              "nights": 1,
+              "travellers": 2
+            },
+            "result": [
+              {
+                "id": "simulated-stay-te-anau-1",
+                "name": "Synthetic central stay option A",
+                "city": "Te Anau",
+                "nightly_cost_minor": 19000,
+                "cost_per_room_minor": 19000,
+                "rooms": 1,
+                "total_cost_minor": 19000,
+                "nights": 1,
+                "travellers": 2,
+                "availability": "SIMULATED_ONLY",
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind synthetic accommodation fixture",
+                  "license": "Project-authored synthetic data",
+                  "retrieved_at": "2026-12-06T00:00:00+00:00"
+                }
+              }
+            ],
+            "status": "succeeded",
+            "duration_ms": 1.526,
+            "data_mode": "SIMULATED_DATA",
+            "source": {
+              "uri": "local://voyagemind/simulated-environment/v1",
+              "title": "VoyageMind local deterministic simulation",
+              "license": "Project-authored synthetic data"
+            },
+            "role": "accommodation",
+            "attempt": 1,
+            "started_ns": 286469709139900,
+            "finished_ns": 286469710665600
+          }
+        ],
+        "worker_results": [
+          {
+            "role": "destination_research",
+            "status": "failed",
+            "candidate_cities": [],
+            "evidence": [],
+            "tool_observations": [],
+            "error": "The live specialist did not select exactly one permitted tool.",
+            "attempt_count": 0,
+            "model_action": {
+              "tool_call_count": 2
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_destination_research",
+              "model_attempt_id": "6b3b971c-09f9-4178-96f9-3f4b2ee375ad",
+              "provider_request_id": "9fed69fece232116f2c4de1b13926ede",
+              "provider_response_id": "a0373ea2-0364-4f44-b496-3d44bea7d721",
+              "raw_output": {
+                "visible_content": "I'll research the reference data for this route.",
+                "tool_calls": [
+                  {
+                    "name": "search_places",
+                    "args": {
+                      "city": "Te Anau"
+                    }
+                  },
+                  {
+                    "name": "search_destinations",
+                    "args": {
+                      "query": "Te Anau"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "role": "transportation",
+            "status": "completed",
+            "candidate_cities": [],
+            "evidence": [
+              {
+                "tool": "get_route_options",
+                "result": {
+                  "origin": "Queenstown",
+                  "destination": "Te Anau",
+                  "distance_m": 117868,
+                  "duration_minutes": 98,
+                  "estimated_cost_minor": 4007,
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "geometry": {
+                    "type": "Feature",
+                    "properties": {
+                      "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                      "data_mode": "SIMULATED_DATA",
+                      "origin": "Queenstown",
+                      "destination": "Te Anau",
+                      "notice": "Illustrative line only; not a routed road geometry."
+                    },
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [
+                        [
+                          168.6625,
+                          -45.031111111
+                        ],
+                        [
+                          167.717178055,
+                          -45.414116111
+                        ]
+                      ]
+                    }
+                  },
+                  "data_mode": "SIMULATED_DATA",
+                  "availability_status": "UNVERIFIED",
+                  "source": {
+                    "uri": "https://www.wikidata.org/entity/Q613602 and https://www.wikidata.org/entity/Q1154973",
+                    "title": "Simulated travel estimate derived from reference coordinates",
+                    "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                    "retrieved_at": "2026-12-06T00:00:00Z"
+                  }
+                },
+                "source": {
+                  "uri": "https://www.wikidata.org/entity/Q613602 and https://www.wikidata.org/entity/Q1154973",
+                  "title": "Simulated travel estimate derived from reference coordinates",
+                  "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                }
+              }
+            ],
+            "tool_observations": [
+              {
+                "name": "get_route_options",
+                "arguments": {
+                  "origin": "Queenstown",
+                  "destination": "Te Anau",
+                  "transportation": "driving"
+                },
+                "result": {
+                  "origin": "Queenstown",
+                  "destination": "Te Anau",
+                  "distance_m": 117868,
+                  "duration_minutes": 98,
+                  "estimated_cost_minor": 4007,
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "geometry": {
+                    "type": "Feature",
+                    "properties": {
+                      "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                      "data_mode": "SIMULATED_DATA",
+                      "origin": "Queenstown",
+                      "destination": "Te Anau",
+                      "notice": "Illustrative line only; not a routed road geometry."
+                    },
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [
+                        [
+                          168.6625,
+                          -45.031111111
+                        ],
+                        [
+                          167.717178055,
+                          -45.414116111
+                        ]
+                      ]
+                    }
+                  },
+                  "data_mode": "SIMULATED_DATA",
+                  "availability_status": "UNVERIFIED",
+                  "source": {
+                    "uri": "https://www.wikidata.org/entity/Q613602 and https://www.wikidata.org/entity/Q1154973",
+                    "title": "Simulated travel estimate derived from reference coordinates",
+                    "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                    "retrieved_at": "2026-12-06T00:00:00Z"
+                  }
+                },
+                "status": "succeeded",
+                "duration_ms": 2.202,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "https://www.wikidata.org/entity/Q613602 and https://www.wikidata.org/entity/Q1154973",
+                  "title": "Simulated travel estimate derived from reference coordinates",
+                  "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                },
+                "role": "transportation",
+                "attempt": 1,
+                "started_ns": 286468404743200,
+                "finished_ns": 286468406945000
+              }
+            ],
+            "error": null,
+            "attempt_count": 1,
+            "model_action": {
+              "tool_name": "get_route_options",
+              "arguments": {
+                "origin": "Queenstown",
+                "destination": "Te Anau",
+                "transportation": "driving"
+              }
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_transportation",
+              "model_attempt_id": "6e5cd29b-d00c-44b5-a9bd-1479af135d66",
+              "provider_request_id": "0dae4cf286e7fc62b119e5742b57ab45",
+              "provider_response_id": "03590d74-5dc9-4f7d-a815-a202101458f2",
+              "raw_output": {
+                "visible_content": "",
+                "tool_calls": [
+                  {
+                    "name": "get_route_options",
+                    "args": {
+                      "origin": "Queenstown",
+                      "destination": "Te Anau",
+                      "transportation": "driving"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "role": "accommodation",
+            "status": "completed",
+            "candidate_cities": [],
+            "evidence": [
+              {
+                "tool": "search_accommodation",
+                "result": [
+                  {
+                    "id": "simulated-stay-te-anau-1",
+                    "name": "Synthetic central stay option A",
+                    "city": "Te Anau",
+                    "nightly_cost_minor": 19000,
+                    "cost_per_room_minor": 19000,
+                    "rooms": 1,
+                    "total_cost_minor": 19000,
+                    "nights": 1,
+                    "travellers": 2,
+                    "availability": "SIMULATED_ONLY",
+                    "data_mode": "SIMULATED_DATA",
+                    "source": {
+                      "uri": "local://voyagemind/simulated-environment/v1",
+                      "title": "VoyageMind synthetic accommodation fixture",
+                      "license": "Project-authored synthetic data",
+                      "retrieved_at": "2026-12-06T00:00:00+00:00"
+                    }
+                  }
+                ],
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind local deterministic simulation",
+                  "license": "Project-authored synthetic data"
+                }
+              }
+            ],
+            "tool_observations": [
+              {
+                "name": "search_accommodation",
+                "arguments": {
+                  "destination": "Te Anau",
+                  "nights": 1,
+                  "travellers": 2
+                },
+                "result": [
+                  {
+                    "id": "simulated-stay-te-anau-1",
+                    "name": "Synthetic central stay option A",
+                    "city": "Te Anau",
+                    "nightly_cost_minor": 19000,
+                    "cost_per_room_minor": 19000,
+                    "rooms": 1,
+                    "total_cost_minor": 19000,
+                    "nights": 1,
+                    "travellers": 2,
+                    "availability": "SIMULATED_ONLY",
+                    "data_mode": "SIMULATED_DATA",
+                    "source": {
+                      "uri": "local://voyagemind/simulated-environment/v1",
+                      "title": "VoyageMind synthetic accommodation fixture",
+                      "license": "Project-authored synthetic data",
+                      "retrieved_at": "2026-12-06T00:00:00+00:00"
+                    }
+                  }
+                ],
+                "status": "succeeded",
+                "duration_ms": 1.526,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind local deterministic simulation",
+                  "license": "Project-authored synthetic data"
+                },
+                "role": "accommodation",
+                "attempt": 1,
+                "started_ns": 286469709139900,
+                "finished_ns": 286469710665600
+              }
+            ],
+            "error": null,
+            "attempt_count": 1,
+            "model_action": {
+              "tool_name": "search_accommodation",
+              "arguments": {
+                "destination": "Te Anau",
+                "nights": 1,
+                "travellers": 2
+              }
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_accommodation",
+              "model_attempt_id": "022c01de-3674-4ade-a536-23b560221cce",
+              "provider_request_id": "8862d5cb5e1903a0f973b72b23215cec",
+              "provider_response_id": "726c40cb-50f1-4ba8-8e4a-940aa76cee8e",
+              "raw_output": {
+                "visible_content": "",
+                "tool_calls": [
+                  {
+                    "name": "search_accommodation",
+                    "args": {
+                      "destination": "Te Anau",
+                      "nights": 1,
+                      "travellers": 2
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "candidate_cities": [
+          "te-anau",
+          "auckland",
+          "rotorua",
+          "taupo",
+          "wellington",
+          "christchurch",
+          "queenstown",
+          "wanaka",
+          "lake-tekapo",
+          "milford-sound",
+          "dunedin"
+        ],
+        "assembly": {
+          "worker_roles": [
+            "destination_research",
+            "transportation",
+            "accommodation"
+          ],
+          "source_count": 3
+        },
+        "tool_call_count": 2,
+        "agent_call_count": 6,
+        "specialist_call_count": 3,
+        "supervisor_turn_count": 0,
+        "duplicate_tool_call_count": 0,
+        "model_call_count": 3,
+        "live_model_call_count": 3,
+        "live_agent_evidence": [],
+        "synthetic_context_char_count": 18829,
+        "synthetic_context_token_estimate": 4708,
+        "parallel_efficiency": null,
+        "latency_ms": 3917.385,
+        "data_mode": "SIMULATED_DATA"
+      },
+      "evaluation": {
+        "reported_status": "OPTIMAL",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All simulated daily driving estimates are at most 240 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "te-anau",
+          "milford-sound"
+        ],
+        "solver_reason": null
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "metrics": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "model_calls": 3,
+        "model_calls_with_provider_identifiers": 3,
+        "tool_calls_executed": 2,
+        "input_tokens": 1563,
+        "output_tokens": 232,
+        "estimated_cost_usd": "0.000749",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 3934
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "6b3b971c-09f9-4178-96f9-3f4b2ee375ad",
+            "call_kind": "multiagent_worker_destination_research",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 2587,
+            "input_tokens": 528,
+            "output_tokens": 81,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001721",
+            "estimated_cost_usd": "0.000256",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "6e5cd29b-d00c-44b5-a9bd-1479af135d66",
+            "call_kind": "multiagent_worker_transportation",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 2846,
+            "input_tokens": 570,
+            "output_tokens": 76,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001818",
+            "estimated_cost_usd": "0.000263",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "022c01de-3674-4ade-a536-23b560221cce",
+            "call_kind": "multiagent_worker_accommodation",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 2239,
+            "input_tokens": 465,
+            "output_tokens": 75,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001590",
+            "estimated_cost_usd": "0.000230",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "6b3b971c-09f9-4178-96f9-3f4b2ee375ad",
+            "provider_request_id": "9fed69fece232116f2c4de1b13926ede",
+            "provider_response_id": "a0373ea2-0364-4f44-b496-3d44bea7d721"
+          },
+          {
+            "attempt_id": "6e5cd29b-d00c-44b5-a9bd-1479af135d66",
+            "provider_request_id": "0dae4cf286e7fc62b119e5742b57ab45",
+            "provider_response_id": "03590d74-5dc9-4f7d-a815-a202101458f2"
+          },
+          {
+            "attempt_id": "022c01de-3674-4ade-a536-23b560221cce",
+            "provider_request_id": "8862d5cb5e1903a0f973b72b23215cec",
+            "provider_response_id": "726c40cb-50f1-4ba8-8e4a-940aa76cee8e"
+          }
+        ],
+        "model_calls": 3,
+        "model_calls_with_provider_identifiers": 3,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 1563,
+        "output_tokens": 232,
+        "estimated_cost_usd": "0.000749",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "MULTI_AGENT_SUPERVISOR_WORKERS",
+      "run_id": "724bf267-abc2-4023-9131-aeb0478d1b37",
+      "trip_id": "e4791b84-e3f8-42c3-940c-8c4a6f7eff88",
+      "request": {
+        "goal": "Plan a relaxed two-day driving trip from Queenstown to Te Anau.",
+        "origin": "Queenstown",
+        "destination": "Te Anau",
+        "start_date": "2027-03-10",
+        "end_date": "2027-03-11",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 700000,
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Te Anau"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "Use only the supplied request and static or simulated local evidence. No booking or live availability.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "data_mode": "STATIC_REFERENCE_OR_SIMULATED_TOOLS_ONLY",
+      "run_status": "failed",
+      "failure_type": "RuntimeError",
+      "metrics": {
+        "task_success": false,
+        "hard_constraint_violations": [],
+        "model_calls": 2,
+        "model_calls_with_provider_identifiers": 2,
+        "tool_calls_executed": 0,
+        "input_tokens": 862,
+        "output_tokens": 66,
+        "estimated_cost_usd": "0.000338",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 2293
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "d565e500-b271-4973-9407-079538a4524d",
+            "call_kind": "multiagent_supervisor_plan",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 3882,
+            "input_tokens": 508,
+            "output_tokens": 18,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002206",
+            "estimated_cost_usd": "0.000174",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "b53167f0-d24d-4ee9-96b6-cbd473fb3add",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 3127,
+            "input_tokens": 354,
+            "output_tokens": 48,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001923",
+            "estimated_cost_usd": "0.000164",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "d565e500-b271-4973-9407-079538a4524d",
+            "provider_request_id": "acf08078f3c1dc17ff4bc7033d03dc1e",
+            "provider_response_id": "bad232cb-a872-4411-9258-accaea396c09"
+          },
+          {
+            "attempt_id": "b53167f0-d24d-4ee9-96b6-cbd473fb3add",
+            "provider_request_id": "2e027af007c7f3d5d6d1eea51e2d8016",
+            "provider_response_id": "77c505aa-cfdd-40e4-8341-69beca574c0c"
+          }
+        ],
+        "model_calls": 2,
+        "model_calls_with_provider_identifiers": 2,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 862,
+        "output_tokens": 66,
+        "estimated_cost_usd": "0.000338",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "MULTI_AGENT_PARALLEL_RESEARCH",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    }
+  ],
+  "stopping_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+  "database_batch_ledger_after": {
+    "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v5",
+    "exists": true,
+    "cap_usd": "0.109909",
+    "estimated_cost_usd": "0.001608",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.000000",
+    "input_tokens": 3412,
+    "output_tokens": 485,
+    "attempt_count": 6,
+    "within_registered_cap": true
+  },
+  "updated_at": "2026-12-07T06:54:39.413925+00:00",
+  "finished_at": "2026-12-07T06:54:39.420394+00:00",
+  "execution_balance_check_after": {
+    "checked": true,
+    "endpoint": "https://api.deepseek.com/user/balance",
+    "http_status": 200,
+    "available": true,
+    "minimum_required_usd_equivalent": "0.500000",
+    "two_times_batch_cap_satisfied": true,
+    "balance_amount_persisted": false,
+    "account_console_accessed": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT",
+  "analysis": {
+    "summaries": [
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "DIRECT_LLM_BASELINE",
+        "run_count": 1,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 1.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 987.0,
+        "mean_output_tokens": 187.0,
+        "estimated_cost_usd": "0.000521",
+        "mean_latency_ms": 1493.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "MULTI_AGENT_PARALLEL_RESEARCH",
+        "run_count": 1,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        "run_count": 1,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 3.0,
+        "mean_tool_calls": 2.0,
+        "mean_input_tokens": 1563.0,
+        "mean_output_tokens": 232.0,
+        "estimated_cost_usd": "0.000749",
+        "mean_latency_ms": 3934.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "run_count": 1,
+        "task_success_rate": 0.0,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 2.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 862.0,
+        "mean_output_tokens": 66.0,
+        "estimated_cost_usd": "0.000338",
+        "mean_latency_ms": 2293.0
+      }
+    ]
+  },
+  "csv_file": "MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.csv",
+  "csv_sha256": "3a99a55b177ee79cc1826ea1ad0e3703f01db4db25a850232171d8adf3a657d8"
+}

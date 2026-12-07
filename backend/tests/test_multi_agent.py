@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import json
 import threading
 import time
 from datetime import date
 
 import pytest
+from langchain_core.messages import AIMessage
 
 from app.agent.multi_agent import (
     AGENT_CONTRACTS,
@@ -17,6 +19,7 @@ from app.agent.multi_agent import (
     run_multi_agent_pattern,
 )
 from app.api.schemas import EvaluationCreate
+from app.config.settings import Settings
 from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256
 from app.evaluation.multi_agent import _rate, evaluate_multi_agent_dataset
@@ -44,6 +47,8 @@ def test_multi_agent_aggregate_excludes_unscorable_scenarios() -> None:
 
 
 def test_agent_contracts_define_scopes_tools_budgets_and_completion() -> None:
+    from app.agent.multi_agent import _live_tool_arguments_match_scope
+
     for role, contract in AGENT_CONTRACTS.items():
         assert contract.role == role
         assert contract.input_schema
@@ -59,6 +64,30 @@ def test_agent_contracts_define_scopes_tools_budgets_and_completion() -> None:
         "origin",
         "destination",
         "transportation",
+    )
+    assert _live_tool_arguments_match_scope(
+        "transportation",
+        "get_route_options",
+        {"origin": "Auckland", "destination": "Rotorua", "transportation": "driving"},
+        {"origin": "Auckland", "destination": "Rotorua", "transportation": "driving"},
+    )
+    assert not _live_tool_arguments_match_scope(
+        "transportation",
+        "get_route_options",
+        {"origin": "Auckland", "destination": "Wellington", "transportation": "driving"},
+        {"origin": "Auckland", "destination": "Rotorua", "transportation": "driving"},
+    )
+    assert not _live_tool_arguments_match_scope(
+        "transportation",
+        "search_flights",
+        {"origin": "Auckland", "destination": "Rotorua"},
+        {"origin": "Auckland", "destination": "Rotorua", "transportation": "driving"},
+    )
+    assert _live_tool_arguments_match_scope(
+        "accommodation",
+        "search_accommodation",
+        {"destination": "Rotorua", "nights": 1, "travellers": 2},
+        {"destination": "Rotorua", "nights": 1, "travellers": 2},
     )
 
 
@@ -151,6 +180,83 @@ def test_supervisor_failure_recovery_respects_retry_bound() -> None:
     assert [item["status"] for item in attempts] == ["failed", "failed"]
     assert result["duplicate_tool_call_count"] == 1
     assert result["tool_call_count"] <= 8
+
+
+def test_live_parallel_workers_do_not_retry_failures(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.agent import multi_agent
+
+    worker_calls: list[str] = []
+
+    def failed_worker(role: str, _request_data: dict, _budget: SharedExecutionBudget) -> dict:
+        worker_calls.append(role)
+        return {"role": role, "status": "failed", "tool_observations": [], "attempt_count": 1}
+
+    monkeypatch.setattr(multi_agent, "_run_research_worker", failed_worker)
+    result = run_multi_agent_pattern(
+        PARALLEL_RESEARCH_WORKERS,
+        _request(),
+        live_model_settings=Settings(),
+        live_run_id="persisted-run-for-unit-test",
+    )
+
+    assert sorted(worker_calls) == sorted(["destination_research", "transportation", "accommodation"])
+    assert len(result["worker_results"]) == 3
+    assert all(item["attempt_count"] == 1 for item in result["worker_results"])
+    assert result["model_call_count"] == 0
+
+
+def test_live_sequential_workers_execute_only_request_scoped_local_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.agent import multi_agent
+
+    tool_choices = {
+        "multiagent_worker_destination_research": ("search_places", lambda context: {"city": context["destination"]}),
+        "multiagent_worker_transportation": (
+            "get_route_options",
+            lambda context: {
+                "origin": context["origin"],
+                "destination": context["destination"],
+                "transportation": context["transportation"],
+            },
+        ),
+        "multiagent_worker_accommodation": (
+            "search_accommodation",
+            lambda context: {
+                "destination": context["destination"],
+                "nights": context["nights"],
+                "travellers": context["travellers"],
+            },
+        ),
+    }
+
+    def fake_invoke_live_agent(messages, _settings, _run_id, *, call_kind, **_kwargs):
+        payload = json.loads(messages[-1].content)
+        name, arguments = tool_choices[call_kind]
+        return AIMessage(
+            content="",
+            tool_calls=[{"name": name, "args": arguments(payload["task_context"]), "id": f"fake-{call_kind}"}],
+            response_metadata={
+                "model_attempt_id": f"attempt-{call_kind}",
+                "provider_request_id": f"request-{call_kind}",
+                "provider_response_id": f"response-{call_kind}",
+            },
+        )
+
+    monkeypatch.setattr(multi_agent, "invoke_live_agent", fake_invoke_live_agent)
+    result = run_multi_agent_pattern(
+        SEQUENTIAL_SPECIALISTS,
+        _request(),
+        live_model_settings=Settings(),
+        live_run_id="persisted-run-for-unit-test",
+    )
+
+    assert result["status"] == "completed"
+    assert result["model_call_count"] == 3
+    assert result["tool_call_count"] == 3
+    assert all(item["status"] == "succeeded" for item in result["observations"])
+    assert {item["data_mode"] for item in result["observations"]} <= {
+        "STATIC_REFERENCE_DATA",
+        "SIMULATED_DATA",
+    }
 
 
 def test_workers_share_the_batch_budget_across_execution_ledgers() -> None:

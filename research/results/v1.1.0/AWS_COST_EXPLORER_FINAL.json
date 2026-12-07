@@ -1,0 +1,26 @@
+{
+  "queried_at_local_date": "2026-12-07",
+  "query_count_for_campaign": 4,
+  "query_cost_estimate_usd_each": "0.01",
+  "query_cost_estimate_usd_total": "0.04",
+  "service_filter": "Amazon Bedrock",
+  "granularity": "DAILY",
+  "billing_status": "PENDING_DELAYED_DATA",
+  "results": [
+    {
+      "period_start_utc": "2026-12-06",
+      "period_end_utc_exclusive": "2026-12-07",
+      "reported_unblended_cost_usd": "0.00",
+      "currency": "USD",
+      "estimated": true
+    },
+    {
+      "period_start_utc": "2026-12-07",
+      "period_end_utc_exclusive": "2026-12-08",
+      "reported_unblended_cost_usd": "0.00",
+      "currency": "USD",
+      "estimated": true
+    }
+  ],
+  "interpretation": "The delayed Cost Explorer values do not reconcile provider usage for the two ValidationException attempts; AWS final billing remains pending."
+}

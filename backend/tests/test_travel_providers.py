@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -8,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.providers import get_travel_providers
-from app.config.settings import Settings
+from app.config.settings import Settings, live_provider_configuration_blockers
 from app.main import app
 from app.tools.providers import TravelProviderRegistry, _ProcessRateLimiter
 
@@ -262,8 +263,46 @@ def test_coordinate_and_forecast_bounds_fail_before_network() -> None:
 
 def test_legacy_model_provider_and_browser_allowlist_validation() -> None:
     assert Settings(model_provider="OPENAI_COMPATIBLE").model_mode == "LIVE_MODEL"
+    for provider in ("DEEPSEEK_API", "LOCAL_MODEL", "AWS_BEDROCK"):
+        assert Settings(model_provider=provider).model_mode == "LIVE_MODEL"
     with pytest.raises(ValueError, match="loopback HTTP origins"):
         Settings(browser_allowed_origins=["https://example.com"])
+
+
+def test_unified_live_provider_settings_validate_without_exposing_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("VOYAGEMIND_DEEPSEEK_API_KEY", raising=False)
+    bedrock = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="AWS_BEDROCK",
+        model_name="global.amazon.nova-2-lite-v1:0",
+        aws_region="ap-southeast-2",
+        max_cost_usd=Decimal("0.20"),
+        max_batch_cost_usd=Decimal("4.00"),
+        model_input_usd_per_million_tokens=Decimal("0.32"),
+        model_output_usd_per_million_tokens=Decimal("2.63"),
+        model_pricing_version="aws-bedrock-pricelist-test",
+    )
+    local = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="LOCAL_MODEL",
+        api_base="http://127.0.0.1:1234/v1",
+        max_cost_usd=Decimal("0.20"),
+        max_batch_cost_usd=Decimal("4.00"),
+        model_input_usd_per_million_tokens=Decimal("0"),
+        model_output_usd_per_million_tokens=Decimal("0"),
+        model_pricing_version="local-zero-cost-v1",
+    )
+    deepseek_missing_key = Settings(model_mode="LIVE_MODEL", model_provider="DEEPSEEK_API")
+
+    assert live_provider_configuration_blockers(bedrock) == []
+    assert live_provider_configuration_blockers(local) == []
+    blockers = live_provider_configuration_blockers(deepseek_missing_key)
+    assert len(blockers) == 4
+    assert any("DEEPSEEK_API_KEY" in blocker for blocker in blockers)
+    assert all("unit-test-key" not in blocker for blocker in blockers)
 
 
 def test_provider_catalog_discloses_mode_terms_and_evaluation_bounds() -> None:

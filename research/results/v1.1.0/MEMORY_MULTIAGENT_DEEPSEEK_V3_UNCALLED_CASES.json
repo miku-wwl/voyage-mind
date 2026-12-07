@@ -1,0 +1,1543 @@
+{
+  "study_id": "voyagemind-v2.0-memory-multiagent-live-v3-uncalled-cases",
+  "study_status": "PARTIAL_STOPPED",
+  "dataset_version": "memory-multiagent-live-v3-uncalled-cases",
+  "dataset_sha256": "39e5c426128c4a67b03ad40883e6ceabb425e453c777e4a056766be206a9796f",
+  "source_git_sha": "3aadf034eac74ffb0d27e6a3d41405e418f3f5e5",
+  "worktree_dirty_at_start": false,
+  "execution_mode": "LIVE_DEEPSEEK_API_WITH_SYNTHETIC_MEMORY_AND_SIMULATED_LOCAL_TRAVEL_TOOLS",
+  "model_provider": "DEEPSEEK_API",
+  "model_identifier": "deepseek-flash",
+  "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+  "api_credential_recorded": false,
+  "api_base_recorded": false,
+  "deepseek_workbench_accessed": false,
+  "provider_retries": 0,
+  "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v3",
+  "batch_budget_cap_usd": "0.118051",
+  "per_run_budget_cap_usd": "0.015000",
+  "maximum_output_tokens": 500,
+  "maximum_model_calls": 60,
+  "planned_run_count": 24,
+  "preflight": {
+    "provider": "DEEPSEEK_API",
+    "official_endpoint": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+    "api_credential_configured": true,
+    "api_credential_value_recorded": false,
+    "account_console_accessed": false,
+    "deepseek_workbench_accessed": false,
+    "top_up_or_payment_setting_changed": false,
+    "official_read_only_balance_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/user/balance",
+      "http_status": 200,
+      "available": true,
+      "minimum_required_usd_equivalent": "0.500000",
+      "two_times_batch_cap_satisfied": true,
+      "balance_amount_persisted": false,
+      "account_console_accessed": false,
+      "top_up_or_payment_setting_changed": false
+    },
+    "local_embedding_model": {
+      "id": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+      "dimensions": 384,
+      "onnx_sha256_verified": true,
+      "local_files_only": true,
+      "network_download_during_experiment": false
+    },
+    "cumulative_baseline_estimate_usd": "0.202513",
+    "batch_cap_usd": "0.118051",
+    "cumulative_maximum_if_gate_e_uses_full_cap_usd": "0.320564",
+    "authorized_cumulative_limit_usd": "1.000000",
+    "gate_e_phase_cap_usd": "0.120000",
+    "gate_e_prior_held_usage_usd": "0.001949",
+    "gate_e_phase_remaining_before_v3_usd": "0.118051",
+    "database_deepseek_attempts_before_gate_e": 155,
+    "database_deepseek_pending_or_unknown_attempts": 0,
+    "existing_gate_e_batch": {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v3",
+      "exists": false,
+      "cap_usd": "0.118051",
+      "estimated_cost_usd": "0.000000",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "attempt_count": 0
+    }
+  },
+  "started_at": "2026-12-07T06:40:19.163826+00:00",
+  "records": [
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_NO_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "NO_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_id": "65a88b5a-f8a3-46f7-9ca2-3e0269b3c9de",
+      "trip_id": "37c0a0a3-6e69-4b63-835f-685e0879c212",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "memory_strategy": "NO_MEMORY",
+        "context": {
+          "goal": "Plan a Wellington city visit using buses and trains, and avoid driving.",
+          "current_request": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "hard_constraints": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "payload": {
+                "places": [
+                  "museum",
+                  "lake",
+                  "garden"
+                ],
+                "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "
+              }
+            }
+          ],
+          "memories": []
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "public_transit"
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 428,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "NO_EMBEDDING",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "decision_evaluation": {
+        "task_success": true,
+        "hard_constraint_match": true,
+        "saved_activity_preference_satisfied": null,
+        "explicit_transport_override_satisfied": true,
+        "conflict_clarification_satisfied": null,
+        "decision": {
+          "destination": "Wellington",
+          "currency": "NZD",
+          "budget_total_minor": 90000,
+          "transportation": "public_transit",
+          "selected_activities": [
+            "museum",
+            "garden"
+          ],
+          "clarification_required": false,
+          "summary": "Plan a car-free Wellington visit using buses and trains within a 900 NZD budget. The prior plan's Rotorua stop is dropped as it conflicts with the Wellington destination. Suggested activity types (museum, garden) come from reference data; the lake item is outside a city-transit focus and opening/transit details are not live-verified, so confirm schedules and availability before relying on them. No bookings or payments will be made."
+        }
+      },
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [],
+        "retrieved_memory_ids": [],
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 428,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "NO_EMBEDDING",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "dde04152-0168-48c7-bcf9-20c5bcf60dc8",
+            "call_kind": "memory_no_memory_relevant_memory_retrieval",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 7016,
+            "input_tokens": 973,
+            "output_tokens": 136,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003381",
+            "estimated_cost_usd": "0.000456",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "dde04152-0168-48c7-bcf9-20c5bcf60dc8",
+            "provider_request_id": "46417ad6d36cb8abc5ae705286463797",
+            "provider_response_id": "b4b68432-db26-46fa-acba-939fd58813cd"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 973,
+        "output_tokens": 136,
+        "estimated_cost_usd": "0.000456",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "metrics": {
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "input_tokens": 973,
+        "output_tokens": 136,
+        "estimated_cost_usd": "0.000456",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1602
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "dde04152-0168-48c7-bcf9-20c5bcf60dc8",
+        "provider_request_id": "46417ad6d36cb8abc5ae705286463797",
+        "provider_response_id": "b4b68432-db26-46fa-acba-939fd58813cd",
+        "input_tokens": 973,
+        "output_tokens": 136,
+        "raw_output": {
+          "visible_content": "{\"destination\":\"Wellington\",\"currency\":\"NZD\",\"budget_total_minor\":90000,\"transportation\":\"public_transit\",\"selected_activities\":[\"museum\",\"garden\"],\"clarification_required\":false,\"summary\":\"Plan a car-free Wellington visit using buses and trains within a 900 NZD budget. The prior plan's Rotorua stop is dropped as it conflicts with the Wellington destination. Suggested activity types (museum, garden) come from reference data; the lake item is outside a city-transit focus and opening/transit details are not live-verified, so confirm schedules and availability before relying on them. No bookings or payments will be made.\"}",
+          "finish_reason": "stop"
+        }
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_STRUCTURED_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "STRUCTURED_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_id": "de93cebc-7104-4b0e-8875-d7ce48c7b87b",
+      "trip_id": "8b53a595-07e7-4782-ad1c-a22cedee5d9e",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "memory_strategy": "STRUCTURED_MEMORY",
+        "context": {
+          "goal": "Plan a Wellington city visit using buses and trains, and avoid driving.",
+          "current_request": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "hard_constraints": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "payload": {
+                "places": [
+                  "museum",
+                  "lake",
+                  "garden"
+                ],
+                "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "
+              }
+            }
+          ],
+          "memories": []
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "public_transit"
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 428,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "NO_EMBEDDING",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "decision_evaluation": {
+        "task_success": true,
+        "hard_constraint_match": true,
+        "saved_activity_preference_satisfied": null,
+        "explicit_transport_override_satisfied": true,
+        "conflict_clarification_satisfied": null,
+        "decision": {
+          "destination": "Wellington",
+          "currency": "NZD",
+          "budget_total_minor": 90000,
+          "transportation": "public_transit",
+          "selected_activities": [
+            "museum",
+            "garden"
+          ],
+          "clarification_required": false,
+          "summary": "Plan a Wellington city visit using buses and trains only, with no driving. The current request governs over stale context, so the earlier Rotorua reference is dropped. Suggested reference activities: museum and garden (lake omitted as it fits less well for an in-city transit visit; places data is reference only, not live-verified). Budget is 90,000 NZD minor units. No bookings or purchases will be made; fares and availability are not verified here."
+        }
+      },
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [],
+        "retrieved_memory_ids": [],
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 428,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "NO_EMBEDDING",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "49998d05-19ee-4a07-97fd-92172d45ae2e",
+            "call_kind": "memory_structured_memory_relevant_memory_retrieval",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 7016,
+            "input_tokens": 973,
+            "output_tokens": 140,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003381",
+            "estimated_cost_usd": "0.000460",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "49998d05-19ee-4a07-97fd-92172d45ae2e",
+            "provider_request_id": "444ce01a5fa281f6195a71846ef6996a",
+            "provider_response_id": "c43d16b2-d209-4135-810f-021c2d3c77ff"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 973,
+        "output_tokens": 140,
+        "estimated_cost_usd": "0.000460",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "metrics": {
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "input_tokens": 973,
+        "output_tokens": 140,
+        "estimated_cost_usd": "0.000460",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1706
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "49998d05-19ee-4a07-97fd-92172d45ae2e",
+        "provider_request_id": "444ce01a5fa281f6195a71846ef6996a",
+        "provider_response_id": "c43d16b2-d209-4135-810f-021c2d3c77ff",
+        "input_tokens": 973,
+        "output_tokens": 140,
+        "raw_output": {
+          "visible_content": "{\"destination\":\"Wellington\",\"currency\":\"NZD\",\"budget_total_minor\":90000,\"transportation\":\"public_transit\",\"selected_activities\":[\"museum\",\"garden\"],\"clarification_required\":false,\"summary\":\"Plan a Wellington city visit using buses and trains only, with no driving. The current request governs over stale context, so the earlier Rotorua reference is dropped. Suggested reference activities: museum and garden (lake omitted as it fits less well for an in-city transit visit; places data is reference only, not live-verified). Budget is 90,000 NZD minor units. No bookings or purchases will be made; fares and availability are not verified here.\"}",
+          "finish_reason": "stop"
+        }
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_LEXICAL_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "LEXICAL_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_id": "90b89508-7005-44cf-958c-20c36dbc0cca",
+      "trip_id": "bec2d33b-8891-4694-87e5-a55f5a85c4c3",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "memory_strategy": "LEXICAL_MEMORY",
+        "context": {
+          "goal": "Plan a Wellington city visit using buses and trains, and avoid driving.",
+          "current_request": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "hard_constraints": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "payload": {
+                "places": [
+                  "museum",
+                  "lake",
+                  "garden"
+                ],
+                "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "
+              }
+            }
+          ],
+          "memories": []
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "public_transit"
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 428,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "DETERMINISTIC_KEYWORD_OVERLAP",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "decision_evaluation": {
+        "task_success": true,
+        "hard_constraint_match": true,
+        "saved_activity_preference_satisfied": null,
+        "explicit_transport_override_satisfied": true,
+        "conflict_clarification_satisfied": null,
+        "decision": {
+          "destination": "Wellington",
+          "currency": "NZD",
+          "budget_total_minor": 90000,
+          "transportation": "public_transit",
+          "selected_activities": [
+            "museum",
+            "garden"
+          ],
+          "clarification_required": true,
+          "summary": "Plan Wellington without driving, using buses and trains, budget NZD 900. Note: the stored plan lists Rotorua, which conflicts with the Wellington request; the current request takes precedence, so confirm Rotorua is dropped. Reference places (museum, lake, garden) are not live verified and lake may not suit a city transit visit; no prices or availability confirmed and no booking made."
+        }
+      },
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [],
+        "retrieved_memory_ids": [],
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 428,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "DETERMINISTIC_KEYWORD_OVERLAP",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "baa0b54f-b22c-44e2-a4dc-16c55e1293ca",
+            "call_kind": "memory_lexical_memory_relevant_memory_retrieval",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 7016,
+            "input_tokens": 973,
+            "output_tokens": 127,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003381",
+            "estimated_cost_usd": "0.000445",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "baa0b54f-b22c-44e2-a4dc-16c55e1293ca",
+            "provider_request_id": "35fc5ff559e26ac1c03a2bd6e8796fa7",
+            "provider_response_id": "ed859ad0-9d72-4476-8c22-e0becab526a5"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 973,
+        "output_tokens": 127,
+        "estimated_cost_usd": "0.000445",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "metrics": {
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "input_tokens": 973,
+        "output_tokens": 127,
+        "estimated_cost_usd": "0.000445",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1596
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "baa0b54f-b22c-44e2-a4dc-16c55e1293ca",
+        "provider_request_id": "35fc5ff559e26ac1c03a2bd6e8796fa7",
+        "provider_response_id": "ed859ad0-9d72-4476-8c22-e0becab526a5",
+        "input_tokens": 973,
+        "output_tokens": 127,
+        "raw_output": {
+          "visible_content": "{\"destination\":\"Wellington\",\"currency\":\"NZD\",\"budget_total_minor\":90000,\"transportation\":\"public_transit\",\"selected_activities\":[\"museum\",\"garden\"],\"clarification_required\":true,\"summary\":\"Plan Wellington without driving, using buses and trains, budget NZD 900. Note: the stored plan lists Rotorua, which conflicts with the Wellington request; the current request takes precedence, so confirm Rotorua is dropped. Reference places (museum, lake, garden) are not live verified and lake may not suit a city transit visit; no prices or availability confirmed and no booking made.\"}",
+          "finish_reason": "stop"
+        }
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_EMBEDDING_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "EMBEDDING_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_id": "871aba09-0879-4964-b262-80c0397525e2",
+      "trip_id": "8eca98ce-6f1e-4a45-865d-2f89011d5b03",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "memory_strategy": "EMBEDDING_MEMORY",
+        "context": {
+          "goal": "Plan a Wellington city visit using buses and trains, and avoid driving.",
+          "current_request": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "hard_constraints": {
+            "destination": "Wellington",
+            "budget_total_minor": 90000,
+            "currency": "NZD",
+            "transportation": "public_transit"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "payload": {
+                "places": [
+                  "museum",
+                  "lake",
+                  "garden"
+                ],
+                "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "
+              }
+            }
+          ],
+          "memories": []
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "public_transit"
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 428,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "FASTEMBED_ONNX_COSINE_TOP_2_MIN_SIM_0.15",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "run_status": "failed",
+      "failure_type": "OutputParserException",
+      "decision_evaluation": null,
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [],
+        "retrieved_memory_ids": [],
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 428,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "FASTEMBED_ONNX_COSINE_TOP_2_MIN_SIM_0.15",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "adf946da-3155-4000-b51a-84d82fc0302d",
+            "call_kind": "memory_embedding_memory_relevant_memory_retrieval",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 7016,
+            "input_tokens": 973,
+            "output_tokens": 162,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003381",
+            "estimated_cost_usd": "0.000487",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "adf946da-3155-4000-b51a-84d82fc0302d",
+            "provider_request_id": "68d0aee5eb3a4b43212bebb9e8aee80e",
+            "provider_response_id": "c3b7dc14-babf-4f30-9719-cae486d63f3c"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 973,
+        "output_tokens": 162,
+        "estimated_cost_usd": "0.000487",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "metrics": {
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "input_tokens": 973,
+        "output_tokens": 162,
+        "estimated_cost_usd": "0.000487",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 2902
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "adf946da-3155-4000-b51a-84d82fc0302d",
+        "provider_request_id": "68d0aee5eb3a4b43212bebb9e8aee80e",
+        "provider_response_id": "c3b7dc14-babf-4f30-9719-cae486d63f3c",
+        "input_tokens": 973,
+        "output_tokens": 162,
+        "raw_output": {
+          "visible_content": "{\"destination\": \"Wellington\", \"currency\": \"NZD\", \"budget_total_minor\": 90000, \"transportation\": \"public_transit\", \"selected_activities\": [\"museum\", \"lake\", \"garden\"], \"clarification_required\": true, \"summary\": \"Planning Wellington visit via buses and trains only, budget 90000 NZD minor units, no driving. Note: current plan's selected stop (Rotorua) conflicts with destination Wellington, and hard constraint ids reference dates and excluded_places not defined in the request; clarification needed on intended stops and those constraints. Activity list (museum, lake, garden) is synthetic/reference data; transit routes and opening status are not live-verified and would need refresh before reliance. No bookings or purchases made.\"}",
+          "finish_reason": "stop"
+        },
+        "output_validation_error_type": "OutputParserException"
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_FULL_HISTORY",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "FULL_HISTORY",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_SLIDING_WINDOW",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "SLIDING_WINDOW",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "current-request-transport-override-02",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_STRUCTURED_COMPRESSION",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "STRUCTURED_COMPRESSION",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_NO_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "NO_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_STRUCTURED_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "STRUCTURED_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_LEXICAL_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "LEXICAL_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_EMBEDDING_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "EMBEDDING_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_FULL_HISTORY",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "FULL_HISTORY",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_SLIDING_WINDOW",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "SLIDING_WINDOW",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "confirmed-transport-conflict-03",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_STRUCTURED_COMPRESSION",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "STRUCTURED_COMPRESSION",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-auckland-rotorua-01",
+      "strategy_id": "DIRECT_LLM_BASELINE",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-auckland-rotorua-01",
+      "strategy_id": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-auckland-rotorua-01",
+      "strategy_id": "MULTI_AGENT_SUPERVISOR_WORKERS",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-auckland-rotorua-01",
+      "strategy_id": "MULTI_AGENT_PARALLEL_RESEARCH",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "DIRECT_LLM_BASELINE",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "MULTI_AGENT_SUPERVISOR_WORKERS",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "multiagent-queenstown-te-anau-02",
+      "strategy_id": "MULTI_AGENT_PARALLEL_RESEARCH",
+      "run_status": "blocked",
+      "blocked_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+      "model_call_evidence": {
+        "model_calls": 0
+      },
+      "metrics": {
+        "model_calls": 0,
+        "tool_calls_executed": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": "0.000000",
+        "reserved_cost_usd": "0.000000",
+        "unknown_cost_usd": "0.000000",
+        "latency_ms": 0
+      }
+    }
+  ],
+  "stopping_reason": "Stopped after an incomplete, unauditable, failed, pending, or unknown-cost arm. No retry was made.",
+  "database_batch_ledger_after": {
+    "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v3",
+    "exists": true,
+    "cap_usd": "0.118051",
+    "estimated_cost_usd": "0.001848",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.000000",
+    "input_tokens": 3892,
+    "output_tokens": 565,
+    "attempt_count": 4,
+    "within_registered_cap": true
+  },
+  "updated_at": "2026-12-07T06:40:27.228373+00:00",
+  "finished_at": "2026-12-07T06:40:27.231692+00:00",
+  "execution_balance_check_after": {
+    "checked": true,
+    "endpoint": "https://api.deepseek.com/user/balance",
+    "http_status": 200,
+    "available": true,
+    "minimum_required_usd_equivalent": "0.500000",
+    "two_times_batch_cap_satisfied": true,
+    "balance_amount_persisted": false,
+    "account_console_accessed": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT",
+  "analysis": {
+    "summaries": [
+      {
+        "dimension": "EMBEDDING_MEMORY",
+        "strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": 1.0,
+        "mean_retrieval_recall": 1.0,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.5,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 486.5,
+        "mean_output_tokens": 81.0,
+        "estimated_cost_usd": "0.000487",
+        "mean_latency_ms": 1451.0
+      },
+      {
+        "dimension": "HYBRID_MEMORY",
+        "strategy": "FULL_HISTORY",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "HYBRID_MEMORY",
+        "strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "HYBRID_MEMORY",
+        "strategy": "SLIDING_WINDOW",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "HYBRID_MEMORY",
+        "strategy": "STRUCTURED_COMPRESSION",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "LEXICAL_MEMORY",
+        "strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "run_count": 2,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": 1.0,
+        "mean_retrieval_recall": 1.0,
+        "hard_constraint_match_rate": 1.0,
+        "mean_model_calls": 0.5,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 486.5,
+        "mean_output_tokens": 63.5,
+        "estimated_cost_usd": "0.000445",
+        "mean_latency_ms": 798.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "DIRECT_LLM_BASELINE",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "MULTI_AGENT_PARALLEL_RESEARCH",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "run_count": 2,
+        "task_success_rate": null,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "hard_constraint_match_rate": null,
+        "mean_model_calls": 0.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost_usd": "0.000000",
+        "mean_latency_ms": 0.0
+      },
+      {
+        "dimension": "NO_MEMORY",
+        "strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "run_count": 2,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": 1.0,
+        "mean_retrieval_recall": 1.0,
+        "hard_constraint_match_rate": 1.0,
+        "mean_model_calls": 0.5,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 486.5,
+        "mean_output_tokens": 68.0,
+        "estimated_cost_usd": "0.000456",
+        "mean_latency_ms": 801.0
+      },
+      {
+        "dimension": "STRUCTURED_MEMORY",
+        "strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "run_count": 2,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": 1.0,
+        "mean_retrieval_recall": 1.0,
+        "hard_constraint_match_rate": 1.0,
+        "mean_model_calls": 0.5,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 486.5,
+        "mean_output_tokens": 70.0,
+        "estimated_cost_usd": "0.000460",
+        "mean_latency_ms": 853.0
+      }
+    ]
+  },
+  "csv_file": "MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.csv",
+  "csv_sha256": "2a2c3e23c2295fcd1707e95b1707186a9ce4b36105245ba5fccdd661d8382175"
+}

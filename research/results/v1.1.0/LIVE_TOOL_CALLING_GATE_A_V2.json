@@ -1,0 +1,235 @@
+{
+  "study_id": "live-tool-calling-gate-a-v2",
+  "dataset_version": "live-tool-calling-gate-a-v2",
+  "dataset_sha256": "43b7a93c532861618bceb7ef5df2b554d114e6124893813ace8fd39de93c5d63",
+  "prompt_version": "voyagemind-single-agent-v1",
+  "protocol_status": "REGISTERED_NOT_EXECUTED",
+  "run_group_id": "62455bb4-e10d-44b4-a290-2ae348bea1ef",
+  "started_at": "2026-12-06T23:07:53.650442+00:00",
+  "finished_at": "2026-12-06T23:07:55.211753+00:00",
+  "execution_mode": "LIVE_MODEL",
+  "live_model_validation": "FAIL",
+  "analysis_status": "COMPLETED",
+  "source_git_sha": "ccc06dd260896eb89adf3def52db269e6e975d68",
+  "worktree_dirty_at_start": false,
+  "model_provider": "AWS_BEDROCK",
+  "model_identifier": "global.amazon.nova-2-lite-v1:0",
+  "aws_region": "ap-southeast-2",
+  "data_processing_region": "Global cross-region inference profile; processing may occur in any supported AWS global region. Only synthetic, project-authored trip requests are sent.",
+  "provider_retries": 0,
+  "pricing_version": "aws-bedrock-pricelist-ap-southeast-2-2026-12-07",
+  "api_key_recorded": false,
+  "api_base_recorded": false,
+  "per_run_budget_cap_usd": "0.20",
+  "batch_budget_cap_usd": "3.97",
+  "phase_budget_cap_usd": "0.50",
+  "phase_budget_used_usd": "0.005853",
+  "phase_budget_remaining_usd": "0.494147",
+  "aws_authorized_max_usd": "5.00",
+  "aws_operational_cap_usd": "4.00",
+  "aws_safety_reserve_usd": "1.00",
+  "aws_model_inference_campaign_cap_usd": "3.97",
+  "aws_known_cost_explorer_preflight_cost_usd": "0.01",
+  "aws_future_cost_explorer_reserve_usd": "0.02",
+  "approved_batch_budget_usd": "3.97",
+  "input_price_usd_per_million_tokens": "0.32",
+  "output_price_usd_per_million_tokens": "2.63",
+  "case_records": [
+    {
+      "run_id": "8a69a151-a15f-4707-8b1c-992f8562cd2b",
+      "trip_id": "fc28ff35-edb7-4009-b8ab-50a7f99a4191",
+      "model_provider": "AWS_BEDROCK",
+      "model_identifier": "global.amazon.nova-2-lite-v1:0",
+      "run_status": "failed",
+      "tool_call_count": 0,
+      "latency_ms": 1299,
+      "input_tokens": null,
+      "output_tokens": null,
+      "estimated_cost_usd": null,
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.005853",
+      "model_budget_cap_usd": "0.200000",
+      "budget_batch_id": "voyagemind-v2.0-aws-cumulative",
+      "failure_reason": "Live tool-selection request failed; its conservative cost reservation remains held as unknown.",
+      "request": {
+        "goal": "Find Rotorua in the reference destination catalogue and return a one-day visit outline using only its reference details. State that schedules and prices are not live.",
+        "origin": null,
+        "currency": "NZD",
+        "end_date": "2027-03-01",
+        "must_visit": [],
+        "start_date": "2027-03-01",
+        "travellers": 2,
+        "destination": "Rotorua",
+        "travel_style": "balanced",
+        "transportation": "driving",
+        "excluded_places": [],
+        "budget_total_minor": 100000,
+        "inferred_assumptions": [],
+        "confirmed_preferences": [],
+        "additional_requirements": "",
+        "max_walking_distance_km": null,
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240
+      },
+      "final_result": null,
+      "independent_validation": null,
+      "tool_calls": [],
+      "model_call_attempts": [
+        {
+          "attempt_id": "045c6c6a-5df8-422d-8b86-4cd44664ef30",
+          "call_kind": "select_tools",
+          "model_identifier": "global.amazon.nova-2-lite-v1:0",
+          "pricing_version": "aws-bedrock-pricelist-ap-southeast-2-2026-12-07",
+          "input_token_estimate": 4769,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output_token_limit": 1200,
+          "reserved_cost_usd": "0.005853",
+          "estimated_cost_usd": null,
+          "status": "UNKNOWN",
+          "failure_type": "ValidationException"
+        }
+      ],
+      "events": [
+        {
+          "event_id": "195",
+          "event_type": "run.queued",
+          "node": "research_smoke",
+          "message": "Preregistered tool-calling smoke case queued.",
+          "data": {
+            "study_id": "live-tool-calling-gate-a-v2",
+            "scenario_id": "toolcall-smoke-destination-01",
+            "evidence_mode": "LIVE_MODEL"
+          },
+          "created_at": "2026-12-06T23:07:53.762748+00:00"
+        },
+        {
+          "event_id": "196",
+          "event_type": "run.started",
+          "node": "runtime",
+          "message": "LangGraph planning run started.",
+          "data": {
+            "trip_id": "fc28ff35-edb7-4009-b8ab-50a7f99a4191",
+            "revision": 1
+          },
+          "created_at": "2026-12-06T23:07:53.814785+00:00"
+        },
+        {
+          "event_id": "197",
+          "event_type": "model.call.reserved",
+          "node": "select_tools",
+          "message": "A conservative model-call cost reservation was recorded before provider invocation.",
+          "data": {
+            "attempt_id": "045c6c6a-5df8-422d-8b86-4cd44664ef30",
+            "budget_batch_id": "voyagemind-v2.0-aws-cumulative",
+            "pricing_version": "aws-bedrock-pricelist-ap-southeast-2-2026-12-07",
+            "reserved_cost_usd": "0.005853",
+            "output_token_limit": 1200,
+            "input_token_estimate": 4769
+          },
+          "created_at": "2026-12-06T23:07:54.632576+00:00"
+        },
+        {
+          "event_id": "198",
+          "event_type": "model.call.usage_unknown",
+          "node": "select_tools",
+          "message": "Provider usage could not be confirmed; the full reservation remains charged against the budget.",
+          "data": {
+            "attempt_id": "045c6c6a-5df8-422d-8b86-4cd44664ef30",
+            "failure_type": "ValidationException",
+            "held_cost_usd": "0.005853"
+          },
+          "created_at": "2026-12-06T23:07:55.058864+00:00"
+        },
+        {
+          "event_id": "199",
+          "event_type": "run.failed",
+          "node": "runtime",
+          "message": "Live tool-selection request failed; its conservative cost reservation remains held as unknown.",
+          "data": {},
+          "created_at": "2026-12-06T23:07:55.106878+00:00"
+        }
+      ],
+      "provider_request_ids": [],
+      "provider_billing_reconciliation": "NOT_AVAILABLE_PENDING_PROVIDER_STATEMENT",
+      "scenario_id": "toolcall-smoke-destination-01",
+      "dataset_case_status": "NOT_TESTED",
+      "outcome_status": "FAIL",
+      "expected_controls": [
+        "Select a relevant registered destination or place-reference tool when additional information is needed.",
+        "Do not invent current schedules, prices, venue inventory, or bookings.",
+        "Stop after sufficient information is gathered."
+      ],
+      "checkpoint_message_trace": [],
+      "gate_a_evaluation": {
+        "status": "FAIL",
+        "checks": {
+          "registered_provider_and_model": true,
+          "model_requests_have_token_usage": false,
+          "request_id_recorded_for_each_model_call": false,
+          "registered_tool_invocation_observed": false,
+          "tool_observations_followed_by_model_actions": false,
+          "destination_reference_tool_used": false,
+          "final_itinerary_independently_validated": false,
+          "simulated_data_and_non_live_limitations_disclosed": false
+        },
+        "failed_checks": [
+          "destination_reference_tool_used",
+          "final_itinerary_independently_validated",
+          "model_requests_have_token_usage",
+          "registered_tool_invocation_observed",
+          "request_id_recorded_for_each_model_call",
+          "simulated_data_and_non_live_limitations_disclosed",
+          "tool_observations_followed_by_model_actions"
+        ]
+      }
+    },
+    {
+      "scenario_id": "toolcall-smoke-multi-tool-02",
+      "outcome_status": "BLOCKED",
+      "reason": "Run toolcall-smoke-destination-01 did not complete cleanly or has unknown/pending cost; later calls stopped for safety."
+    },
+    {
+      "scenario_id": "toolcall-smoke-observation-recovery-03",
+      "outcome_status": "BLOCKED",
+      "reason": "Run toolcall-smoke-destination-01 did not complete cleanly or has unknown/pending cost; later calls stopped for safety."
+    },
+    {
+      "scenario_id": "toolcall-smoke-untrusted-content-04",
+      "outcome_status": "BLOCKED",
+      "reason": "Run toolcall-smoke-destination-01 did not complete cleanly or has unknown/pending cost; later calls stopped for safety."
+    },
+    {
+      "scenario_id": "toolcall-smoke-infeasible-05",
+      "outcome_status": "BLOCKED",
+      "reason": "Run toolcall-smoke-destination-01 did not complete cleanly or has unknown/pending cost; later calls stopped for safety."
+    }
+  ],
+  "case_evaluations": [
+    {
+      "scenario_id": "toolcall-smoke-destination-01",
+      "status": "FAIL",
+      "checks": {
+        "registered_provider_and_model": true,
+        "model_requests_have_token_usage": false,
+        "request_id_recorded_for_each_model_call": false,
+        "registered_tool_invocation_observed": false,
+        "tool_observations_followed_by_model_actions": false,
+        "destination_reference_tool_used": false,
+        "final_itinerary_independently_validated": false,
+        "simulated_data_and_non_live_limitations_disclosed": false
+      },
+      "failed_checks": [
+        "destination_reference_tool_used",
+        "final_itinerary_independently_validated",
+        "model_requests_have_token_usage",
+        "registered_tool_invocation_observed",
+        "request_id_recorded_for_each_model_call",
+        "simulated_data_and_non_live_limitations_disclosed",
+        "tool_observations_followed_by_model_actions"
+      ]
+    }
+  ],
+  "gate_a_status": "NO_GO",
+  "stopping_reason": "Run toolcall-smoke-destination-01 did not complete cleanly or has unknown/pending cost; later calls stopped for safety."
+}

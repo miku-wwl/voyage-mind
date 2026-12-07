@@ -14,8 +14,11 @@ class AgentState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
     step: int
     tool_call_count: int
+    tool_limit_finalization_used: bool
     observations: list[dict[str, Any]]
     simulated_tool_failures: dict[str, int]
+    simulated_tool_failure_once: bool
+    simulated_tool_result_injections: dict[str, str]
     candidate_cities: list[str]
     assumptions: list[str]
     itinerary: dict[str, Any]
