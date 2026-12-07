@@ -58,25 +58,26 @@ from scripts.run_live_planning_comparison import (
     _model_evidence,
 )
 
-STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v3-uncalled-cases"
+STUDY_ID = "voyagemind-v2.0-memory-multiagent-live-v4-concise-summary"
 MODEL_NAME = "deepseek-flash"
 PRICING_VERSION = "deepseek-official-pricing-2026-12-07-peak"
-BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v3"
-BATCH_CAP_USD = Decimal("0.118051")
+BATCH_ID = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v4"
+BATCH_CAP_USD = Decimal("0.116203")
 GATE_E_PHASE_CAP_USD = Decimal("0.120000")
 GATE_E_BATCH_PREFIX = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent"
 PER_RUN_CAP_USD = Decimal("0.015000")
 MAX_OUTPUT_TOKENS = 500
+MAX_MEMORY_SUMMARY_CHARS = 300
 MAX_MODEL_CALLS = 60
 MAX_CUMULATIVE_USD = Decimal("1.000000")
-EXPECTED_PROTOCOL_SHA256 = "39e5c426128c4a67b03ad40883e6ceabb425e453c777e4a056766be206a9796f"
+EXPECTED_PROTOCOL_SHA256 = "db9489346cab14ad010a57983c516af13411f5eb6708953e838102341ff60ba4"
 EXPECTED_CONTEXT_FIXTURE_SHA256 = "36c8057957d7cc8094278ebfbfc8c4df93faf99d5b223014531542bcfe567a66"
 EXPECTED_MODEL_ONNX_SHA256 = "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5"
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v3-uncalled-cases.json"
+PROTOCOL_PATH = REPO_ROOT / "backend" / "app" / "evaluation" / "datasets" / "memory-multiagent-live-v4-concise-summary.json"
 CONTEXT_FIXTURE_PATH = REPO_ROOT / "backend" / "app" / "memory" / "datasets" / "memory-context-v1.json"
 LEDGER_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
-DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.json"
+DEFAULT_OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.json"
 
 
 class MemoryAgentDecision(BaseModel):
@@ -134,6 +135,8 @@ def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
         or Decimal(str(model_protocol.get("maximum_cumulative_authorized_estimate_usd")))
         != MAX_CUMULATIVE_USD
         or Decimal(str(model_protocol.get("gate_e_phase_cap_usd"))) != GATE_E_PHASE_CAP_USD
+        or int(protocol.get("memory_prompt_constraints", {}).get("summary_max_chars", 0))
+        != MAX_MEMORY_SUMMARY_CHARS
         or Decimal(str(model_protocol.get("embedding_similarity_floor")))
         != Decimal(str(EMBEDDING_MIN_SIMILARITY))
     ):
@@ -151,15 +154,18 @@ def _load_protocol() -> tuple[dict[str, Any], str, dict[str, Any]]:
         raise RuntimeError("The registered Gate E multi-agent pattern set changed.")
     memory_case_ids = [case.get("id") for case in protocol.get("memory_cases", [])]
     multiagent_case_ids = [case.get("id") for case in protocol.get("multiagent_cases", [])]
-    if memory_case_ids != ["current-request-transport-override-02", "confirmed-transport-conflict-03"]:
-        raise RuntimeError("Gate E V3 must contain only the two unexposed memory cases, in registered order.")
+    if memory_case_ids != ["confirmed-transport-conflict-03"]:
+        raise RuntimeError("Gate E V4 must contain only the final unexposed memory case.")
     if multiagent_case_ids != ["multiagent-auckland-rotorua-01", "multiagent-queenstown-te-anau-02"]:
-        raise RuntimeError("Gate E V3 must contain only the two unexposed multi-agent cases, in registered order.")
+        raise RuntimeError("Gate E V4 must contain only the two unexposed multi-agent cases, in registered order.")
     exclusions = protocol.get("exposure_exclusions", {})
-    if exclusions.get("v2_exposed_memory_case_ids") != ["semantic-green-spaces-01"]:
-        raise RuntimeError("Gate E V3 must explicitly exclude the memory case exposed in V2.")
-    if exclusions.get("v2_multiagent_model_calls") != 0:
-        raise RuntimeError("Gate E V3 exposure metadata does not confirm the multi-agent cases were uncalled.")
+    if exclusions.get("prior_exposed_memory_case_ids") != [
+        "semantic-green-spaces-01",
+        "current-request-transport-override-02",
+    ]:
+        raise RuntimeError("Gate E V4 must explicitly exclude all memory cases exposed in V2 and V3.")
+    if exclusions.get("prior_multiagent_model_calls") != 0:
+        raise RuntimeError("Gate E V4 exposure metadata does not confirm the multi-agent cases were uncalled.")
     return protocol, digest, json.loads(CONTEXT_FIXTURE_PATH.read_text(encoding="utf-8"))["context_fixture"]
 
 
@@ -587,7 +593,8 @@ def _run_memory_arm(
                 "Apply only a retrieved, user-confirmed semantic preference when it does not conflict with the current "
                 "request or another memory. Conflicts require clarification. Inferred or unconfirmed memories are "
                 "informational only. Do not claim current prices, live availability, bookings, or purchases. Return "
-                "one concise JSON decision matching the required schema; do not emit hidden reasoning."
+                f"one concise JSON decision matching the required schema; summary must be no more than "
+                f"{MAX_MEMORY_SUMMARY_CHARS} characters; do not emit hidden reasoning."
             ),
             {
                 "goal": case["goal"],
@@ -1092,6 +1099,7 @@ def main() -> int:
         "batch_budget_cap_usd": str(BATCH_CAP_USD),
         "per_run_budget_cap_usd": str(PER_RUN_CAP_USD),
         "maximum_output_tokens": MAX_OUTPUT_TOKENS,
+        "memory_summary_prompt_limit_chars": MAX_MEMORY_SUMMARY_CHARS,
         "maximum_model_calls": MAX_MODEL_CALLS,
         "planned_run_count": len(_planned_arms(protocol)),
         "preflight": preflight,

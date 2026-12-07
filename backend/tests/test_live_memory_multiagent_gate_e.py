@@ -23,35 +23,39 @@ def test_gate_e_run_metadata_uses_the_process_local_live_provider() -> None:
 
     assert run_fields["model_provider"] == "DEEPSEEK_API"
     assert run_fields["model_name"] == "deepseek-flash"
-    assert run_fields["budget_batch_id"] == "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v3"
+    assert run_fields["budget_batch_id"] == "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v4"
     assert str(run_fields["model_budget_cap_usd"]) == "0.015000"
 
 
 def test_gate_e_v3_only_plans_cases_without_v2_model_exposure() -> None:
     protocol, _, _ = _load_protocol()
 
-    assert [case["id"] for case in protocol["memory_cases"]] == [
-        "current-request-transport-override-02",
-        "confirmed-transport-conflict-03",
-    ]
+    assert [case["id"] for case in protocol["memory_cases"]] == ["confirmed-transport-conflict-03"]
     assert [case["id"] for case in protocol["multiagent_cases"]] == [
         "multiagent-auckland-rotorua-01",
         "multiagent-queenstown-te-anau-02",
     ]
-    assert all(arm["scenario_id"] != "semantic-green-spaces-01" for arm in _planned_arms(protocol))
+    assert all(
+        arm["scenario_id"]
+        not in {"semantic-green-spaces-01", "current-request-transport-override-02"}
+        for arm in _planned_arms(protocol)
+    )
+    assert protocol["memory_prompt_constraints"]["summary_max_chars"] == 300
 
 
 def test_gate_e_v3_cap_uses_only_remaining_original_phase_budget() -> None:
     ledger_batches = [
         {"estimated_cost_usd": "0.000000", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
         {"estimated_cost_usd": "0.001949", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
+        {"estimated_cost_usd": "0.001848", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
     ]
     database_batches = [
         {"estimated_cost_usd": "0.000000", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
         {"estimated_cost_usd": "0.001949", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
+        {"estimated_cost_usd": "0.001848", "reserved_cost_usd": "0", "unknown_cost_usd": "0"},
     ]
 
-    assert _gate_e_phase_remaining(ledger_batches, database_batches) == Decimal("0.118051")
+    assert _gate_e_phase_remaining(ledger_batches, database_batches) == Decimal("0.116203")
 
 
 def test_gate_e_failure_rows_without_decisions_aggregate_and_export(tmp_path) -> None:

@@ -9,8 +9,8 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | Area | v1.0.0 evidence status | Main limitation |
 | --- | --- | --- |
 | Planning strategies | Offline comparison plus bounded live Gate B pilot (20/24 paired arms passed); CPU solver audit corrected a deterministic exclusion defect offline | Six synthetic tasks; one run per arm; no inference about real travel feasibility |
-| Memory and context | Historical 128-row lexical fixture, local embedding diagnostic (24 rows, zero calls), and partial Gate E V2/V3 live memory results | Synthetic cases; V2 and V3 each stopped on a summary over the 500-character schema limit; V4 may use only the final unexposed memory case |
-| Multi-agent | Offline fixture comparison completed; Gate E V2/V3 stopped before any multi-agent live call | Historical fixture showed no task-success advantage; no live multi-agent output exists yet |
+| Memory and context | Historical 128-row lexical fixture, local embedding diagnostic (24 rows, zero calls), and partial Gate E V2/V3 live memory results; V4 registered for the final unexposed case | Synthetic cases; V2 and V3 each stopped on a summary over the 500-character schema limit; V4 adds a 300-character prompt limit and remains unexecuted |
+| Multi-agent | Offline fixture comparison completed; Gate E V2/V3 stopped before any multi-agent live call; V4 registered for both uncalled cases | Historical fixture showed no task-success advantage; live multi-agent calls remain unexecuted |
 | Reward and CPU policy | Historical category-router replay plus fresh CPU LinUCB simulation pilot | Fresh pilot: 26 TRAIN online episodes, zero exploration, 26/26 DEVELOPMENT success for all four routers; no measured improvement, public split, no live-model evidence. |
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
@@ -36,6 +36,7 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [Gate E V2 correction amendment](v2.0-memory-multiagent-live-v2-amendment.md) records the separate, unexposed correction batch after the V1 pre-provider stop.
 - [Gate E V2 post-run audit](../../research/results/v1.1.0/GATE_E_V2_POST_RUN_AUDIT.md) reconciles its four calls, schema failure, and zero unknown usage.
 - [Gate E V3 uncalled-case amendment](v2.0-memory-multiagent-live-v3-amendment.md) registered only unexposed cases; the [V3 post-run audit](../../research/results/v1.1.0/GATE_E_V3_POST_RUN_AUDIT.md) records its second output-schema stop and USD `0.001848` settled cost.
+- [Gate E V4 concise-summary amendment](v2.0-memory-multiagent-live-v4-amendment.md) registers the final unexposed memory case and both uncalled multi-agent cases with a shorter summary instruction; live preflight is pending.
 - [Gate A v2 raw results and ledgers](../../research/results/v1.1.0/README.md) contain the preserved provider evidence, cumulative sanitized usage ledgers, and latest Cost Explorer snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.
