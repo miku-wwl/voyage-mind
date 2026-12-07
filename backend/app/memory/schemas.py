@@ -14,7 +14,14 @@ MemoryProvenance = Literal[
     "USER_FEEDBACK",
     "IMPORT",
 ]
-MemoryStrategy = Literal["NO_MEMORY", "STRUCTURED_MEMORY", "SEMANTIC_MEMORY", "HYBRID_MEMORY"]
+MemoryStrategy = Literal[
+    "NO_MEMORY",
+    "STRUCTURED_MEMORY",
+    "LEXICAL_MEMORY",
+    "EMBEDDING_MEMORY",
+    "HYBRID_MEMORY",
+    "SEMANTIC_MEMORY",
+]
 ContextStrategy = Literal[
     "FULL_HISTORY",
     "SLIDING_WINDOW",

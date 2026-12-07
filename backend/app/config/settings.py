@@ -36,6 +36,7 @@ class Settings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("DEEPSEEK_API_KEY", "VOYAGEMIND_DEEPSEEK_API_KEY"),
     )
+    embedding_model_path: Path | None = None
     aws_region: str | None = None
     data_mode: Literal["SIMULATED_DATA", "STATIC_REFERENCE_DATA", "LIVE_READ_ONLY_DATA"] = "SIMULATED_DATA"
     live_data_enabled: bool = False

@@ -12,6 +12,10 @@ from app.memory.schemas import ContextPreviewRequest
 DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "agent-readiness-v1.json"
 
 
+def _fake_embedder(texts: list[str]) -> list[list[float]]:
+    return [[1.0] + [0.0] * 383 for _ in texts]
+
+
 def load_readiness_dataset() -> dict:
     return json.loads(DATASET_PATH.read_text(encoding="utf-8"))
 
@@ -64,7 +68,9 @@ def test_independent_memory_cases_preserve_current_request_and_conflicts() -> No
             memory_strategy="HYBRID_MEMORY",
             as_of=datetime(2027, 6, 1, tzinfo=timezone.utc),
         )
-        preview = build_context_preview(preview_request, case["memories"])
+        preview = build_context_preview(
+            preview_request, case["memories"], embedder=_fake_embedder
+        )
 
         assert preview["effective_preferences"] == case["expected_effective_preferences"], case["id"]
         assert len(preview["memory_conflicts"]) == case["expected_memory_conflicts"], case["id"]

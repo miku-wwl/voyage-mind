@@ -2,19 +2,31 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable, Mapping
 
+from app.config.settings import settings
+from app.memory.embeddings import MODEL_DIMENSIONS, MODEL_ID, MODEL_REVISION, embed_texts
 from app.memory.schemas import ContextPreviewRequest, ContextStrategy, MemoryStrategy
 
 MEMORY_STRATEGIES: tuple[MemoryStrategy, ...] = (
     "NO_MEMORY",
     "STRUCTURED_MEMORY",
+    "LEXICAL_MEMORY",
+    "EMBEDDING_MEMORY",
+    "HYBRID_MEMORY",
+)
+LEGACY_MEMORY_STRATEGIES: tuple[MemoryStrategy, ...] = (
+    "NO_MEMORY",
+    "STRUCTURED_MEMORY",
     "SEMANTIC_MEMORY",
     "HYBRID_MEMORY",
 )
+EMBEDDING_TOP_K = 2
+EMBEDDING_MIN_SIMILARITY = 0.15
 CONTEXT_STRATEGIES: tuple[ContextStrategy, ...] = (
     "FULL_HISTORY",
     "SLIDING_WINDOW",
@@ -124,6 +136,24 @@ def _matches_query(record: dict[str, Any], query_text: str) -> bool:
     return bool(query_tokens.intersection(record_tokens))
 
 
+def _memory_text(record: Mapping[str, Any]) -> str:
+    return _json_text(
+        {
+            "key": record.get("key", ""),
+            "value": record.get("value", record.get("value_json")),
+            "tags": record.get("tags", record.get("tags_json", [])),
+        }
+    )
+
+
+def _cosine_similarity(left: list[float], right: list[float]) -> float:
+    left_norm = math.sqrt(sum(value * value for value in left))
+    right_norm = math.sqrt(sum(value * value for value in right))
+    if left_norm == 0 or right_norm == 0:
+        return 0.0
+    return sum(a * b for a, b in zip(left, right, strict=True)) / (left_norm * right_norm)
+
+
 def retrieve_memories(
     records: list[dict[str, Any]],
     *,
@@ -132,12 +162,14 @@ def retrieve_memories(
     current_request: dict[str, Any],
     requested_preference_keys: list[str],
     as_of: datetime,
+    embedding_scores: Mapping[str, float] | None = None,
 ) -> list[dict[str, Any]]:
     if strategy == "NO_MEMORY":
         return []
 
     current_keys = _explicit_request_keys(current_request)
     requested_keys = {canonical_key(key) for key in requested_preference_keys}
+    top_embedding_ids = _top_embedding_ids(embedding_scores or {})
     request_values = [value for value in current_request.values() if value is not None and value != "" and value != []]
     query_text = " ".join([goal, *(_json_text(value) for value in request_values)])
     selected: list[dict[str, Any]] = []
@@ -148,24 +180,59 @@ def retrieve_memories(
         if key in current_keys:
             continue
         structured_match = key in requested_keys
-        semantic_match = _matches_query(record, query_text)
-        matched = (
-            structured_match
-            if strategy == "STRUCTURED_MEMORY"
-            else semantic_match
-            if strategy == "SEMANTIC_MEMORY"
-            else structured_match or semantic_match
-        )
+        lexical_match = _matches_query(record, query_text)
+        record_id = str(record.get("id", ""))
+        embedding_score = (embedding_scores or {}).get(record_id)
+        embedding_match = record_id in top_embedding_ids
+        if strategy == "STRUCTURED_MEMORY":
+            matched = structured_match
+        elif strategy in {"LEXICAL_MEMORY", "SEMANTIC_MEMORY"}:
+            matched = lexical_match
+        elif strategy == "EMBEDDING_MEMORY":
+            matched = embedding_match
+        elif strategy == "HYBRID_MEMORY":
+            matched = structured_match or lexical_match or embedding_match
+        else:
+            matched = False
         if matched:
-            selected.append({**record, "_canonical_key": key})
+            selected.append(
+                {
+                    **record,
+                    "_canonical_key": key,
+                    "_structured_match": structured_match,
+                    "_lexical_match": lexical_match,
+                    "_embedding_similarity": embedding_score,
+                }
+            )
 
-    def rank(record: dict[str, Any]) -> tuple[int, float, str, str]:
+    def rank(record: dict[str, Any]) -> tuple[int, int, float, int, float, str, str]:
         updated = str(record.get("updated_at") or record.get("created_at") or "")
         confidence = float(record.get("confidence", 0.0))
-        return (int(bool(record.get("user_confirmed"))), confidence, updated, str(record.get("id", "")))
+        return (
+            int(bool(record.get("_structured_match"))) if strategy == "HYBRID_MEMORY" else 0,
+            int(bool(record.get("_lexical_match"))) if strategy == "HYBRID_MEMORY" else 0,
+            float(record.get("_embedding_similarity") or 0.0),
+            int(bool(record.get("user_confirmed"))),
+            confidence,
+            updated,
+            str(record.get("id", "")),
+        )
 
     selected.sort(key=rank, reverse=True)
     return selected
+
+
+def _top_embedding_ids(embedding_scores: Mapping[str, float]) -> set[str]:
+    ranked = sorted(
+        (
+            (record_id, score)
+            for record_id, score in embedding_scores.items()
+            if score >= EMBEDDING_MIN_SIMILARITY
+        ),
+        key=lambda item: (item[1], item[0]),
+        reverse=True,
+    )
+    return {record_id for record_id, _score in ranked[:EMBEDDING_TOP_K]}
 
 
 def _compression_message(message: dict[str, Any]) -> dict[str, Any]:
@@ -248,10 +315,45 @@ def build_context_preview(
     records: list[dict[str, Any]],
     *,
     now: datetime | None = None,
+    embedder: Callable[[list[str]], list[list[float]]] | None = None,
+    include_embeddings: bool = True,
 ) -> dict[str, Any]:
     as_of = now or request.as_of or datetime.now(timezone.utc)
     if as_of.tzinfo is None:
         as_of = as_of.replace(tzinfo=timezone.utc)
+    embedding_scores: dict[str, float] = {}
+    embedding_model_requested = include_embeddings and request.memory_strategy in {
+        "EMBEDDING_MEMORY",
+        "HYBRID_MEMORY",
+    }
+    if embedding_model_requested:
+        current_keys_for_embedding = _explicit_request_keys(request.current_request)
+        embeddable_records = [
+            record
+            for record in records
+            if _is_current(record, as_of)
+            and canonical_key(str(record.get("key", ""))) not in current_keys_for_embedding
+            and record.get("id") is not None
+        ]
+        if embeddable_records:
+            query_values = [
+                value for value in request.current_request.values() if value is not None and value != "" and value != []
+            ]
+            query_text = " ".join([request.goal, *(_json_text(value) for value in query_values)])
+            texts = [query_text, *(_memory_text(record) for record in embeddable_records)]
+            vectors = (
+                embedder(texts)
+                if embedder is not None
+                else embed_texts(texts, model_path=settings.embedding_model_path)
+            )
+            if len(vectors) != len(texts) or any(len(vector) != MODEL_DIMENSIONS for vector in vectors):
+                raise ValueError("The configured embedding function returned invalid vectors.")
+            embedding_scores = {
+                str(record["id"]): _cosine_similarity(vectors[0], vectors[index])
+                for index, record in enumerate(embeddable_records, start=1)
+            }
+    embedding_model_used = bool(embedding_scores)
+
     selected = retrieve_memories(
         records,
         strategy=request.memory_strategy,
@@ -259,6 +361,7 @@ def build_context_preview(
         current_request=request.current_request,
         requested_preference_keys=request.requested_preference_keys,
         as_of=as_of,
+        embedding_scores=embedding_scores,
     )
 
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -353,5 +456,28 @@ def build_context_preview(
         "estimated_tokens_char_over_4": token_count,
         "token_budget": request.token_budget,
         "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
-        "embedding_method": "DETERMINISTIC_KEYWORD_OVERLAP",
+        "embedding_method": (
+            f"FASTEMBED_ONNX_COSINE_TOP_{EMBEDDING_TOP_K}_MIN_SIM_{EMBEDDING_MIN_SIMILARITY:.2f}"
+            if request.memory_strategy == "EMBEDDING_MEMORY"
+            else "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING"
+            if embedding_model_used and request.memory_strategy == "HYBRID_MEMORY"
+            else "STRUCTURED_PLUS_LEXICAL_LEGACY_NO_EMBEDDING"
+            if request.memory_strategy == "HYBRID_MEMORY"
+            else "DETERMINISTIC_KEYWORD_OVERLAP_LEGACY_ALIAS"
+            if request.memory_strategy == "SEMANTIC_MEMORY"
+            else "DETERMINISTIC_KEYWORD_OVERLAP"
+            if request.memory_strategy == "LEXICAL_MEMORY"
+            else "NO_EMBEDDING"
+        ),
+        "embedding_model": (
+            {
+                "id": MODEL_ID,
+                "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+                "revision": MODEL_REVISION,
+                "dimensions": MODEL_DIMENSIONS,
+            }
+            if embedding_model_used
+            else None
+        ),
+        "embedding_scores": {key: round(value, 6) for key, value in embedding_scores.items()},
     }

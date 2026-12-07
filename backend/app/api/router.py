@@ -30,6 +30,7 @@ from app.config.settings import LIVE_MODEL_PROVIDERS, live_provider_configuratio
 from app.domain.schemas import SettingsOut, TripCreate, TripRequest
 from app.evaluation.datasets import ALLOWED_DATASETS, load_dataset, select_evaluation_scenarios
 from app.memory.context import ContextBudgetExceeded, build_context_preview
+from app.memory.embeddings import EmbeddingModelUnavailable
 from app.memory.evaluation import evaluate_memory_context_dataset
 from app.memory.schemas import ContextPreviewRequest, MemoryCreate, MemoryType, MemoryUpdate
 from app.persistence.db import SessionLocal, get_db
@@ -1017,6 +1018,8 @@ def preview_memory_context(
             422,
             detail={"message": str(exc), "estimated_tokens": exc.estimated_tokens, "token_budget": exc.token_budget},
         ) from exc
+    except EmbeddingModelUnavailable as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
 
 
 @router.post("/memory/evaluate")

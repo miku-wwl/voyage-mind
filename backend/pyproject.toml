@@ -23,6 +23,9 @@ dependencies = [
 [project.optional-dependencies]
 browser = ["playwright==1.65.1"]
 dspy = ["dspy[openai]==3.5.0"]
+memory = [
+    "fastembed==0.8.1",
+]
 
 [tool.uv]
 package = false

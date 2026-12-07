@@ -14,6 +14,17 @@ from app.memory.evaluation import evaluate_memory_context_dataset, load_memory_d
 from app.memory.schemas import ContextPreviewRequest
 
 
+def _fake_embedder(texts: list[str]) -> list[list[float]]:
+    vectors = [[0.0] * 384 for _ in texts]
+    for index, text in enumerate(texts[1:], start=1):
+        if "driving" in text or "museums" in text:
+            vectors[index][0] = 1.0
+        else:
+            vectors[index][1] = 1.0
+    vectors[0][0] = 1.0
+    return vectors
+
+
 def test_memory_dataset_is_versioned_and_frozen() -> None:
     dataset, dataset_sha = load_memory_dataset()
 
@@ -42,7 +53,11 @@ def test_context_strategies_preserve_goal_constraints_permissions_sources_and_st
     )
 
     for strategy in CONTEXT_STRATEGIES:
-        preview = build_context_preview(request.model_copy(update={"context_strategy": strategy}), scenario["memories"])
+        preview = build_context_preview(
+            request.model_copy(update={"context_strategy": strategy}),
+            scenario["memories"],
+            embedder=_fake_embedder,
+        )
         assert all(preview["preservation"].values())
         assert preview["context"]["hard_constraints"] == scenario["current_request"]
         assert preview["context"]["permissions"] == fixture["permissions"]
@@ -97,7 +112,7 @@ def test_inferred_memory_is_visible_but_not_applied_and_expired_memory_is_exclud
     }
     expired = {**inferred, "id": "expired-style", "user_confirmed": True, "expires_at": "2025-01-01T00:00:00+00:00"}
 
-    preview = build_context_preview(request, [inferred, expired])
+    preview = build_context_preview(request, [inferred, expired], embedder=_fake_embedder)
 
     assert preview["effective_preferences"] == {}
     assert [item["id"] for item in preview["context"]["memories"]] == ["inferred-style"]
@@ -165,6 +180,44 @@ def test_context_retrieval_reports_stale_source_refresh_requirement() -> None:
     assert preview["context"]["tool_results"][0]["source_metadata"] == fixture["tool_results"][0]["source_metadata"]
     assert preview["context"]["tool_results"][0]["data_mode"] == "SIMULATED_DATA"
     assert preview["context"]["tool_results"][0]["refresh_required_before_reliance"] is True
+
+
+def test_embedding_memory_uses_local_vector_ranking_and_reports_model_metadata() -> None:
+    request = ContextPreviewRequest(
+        goal="Find a relaxed driving trip with museums.",
+        memory_strategy="EMBEDDING_MEMORY",
+        as_of=datetime(2026, 12, 6, tzinfo=timezone.utc),
+    )
+    records = [
+        {"id": "drive", "key": "preferred_transportation", "value": "driving", "enabled": True},
+        {"id": "museum", "key": "favourite_activities", "value": ["museums"], "enabled": True},
+        {"id": "vegan", "key": "meal_preference", "value": "vegan", "enabled": True},
+    ]
+
+    preview = build_context_preview(request, records, embedder=_fake_embedder)
+
+    assert {item["id"] for item in preview["context"]["memories"]} == {"drive", "museum"}
+    assert set(preview["embedding_scores"]) == {"drive", "museum", "vegan"}
+    assert preview["embedding_model"]["dimensions"] == 384
+    assert preview["embedding_method"] == "FASTEMBED_ONNX_COSINE_TOP_2_MIN_SIM_0.15"
+
+
+def test_embedding_memory_excludes_weak_similarity_candidates() -> None:
+    request = ContextPreviewRequest(
+        goal="A quiet leafy afternoon outside.",
+        memory_strategy="EMBEDDING_MEMORY",
+        as_of=datetime(2026, 12, 6, tzinfo=timezone.utc),
+    )
+    weak_vector = [0.1, 0.9949874371, *([0.0] * 382)]
+
+    preview = build_context_preview(
+        request,
+        [{"id": "unrelated", "key": "accommodation_preference", "value": "premium", "enabled": True}],
+        embedder=lambda texts: [[1.0, *([0.0] * 383)], weak_vector],
+    )
+
+    assert preview["embedding_scores"]["unrelated"] < 0.15
+    assert preview["context"]["memories"] == []
 
 
 def test_memory_context_comparison_covers_all_strategy_pairs_without_model_calls() -> None:

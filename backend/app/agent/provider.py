@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any, TypedDict
+from typing import Any, TypedDict, TypeVar
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -42,6 +42,9 @@ class StructuredPlanOutputError(RuntimeError):
         super().__init__("Live model output did not satisfy the registered plan schema.")
         self.evidence = evidence
         self.error_type = error_type
+
+
+StructuredT = TypeVar("StructuredT", bound=BaseModel)
 
 
 class _ProviderResponseIdCapture(BaseCallbackHandler):
@@ -486,6 +489,93 @@ def propose_live_plan(
     return proposal, evidence
 
 
+def invoke_live_structured(
+    settings: Settings,
+    output_schema: type[StructuredT],
+    system_prompt: str,
+    prompt: Mapping[str, Any],
+    run_id: str,
+    *,
+    call_kind: str,
+) -> tuple[StructuredT, dict[str, Any]]:
+    """Run one bounded, JSON-mode DeepSeek call for a registered agent role."""
+    if settings.model_provider != "DEEPSEEK_API":
+        raise RuntimeError("Live structured role calls require the registered DeepSeek provider.")
+    model = live_model(settings).with_structured_output(
+        output_schema,
+        method="json_mode",
+        include_raw=True,
+    )
+    messages = [SystemMessage(content=system_prompt), HumanMessage(content=json.dumps(prompt, ensure_ascii=False))]
+    request_for_estimate = {
+        "messages": [message.model_dump(mode="json") for message in messages],
+        "response_format": {"type": "json_object"},
+        "schema": output_schema.model_json_schema(),
+    }
+    attempt_id = reserve_model_call(
+        run_id=run_id,
+        settings=settings,
+        call_kind=call_kind,
+        input_token_estimate=conservative_input_token_estimate(request_for_estimate),
+    )
+    response_id_capture = _ProviderResponseIdCapture()
+    try:
+        result = model.invoke(messages, config={"callbacks": [response_id_capture]})
+    except Exception as exc:
+        mark_model_call_unknown(
+            attempt_id,
+            _safe_provider_failure_type(exc),
+            **_provider_id_kwargs(_extract_provider_request_id(exc), response_id_capture.response_id),
+        )
+        raise RuntimeError(
+            "Live structured role request failed; its conservative reservation remains unknown."
+        ) from None
+
+    raw = result.get("raw") if isinstance(result, dict) else None
+    provider_request_id = _extract_provider_request_id(raw)
+    provider_response_id = response_id_capture.response_id or _extract_provider_response_id(raw)
+    usage = _extract_token_usage(raw)
+    settle_model_call(
+        attempt_id,
+        usage,
+        **_provider_id_kwargs(provider_request_id, provider_response_id),
+    )
+    raw_output: dict[str, Any] = {"visible_content": ""}
+    if isinstance(raw, AIMessage):
+        visible = _strip_hidden_reasoning(raw)
+        _strip_provider_response_headers(visible)
+        content = visible.content
+        raw_output["visible_content"] = content if isinstance(content, str) else content
+        finish_reason = visible.response_metadata.get("finish_reason")
+        if isinstance(finish_reason, str):
+            raw_output["finish_reason"] = finish_reason
+    raw_output = _without_hidden_reasoning(raw_output)
+    evidence = {
+        "attempt_id": str(attempt_id),
+        "provider_request_id": provider_request_id,
+        "provider_response_id": provider_response_id,
+        "input_tokens": usage[0] if usage else None,
+        "output_tokens": usage[1] if usage else None,
+        "raw_output": raw_output,
+    }
+    parsed = result.get("parsed") if isinstance(result, dict) else None
+    try:
+        if parsed is not None:
+            value = output_schema.model_validate(parsed)
+        else:
+            structured_content = raw_output.get("visible_content")
+            if not isinstance(structured_content, str) or not structured_content.strip():
+                raise ValueError("The visible structured response was empty.")
+            value = output_schema.model_validate(json.loads(structured_content))
+    except Exception as exc:
+        error_type = exc.__class__.__name__
+        if isinstance(result, dict) and result.get("parsing_error") is not None:
+            error_type = result["parsing_error"].__class__.__name__
+        evidence["output_validation_error_type"] = error_type
+        raise StructuredPlanOutputError(evidence, error_type) from None
+    return value, evidence
+
+
 def propose_live_execution_plan(
     settings: Settings,
     request: TripRequest,
@@ -627,18 +717,23 @@ def invoke_live_agent(
     run_id: str,
     *,
     allow_tools: bool = True,
+    allowed_tools: Sequence[Any] | None = None,
+    call_kind: str = "select_tools",
 ) -> AIMessage:
+    selected_tools = list(allowed_tools) if allowed_tools is not None else AVAILABLE_TOOLS
+    if not allow_tools:
+        selected_tools = []
     if settings.model_provider == "AWS_BEDROCK":
         model: Any = live_model(settings)
-        tool_schemas: list[Any] = _nova_tools(AVAILABLE_TOOLS) if allow_tools else []
+        tool_schemas: list[Any] = _nova_tools(selected_tools) if selected_tools else []
         if allow_tools:
             model = model.bind_tools(tool_schemas)
     else:
         model = live_model(settings)
         tool_schemas = []
-        if allow_tools:
-            model = model.bind_tools(AVAILABLE_TOOLS)
-            for tool in AVAILABLE_TOOLS:
+        if selected_tools:
+            model = model.bind_tools(selected_tools)
+            for tool in selected_tools:
                 schema_factory = getattr(tool.args_schema, "model_json_schema", None)
                 tool_schemas.append(
                     {
@@ -654,7 +749,7 @@ def invoke_live_agent(
     attempt_id = reserve_model_call(
         run_id=run_id,
         settings=settings,
-        call_kind="select_tools",
+        call_kind=call_kind,
         input_token_estimate=conservative_input_token_estimate(estimate_payload),
     )
     response_id_capture = _ProviderResponseIdCapture()
@@ -684,6 +779,8 @@ def invoke_live_agent(
     )
     response = _strip_hidden_reasoning(response)
     _strip_provider_response_headers(response)
+    if isinstance(response.response_metadata, dict):
+        response.response_metadata["model_attempt_id"] = str(attempt_id)
     if provider_request_id and isinstance(response.response_metadata, dict):
         response.response_metadata["provider_request_id"] = provider_request_id
     if provider_response_id and isinstance(response.response_metadata, dict):
