@@ -133,7 +133,7 @@
     "input_price_usd_per_million_tokens_peak": "0.30",
     "output_price_usd_per_million_tokens_peak": "1.20",
     "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
-    "phase_budget_cap_usd": "0.25",
+    "phase_budget_cap_usd": "0.215373",
     "per_run_budget_cap_usd": "0.05",
     "existing_provider_balance_spend_ceiling_usd": "0.25",
     "max_output_tokens": 1200,
@@ -145,6 +145,12 @@
     "travel_service_calls": 0,
     "booking_or_payment_actions": 0,
     "protocol_revision": 2,
-    "runtime_change": "An over-limit tool batch is not executed. The runtime records one bounded, cost-reserved model request without tool schemas so the agent can finish from prior observations; failure remains explicit if that response is empty or requests tools."
+    "runtime_change": "An over-limit tool batch is not executed. The runtime records one bounded, cost-reserved model request without tool schemas so the agent can finish from prior observations; failure remains explicit if that response is empty or requests tools.",
+    "cumulative_gate_a_cap_usd": "0.250000",
+    "prior_v1_estimated_usage_usd": "0.034627",
+    "v2_remaining_gate_a_allocation_usd": "0.215373",
+    "batch_budget_cap_usd": "0.215373",
+    "budget_batch_id": "voyagemind-v2.0-deepseek-gate-a",
+    "budget_carry_forward": "The new phase limit is the remaining amount under the original USD 0.25 Gate A campaign after subtracting USD 0.034627 recorded by v1; no fresh campaign cap is granted."
   }
 }

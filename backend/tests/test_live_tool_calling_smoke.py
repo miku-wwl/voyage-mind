@@ -90,7 +90,7 @@ def test_live_mode_accepts_bounded_deepseek_protocol(monkeypatch: pytest.MonkeyP
             api_base="https://api.deepseek.com",
             deepseek_api_key=SecretStr("test-key-not-used"),
             max_cost_usd=Decimal("0.05"),
-            max_batch_cost_usd=Decimal("0.25"),
+            max_batch_cost_usd=Decimal("0.215373"),
             budget_batch_id="voyagemind-v2.0-deepseek-gate-a",
             model_input_usd_per_million_tokens=Decimal("0.30"),
             model_output_usd_per_million_tokens=Decimal("1.20"),
@@ -100,8 +100,8 @@ def test_live_mode_accepts_bounded_deepseek_protocol(monkeypatch: pytest.MonkeyP
 
     assert smoke._validate_mode(
         "live",
-        Decimal("0.25"),
-        Decimal("0.25"),
+        Decimal("0.215373"),
+        Decimal("0.215373"),
         dirty=False,
         protocol=smoke.DEEPSEEK_PROTOCOL,
     ) is True
@@ -120,7 +120,7 @@ def test_deepseek_gate_a_rejects_provider_budget_above_prepaid_cap(
             api_base="https://api.deepseek.com",
             deepseek_api_key=SecretStr("test-key-not-used"),
             max_cost_usd=Decimal("0.05"),
-            max_batch_cost_usd=Decimal("0.25"),
+            max_batch_cost_usd=Decimal("0.215373"),
             budget_batch_id="voyagemind-v2.0-deepseek-gate-a",
             model_input_usd_per_million_tokens=Decimal("0.30"),
             model_output_usd_per_million_tokens=Decimal("1.20"),
@@ -128,7 +128,7 @@ def test_deepseek_gate_a_rejects_provider_budget_above_prepaid_cap(
         ),
     )
 
-    with pytest.raises(ValueError, match="at most USD 0.25"):
+    with pytest.raises(ValueError, match="at most USD 0.215373"):
         smoke._validate_mode(
             "live",
             Decimal("0.26"),
@@ -335,11 +335,12 @@ def test_deepseek_protocol_v2_preserves_cases_and_reuses_cumulative_budget() -> 
     dataset, digest = smoke._load_dataset(smoke.DEEPSEEK_PROTOCOL)
     legacy = json.loads(smoke.LEGACY_DATASET_PATH.read_text(encoding="utf-8"))
 
-    assert digest == "2210a58e8aa89036c9d9c4c3cc7b9ca5b9ee977f849949a800fe07e0f9b7a1df"
+    assert digest == "e2e10aa5cbd0018d22c560452f1134d110ac1a93190bfd8990bf9c254d4882bc"
     assert dataset["cases"] == legacy["cases"]
     assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
     assert dataset["protocol_metadata"]["protocol_revision"] == 2
     assert "tool-free model finalization" in dataset["provenance"]
     assert smoke.DEEPSEEK_PROTOCOL.name == "deepseek-v2"
     assert smoke.DEEPSEEK_PROTOCOL.batch_id == "voyagemind-v2.0-deepseek-gate-a"
-    assert smoke.DEEPSEEK_PROTOCOL.batch_cap_usd == Decimal("0.25")
+    assert smoke.DEEPSEEK_PROTOCOL.batch_cap_usd == Decimal("0.215373")
+    assert dataset["protocol_metadata"]["prior_v1_estimated_usage_usd"] == "0.034627"

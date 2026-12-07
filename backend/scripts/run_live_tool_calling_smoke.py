@@ -122,7 +122,7 @@ DEEPSEEK_PROTOCOL = LiveProtocol(
     / "evaluation"
     / "datasets"
     / "live-tool-calling-gate-a-deepseek-v2.json",
-    expected_dataset_sha256="2210a58e8aa89036c9d9c4c3cc7b9ca5b9ee977f849949a800fe07e0f9b7a1df",
+    expected_dataset_sha256="e2e10aa5cbd0018d22c560452f1134d110ac1a93190bfd8990bf9c254d4882bc",
     expected_legacy_dataset_sha256=EXPECTED_LEGACY_DATASET_SHA256,
     model_provider="DEEPSEEK_API",
     model_candidate="deepseek-flash",
@@ -130,12 +130,12 @@ DEEPSEEK_PROTOCOL = LiveProtocol(
     output_price_usd_per_million=Decimal("1.20"),
     pricing_version="deepseek-official-pricing-2026-12-07-peak",
     per_run_cap_usd=Decimal("0.05"),
-    phase_cap_usd=Decimal("0.25"),
-    batch_cap_usd=Decimal("0.25"),
+    phase_cap_usd=Decimal("0.215373"),
+    batch_cap_usd=Decimal("0.215373"),
     batch_id="voyagemind-v2.0-deepseek-gate-a",
     batch_prefix="voyagemind-v2.0-deepseek-",
     authorized_max_usd=Decimal("1.00"),
-    operational_cap_usd=Decimal("0.25"),
+    operational_cap_usd=Decimal("0.215373"),
     safety_reserve_usd=Decimal("0.75"),
 )
 LIVE_PROTOCOLS = {
