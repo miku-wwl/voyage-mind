@@ -32,6 +32,7 @@ from app.tools.simulated_environment import CITY_POINTS, normalize_city
 from scripts.run_gate_c_planning_comparison import (
     _invoke_case_tool,
     _load_dataset,
+    _remaining_phase_budget,
     _should_stop_after_execution_error,
     _verify_gate_c_v1_artifact,
     _verify_prior_ledger_artifacts,
@@ -135,11 +136,23 @@ def test_gate_c_historical_cost_gap_is_reconciled_only_from_hash_verified_result
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
 
     audit = _verify_prior_ledger_artifacts(ledger)
+    gate_d_runs = sum(
+        len(batch.get("runs", []))
+        for batch in ledger.get("additional_batches", [])
+        if batch.get("study_id") == "reflection-repair"
+    )
 
     assert audit["gate_a_estimated_cost_usd"] == Decimal("0.051385")
     assert audit["gate_b_estimated_cost_usd"] == Decimal("0.067920")
-    assert audit["cumulative_estimated_cost_usd"] == Decimal("0.119305")
-    assert audit["verified_result_artifact_count"] == 6
+    assert audit["gate_c_estimated_cost_usd"] == Decimal("0.076540")
+    assert audit["cumulative_estimated_cost_usd"] == Decimal("0.195845") + audit["gate_d_estimated_cost_usd"]
+    assert audit["verified_result_artifact_count"] == 8 + gate_d_runs
+
+
+def test_gate_c_phase_remaining_subtracts_the_prior_v1_spend() -> None:
+    assert _remaining_phase_budget(
+        Decimal("0.180000"), Decimal("0.035691"), Decimal("0.040849")
+    ) == Decimal("0.103460")
 
 
 def test_closed_world_tool_boundary_rejects_unregistered_facts() -> None:

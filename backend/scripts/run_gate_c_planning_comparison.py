@@ -123,14 +123,10 @@ def _load_dataset() -> tuple[dict[str, Any], str]:
 
 
 def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
-    """Reconcile historical runs using committed JSON hashes when old DB rows are absent."""
+    """Reconcile all committed DeepSeek batches while preserving Gate A/B subtotals."""
     campaign = ledger.get("campaign")
     if not isinstance(campaign, Mapping):
         raise RuntimeError("The committed DeepSeek ledger has no Gate A campaign summary.")
-    if Decimal(str(campaign.get("reserved_cost_usd", "0"))) or Decimal(
-        str(campaign.get("unknown_cost_usd", "0"))
-    ):
-        raise RuntimeError("The committed Gate A campaign summary has reserved or unknown cost.")
     gate_a_runs = ledger.get("runs")
     batches = ledger.get("additional_batches")
     if not isinstance(gate_a_runs, list) or len(gate_a_runs) != 3 or not isinstance(batches, list):
@@ -161,10 +157,7 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
             "result_file": name,
             "result_sha256_verified": True,
             "estimated_cost_usd": Decimal(str(estimate_value)),
-            "attempt_count": row.get(
-                "attempt_count",
-                row.get("model_calls", row.get("model_attempts", artifact.get("model_calls"))),
-            ),
+            "attempt_count": row.get("attempt_count", row.get("model_calls", row.get("model_attempts", artifact.get("model_calls")))),
             "input_tokens": row.get("input_tokens", artifact.get("input_tokens")),
             "output_tokens": row.get("output_tokens", artifact.get("output_tokens")),
         }
@@ -177,12 +170,12 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
         raise RuntimeError("Hash-verified Gate A runs do not sum to the committed campaign estimate.")
 
     verified_gate_b: list[dict[str, Any]] = []
+    verified_gate_c: list[dict[str, Any]] = []
+    verified_gate_d: list[dict[str, Any]] = []
     for batch in batches:
         if not isinstance(batch, Mapping):
             raise RuntimeError("A prior DeepSeek batch record is malformed.")
-        if Decimal(str(batch.get("reserved_cost_usd", "0"))) or Decimal(
-            str(batch.get("unknown_cost_usd", "0"))
-        ):
+        if Decimal(str(batch.get("reserved_cost_usd", "0"))) or Decimal(str(batch.get("unknown_cost_usd", "0"))):
             raise RuntimeError("A prior DeepSeek batch summary has reserved or unknown cost.")
         run_rows = batch.get("runs")
         if not isinstance(run_rows, list):
@@ -192,24 +185,37 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
             raise RuntimeError("A prior DeepSeek batch contains a malformed run record.")
         batch_total = sum((row["estimated_cost_usd"] for row in verified_runs), Decimal("0"))
         if batch_total != Decimal(str(batch.get("estimated_cost_usd", "-1"))):
-            raise RuntimeError("Hash-verified Gate B runs do not sum to the committed batch estimate.")
-        verified_gate_b.extend(verified_runs)
+            raise RuntimeError("Hash-verified prior results do not sum to their committed batch estimate.")
+        study_id = batch.get("study_id")
+        if study_id == "planning-strategy-pilot-v1":
+            verified_gate_b.extend(verified_runs)
+        elif study_id == "react-vs-plan-execute":
+            verified_gate_c.extend(verified_runs)
+        elif study_id == "reflection-repair":
+            verified_gate_d.extend(verified_runs)
+        else:
+            raise RuntimeError("The committed DeepSeek ledger contains an unregistered study batch.")
 
-    cumulative = gate_a_total + sum(
-        (row["estimated_cost_usd"] for row in verified_gate_b), Decimal("0")
-    )
+    gate_b_total = sum((row["estimated_cost_usd"] for row in verified_gate_b), Decimal("0"))
+    gate_c_total = sum((row["estimated_cost_usd"] for row in verified_gate_c), Decimal("0"))
+    gate_d_total = sum((row["estimated_cost_usd"] for row in verified_gate_d), Decimal("0"))
+    cumulative = gate_a_total + gate_b_total + gate_c_total + gate_d_total
     if cumulative != Decimal(str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1"))):
         raise RuntimeError("Hash-verified prior results do not sum to the cumulative DeepSeek ledger.")
     return {
         "gate_a_estimated_cost_usd": gate_a_total,
-        "gate_b_estimated_cost_usd": sum(
-            (row["estimated_cost_usd"] for row in verified_gate_b), Decimal("0")
-        ),
+        "gate_b_estimated_cost_usd": gate_b_total,
+        "gate_c_estimated_cost_usd": gate_c_total,
+        "gate_d_estimated_cost_usd": gate_d_total,
         "cumulative_estimated_cost_usd": cumulative,
-        "verified_result_artifact_count": len(verified_gate_a) + len(verified_gate_b),
+        "verified_result_artifact_count": len(verified_gate_a) + len(verified_gate_b) + len(verified_gate_c) + len(verified_gate_d),
         "gate_a_runs": verified_gate_a,
     }
 
+
+def _remaining_phase_budget(phase_cap: Decimal, prior_phase_spend: Decimal, current_batch_spend: Decimal) -> Decimal:
+    """Subtract already-settled earlier runs from the shared phase cap."""
+    return max(Decimal("0"), phase_cap - prior_phase_spend - current_batch_spend)
 
 def _verify_gate_c_v1_artifact() -> dict[str, Any]:
     if not V1_RESULT_PATH.is_file():
@@ -286,8 +292,10 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
     prior_campaign_total = Decimal(
         str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1"))
     )
-    if prior_campaign_total != gate_a_total + gate_b_total:
-        raise RuntimeError("Historical Gate A/B artifact totals do not reconcile before the Gate C retest.")
+    if prior_campaign_total != Decimal(str(verified_prior["cumulative_estimated_cost_usd"])):
+        raise RuntimeError("Historical Gate A/B/C artifact totals do not reconcile before the Gate C retest.")
+    if any(batch.get("batch_id") == BATCH_ID for batch in ledger.get("additional_batches", [])):
+        raise RuntimeError("The Gate C v2 correction batch is already recorded; refusing a duplicate run.")
     expected_total = prior_campaign_total + Decimal(str(v1["estimated_cost_usd"]))
 
     with SessionLocal() as session:
@@ -967,6 +975,7 @@ def main() -> int:
     if output_path.exists() or csv_path.exists():
         raise SystemExit(f"Refusing to overwrite existing Gate C evidence: {output_path}")
     preflight, balance_before = _balance_and_budget_preflight(dataset, settings)
+    gate_c_v1_prior_phase_spend = Decimal(str(preflight["gate_c_v1_estimated_cost_usd"]))
     run_group_id = str(uuid4())
     bundle: dict[str, Any] = {
         "study_id": STUDY_ID,
@@ -1047,7 +1056,9 @@ def main() -> int:
                 (Decimal(bundle.get(key, "0")) for key in ("estimated_cost_usd", "reserved_cost_usd", "unknown_cost_usd")),
                 Decimal("0"),
             )
-            bundle["remaining_phase_budget_usd"] = str(max(Decimal("0"), PHASE_CAP_USD - used))
+            bundle["remaining_phase_budget_usd"] = str(
+                _remaining_phase_budget(PHASE_CAP_USD, gate_c_v1_prior_phase_spend, used)
+            )
             if should_stop:
                 stopped = True
                 bundle["stopping_reason"] = (
