@@ -1,0 +1,54 @@
+{
+  "source": "active PostgreSQL budget batch plus preserved pre-retest snapshot",
+  "snapshot_status": "SANITIZED",
+  "provider": "AWS_BEDROCK",
+  "model": "global.amazon.nova-2-lite-v1:0",
+  "batch": {
+    "batch_id": "voyagemind-v2.0-aws-cumulative",
+    "cap_usd": "3.970000",
+    "estimated_cost_usd": "0.000000",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.011583",
+    "remaining_accounting_capacity_usd": "3.958417",
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "attempts": [
+    {
+      "attempt_id": "045c6c6a-5df8-422d-8b86-4cd44664ef30",
+      "run_id": "8a69a151-a15f-4707-8b1c-992f8562cd2b",
+      "call_kind": "select_tools",
+      "status": "UNKNOWN",
+      "failure_type": "ValidationException",
+      "input_token_estimate": 4769,
+      "input_tokens": null,
+      "output_token_limit": 1200,
+      "output_tokens": null,
+      "estimated_cost_usd": null,
+      "unknown_cost_usd": "0.005853",
+      "provider_request_id_recorded": false
+    },
+    {
+      "attempt_id": "384d63d0-d8e7-4224-b037-5e3a53f53db3",
+      "run_id": "d9fc57b3-5033-4701-abde-5eba6452a7dd",
+      "call_kind": "select_tools",
+      "status": "UNKNOWN",
+      "failure_type": "ValidationException",
+      "input_token_estimate": 4461,
+      "input_tokens": null,
+      "output_token_limit": 1200,
+      "output_tokens": null,
+      "estimated_cost_usd": null,
+      "unknown_cost_usd": "0.005730",
+      "provider_request_id_recorded": true
+    }
+  ],
+  "token_usage_status": "UNKNOWN",
+  "billing_reconciliation_status": "PENDING",
+  "provider_transaction_level_usage_available": false,
+  "persistent_aws_resources_created_by_gate_a_campaign": false,
+  "notes": [
+    "The provider request identifier is intentionally not copied into this sanitized summary.",
+    "Cost Explorer's delayed estimates do not settle either unknown attempt."
+  ]
+}
