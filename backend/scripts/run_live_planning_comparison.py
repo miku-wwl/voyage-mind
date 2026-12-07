@@ -87,6 +87,7 @@ SCHEMA_LIMIT_PRIOR_RESULT_PATH = (
     / "PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json"
 )
 BALANCE_ENDPOINT = "https://api.deepseek.com/user/balance"
+MODELS_ENDPOINT = "https://api.deepseek.com/models"
 STRATEGIES = (
     "DETERMINISTIC_SOLVER",
     "LLM_DIRECT",
@@ -218,6 +219,61 @@ def _balance_check(
         "account_console_accessed": False,
         "top_up_or_payment_setting_changed": False,
     }, available
+
+
+def _model_catalog_check(settings_obj: Settings) -> dict[str, Any]:
+    """Confirm the registered model and output cap through the official API."""
+    if not settings_obj.deepseek_api_key:
+        raise RuntimeError("DeepSeek API credential is not configured.")
+    try:
+        response = httpx.get(
+            MODELS_ENDPOINT,
+            headers={"Authorization": f"Bearer {settings_obj.deepseek_api_key.get_secret_value()}"},
+            timeout=10.0,
+        )
+    except httpx.HTTPError as exc:
+        raise RuntimeError(
+            f"Read-only DeepSeek model catalog check failed ({exc.__class__.__name__}); no live calls were started."
+        ) from None
+    if response.status_code != 200:
+        raise RuntimeError(
+            f"Read-only DeepSeek model catalog check returned HTTP {response.status_code}; no live calls were started."
+        )
+    try:
+        body = response.json()
+    except ValueError:
+        raise RuntimeError("DeepSeek model catalog response was not valid JSON; no live calls were started.") from None
+    rows = body.get("data") if isinstance(body, Mapping) else None
+    if not isinstance(rows, list):
+        raise RuntimeError("DeepSeek model catalog response omitted model data; no live calls were started.")
+    model = next(
+        (row for row in rows if isinstance(row, Mapping) and row.get("id") == settings_obj.model_name),
+        None,
+    )
+    if model is None:
+        raise RuntimeError("Registered DeepSeek model is not available in the official catalog; no live calls were started.")
+    context_window = model.get("context_window")
+    max_output_tokens = model.get("max_output_tokens")
+    if (
+        isinstance(context_window, bool)
+        or not isinstance(context_window, int)
+        or context_window <= 0
+        or isinstance(max_output_tokens, bool)
+        or not isinstance(max_output_tokens, int)
+        or max_output_tokens < settings_obj.max_output_tokens
+    ):
+        raise RuntimeError("Registered DeepSeek model limits are incompatible; no live calls were started.")
+    return {
+        "checked": True,
+        "endpoint": MODELS_ENDPOINT,
+        "http_status": 200,
+        "model_available": True,
+        "model_identifier": settings_obj.model_name,
+        "context_window": context_window,
+        "max_output_tokens": max_output_tokens,
+        "required_output_tokens": settings_obj.max_output_tokens,
+        "account_console_accessed": False,
+    }
 
 
 def _historical_deepseek_usage() -> Decimal:

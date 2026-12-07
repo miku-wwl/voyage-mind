@@ -18,7 +18,7 @@ from scripts.run_live_memory_multiagent_gate_e import (
     _load_protocol,
     _write_csv,
 )
-from scripts.run_live_planning_comparison import _balance_check
+from scripts.run_live_planning_comparison import _balance_check, _model_catalog_check
 
 
 def test_gate_e_run_metadata_uses_the_process_local_live_provider() -> None:
@@ -85,6 +85,34 @@ def test_gate_e_balance_preflight_uses_its_registered_batch_cap(monkeypatch: pyt
     assert balance == available_usd
     with pytest.raises(RuntimeError, match="USD 0.500000"):
         _balance_check(configured)
+
+
+def test_gate_e_model_catalog_preflight_checks_model_and_output_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        "scripts.run_live_planning_comparison.httpx.get",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "data": [
+                    {"id": "deepseek-flash", "context_window": 128_000, "max_output_tokens": 8_000}
+                ]
+            },
+        ),
+    )
+    configured = Settings(
+        _env_file=None,
+        deepseek_api_key="synthetic-test-key",
+        model_name="deepseek-flash",
+        max_output_tokens=500,
+    )
+
+    evidence = _model_catalog_check(configured)
+
+    assert evidence["model_available"] is True
+    assert evidence["context_window"] == 128_000
+    assert evidence["required_output_tokens"] == 500
 
 
 def test_supervisor_plan_prompt_names_the_required_json_property() -> None:

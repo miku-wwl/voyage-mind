@@ -57,6 +57,7 @@ from app.tools.simulated_environment import CITY_POINTS
 from scripts.run_live_planning_comparison import (
     _balance_check,
     _finish_run,
+    _model_catalog_check,
     _model_evidence,
 )
 
@@ -343,6 +344,7 @@ def _preflight(configured: Settings) -> dict[str, Any]:
         raise RuntimeError("Existing Gate E PostgreSQL batch has reserved or unknown cost.")
     if Decimal(existing["estimated_cost_usd"]) > BATCH_CAP_USD:
         raise RuntimeError("Existing Gate E PostgreSQL batch exceeds its preregistered limit.")
+    model_catalog = _model_catalog_check(configured)
     balance, _balance_equivalent = _balance_check(configured, batch_cap_usd=BATCH_CAP_USD)
     return {
         "provider": "DEEPSEEK_API",
@@ -354,6 +356,7 @@ def _preflight(configured: Settings) -> dict[str, Any]:
         "account_console_accessed": False,
         "deepseek_workbench_accessed": False,
         "top_up_or_payment_setting_changed": False,
+        "official_read_only_model_catalog_check": model_catalog,
         "official_read_only_balance_check": balance,
         "local_embedding_model": {
             "id": MODEL_ID,
