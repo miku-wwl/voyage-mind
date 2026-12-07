@@ -341,9 +341,17 @@ def _summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def run_experiment(seed: int, alpha: float) -> dict[str, Any]:
+def run_experiment(
+    seed: int,
+    alpha: float,
+    *,
+    warm_start_per_action: int = 0,
+    source_sha: str | None = None,
+) -> dict[str, Any]:
+    if warm_start_per_action < 0:
+        raise ValueError("Warm-start episodes per action cannot be negative.")
     started_at = datetime.now(timezone.utc)
-    source_sha = _clean_source_sha()
+    source_sha = source_sha or _clean_source_sha()
     dataset = load_dataset("planning-research-v2")
     digest = dataset_sha256("planning-research-v2")
     training_cases = _select_scenarios("TRAIN")
@@ -358,9 +366,15 @@ def run_experiment(seed: int, alpha: float) -> dict[str, Any]:
     cumulative_reward = 0.0
     selected_by: dict[str, int] = defaultdict(int)
     exploration_decisions = 0
+    warm_start_decisions = 0
     for episode, scenario in enumerate(training_cases, start=1):
         context, bucket = _input_context(scenario)
-        action, scores = policy.choose(context)
+        warm_start = episode <= len(ACTIONS) * warm_start_per_action
+        if warm_start:
+            action = ACTIONS[(episode - 1) % len(ACTIONS)]
+            scores = policy.scores(context)
+        else:
+            action, scores = policy.choose(context)
         greedy_action = max(
             scores,
             key=lambda item: (float(item["estimated_reward"]), -ACTIONS.index(str(item["action"]))),
@@ -371,6 +385,7 @@ def run_experiment(seed: int, alpha: float) -> dict[str, Any]:
         policy.update(action, context, reward)
         selected_by[action] += 1
         exploration_decisions += int(exploratory)
+        warm_start_decisions += int(warm_start)
         cumulative_reward += reward
         recent = [float(item["reward"]["value"]) for item in training_rows[-4:]] + [reward]
         row.update(
@@ -379,7 +394,8 @@ def run_experiment(seed: int, alpha: float) -> dict[str, Any]:
                 "context_features": dict(zip(FEATURE_NAMES, context, strict=True)),
                 "complexity_bucket": bucket,
                 "linucb_scores_before_update": scores,
-                "selected_by_exploration_bonus": exploratory,
+                "selected_by_warm_start": warm_start,
+                "selected_by_exploration_bonus": exploratory and not warm_start,
                 "cumulative_reward": round(cumulative_reward, 6),
                 "moving_mean_reward_5": _mean(recent),
             }
@@ -460,7 +476,11 @@ def run_experiment(seed: int, alpha: float) -> dict[str, Any]:
         comparison[policy_name] = summary
 
     return {
-        "study_id": "voyagemind-cpu-contextual-bandit-pilot-v1",
+        "study_id": (
+            "voyagemind-cpu-contextual-bandit-pilot-v2"
+            if warm_start_per_action
+            else "voyagemind-cpu-contextual-bandit-pilot-v1"
+        ),
         "protocol_status": "EXECUTED_OFFLINE_SIMULATION",
         "execution_mode": "CPU_ONLY_FRESH_SIMULATED_EXECUTION",
         "started_at_utc": started_at.isoformat(),
@@ -474,7 +494,15 @@ def run_experiment(seed: int, alpha: float) -> dict[str, Any]:
         "train_scenarios_previously_visible": True,
         "development_scenarios_used_to_fit_policy": False,
         "policy_algorithm": policy.summary(),
-        "policy_parameters": {"alpha": alpha, "ridge": 1.0, "seed": seed},
+        "policy_parameters": {
+            "alpha": alpha,
+            "ridge": 1.0,
+            "seed": seed,
+            "warm_start_per_action": warm_start_per_action,
+            "warm_start_schedule": (
+                "ROUND_ROBIN_FIRST_EPISODES" if warm_start_per_action else "NONE"
+            ),
+        },
         "feature_names": list(FEATURE_NAMES),
         "action_space": {
             "available_offline_actions": list(ACTIONS),
@@ -488,6 +516,14 @@ def run_experiment(seed: int, alpha: float) -> dict[str, Any]:
             **_summarize(training_rows),
             "exploration_decisions": exploration_decisions,
             "exploration_rate": round(exploration_decisions / len(training_rows), 6),
+            "warm_start_decisions": warm_start_decisions,
+            "warm_start_action_counts": {
+                action: sum(
+                    row["action"] == action and row["selected_by_warm_start"]
+                    for row in training_rows
+                )
+                for action in ACTIONS
+            },
             "context_order_sha256": hashlib.sha256(
                 "\n".join(str(row["scenario_id"]) for row in training_rows).encode("utf-8")
             ).hexdigest(),

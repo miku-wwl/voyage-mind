@@ -1,4 +1,6 @@
 .env*
+secrets/
+**/secrets/
 node_modules
 dist
 .vite

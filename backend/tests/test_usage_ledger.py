@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from app.agent.budget import _sanitize_response_value
+from app.agent.provider import _operation_key
+from scripts.import_historical_usage import plan_import
+
+
+def test_historical_usage_manifest_matches_preserved_evidence() -> None:
+    manifest_path = (
+        Path(__file__).resolve().parents[2]
+        / "research/results/v1.1.0/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+    )
+    plan = plan_import(manifest_path)
+    assert plan["providers"]["DEEPSEEK_API"]["attempt_count"] == 218
+    assert plan["providers"]["DEEPSEEK_API"]["estimated_cost_usd"] == "0.212263"
+    assert plan["providers"]["AWS_BEDROCK"]["unknown_cost_usd"] == "0.011583"
+    assert plan["referenced_result_artifact_count"] == 31
+    assert plan["apply_required"] is True
+
+
+def test_response_evidence_redacts_credentials() -> None:
+    sanitized = _sanitize_response_value(
+        {
+            "visible_content": (
+                "Use sk-abcdefghijklmnopqrst and Bearer abcdef0123456789. "
+                "Also Basic YWJjZGVmZ2hpamtsbW5vcA==, "
+                "ghp_123456789012345678901234567890123456, AKIA1234567890ABCDEF, "
+                "and https://alice:secret-pass@example.test/path."
+            ),
+            "api_key": "must-not-persist",
+            "session_token": "must-not-persist-either",
+            "aws_secret_access_key": "must-not-persist-either",
+            "private_key": "must-not-persist-either",
+            "input_tokens": 123,
+        }
+    )
+    assert "sk-abcdefghijklmnopqrst" not in sanitized["visible_content"]
+    assert "abcdef0123456789" not in sanitized["visible_content"]
+    assert "YWJjZGVmZ2hpamtsbW5vcA==" not in sanitized["visible_content"]
+    assert "ghp_123456789012345678901234567890123456" not in sanitized["visible_content"]
+    assert "AKIA1234567890ABCDEF" not in sanitized["visible_content"]
+    assert "secret-pass" not in sanitized["visible_content"]
+    assert sanitized["api_key"] == "[REDACTED]"
+    assert sanitized["session_token"] == "[REDACTED]"
+    assert sanitized["aws_secret_access_key"] == "[REDACTED]"
+    assert sanitized["private_key"] == "[REDACTED]"
+    assert sanitized["input_tokens"] == 123
+
+
+def test_response_string_redaction_preserves_json_syntax_and_private_key_blocks() -> None:
+    sanitized = _sanitize_response_value(
+        '{"session_token":"sensitive-value","count":2} '
+        "-----BEGIN PRIVATE KEY-----\nprivate-body\n-----END PRIVATE KEY-----"
+    )
+    json_text = sanitized.split(" [REDACTED]")[0]
+    assert json.loads(json_text) == {"session_token": "[REDACTED]", "count": 2}
+    assert "private-body" not in sanitized
+
+
+def test_operation_key_is_stable_for_identical_requests() -> None:
+    request = {"messages": [{"role": "user", "content": "Plan Auckland to Rotorua."}]}
+    first = _operation_key("draft_candidate", request)
+    second = _operation_key("draft_candidate", request)
+    changed = _operation_key(
+        "draft_candidate",
+        {"messages": [{"role": "user", "content": "Plan Auckland to Wellington."}]},
+    )
+    assert first == second
+    assert first != changed
+    assert len(first) == 64

@@ -4,6 +4,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import psycopg
@@ -11,15 +12,20 @@ import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
+from app.agent import budget as budget_module
 from app.agent.budget import (
     ModelBudgetError,
     mark_reserved_calls_unknown,
+    record_model_response_evidence,
     reserve_model_call,
     settle_model_call,
+    verify_model_response_evidence,
 )
 from app.agent.runtime import _checkpoint_dsn, build_graph, run_graph
+from app.agent.usage_ledger import append_usage_event, verify_usage_ledger_chain
 from app.config.settings import settings
 from app.domain.schemas import TripRequest
 from app.main import app
@@ -29,9 +35,12 @@ from app.persistence.models import (
     AgentRun,
     MemoryRecord,
     ModelBudgetBatch,
+    ModelBudgetCampaign,
     ModelCallAttempt,
+    ModelUsageLedgerEvent,
     Trip,
 )
+from scripts.import_historical_usage import apply_import
 from scripts.run_live_tool_calling_smoke import (
     _checkpoint_message_trace,
     _has_subsequent_model_action,
@@ -47,8 +56,484 @@ def postgres_client():
         yield client
 
 
+def _persist_budget_test_run(
+    run_id: UUID,
+    trip_id: UUID,
+    batch_id: str,
+    *,
+    provider: str = "OPENAI_COMPATIBLE",
+) -> None:
+    with SessionLocal() as session:
+        session.add(
+            AgentRun(
+                id=run_id,
+                trip_id=trip_id,
+                trip_revision=1,
+                strategy="BUDGET_LEDGER_TEST",
+                model_provider=provider,
+                model_name="offline-budget-test-model",
+                status="cancelled",
+                tool_call_count=0,
+                input_tokens=0,
+                output_tokens=0,
+                estimated_cost_usd=Decimal("0"),
+                model_budget_cap_usd=Decimal("1"),
+                reserved_cost_usd=Decimal("0"),
+                unknown_cost_usd=Decimal("0"),
+                budget_batch_id=batch_id,
+            )
+        )
+        session.commit()
+
+
+def _cleanup_budget_test_records(run_ids: list[UUID], batch_ids: list[str], trip_id: UUID) -> None:
+    with SessionLocal() as session:
+        session.execute(delete(ModelCallAttempt).where(ModelCallAttempt.run_id.in_(run_ids)))
+        session.execute(delete(AgentEvent).where(AgentEvent.run_id.in_(run_ids)))
+        session.execute(delete(ModelBudgetBatch).where(ModelBudgetBatch.batch_id.in_(batch_ids)))
+        session.execute(delete(AgentRun).where(AgentRun.id.in_(run_ids)))
+        session.execute(delete(Trip).where(Trip.id == trip_id))
+        session.commit()
+
+
 @pytest.mark.integration
-def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client: TestClient) -> None:
+def test_historical_usage_import_is_idempotent_and_hash_chained(
+    postgres_client: TestClient,
+) -> None:
+    manifest_path = (
+        Path(budget_module.__file__).resolve().parents[3]
+        / "research/results/v1.1.0/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+    )
+    first = apply_import(manifest_path)
+    second = apply_import(manifest_path)
+    assert all(value in {"imported", "already-imported"} for value in first["outcomes"].values())
+    assert second["outcomes"] == {
+        "DEEPSEEK_API": "already-imported",
+        "AWS_BEDROCK": "already-imported",
+    }
+    with SessionLocal() as session:
+        deepseek = session.get(
+            ModelBudgetCampaign,
+            {"campaign_id": budget_module.CAMPAIGN_ID, "provider": "DEEPSEEK_API"},
+        )
+        aws = session.get(
+            ModelBudgetCampaign,
+            {"campaign_id": budget_module.CAMPAIGN_ID, "provider": "AWS_BEDROCK"},
+        )
+        assert deepseek is not None and aws is not None
+        assert deepseek.reconciliation_status == "READY"
+        assert deepseek.estimated_cost_usd == Decimal("0.212263")
+        assert deepseek.unknown_cost_usd == Decimal("0")
+        assert deepseek.input_tokens == 476555 and deepseek.output_tokens == 57661
+        assert aws.estimated_cost_usd == Decimal("0.04")
+        assert aws.unknown_cost_usd == Decimal("0.011583")
+        deepseek_events = session.scalars(
+            select(ModelUsageLedgerEvent)
+            .where(
+                ModelUsageLedgerEvent.campaign_id == budget_module.CAMPAIGN_ID,
+                ModelUsageLedgerEvent.provider == "DEEPSEEK_API",
+            )
+            .order_by(ModelUsageLedgerEvent.event_sequence)
+        ).all()
+        aws_events = session.scalars(
+            select(ModelUsageLedgerEvent)
+            .where(
+                ModelUsageLedgerEvent.campaign_id == budget_module.CAMPAIGN_ID,
+                ModelUsageLedgerEvent.provider == "AWS_BEDROCK",
+            )
+            .order_by(ModelUsageLedgerEvent.event_sequence)
+        ).all()
+        assert len(deepseek_events) == 11
+        assert len(aws_events) == 1
+        assert verify_usage_ledger_chain(deepseek_events)
+        assert verify_usage_ledger_chain(aws_events)
+
+
+@pytest.mark.integration
+def test_usage_ledger_idempotency_checks_provenance_and_blocks_mutation(
+    postgres_client: TestClient,
+) -> None:
+    campaign_id = f"voyagemind-ledger-immutability-{uuid4()}"
+    with SessionLocal.begin() as session:
+        campaign = ModelBudgetCampaign(
+            campaign_id=campaign_id,
+            provider="OFFLINE_TEST",
+            cap_usd=Decimal("1"),
+            reconciliation_status="READY",
+        )
+        session.add(campaign)
+        session.flush()
+        first = append_usage_event(
+            session,
+            campaign,
+            idempotency_key=f"test:{campaign_id}:one",
+            event_type="HISTORICAL_IMPORT",
+            batch_id="batch-original",
+            evidence_ref="preserved/source.json",
+            evidence_sha256="a" * 64,
+            details={"source": "offline-test"},
+        )
+        assert first.event_sha256
+        with pytest.raises(ValueError, match="different accounting data"):
+            append_usage_event(
+                session,
+                campaign,
+                idempotency_key=f"test:{campaign_id}:one",
+                event_type="HISTORICAL_IMPORT",
+                batch_id="batch-substituted",
+                evidence_ref="different/source.json",
+                evidence_sha256="b" * 64,
+                details={"source": "offline-test"},
+            )
+
+    with pytest.raises(DBAPIError):
+        with SessionLocal.begin() as session:
+            session.execute(
+                text(
+                    "UPDATE model_budget_campaigns SET estimated_cost_usd = 1 "
+                    "WHERE campaign_id = :campaign_id AND provider = 'OFFLINE_TEST'"
+                ),
+                {"campaign_id": campaign_id},
+            )
+    with pytest.raises(DBAPIError):
+        with SessionLocal.begin() as session:
+            session.execute(text("TRUNCATE TABLE model_usage_ledger_events"))
+    with pytest.raises(DBAPIError):
+        with SessionLocal.begin() as session:
+            session.execute(text("TRUNCATE TABLE model_budget_campaigns"))
+
+
+@pytest.mark.integration
+def test_campaign_cap_cannot_be_reset_with_a_new_batch_and_duplicate_operation_is_blocked(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    campaign_id = f"voyagemind-test-{uuid4()}"
+    monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
+    batch_ids = [f"budget-test-{uuid4()}", f"budget-test-{uuid4()}"]
+    run_ids = [uuid4(), uuid4()]
+    trip_response = postgres_client.post(
+        "/api/trips",
+        json={"goal": "Budget campaign cross-batch test."},
+    )
+    assert trip_response.status_code == 201, trip_response.text
+    trip_id = UUID(trip_response.json()["id"])
+    budget_settings = settings.model_copy(
+        update={
+            "model_provider": "OPENAI_COMPATIBLE",
+            "max_cost_usd": Decimal("1"),
+            "max_batch_cost_usd": Decimal("1"),
+            "budget_batch_id": batch_ids[0],
+            "max_output_tokens": 10,
+            "model_input_usd_per_million_tokens": Decimal("10"),
+            "model_output_usd_per_million_tokens": Decimal("10"),
+            "model_pricing_version": "campaign-test-v1",
+        }
+    )
+    try:
+        with SessionLocal() as session:
+            session.add(
+                ModelBudgetCampaign(
+                    campaign_id=campaign_id,
+                    provider="OPENAI_COMPATIBLE",
+                    cap_usd=Decimal("0.000400"),
+                    reconciliation_status="READY",
+                    reserved_cost_usd=Decimal("0"),
+                    estimated_cost_usd=Decimal("0"),
+                    unknown_cost_usd=Decimal("0"),
+                    input_tokens=0,
+                    output_tokens=0,
+                )
+            )
+            session.commit()
+        for run_id, batch_id in zip(run_ids, batch_ids, strict=True):
+            _persist_budget_test_run(run_id, trip_id, batch_id)
+
+        operation_key = "a" * 64
+        first_attempt = reserve_model_call(
+            run_id=run_ids[0],
+            settings=budget_settings,
+            call_kind="stable-operation",
+            input_token_estimate=1,
+            operation_key=operation_key,
+        )
+        with pytest.raises(ModelBudgetError, match="already has a persisted attempt"):
+            reserve_model_call(
+                run_id=run_ids[0],
+                settings=budget_settings,
+                call_kind="stable-operation",
+                input_token_estimate=1,
+                operation_key=operation_key,
+            )
+        settle_model_call(first_attempt, (10, 20), provider_request_id="req-budget-campaign-test")
+
+        second_settings = budget_settings.model_copy(update={"budget_batch_id": batch_ids[1]})
+        with pytest.raises(ModelBudgetError, match="project-wide provider USD cap"):
+            reserve_model_call(
+                run_id=run_ids[1],
+                settings=second_settings,
+                call_kind="different-batch-operation",
+                input_token_estimate=1,
+            )
+
+        with SessionLocal() as session:
+            campaign = session.get(
+                ModelBudgetCampaign,
+                {"campaign_id": campaign_id, "provider": "OPENAI_COMPATIBLE"},
+            )
+            events = session.scalars(
+                select(ModelUsageLedgerEvent)
+                .where(
+                    ModelUsageLedgerEvent.campaign_id == campaign_id,
+                    ModelUsageLedgerEvent.provider == "OPENAI_COMPATIBLE",
+                )
+                .order_by(ModelUsageLedgerEvent.event_sequence)
+            ).all()
+            assert campaign is not None and campaign.estimated_cost_usd == Decimal("0.000300")
+            assert campaign.reserved_cost_usd == Decimal("0")
+            assert verify_usage_ledger_chain(events)
+    finally:
+        _cleanup_budget_test_records(run_ids, batch_ids, trip_id)
+
+
+@pytest.mark.integration
+def test_actual_cost_overrun_is_persisted_and_freezes_campaign(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    campaign_id = f"voyagemind-test-{uuid4()}"
+    monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
+    batch_id = f"budget-test-{uuid4()}"
+    run_id = uuid4()
+    trip_response = postgres_client.post(
+        "/api/trips",
+        json={"goal": "Budget campaign actual-cost overrun test."},
+    )
+    assert trip_response.status_code == 201, trip_response.text
+    trip_id = UUID(trip_response.json()["id"])
+    budget_settings = settings.model_copy(
+        update={
+            "model_provider": "OPENAI_COMPATIBLE",
+            "max_cost_usd": Decimal("1"),
+            "max_batch_cost_usd": Decimal("1"),
+            "budget_batch_id": batch_id,
+            "max_output_tokens": 10,
+            "model_input_usd_per_million_tokens": Decimal("10"),
+            "model_output_usd_per_million_tokens": Decimal("10"),
+            "model_pricing_version": "campaign-overrun-test-v1",
+        }
+    )
+    try:
+        with SessionLocal() as session:
+            session.add(
+                ModelBudgetCampaign(
+                    campaign_id=campaign_id,
+                    provider="OPENAI_COMPATIBLE",
+                    cap_usd=Decimal("0.000400"),
+                    reconciliation_status="READY",
+                    reserved_cost_usd=Decimal("0"),
+                    estimated_cost_usd=Decimal("0"),
+                    unknown_cost_usd=Decimal("0"),
+                    input_tokens=0,
+                    output_tokens=0,
+                )
+            )
+            session.commit()
+        _persist_budget_test_run(run_id, trip_id, batch_id)
+        attempt_id = reserve_model_call(
+            run_id=run_id,
+            settings=budget_settings,
+            call_kind="overrun-test",
+            input_token_estimate=1,
+        )
+        settle_model_call(attempt_id, (100, 100), provider_response_id="resp-budget-overrun-test")
+        with SessionLocal() as session:
+            campaign = session.get(
+                ModelBudgetCampaign,
+                {"campaign_id": campaign_id, "provider": "OPENAI_COMPATIBLE"},
+            )
+            attempt = session.get(ModelCallAttempt, attempt_id)
+            event = session.scalar(
+                select(ModelUsageLedgerEvent).where(
+                    ModelUsageLedgerEvent.campaign_id == campaign_id,
+                    ModelUsageLedgerEvent.provider == "OPENAI_COMPATIBLE",
+                    ModelUsageLedgerEvent.event_type == "SETTLED",
+                )
+            )
+            assert campaign is not None and campaign.reconciliation_status == "OVERSPENT"
+            assert campaign.estimated_cost_usd == Decimal("0.002000")
+            assert (
+                attempt is not None and attempt.provider_response_id == "resp-budget-overrun-test"
+            )
+            assert event is not None and event.details_json["campaign_over_cap"] is True
+    finally:
+        _cleanup_budget_test_records([run_id], [batch_id], trip_id)
+
+
+@pytest.mark.integration
+def test_project_budget_campaign_lock_serializes_reservations_across_runs_and_batches(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    campaign_id = f"voyagemind-cross-run-concurrency-{uuid4()}"
+    monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
+    trip_response = postgres_client.post(
+        "/api/trips",
+        json={"goal": "Cross-run project budget serialization test."},
+    )
+    assert trip_response.status_code == 201, trip_response.text
+    trip_id = UUID(trip_response.json()["id"])
+    run_ids = [uuid4() for _ in range(8)]
+    batch_ids = [f"cross-run-budget-{uuid4()}" for _ in run_ids]
+    base_settings = settings.model_copy(
+        update={
+            "model_provider": "OPENAI_COMPATIBLE",
+            "max_cost_usd": Decimal("1"),
+            "max_batch_cost_usd": Decimal("1"),
+            "max_output_tokens": 100,
+            "model_input_usd_per_million_tokens": Decimal("10"),
+            "model_output_usd_per_million_tokens": Decimal("10"),
+            "model_pricing_version": "cross-run-campaign-lock-v1",
+        }
+    )
+    with SessionLocal() as session:
+        session.add(
+            ModelBudgetCampaign(
+                campaign_id=campaign_id,
+                provider="OPENAI_COMPATIBLE",
+                cap_usd=Decimal("0.002526"),
+                reconciliation_status="READY",
+                reserved_cost_usd=Decimal("0"),
+                estimated_cost_usd=Decimal("0"),
+                unknown_cost_usd=Decimal("0"),
+                input_tokens=0,
+                output_tokens=0,
+            )
+        )
+        session.commit()
+    for run_id, batch_id in zip(run_ids, batch_ids, strict=True):
+        _persist_budget_test_run(run_id, trip_id, batch_id)
+
+    def reserve_one(index: int):
+        try:
+            return reserve_model_call(
+                run_id=run_ids[index],
+                settings=base_settings.model_copy(update={"budget_batch_id": batch_ids[index]}),
+                call_kind="cross-run-concurrency",
+                input_token_estimate=1,
+                operation_key=f"{index:064d}",
+            )
+        except ModelBudgetError:
+            return None
+
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            attempts = [value for value in pool.map(reserve_one, range(8)) if value is not None]
+        assert len(attempts) == 2
+        with SessionLocal() as session:
+            campaign = session.get(
+                ModelBudgetCampaign,
+                {"campaign_id": campaign_id, "provider": "OPENAI_COMPATIBLE"},
+            )
+            events = session.scalars(
+                select(ModelUsageLedgerEvent)
+                .where(
+                    ModelUsageLedgerEvent.campaign_id == campaign_id,
+                    ModelUsageLedgerEvent.provider == "OPENAI_COMPATIBLE",
+                )
+                .order_by(ModelUsageLedgerEvent.event_sequence)
+            ).all()
+            assert campaign is not None
+            assert campaign.reserved_cost_usd == Decimal("0.002526")
+            assert len(events) == 2
+            assert verify_usage_ledger_chain(events)
+    finally:
+        _cleanup_budget_test_records(run_ids, batch_ids, trip_id)
+
+
+@pytest.mark.integration
+def test_reused_provider_request_id_cannot_be_settled_twice(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    campaign_id = f"voyagemind-request-id-dedup-{uuid4()}"
+    monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
+    batch_ids = [f"duplicate-request-{uuid4()}", f"duplicate-request-{uuid4()}"]
+    run_ids = [uuid4(), uuid4()]
+    trip_response = postgres_client.post(
+        "/api/trips",
+        json={"goal": "Duplicate provider request id settlement test."},
+    )
+    assert trip_response.status_code == 201, trip_response.text
+    trip_id = UUID(trip_response.json()["id"])
+    settings_for_test = settings.model_copy(
+        update={
+            "model_provider": "OPENAI_COMPATIBLE",
+            "max_cost_usd": Decimal("1"),
+            "max_batch_cost_usd": Decimal("1"),
+            "max_output_tokens": 10,
+            "model_input_usd_per_million_tokens": Decimal("10"),
+            "model_output_usd_per_million_tokens": Decimal("10"),
+            "model_pricing_version": "duplicate-request-id-v1",
+            "budget_batch_id": batch_ids[0],
+        }
+    )
+    try:
+        with SessionLocal() as session:
+            session.add(
+                ModelBudgetCampaign(
+                    campaign_id=campaign_id,
+                    provider="OPENAI_COMPATIBLE",
+                    cap_usd=Decimal("1"),
+                    reconciliation_status="READY",
+                )
+            )
+            session.commit()
+        for run_id, batch_id in zip(run_ids, batch_ids, strict=True):
+            _persist_budget_test_run(run_id, trip_id, batch_id)
+        first = reserve_model_call(
+            run_id=run_ids[0],
+            settings=settings_for_test,
+            call_kind="provider-request-dedup",
+            input_token_estimate=1,
+        )
+        second = reserve_model_call(
+            run_id=run_ids[1],
+            settings=settings_for_test.model_copy(update={"budget_batch_id": batch_ids[1]}),
+            call_kind="provider-request-dedup",
+            input_token_estimate=1,
+        )
+        request_id = "req-duplicate-request-id-test"
+        settle_model_call(first, (10, 20), provider_request_id=request_id)
+        with pytest.raises(IntegrityError):
+            settle_model_call(second, (10, 20), provider_request_id=request_id)
+        for run_id in run_ids:
+            mark_reserved_calls_unknown(run_id)
+
+        with SessionLocal() as session:
+            attempts = session.scalars(
+                select(ModelCallAttempt).where(ModelCallAttempt.run_id.in_(run_ids))
+            ).all()
+            events = session.scalars(
+                select(ModelUsageLedgerEvent)
+                .where(
+                    ModelUsageLedgerEvent.campaign_id == campaign_id,
+                    ModelUsageLedgerEvent.provider == "OPENAI_COMPATIBLE",
+                )
+                .order_by(ModelUsageLedgerEvent.event_sequence)
+            ).all()
+            assert sorted(attempt.status for attempt in attempts) == ["ESTIMATED", "UNKNOWN"]
+            assert sum(event.event_type == "SETTLED" for event in events) == 1
+            assert sum(event.event_type == "USAGE_UNKNOWN" for event in events) == 1
+            assert verify_usage_ledger_chain(events)
+    finally:
+        _cleanup_budget_test_records(run_ids, batch_ids, trip_id)
+
+
+@pytest.mark.integration
+def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
+    postgres_client: TestClient,
+) -> None:
     client = postgres_client
     trip_payload = {
         "goal": "Plan three days from Auckland to Rotorua under NZD 3,000.",
@@ -94,11 +579,19 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert events.status_code == 200
     assert "event: tool.call" in events.text
     assert "event: validation.completed" in events.text
-    event_ids = [int(line.removeprefix("id: ")) for line in events.text.splitlines() if line.startswith("id: ")]
+    event_ids = [
+        int(line.removeprefix("id: "))
+        for line in events.text.splitlines()
+        if line.startswith("id: ")
+    ]
     assert event_ids == sorted(set(event_ids))
     resumed_cursor = client.get(f"/api/runs/{run_id}/events?after={event_ids[-2]}")
     assert resumed_cursor.text
-    assert all(int(line.removeprefix("id: ")) > event_ids[-2] for line in resumed_cursor.text.splitlines() if line.startswith("id: "))
+    assert all(
+        int(line.removeprefix("id: ")) > event_ids[-2]
+        for line in resumed_cursor.text.splitlines()
+        if line.startswith("id: ")
+    )
 
     with psycopg.connect(
         _checkpoint_dsn(settings.database_connection_url),
@@ -151,7 +644,10 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert preference.status_code == 200
     assert any(row["key"] == "preferred_currency" for row in client.get("/api/preferences").json())
 
-    place = client.post("/api/saved-places", json={"city": "Wānaka", "tags": ["lakes"], "preference_type": "PREFERRED"})
+    place = client.post(
+        "/api/saved-places",
+        json={"city": "Wānaka", "tags": ["lakes"], "preference_type": "PREFERRED"},
+    )
     assert place.status_code == 201, place.text
     assert any(row["place_id"] == "wanaka" for row in client.get("/api/saved-places").json())
 
@@ -160,7 +656,10 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert patch.json()["current_revision"] == 2
     assert len(client.get(f"/api/trips/{trip_id}/revisions").json()) == 2
 
-    evaluation = client.post("/api/evaluations", json={"dataset_version": "nz-reference-v1", "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE"})
+    evaluation = client.post(
+        "/api/evaluations",
+        json={"dataset_version": "nz-reference-v1", "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE"},
+    )
     assert evaluation.status_code == 202, evaluation.text
     evaluation_result = client.get(f"/api/evaluations/{evaluation.json()['id']}")
     assert evaluation_result.status_code == 200
@@ -168,7 +667,10 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert evaluation_result.json()["summary"]["scenario_count"] == 30
     assert len(evaluation_result.json()["results"]) == 30
     assert len(evaluation_result.json()["summary"]["dataset_sha256"]) == 64
-    assert evaluation_result.json()["summary"]["token_usage"] == "not available in fixture and deterministic modes"
+    assert (
+        evaluation_result.json()["summary"]["token_usage"]
+        == "not available in fixture and deterministic modes"
+    )
 
     fixture_evaluation = client.post(
         "/api/evaluations",
@@ -216,20 +718,29 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
         },
     )
     assert fixture_research_evaluation.status_code == 202, fixture_research_evaluation.text
-    fixture_research_result = client.get(f"/api/evaluations/{fixture_research_evaluation.json()['id']}")
+    fixture_research_result = client.get(
+        f"/api/evaluations/{fixture_research_evaluation.json()['id']}"
+    )
     assert fixture_research_result.status_code == 200
     fixture_research_data = fixture_research_result.json()
-    assert fixture_research_data["status"] == "completed", fixture_research_data.get("failure_reason")
+    assert fixture_research_data["status"] == "completed", fixture_research_data.get(
+        "failure_reason"
+    )
     assert fixture_research_data["summary"]["scenario_count"] == 72
     assert len(fixture_research_data["results"]) == 72
-    assert fixture_research_data["summary"]["dataset_sha256"] == research_data["summary"]["dataset_sha256"]
+    assert (
+        fixture_research_data["summary"]["dataset_sha256"]
+        == research_data["summary"]["dataset_sha256"]
+    )
     assert fixture_research_data["summary"]["task_success_rate"] == 1.0
     assert fixture_research_data["summary"]["expected_tool_recovery_accuracy"] == 1.0
     assert fixture_research_data["summary"]["unverified_constraint_preservation_rate"] == 1.0
     assert fixture_research_data["summary"]["replanning_success_rate"] == 1.0
     assert fixture_research_data["summary"]["insufficient_data_detection_rate"] == 1.0
     assert fixture_data["summary"]["tool_recovery_rate"] == 1.0
-    recovery_rows = [row for row in fixture_data["results"] if row["scenario_id"].startswith("recovery-")]
+    recovery_rows = [
+        row for row in fixture_data["results"] if row["scenario_id"].startswith("recovery-")
+    ]
     assert len(recovery_rows) == 3
     assert all(row["success"] and row["metrics"]["tool_call_count"] >= 4 for row in recovery_rows)
     assert all(row["metrics"]["task_success"] for row in fixture_data["results"])
@@ -249,10 +760,18 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
     assert parallel_data["summary"]["scenario_count"] == 72
     assert parallel_data["summary"]["dataset_sha256"] == research_data["summary"]["dataset_sha256"]
     assert parallel_data["summary"]["total_model_call_count"] == 0
-    assert parallel_data["summary"]["shared_budget_per_scenario"]["workers_share_one_ledger"] is True
+    assert (
+        parallel_data["summary"]["shared_budget_per_scenario"]["workers_share_one_ledger"] is True
+    )
     assert parallel_data["summary"]["shared_batch_budget"]["workers_share_one_ledger"] is True
-    assert parallel_data["summary"]["shared_batch_budget"]["tool_call_count"] == parallel_data["summary"]["total_tool_call_count"]
-    assert parallel_data["summary"]["shared_batch_budget"]["agent_call_count"] == parallel_data["summary"]["total_agent_call_count"]
+    assert (
+        parallel_data["summary"]["shared_batch_budget"]["tool_call_count"]
+        == parallel_data["summary"]["total_tool_call_count"]
+    )
+    assert (
+        parallel_data["summary"]["shared_batch_budget"]["agent_call_count"]
+        == parallel_data["summary"]["total_agent_call_count"]
+    )
     assert len(parallel_data["results"]) == 72
     assert all(
         row["metrics"]["model_call_count"] == 0
@@ -287,11 +806,12 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
         assert v2_data["manifest"]["executed"]["known_limitations"]
         assert len(v2_data["results"]) == 34
         fixture_row = next(
-            row
-            for row in v2_data["results"]
-            if row["metrics"].get("scorable_offline")
+            row for row in v2_data["results"] if row["metrics"].get("scorable_offline")
         )
-        assert fixture_row["metrics"]["trajectory"]["task"]["scenario_id"] == fixture_row["scenario_id"]
+        assert (
+            fixture_row["metrics"]["trajectory"]["task"]["scenario_id"]
+            == fixture_row["scenario_id"]
+        )
         assert fixture_row["metrics"]["trajectory"]["agent_configuration"]["strategy"] == strategy
         assert fixture_row["metrics"]["trajectory"]["state_transitions"]
 
@@ -332,9 +852,14 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(postgres_client:
 
 
 @pytest.mark.integration
-def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(postgres_client: TestClient) -> None:
+def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     client = postgres_client
     batch_id = f"budget-test-{uuid4()}"
+    campaign_id = f"voyagemind-test-{uuid4()}"
+    monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
     trip_response = client.post(
         "/api/trips",
         json={"goal": "Budget ledger concurrency test for a short local fixture trip."},
@@ -346,6 +871,7 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
     rate = Decimal("10")
     budget_settings = settings.model_copy(
         update={
+            "model_provider": "OPENAI_COMPATIBLE",
             "max_cost_usd": run_cap,
             "max_batch_cost_usd": run_cap,
             "budget_batch_id": batch_id,
@@ -358,6 +884,19 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
 
     try:
         with SessionLocal() as session:
+            session.add(
+                ModelBudgetCampaign(
+                    campaign_id=campaign_id,
+                    provider="OPENAI_COMPATIBLE",
+                    cap_usd=Decimal("1"),
+                    reserved_cost_usd=Decimal("0"),
+                    estimated_cost_usd=Decimal("0"),
+                    unknown_cost_usd=Decimal("0"),
+                    input_tokens=0,
+                    output_tokens=0,
+                    reconciliation_status="READY",
+                )
+            )
             session.add(
                 AgentRun(
                     id=run_id,
@@ -391,13 +930,21 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
                 return None
 
         with ThreadPoolExecutor(max_workers=8) as pool:
-            successful_attempts = [value for value in pool.map(reserve_one, range(8)) if value is not None]
+            successful_attempts = [
+                value for value in pool.map(reserve_one, range(8)) if value is not None
+            ]
 
         assert len(successful_attempts) == 2
+        response_evidence, evidence_sha256 = record_model_response_evidence(
+            successful_attempts[0],
+            {"visible_content": "response persisted", "api_key": "must-not-persist"},
+            provider_request_id="req-offline-integration-correlation",
+        )
         settle_model_call(
             successful_attempts[0],
             (10, 20),
             provider_request_id="req-offline-integration-correlation",
+            response_evidence_sha256=evidence_sha256,
         )
         mark_reserved_calls_unknown(run_id)
         mark_reserved_calls_unknown(run_id)
@@ -405,11 +952,15 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
         with SessionLocal() as session:
             run = session.get(AgentRun, run_id)
             batch = session.get(ModelBudgetBatch, batch_id)
+            campaign = session.get(
+                ModelBudgetCampaign,
+                {"campaign_id": campaign_id, "provider": "OPENAI_COMPATIBLE"},
+            )
             attempts = session.scalars(
                 select(ModelCallAttempt).where(ModelCallAttempt.run_id == run_id)
             ).all()
             events = session.scalars(select(AgentEvent).where(AgentEvent.run_id == run_id)).all()
-            assert run is not None and batch is not None
+            assert run is not None and batch is not None and campaign is not None
             assert run.input_tokens == 10
             assert run.output_tokens == 20
             assert run.estimated_cost_usd == Decimal("0.000300")
@@ -417,6 +968,9 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
             assert run.unknown_cost_usd == Decimal("0.001263")
             assert batch.estimated_cost_usd == Decimal("0.000300")
             assert batch.unknown_cost_usd == Decimal("0.001263")
+            assert campaign.reserved_cost_usd == Decimal("0")
+            assert campaign.estimated_cost_usd == Decimal("0.000300")
+            assert campaign.unknown_cost_usd == Decimal("0.001263")
             assert {attempt.status for attempt in attempts} == {"ESTIMATED", "UNKNOWN"}
             request_ids = [
                 event.data_json.get("provider_request_id")
@@ -424,6 +978,40 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
                 if event.event_type == "model.call.estimated"
             ]
             assert request_ids == ["req-offline-integration-correlation"]
+            assert (
+                next(
+                    attempt for attempt in attempts if attempt.status == "ESTIMATED"
+                ).provider_request_id
+                == request_ids[0]
+            )
+            assert next(
+                attempt for attempt in attempts if attempt.status == "ESTIMATED"
+            ).response_evidence_json == {
+                "visible_content": "response persisted",
+                "api_key": "[REDACTED]",
+            }
+            evidence_attempt = next(
+                attempt for attempt in attempts if attempt.status == "ESTIMATED"
+            )
+            assert evidence_attempt.response_evidence_sha256 == evidence_sha256
+            assert verify_model_response_evidence(evidence_attempt)
+            settled_event = session.scalar(
+                select(ModelUsageLedgerEvent).where(
+                    ModelUsageLedgerEvent.attempt_id == evidence_attempt.id,
+                    ModelUsageLedgerEvent.event_type == "SETTLED",
+                )
+            )
+            assert settled_event is not None and settled_event.evidence_sha256 == evidence_sha256
+
+        with pytest.raises(DBAPIError):
+            with SessionLocal.begin() as session:
+                session.execute(
+                    text(
+                        "UPDATE model_call_attempts SET response_evidence_json = '{\"changed\": true}'::jsonb "
+                        "WHERE id = :attempt_id"
+                    ),
+                    {"attempt_id": str(successful_attempts[0])},
+                )
 
         with pytest.raises(ModelBudgetError):
             reserve_model_call(
@@ -436,7 +1024,10 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(pos
         run_detail = client.get(f"/api/runs/{run_id}")
         assert run_detail.status_code == 200, run_detail.text
         assert run_detail.json()["cost_status"] == "UNKNOWN"
-        assert {call["status"] for call in run_detail.json()["model_calls"]} == {"ESTIMATED", "UNKNOWN"}
+        assert {call["status"] for call in run_detail.json()["model_calls"]} == {
+            "ESTIMATED",
+            "UNKNOWN",
+        }
     finally:
         with SessionLocal() as session:
             session.execute(delete(ModelCallAttempt).where(ModelCallAttempt.run_id == run_id))
@@ -483,7 +1074,10 @@ def test_postgres_layered_memory_crud_context_override_and_offline_evaluation(
             "/api/memory/context-preview",
             json={
                 "goal": "Use public transit for the current city trip.",
-                "current_request": {"transportation": "public_transit", "budget_total_minor": 100000},
+                "current_request": {
+                    "transportation": "public_transit",
+                    "budget_total_minor": 100000,
+                },
                 "requested_preference_keys": ["preferred_transportation"],
                 "memory_strategy": "HYBRID_MEMORY",
                 "context_strategy": "STRUCTURED_COMPRESSION",
@@ -493,7 +1087,9 @@ def test_postgres_layered_memory_crud_context_override_and_offline_evaluation(
             },
         )
         assert preview.status_code == 200, preview.text
-        assert preview.json()["effective_preferences"]["preferred_transportation"] == "public_transit"
+        assert (
+            preview.json()["effective_preferences"]["preferred_transportation"] == "public_transit"
+        )
         assert preview.json()["context"]["memories"] == []
         assert all(preview.json()["preservation"].values())
 

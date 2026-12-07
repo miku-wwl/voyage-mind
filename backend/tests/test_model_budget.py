@@ -11,7 +11,11 @@ from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
 from app.agent import provider
-from app.agent.budget import conservative_input_token_estimate, estimated_cost_for_tokens
+from app.agent.budget import (
+    _sanitize_response_value,
+    conservative_input_token_estimate,
+    estimated_cost_for_tokens,
+)
 from app.agent.provider import (
     _extract_provider_request_id,
     _extract_token_usage,
@@ -26,6 +30,17 @@ from app.agent.provider import (
 from app.config.settings import Settings
 from app.domain.schemas import TripRequest
 from app.tools.registry import AVAILABLE_TOOLS
+
+
+@pytest.fixture(autouse=True)
+def _disable_response_evidence_database_write_for_unit_tests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        provider,
+        "record_model_response_evidence",
+        lambda _attempt_id, evidence, **_kwargs: (_sanitize_response_value(evidence), "f" * 64),
+    )
 
 
 def _live_test_settings() -> Settings:
@@ -189,35 +204,44 @@ def test_provider_request_id_extraction_keeps_only_the_correlation_id() -> None:
     )
 
     assert _extract_provider_request_id(response) == "req-safe-correlation-id"
-    assert _extract_provider_request_id(
-        SimpleNamespace(response_metadata={"headers": {"x-other-id": "not-a-request-id"}})
-    ) is None
-    assert _extract_provider_request_id(
-        SimpleNamespace(
-            response_metadata={
-                "ResponseMetadata": {
-                    "RequestId": "req-bedrock-safe-id",
-                    "HTTPHeaders": {"authorization": "must-not-be-recorded"},
-                }
-            }
+    assert (
+        _extract_provider_request_id(
+            SimpleNamespace(response_metadata={"headers": {"x-other-id": "not-a-request-id"}})
         )
-    ) == "req-bedrock-safe-id"
+        is None
+    )
+    assert (
+        _extract_provider_request_id(
+            SimpleNamespace(
+                response_metadata={
+                    "ResponseMetadata": {
+                        "RequestId": "req-bedrock-safe-id",
+                        "HTTPHeaders": {"authorization": "must-not-be-recorded"},
+                    }
+                }
+            )
+        )
+        == "req-bedrock-safe-id"
+    )
 
 
 def test_provider_request_id_is_extracted_from_provider_errors() -> None:
     assert _extract_provider_request_id(SimpleNamespace(request_id="req-error-correlation-id")) == (
         "req-error-correlation-id"
     )
-    assert _extract_provider_request_id(
-        SimpleNamespace(
-            response={
-                "ResponseMetadata": {
-                    "RequestId": "req-botocore-error-id",
-                    "HTTPHeaders": {"authorization": "never-record-this"},
+    assert (
+        _extract_provider_request_id(
+            SimpleNamespace(
+                response={
+                    "ResponseMetadata": {
+                        "RequestId": "req-botocore-error-id",
+                        "HTTPHeaders": {"authorization": "never-record-this"},
+                    }
                 }
-            }
+            )
         )
-    ) == "req-botocore-error-id"
+        == "req-botocore-error-id"
+    )
 
 
 def test_provider_response_id_capture_keeps_only_the_completion_identifier() -> None:
@@ -314,7 +338,11 @@ def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_header
             },
             {
                 "name": "get_route_options",
-                "args": {"origin": "Auckland", "destination": "Rotorua", "transportation": "driving"},
+                "args": {
+                    "origin": "Auckland",
+                    "destination": "Rotorua",
+                    "transportation": "driving",
+                },
                 "id": "call-unit-test-2",
                 "type": "tool_call",
             },
@@ -347,8 +375,8 @@ def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_header
     monkeypatch.setattr(
         provider,
         "settle_model_call",
-        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
-            (attempt_id, usage, provider_request_id)
+        lambda attempt_id, usage, *, provider_request_id=None, response_evidence_sha256=None: (
+            settlements.append((attempt_id, usage, provider_request_id))
         ),
     )
 
@@ -366,6 +394,51 @@ def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_header
         "model_attempt_id": "attempt-unit-test",
         "provider_request_id": "req-unit-test-tool-call",
     }
+
+
+def test_live_tool_call_sanitizes_output_before_returning_to_graph_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = AIMessage(
+        content='{"session_token":"secret-output-value"}',
+        tool_calls=[
+            {
+                "name": "search_places",
+                "args": {"city": "Rotorua", "access_token": "secret-tool-value"},
+                "id": "call-sanitize-output",
+                "type": "tool_call",
+            }
+        ],
+        usage_metadata={"input_tokens": 80, "output_tokens": 20, "total_tokens": 100},
+    )
+
+    class FakeModel:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, messages):
+            assert messages
+            return response
+
+    settlements: list[dict] = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-sanitize-output")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda _attempt_id, _usage, **kwargs: settlements.append(kwargs),
+    )
+
+    result = invoke_live_agent(
+        [HumanMessage(content="Search for the Rotorua reference.")],
+        _live_test_settings(),
+        "run-sanitize-output",
+    )
+
+    assert "secret-output-value" not in result.content
+    assert result.content == '{"session_token":"[REDACTED]"}'
+    assert result.tool_calls[0]["args"]["access_token"] == "[REDACTED]"
+    assert settlements[0]["response_evidence_sha256"] == "f" * 64
 
 
 def test_bedrock_tool_call_uses_nova_compatible_schemas_and_drops_reasoning(
@@ -415,8 +488,8 @@ def test_bedrock_tool_call_uses_nova_compatible_schemas_and_drops_reasoning(
     monkeypatch.setattr(
         provider,
         "settle_model_call",
-        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
-            (attempt_id, usage, provider_request_id)
+        lambda attempt_id, usage, *, provider_request_id=None, response_evidence_sha256=None: (
+            settlements.append((attempt_id, usage, provider_request_id))
         ),
     )
 
@@ -431,7 +504,9 @@ def test_bedrock_tool_call_uses_nova_compatible_schemas_and_drops_reasoning(
     first_spec = fake_model.bound_tools[0]["function"]
     assert first_spec["name"] == AVAILABLE_TOOLS[0].name
     assert set(first_spec["parameters"]) == {"type", "properties", "required"}
-    assert all("title" not in str(tool["function"]["parameters"]) for tool in fake_model.bound_tools)
+    assert all(
+        "title" not in str(tool["function"]["parameters"]) for tool in fake_model.bound_tools
+    )
     assert result.content == ""
     assert result.additional_kwargs == {}
     assert result.response_metadata == {
@@ -444,7 +519,9 @@ def test_bedrock_tool_call_uses_nova_compatible_schemas_and_drops_reasoning(
 def test_tool_free_live_finalization_does_not_bind_or_reserve_tool_schemas(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    response = AIMessage(content="The tool budget is exhausted; the deterministic planner will assess the request.")
+    response = AIMessage(
+        content="The tool budget is exhausted; the deterministic planner will assess the request."
+    )
 
     class FakeModel:
         def bind_tools(self, _tools):
@@ -519,7 +596,10 @@ def test_provider_failure_records_only_sanitized_service_code_not_error_message(
 ) -> None:
     class ProviderFailure(Exception):
         response = {
-            "Error": {"Code": "ValidationException", "Message": "secret request body and customer text"},
+            "Error": {
+                "Code": "ValidationException",
+                "Message": "secret request body and customer text",
+            },
             "ResponseMetadata": {"RequestId": "req-safe-code-only"},
         }
 
@@ -549,7 +629,9 @@ def test_provider_failure_records_only_sanitized_service_code_not_error_message(
         )
 
     assert "secret request body" not in str(caught.value)
-    assert unknown_calls == [("attempt-safe-code-only", "ValidationException", "req-safe-code-only")]
+    assert unknown_calls == [
+        ("attempt-safe-code-only", "ValidationException", "req-safe-code-only")
+    ]
 
 
 def test_deepseek_tool_call_records_provider_response_id_without_persisting_headers(
@@ -603,8 +685,8 @@ def test_deepseek_tool_call_records_provider_response_id_without_persisting_head
     monkeypatch.setattr(
         provider,
         "settle_model_call",
-        lambda attempt_id, usage, *, provider_request_id=None, provider_response_id=None: settlements.append(
-            (attempt_id, usage, provider_request_id, provider_response_id)
+        lambda attempt_id, usage, *, provider_request_id=None, provider_response_id=None, response_evidence_sha256=None: (
+            settlements.append((attempt_id, usage, provider_request_id, provider_response_id))
         ),
     )
 
@@ -616,9 +698,7 @@ def test_deepseek_tool_call_records_provider_response_id_without_persisting_head
 
     assert result.response_metadata["provider_response_id"] == "chatcmpl-deepseek-response"
     assert "headers" not in result.response_metadata
-    assert settlements == [
-        ("attempt-deepseek-id", (80, 20), None, "chatcmpl-deepseek-response")
-    ]
+    assert settlements == [("attempt-deepseek-id", (80, 20), None, "chatcmpl-deepseek-response")]
 
 
 def test_live_candidate_contract_parses_structured_output_and_settles_usage(
@@ -652,14 +732,16 @@ def test_live_candidate_contract_parses_structured_output_and_settles_usage(
     monkeypatch.setattr(
         provider,
         "settle_model_call",
-        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
-            (attempt_id, usage, provider_request_id)
+        lambda attempt_id, usage, *, provider_request_id=None, response_evidence_sha256=None: (
+            settlements.append((attempt_id, usage, provider_request_id))
         ),
     )
 
     proposal = propose_live_candidates(
         _live_test_settings(),
-        TripRequest(goal="Plan a day in Rotorua.", destination="Rotorua", budget_total_minor=100_000),
+        TripRequest(
+            goal="Plan a day in Rotorua.", destination="Rotorua", budget_total_minor=100_000
+        ),
         [],
         "run-unit-test",
     )
@@ -696,7 +778,9 @@ def test_candidate_research_adapter_preserves_visible_raw_output_and_city_bounda
             return StructuredFakeModel()
 
     monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
-    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-candidate-evidence")
+    monkeypatch.setattr(
+        provider, "reserve_model_call", lambda **_kwargs: "attempt-candidate-evidence"
+    )
     monkeypatch.setattr(provider, "settle_model_call", lambda *_args, **_kwargs: None)
 
     proposal, evidence = propose_live_candidates_with_evidence(
@@ -797,7 +881,11 @@ def test_direct_plan_adapter_meters_and_preserves_only_visible_output(
         (
             "attempt-direct-plan",
             (200, 50),
-            {"provider_request_id": "req-direct-plan", "provider_response_id": "resp-direct-plan"},
+            {
+                "provider_request_id": "req-direct-plan",
+                "provider_response_id": "resp-direct-plan",
+                "response_evidence_sha256": "f" * 64,
+            },
         )
     ]
 
@@ -843,7 +931,9 @@ def test_direct_plan_adapter_preserves_sanitized_visible_output_on_schema_failur
     )
     settlements = []
     monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
-    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-direct-plan-invalid")
+    monkeypatch.setattr(
+        provider, "reserve_model_call", lambda **_kwargs: "attempt-direct-plan-invalid"
+    )
     monkeypatch.setattr(
         provider,
         "settle_model_call",
@@ -870,6 +960,7 @@ def test_direct_plan_adapter_preserves_sanitized_visible_output_on_schema_failur
             {
                 "provider_request_id": "req-direct-plan-invalid",
                 "provider_response_id": "resp-direct-plan-invalid",
+                "response_evidence_sha256": "f" * 64,
             },
         )
     ]
@@ -919,18 +1010,22 @@ def test_bedrock_candidate_proposal_uses_nova_schema_and_validates_tool_argument
         model_pricing_version="offline-test-bedrock-rate-card",
     )
     monkeypatch.setattr(provider, "live_model", lambda _settings: fake_model)
-    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-bedrock-candidate")
+    monkeypatch.setattr(
+        provider, "reserve_model_call", lambda **_kwargs: "attempt-bedrock-candidate"
+    )
     monkeypatch.setattr(
         provider,
         "settle_model_call",
-        lambda attempt_id, usage, *, provider_request_id=None: settlements.append(
-            (attempt_id, usage, provider_request_id)
+        lambda attempt_id, usage, *, provider_request_id=None, response_evidence_sha256=None: (
+            settlements.append((attempt_id, usage, provider_request_id))
         ),
     )
 
     proposal = propose_live_candidates(
         bedrock_settings,
-        TripRequest(goal="Plan a day in Rotorua.", destination="Rotorua", budget_total_minor=100_000),
+        TripRequest(
+            goal="Plan a day in Rotorua.", destination="Rotorua", budget_total_minor=100_000
+        ),
         [],
         "run-bedrock-candidate",
     )
@@ -939,5 +1034,9 @@ def test_bedrock_candidate_proposal_uses_nova_schema_and_validates_tool_argument
     assert proposal.assumptions == ["reference only"]
     assert fake_model.tool_choice == "any"
     assert fake_model.bound_tools[0]["function"]["name"] == "submit_candidate_proposal"
-    assert set(fake_model.bound_tools[0]["function"]["parameters"]) <= {"type", "properties", "required"}
+    assert set(fake_model.bound_tools[0]["function"]["parameters"]) <= {
+        "type",
+        "properties",
+        "required",
+    }
     assert settlements == [("attempt-bedrock-candidate", (140, 24), "req-bedrock-candidate")]
