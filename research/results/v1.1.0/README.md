@@ -1,6 +1,6 @@
 # VoyageMind v1.1.0–v2.0 Research Evidence
 
-This folder preserves the authorized real-model Gate A attempts and later research evidence. The initial DeepSeek batches and both AWS Bedrock attempts remain `NO_GO`; a separate bounded DeepSeek Gate A v2 run passed all five registered acceptance checks. Gate B is now independently registered as a six-task pilot; its live run and result will be recorded separately. Raw results and cumulative usage ledgers are retained below.
+This folder preserves the authorized real-model Gate A attempts and later research evidence. The initial DeepSeek batches and both AWS Bedrock attempts remain `NO_GO`; a separate bounded DeepSeek Gate A v2 run passed all five registered acceptance checks. Gate B is registered as a six-task pilot. Its first live execution is retained as `PARTIAL_STOPPED`; an adapter correction and a separately labeled retest are documented in the Gate B amendment. Raw results and cumulative usage ledgers are retained below.
 
 | File | Contents |
 | --- | --- |
@@ -8,7 +8,10 @@ This folder preserves the authorized real-model Gate A attempts and later resear
 | `LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json` | Initial DeepSeek run from source commit `6bc88893ade57bd7cdcaf38d3780ce9b1e0cd109`; SHA-256 `81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd`. Five cases and 20 model calls completed, but the adapter did not retain a provider identifier. |
 | `LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json` | One bounded correction retest from source commit `cb997dff25d6816284e6ceed1d914c4888e03d90`; SHA-256 `68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300`. Four cases passed; the infeasible-budget case reached its tool-call limit. |
 | `LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json` | Separate bounded Gate A pass from source commit `a812c9b42e31a4413fbecbad00d331518ee122f9`; SHA-256 `7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1`. Five registered cases passed; one correctly returned infeasible. |
-| `DEEPSEEK_MODEL_USAGE_LEDGER.json` | Sanitized cumulative PostgreSQL token/cost summary for all three Gate A batches; provider transaction-level billing is not available from the balance endpoint. |
+| `DEEPSEEK_MODEL_USAGE_LEDGER.json` | Sanitized cumulative PostgreSQL token/cost summary for the three Gate A batches plus Gate B; provider transaction-level billing is not available from the balance endpoint. |
+| `PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json` | Preserved first Gate B live execution from source commit `8042221af96ec1af2df079c54d990b117302dec2`; SHA-256 `2cd644654d7f05d067ad480f1b3a764ffb753eb8afb2fd5664fa3c1a5cb84642`. One deterministic arm passed; the first direct-plan response settled with known usage but failed structured parsing, so the batch stopped and 22 later arms were blocked. |
+| `PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv` | Row-level export for the first Gate B execution; SHA-256 `31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1`. |
+| `GATE_B_CORRECTION_AMENDMENT.md` | Versioned correction protocol; preserves the initial attempt and registers the JSON Output adapter retest without changing the original six-task dataset. |
 | `../../../backend/app/evaluation/datasets/planning-strategy-pilot-v1.json` | Gate B registered synthetic pilot dataset; six paired tasks, three closed-world and three open-world. SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`. |
 | `AWS_LEDGER_RESTORATION.json` | Records the exact restoration of the prior USD `0.005853` AWS `UNKNOWN` attempt from the committed ledger snapshot into the active database before any compatibility retest. |
 | `MODEL_USAGE_LEDGER.json` | Sanitized PostgreSQL snapshot: one `UNKNOWN` attempt, USD `0.005853` held, no reported tokens. |
@@ -39,6 +42,10 @@ The cumulative Gate A campaign now records 60 attempts, 98,461 input tokens, 18,
 ## Gate B registration
 
 The new `planning-strategy-pilot-v1` preregistration defines four independent arms: deterministic OR-Tools, direct structured LLM, tool calling without solver, and hybrid LLM plus OR-Tools. Three closed-world tasks give each arm the same finite facts; three open-world tasks give the direct model only the request and allow the other model arms to query only local static or synthetic tools. The open-world deterministic baseline is labeled `FULL_STATIC_CATALOG_ORACLE`. Feasible labels include independent validator-passing witnesses; infeasible labels include a registered budget lower-bound proof. The six-task dataset remains `REGISTERED_NOT_EXECUTED` until the live runner begins.
+
+## Gate B initial live execution
+
+The initial execution stopped under the registered no-retry rule after the first direct-plan model response returned no parsed proposal. The deterministic arm passed; 22 subsequent arms were blocked. The response had one request ID and one response ID, 2,178 input tokens and 385 output tokens, and settled estimated usage USD `0.001116`; reserved and unknown costs are both zero. The API balance check remained above its two-times-batch-cap gate after execution. The prior adapter did not persist the visible response or the parsing exception detail, so the exact parse cause is not established; the correction protocol records this evidence gap rather than substituting a cause. See the amendment and immutable raw result above.
 
 ## AWS Bedrock Gate A correction retest
 

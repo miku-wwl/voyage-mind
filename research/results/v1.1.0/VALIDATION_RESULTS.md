@@ -45,4 +45,19 @@ Gate B is preregistered as a six-task, four-arm pilot with SHA-256 `7fdad80490c3
 | Python bytecode compilation | Passed |
 | Full backend suite | 173 passed, 3 skipped in 31.50 seconds on the final Gate B adapter revision |
 
-These checks did not call a paid model API. The Gate B live run is performed separately by its explicit budgeted runner after a read-only DeepSeek balance preflight.
+These checks did not call a paid model API. A separately budgeted Gate B live execution and its correction protocol are documented below.
+
+## Gate B first live execution and adapter correction
+
+The first registered Gate B execution ran from clean source `8042221af96ec1af2df079c54d990b117302dec2` with the six-task dataset SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`. The deterministic solver arm passed its first task. The following direct-plan response returned no parsed proposal, so the paid batch stopped without retry and the other 22 arms were marked blocked. Its response settled as one known model call: 2,178 input tokens, 385 output tokens, USD `0.001116` estimated usage, one request ID and one response ID, with zero reserved or unknown usage. A read-only postflight balance check remained above the registered safety threshold.
+
+The initial adapter recorded only the generic harness failure type and did not preserve visible output or parser diagnostics. The exact model-output failure cause is therefore unknown. `GATE_B_CORRECTION_AMENDMENT.md` freezes a correction using DeepSeek's documented JSON Output mode, explicit schema guidance, independent Pydantic validation, and evidence retention for parse failures. The original dataset and first result remain unchanged. The correction retest uses a new prompt version and output path and retains the same USD `0.25` batch cap, inclusive of the first attempt.
+
+| Offline correction check | Result |
+| --- | --- |
+| Focused provider and planning-strategy tests | 38 passed |
+| Ruff on changed provider, runner, and tests | Passed |
+| Mypy on backend app | Passed, 49 source files |
+| Mypy on live comparison runner | Passed, 1 source file |
+| Python bytecode compilation | Passed |
+| Full backend suite after the JSON Output correction | 174 passed, 3 skipped in 33.74 seconds |

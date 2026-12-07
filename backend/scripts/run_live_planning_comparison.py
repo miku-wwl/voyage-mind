@@ -18,6 +18,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from sqlalchemy import select
 
 from app.agent.provider import (
+    StructuredPlanOutputError,
     invoke_live_agent,
     propose_live_candidates_with_evidence,
     propose_live_plan,
@@ -44,7 +45,7 @@ from app.tools.registry import TOOL_DATA_MODES, TOOL_REGISTRY
 from app.tools.simulated_environment import CITY_POINTS, normalize_city
 
 STUDY_ID = "planning-strategy-pilot-v1"
-PROMPT_VERSION = "voyagemind-gate-b-planning-strategies-v1"
+PROMPT_VERSION = "voyagemind-gate-b-planning-strategies-json-v2"
 EXPECTED_DATASET_SHA256 = "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833"
 MODEL_NAME = "deepseek-flash"
 PRICING_VERSION = "deepseek-official-pricing-2026-12-07-peak"
@@ -71,6 +72,13 @@ DEFAULT_OUTPUT_PATH = (
     / "v1.1.0"
     / "PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json"
 )
+PRIOR_RESULT_PATH = (
+    REPO_ROOT
+    / "research"
+    / "results"
+    / "v1.1.0"
+    / "PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json"
+)
 BALANCE_ENDPOINT = "https://api.deepseek.com/user/balance"
 STRATEGIES = (
     "DETERMINISTIC_SOLVER",
@@ -86,6 +94,11 @@ def _arguments() -> argparse.Namespace:
     )
     parser.add_argument("--mode", choices=("live",), required=True)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
+    parser.add_argument(
+        "--execution-label",
+        choices=("INITIAL", "CORRECTION_RETEST"),
+        default="INITIAL",
+    )
     return parser.parse_args()
 
 
@@ -941,6 +954,11 @@ def _execute_arm(
         status = "failed"
         failure_type = exc.__class__.__name__
         record["harness_error_type"] = failure_type
+        if isinstance(exc, StructuredPlanOutputError):
+            record["output_parse_error_type"] = exc.error_type
+            record["raw_model_outputs"].append(
+                {"kind": "direct_structured_plan_parse_failure", **exc.evidence}
+            )
         # A provider/model exception ends the paid batch; no automatic retry occurs.
         has_provider_failure = live
     finally:
@@ -1257,6 +1275,16 @@ def main() -> int:
         raise SystemExit(f"Refusing to overwrite existing Gate B evidence: {args.output}")
 
     preflight, pre_balance_equivalent = _preflight_batch(dataset, settings)
+    prior_execution: dict[str, str] | None = None
+    if args.execution_label == "CORRECTION_RETEST":
+        if not PRIOR_RESULT_PATH.is_file():
+            raise SystemExit("A correction retest requires the separately preserved initial result.")
+        if args.output.resolve() == PRIOR_RESULT_PATH.resolve():
+            raise SystemExit("A correction retest cannot overwrite its initial result.")
+        prior_execution = {
+            "result_file": str(PRIOR_RESULT_PATH.resolve()),
+            "sha256": hashlib.sha256(PRIOR_RESULT_PATH.read_bytes()).hexdigest(),
+        }
     run_group_id = str(uuid4())
     bundle: dict[str, Any] = {
         "study_id": STUDY_ID,
@@ -1266,6 +1294,8 @@ def main() -> int:
         "dataset_version": dataset["dataset_version"],
         "dataset_sha256": dataset_sha,
         "prompt_version": PROMPT_VERSION,
+        "execution_label": args.execution_label,
+        "prior_execution": prior_execution,
         "protocol_status": dataset["study_status"],
         "source_git_sha": source_sha,
         "worktree_dirty_at_start": dirty,

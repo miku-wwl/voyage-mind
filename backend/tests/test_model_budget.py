@@ -752,7 +752,7 @@ def test_direct_plan_adapter_meters_and_preserves_only_visible_output(
     class FakeModel:
         def with_structured_output(self, schema, *, method, include_raw):
             assert schema.__name__ == "DirectPlanProposal"
-            assert method == "function_calling"
+            assert method == "json_mode"
             assert include_raw is True
             return StructuredFakeModel()
 
@@ -794,6 +794,79 @@ def test_direct_plan_adapter_meters_and_preserves_only_visible_output(
             "attempt-direct-plan",
             (200, 50),
             {"provider_request_id": "req-direct-plan", "provider_response_id": "resp-direct-plan"},
+        )
+    ]
+
+
+def test_direct_plan_adapter_preserves_sanitized_visible_output_on_schema_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    raw = AIMessage(
+        content='{"status":"FEASIBLE"}<thinking>private reasoning</thinking>',
+        usage_metadata={"input_tokens": 200, "output_tokens": 50, "total_tokens": 250},
+        response_metadata={"headers": {"x-request-id": "req-direct-plan-invalid"}},
+    )
+
+    class StructuredFakeModel:
+        def invoke(self, _messages, *, config):
+            callback = config["callbacks"][0]
+            callback.on_llm_end(
+                LLMResult(
+                    generations=[[ChatGeneration(message=raw)]],
+                    llm_output={"id": "resp-direct-plan-invalid"},
+                )
+            )
+            return {"raw": raw, "parsed": None, "parsing_error": ValueError("invalid schema")}
+
+    class FakeModel:
+        def with_structured_output(self, _schema, *, method, include_raw):
+            assert method == "json_mode"
+            assert include_raw is True
+            return StructuredFakeModel()
+
+    deepseek_settings = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="DEEPSEEK_API",
+        model_name="deepseek-flash",
+        api_base="https://api.deepseek.com",
+        deepseek_api_key="unit-test-only",
+        max_cost_usd=Decimal("0.05"),
+        max_batch_cost_usd=Decimal("0.25"),
+        budget_batch_id="voyagemind-test-direct-plan-invalid",
+        model_input_usd_per_million_tokens=Decimal("0.30"),
+        model_output_usd_per_million_tokens=Decimal("1.20"),
+        model_pricing_version="offline-deepseek-test",
+    )
+    settlements = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-direct-plan-invalid")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, **kwargs: settlements.append((attempt_id, usage, kwargs)),
+    )
+
+    with pytest.raises(provider.StructuredPlanOutputError) as error:
+        provider.propose_live_plan(
+            deepseek_settings,
+            TripRequest(goal="Plan with explicit unknown evidence labels."),
+            {"information_condition": "OPEN_WORLD"},
+            "run-direct-plan-invalid",
+        )
+
+    assert error.value.error_type == "ValueError"
+    assert error.value.evidence["provider_request_id"] == "req-direct-plan-invalid"
+    assert error.value.evidence["provider_response_id"] == "resp-direct-plan-invalid"
+    assert error.value.evidence["raw_output"]["visible_content"] == '{"status":"FEASIBLE"}'
+    assert "private reasoning" not in str(error.value.evidence["raw_output"])
+    assert settlements == [
+        (
+            "attempt-direct-plan-invalid",
+            (200, 50),
+            {
+                "provider_request_id": "req-direct-plan-invalid",
+                "provider_response_id": "resp-direct-plan-invalid",
+            },
         )
     ]
 

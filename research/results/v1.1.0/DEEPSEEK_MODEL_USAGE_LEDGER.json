@@ -25,6 +25,45 @@
     "input_tokens": 98461,
     "output_tokens": 18182
   },
+  "additional_batches": [
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-b",
+      "study_id": "planning-strategy-pilot-v1",
+      "cap_usd": "0.250000",
+      "estimated_cost_usd": "0.001116",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "remaining_cap_usd": "0.248884",
+      "attempt_count": 1,
+      "input_tokens": 2178,
+      "output_tokens": 385,
+      "provider_request_ids_recorded": 1,
+      "provider_response_ids_recorded": 1,
+      "balance_preflight": "AVAILABLE_AND_ABOVE_TWO_TIMES_BATCH_CAP; AMOUNT_NOT_PERSISTED",
+      "balance_postflight": "AVAILABLE_AND_ABOVE_TWO_TIMES_BATCH_CAP; AMOUNT_NOT_PERSISTED",
+      "runs": [
+        {
+          "execution_label": "INITIAL",
+          "source_git_sha": "8042221af96ec1af2df079c54d990b117302dec2",
+          "result_file": "PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json",
+          "result_sha256": "2cd644654d7f05d067ad480f1b3a764ffb753eb8afb2fd5664fa3c1a5cb84642",
+          "csv_file": "PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv",
+          "csv_sha256": "31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1",
+          "study_status": "PARTIAL_STOPPED",
+          "executed_arms": 2,
+          "passed_arms": 1,
+          "failed_arms": 1,
+          "blocked_arms": 22,
+          "raw_visible_model_output_saved": false,
+          "failure_limit": "RUNNER_HARNESS_ERROR_TYPE_ONLY; EXACT_PARSE_CAUSE_UNRECOVERABLE",
+          "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT"
+        }
+      ]
+    }
+  ],
+  "authorized_research_limit_usd": "1.000000",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.052501",
+  "remaining_authorized_estimate_usd": "0.947499",
   "runs": [
     {
       "run_group_id": "33a2fa1a-99bd-44e2-a385-ae0d9de4c9e5",
