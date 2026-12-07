@@ -23,4 +23,10 @@ The lockfile did not change in this follow-up. The prior dependency audit found 
 
 The dated LinUCB protocol correction was committed as `c5853715ee1ac872c048fa893dd17356c1032417`. After that source commit, Ruff passed, Mypy reported no issues across 46 backend application files, the focused policy suite passed 7 tests, and the full backend suite passed 161 tests with 3 skipped in 26.91 seconds. The formal offline runner then completed successfully from the clean source commit and produced the separately hashed `CPU_POLICY_LEARNING_PILOT.json` artifact. A first, pre-correction runner invocation aborted before executing any scenario because a TRAIN task had no dates; the correction and its effect are documented in the registered protocol.
 
-The Agent Lightning native-rollout probe is separately preregistered. Its execution result will be appended only after the isolated WSL run completes; it is not represented by these backend test results.
+The Agent Lightning native-rollout probe is a separate integration smoke; its results are not represented by these backend test counts.
+
+## Agent Lightning native CPU rollout
+
+Ruff and Python bytecode compilation passed for `backend/scripts/run_agent_lightning_native_probe.py`. An isolated WSL Python `3.12.3` environment ran Agent Lightning `1.0.3` with the repository's locked OR-Tools `9.15.6755`. The actual AGL local API Gateway and `LocalReconciler` launched the VoyageMind worker; the rollout reached `succeeded`, the AGL in-memory API returned five task/action/result/observation/reward events, the independent itinerary validator passed the task checks, and the `voyagemind-reward-v1` reward was `0.8889`. No model request, external API call, or training was made.
+
+The first successful run logged a cleanup warning after its API client closed before controller final reconciliation. The runner's exit order was corrected and the same synthetic task was run once more solely to validate cleanup; the retry recorded the same result and reported `controller_shutdown=CLEAN`. Both raw event bundles are preserved. A post-run process check found no remaining AGL controller or server process. This integration smoke is not included in the backend pytest count and is not an independent policy-learning observation.
