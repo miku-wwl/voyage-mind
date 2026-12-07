@@ -13,8 +13,10 @@ This folder preserves the authorized real-model Gate A attempts and later resear
 | `PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv` | Row-level export for the first Gate B execution; SHA-256 `31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1`. |
 | `PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json` | Preserved JSON-mode correction run from source commit `f4daca51b7861c55d83b8fbc44634d9146c8848e`; SHA-256 `32032b90d94e5612a95470aa6f125e4df2a5dca239b2d4d9fc9a455e470b46a0`. Fourteen arms passed; one output exceeded the 500-character schema summary limit and stopped the batch, with nine later arms blocked. |
 | `PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.csv` | Row-level export for the JSON-mode correction run; SHA-256 `91b4c4d046073a3946665bd2c8cdb2f2084b2e852453c62576f44107ba012cf4`. |
+| `PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json` | Complete schema-limit retest from source commit `a4dbcbb242d61913f04ee4ee1d8224346b08b25f`; SHA-256 `b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6`. All 24 arms completed: 20 passed and 4 failed. |
+| `PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.csv` | Row-level export for the complete Gate B run; SHA-256 `c57718650105929264530e7f37283b01421774cdd7847e70906e3080a27cafd8`. |
 | `GATE_B_CORRECTION_AMENDMENT.md` | Versioned JSON Output adapter correction protocol; preserves the initial attempt without changing the original six-task dataset. |
-| `GATE_B_SCHEMA_LIMIT_AMENDMENT.md` | Records the measured summary-length failure and registers the 1,200-character schema correction before another live run. |
+| `GATE_B_SCHEMA_LIMIT_AMENDMENT.md` | Records the measured summary-length failure and registers the 1,200-character schema correction before the complete V3 run. |
 | `../../../backend/app/evaluation/datasets/planning-strategy-pilot-v1.json` | Gate B registered synthetic pilot dataset; six paired tasks, three closed-world and three open-world. SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`. |
 | `AWS_LEDGER_RESTORATION.json` | Records the exact restoration of the prior USD `0.005853` AWS `UNKNOWN` attempt from the committed ledger snapshot into the active database before any compatibility retest. |
 | `MODEL_USAGE_LEDGER.json` | Sanitized PostgreSQL snapshot: one `UNKNOWN` attempt, USD `0.005853` held, no reported tokens. |
@@ -53,6 +55,19 @@ The initial execution stopped under the registered no-retry rule after the first
 ## Gate B JSON-mode correction run
 
 The separately labeled JSON-mode run completed 15/24 arms: 14 passed and one failed, so nine later arms were blocked. It recorded 21/21 request and response IDs, 60,799 input tokens, 5,452 output tokens, and USD `0.024793` estimated usage. No usage is pending or unknown. The failed response's sanitized visible JSON exceeded the old 500-character summary limit by 43 characters; offline schema validation and the independent task evaluator both accept that same unmodified response under the prospectively amended 1,200-character maximum, with zero hard-constraint violations. The V2 result remains a failed arm and is not reclassified. A new schema-limit amendment precedes the next run; Gate B cumulative database usage is USD `0.025909` with USD `0.224091` remaining under the same USD `0.25` cap.
+
+## Gate B complete schema-limit retest
+
+The V3 run completed all 24 arms, recording 20 task passes and four failures. It used 42 model calls with 42 request IDs and 42 response IDs, 99,085 input tokens, 10,224 output tokens, and USD `0.042011` estimated cost. The batch-wide database total across V1–V3 is USD `0.067920`, with zero reserved or unknown cost and USD `0.182080` remaining under the USD `0.25` cap. The read-only postflight balance remained above the safety threshold; no balance amount or credential was persisted.
+
+| Strategy | Closed-world | Open-world | Model calls | Estimated API cost |
+| --- | ---: | ---: | ---: | ---: |
+| Deterministic OR-Tools | 3/3 | 2/3 in raw V3; 3/3 after offline exclusion-filter audit | 0 | USD 0.000000 |
+| Direct structured LLM | 3/3 | 1/3 | 6 | USD 0.004525 |
+| Tool calling without solver | 3/3 | 2/3 | 19 | USD 0.019474 |
+| Hybrid LLM plus OR-Tools | 3/3 | 3/3 | 17 | USD 0.018012 |
+
+On the three closed-world tasks, all four arms tied at 3/3. On the three open-world tasks, Hybrid passed all three; Direct passed one, and tool-only passed two. Paired comparisons are descriptive only: Hybrid had two wins and one tie over Direct, and one win and two ties over tool-only. Two direct open-world outputs and one tool-only open-world output returned `INSUFFICIENT_DATA` against registered tasks; their unknown-information labels were preserved. The raw V3 run also exposed a deterministic-baseline bug: the open North Island solver arm included excluded Taupō. The offline baseline audit corrects only candidate filtering and leaves the immutable raw result unchanged. The six-task sample and synthetic travel facts do not support statistical significance or real-world feasibility claims.
 
 ## AWS Bedrock Gate A correction retest
 

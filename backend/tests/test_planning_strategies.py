@@ -11,9 +11,12 @@ from app.agent.plan_schemas import DirectPlanProposal, PlanDayProposal
 from app.domain.schemas import TripRequest
 from app.evaluation.planning_strategies import (
     evaluate_direct_proposal,
+    evaluate_solver_itinerary,
     score_information_discovery,
 )
-from scripts.run_live_planning_comparison import _closed_world_tool_check
+from app.planning.optimizer import optimize_itinerary
+from app.tools.simulated_environment import CITY_POINTS, normalize_city
+from scripts.run_live_planning_comparison import _closed_world_tool_check, _eligible_city_ids
 
 DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-strategy-pilot-v1.json"
 
@@ -76,6 +79,19 @@ def test_closed_world_tool_boundary_rejects_unregistered_facts() -> None:
         "search_accommodation",
         {"destination": "Taupo", "nights": 30, "travellers": 2},
     ) == (False, "NOT_IN_REGISTERED_CLOSED_WORLD_FACTS")
+
+
+def test_full_catalog_solver_baseline_respects_excluded_places() -> None:
+    case, request = _request("open-north-discovery-05")
+    candidates = _eligible_city_ids(request, list(CITY_POINTS))
+
+    assert "taupo" not in candidates
+    plan = optimize_itinerary(request, candidate_cities=candidates)
+    evaluation = evaluate_solver_itinerary(request, plan, case["expected_outcome"])
+
+    assert evaluation["task_success"] is True
+    assert "excluded_places" not in evaluation["hard_constraint_violations"]
+    assert all(normalize_city(day.city)[0] != "taupo" for day in plan.days)
 
 
 def test_direct_proposal_is_evaluated_without_solver_repair() -> None:

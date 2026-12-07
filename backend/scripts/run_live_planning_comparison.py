@@ -403,6 +403,17 @@ def _closed_world_tool_check(
     return False, "TOOL_NOT_REGISTERED_FOR_CLOSED_WORLD_TASK"
 
 
+def _eligible_city_ids(request: TripRequest, candidate_city_ids: list[str]) -> list[str]:
+    """Exclude request-forbidden catalog cities before deterministic/hybrid optimization."""
+    excluded_city_ids: set[str] = set()
+    for excluded_place in request.excluded_places or []:
+        try:
+            excluded_city_ids.add(normalize_city(excluded_place)[0])
+        except ValueError:
+            continue
+    return [city_id for city_id in candidate_city_ids if city_id not in excluded_city_ids]
+
+
 def _invoke_local_tool(
     case: Mapping[str, Any],
     name: str,
@@ -808,6 +819,7 @@ def _execute_arm(
             if isinstance(closed_facts, Mapping)
             else list(CITY_POINTS)
         )
+        candidate_ids = _eligible_city_ids(request, candidate_ids)
         if strategy_id == "DETERMINISTIC_SOLVER":
             try:
                 solver_result = optimize_itinerary(request, candidate_cities=candidate_ids)

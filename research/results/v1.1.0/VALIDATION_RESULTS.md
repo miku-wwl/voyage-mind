@@ -79,3 +79,27 @@ The prospective schema now allows a concise summary up to 1,200 characters and t
 | Mypy on both live runner scripts | Passed, 2 source files |
 | Python bytecode compilation | Passed |
 | Full backend suite | 175 passed, 3 skipped in 29.64 seconds |
+
+## Gate B complete V3 execution
+
+The schema-limit correction run used source `a4dbcbb242d61913f04ee4ee1d8224346b08b25f`, the unchanged dataset SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`, and prompt version `voyagemind-gate-b-planning-strategies-json-schema-v3`. All 24 arms executed: 20 passed and four failed evaluations. The 42 model calls retained 42 request IDs and 42 response IDs, used 99,085 input tokens and 10,224 output tokens, and cost USD `0.042011` estimated. V1–V3 database batch totals are USD `0.067920` estimated, USD `0` reserved, USD `0` unknown, and USD `0.182080` remaining under its USD `0.25` cap. The postflight balance API check remained above the registered cushion; amounts were not stored.
+
+The failures are task outcomes, not provider or harness errors: two direct open-world responses and one tool-only open-world response reported `INSUFFICIENT_DATA`; the raw deterministic open North Island plan violated `excluded_places` because the full static city catalog was passed without filtering. A CPU-only diagnostic with the excluded-city filter produced a passing Auckland–Rotorua–Wellington plan. The forthcoming independent baseline-audit artifact will preserve that correction separately from the immutable V3 result.
+
+| Strategy | Closed-world task success | Open-world task success |
+| --- | ---: | ---: |
+| Deterministic OR-Tools, raw V3 | 3/3 | 2/3 |
+| Direct structured LLM | 3/3 | 1/3 |
+| Tool calling without solver | 3/3 | 2/3 |
+| Hybrid LLM plus OR-Tools | 3/3 | 3/3 |
+
+The 176-test result below includes the new excluded-city baseline regression. This V3 comparison remains descriptive, with only three tasks per condition and synthetic travel facts.
+
+| Check | Result |
+| --- | --- |
+| Ruff on backend app, scripts, and tests | Passed |
+| Mypy on backend app | Passed, 49 source files |
+| Mypy on live runner | Passed, 1 source file |
+| Mypy on baseline audit runner | Passed, 1 source file |
+| Python bytecode compilation | Passed |
+| Full backend suite | 176 passed, 3 skipped in 28.92 seconds |
