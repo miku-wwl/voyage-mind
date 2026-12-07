@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from app.learning.contextual_bandit import LinUCB
+from scripts.run_cpu_policy_learning import FEATURE_NAMES, _input_context
 
 
 def test_linucb_learns_the_higher_reward_action_for_a_repeated_context() -> None:
@@ -60,3 +61,29 @@ def test_linucb_confidence_shrinks_after_observing_the_same_context() -> None:
     after = policy.scores((1.0, 0.5))[0]["exploration_bonus"]
 
     assert float(after) < float(before)
+
+
+def test_context_marks_missing_date_range_without_using_hidden_labels() -> None:
+    request = {
+        "goal": "Plan a short trip.",
+        "start_date": None,
+        "end_date": None,
+        "travellers": 2,
+        "must_visit": [],
+        "excluded_places": [],
+        "confirmed_preferences": [],
+        "additional_requirements": "",
+        "max_walking_distance_km": None,
+        "max_daily_driving_minutes": 240,
+    }
+    first = {"request": request, "expected_feasible": True, "category": "A"}
+    second = {"request": request, "expected_feasible": False, "category": "B"}
+
+    context, bucket = _input_context(first)
+    other_context, _ = _input_context(second)
+
+    assert len(context) == len(FEATURE_NAMES)
+    assert context == other_context
+    assert context[1] == 0.0
+    assert context[-1] == 0.0
+    assert bucket == "explicit_information_uncertainty"

@@ -40,6 +40,7 @@ FEATURE_NAMES = (
     "additional_requirements_length_scaled",
     "walking_limit_present",
     "driving_limit_present",
+    "date_range_present",
 )
 UNCERTAINTY_TERMS = (
     "unknown",
@@ -66,9 +67,20 @@ def _clean_source_sha() -> str:
 
 def _input_context(scenario: dict[str, Any]) -> tuple[list[float], str]:
     request = scenario["request"]
-    start = date.fromisoformat(str(request["start_date"]))
-    end = date.fromisoformat(str(request["end_date"]))
-    duration = max(1, (end - start).days + 1)
+    start_value = request.get("start_date")
+    end_value = request.get("end_date")
+    try:
+        start = date.fromisoformat(str(start_value)) if start_value else None
+        end = date.fromisoformat(str(end_value)) if end_value else None
+    except ValueError:
+        start = None
+        end = None
+    if start is not None and end is not None and end >= start:
+        date_range_present = True
+        duration = max(1, (end - start).days + 1)
+    else:
+        date_range_present = False
+        duration = 0
     goal_text = str(request.get("goal", ""))
     requirement_text = str(request.get("additional_requirements", ""))
     observable_text = f"{goal_text} {requirement_text}".casefold()
@@ -79,7 +91,7 @@ def _input_context(scenario: dict[str, Any]) -> tuple[list[float], str]:
     complexity = duration + 2 * len(must_visit) + len(excluded) + len(preferences)
     if explicit_uncertainty:
         complexity += 3
-    if explicit_uncertainty:
+    if explicit_uncertainty or not date_range_present:
         bucket = "explicit_information_uncertainty"
     elif complexity >= 10:
         bucket = "higher_observable_complexity"
@@ -87,7 +99,7 @@ def _input_context(scenario: dict[str, Any]) -> tuple[list[float], str]:
         bucket = "lower_observable_complexity"
     context = [
         1.0,
-        min(duration, 14) / 14.0,
+        min(duration, 14) / 14.0 if date_range_present else 0.0,
         min(int(request.get("travellers", 1)), 8) / 8.0,
         min(len(must_visit), 8) / 8.0,
         min(len(excluded), 8) / 8.0,
@@ -96,6 +108,7 @@ def _input_context(scenario: dict[str, Any]) -> tuple[list[float], str]:
         min(len(requirement_text), 400) / 400.0,
         float(request.get("max_walking_distance_km") is not None),
         float(request.get("max_daily_driving_minutes") is not None),
+        float(date_range_present),
     ]
     return context, bucket
 
