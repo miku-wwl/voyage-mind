@@ -320,12 +320,16 @@ def _live_call(model_settings: Settings, request: TripRequest, context: dict[str
         proposal, evidence = propose_live_plan(model_settings, request, context, str(run_id), call_kind=call_kind)
         if gate_b._run_has_unknown_or_pending_cost(run_id):
             return proposal, evidence, "UNKNOWN_OR_RESERVED_COST", True
+        if gate_b._model_evidence(run_id)["model_calls_without_provider_identifiers"]:
+            return proposal, evidence, "PROVIDER_IDENTIFIER_MISSING", True
         print(f"settled run={str(run_id)[:8]} call={call_kind}")
         return proposal, evidence, "COMPLETED", False
     except StructuredPlanOutputError as exc:
         if gate_b._run_has_unknown_or_pending_cost(run_id):
             return None, exc.evidence, "UNKNOWN_OR_RESERVED_COST", True
-        return None, exc.evidence, "STRUCTURED_OUTPUT_FAILURE", False
+        if gate_b._model_evidence(run_id)["model_calls_without_provider_identifiers"]:
+            return None, exc.evidence, "PROVIDER_IDENTIFIER_MISSING", True
+        return None, exc.evidence, "STRUCTURED_OUTPUT_FAILURE", True
     except ModelBudgetError:
         return None, None, "BUDGET_EXHAUSTED", True
     except Exception as exc:
@@ -499,7 +503,12 @@ def _write_csv(path: Path, records: list[dict[str, Any]]) -> None:
 def _write_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(path.suffix + ".tmp")
-    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    def serialize(value: Any) -> str:
+        if isinstance(value, Decimal):
+            return str(value)
+        raise TypeError(f"Object of type {value.__class__.__name__} is not JSON serializable")
+
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=serialize) + "\n", encoding="utf-8")
     temp.replace(path)
 
 

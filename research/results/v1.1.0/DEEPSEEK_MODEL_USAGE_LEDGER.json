@@ -165,11 +165,55 @@
           "billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT"
         }
       ]
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v1",
+      "study_id": "reflection-repair-v1-partial",
+      "cap_usd": "0.080000",
+      "phase_cap_usd": "0.120000",
+      "estimated_cost_usd": "0.001362",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "remaining_cap_usd": "0.078638",
+      "model_calls": 2,
+      "provider_request_ids_recorded": 2,
+      "provider_response_ids_recorded": 2,
+      "input_tokens": 2719,
+      "output_tokens": 455,
+      "stop_reason": "Stopped after first case when Decimal budget totals failed JSON serialization; no retries",
+      "initial_progress_file": "REFLECTION_DEEPSEEK_V1.json",
+      "initial_progress_sha256": "bf5fdd59e24a37b73825b1057e7bbbe4c405568c86506dd2adea000d50157f81",
+      "runs": [
+        {
+          "execution_label": "PARTIAL_STOPPED_HARNESS_FAILURE_DB_RECONSTRUCTION",
+          "source_git_sha": "663b7a3c4d2db5501b29f6ba2dae9b9d39dc80ea",
+          "dataset_sha256": "d48ccdfb8aa745f7a2e9230e08364c0c8e2b88edaccbbf9311db72065334f728",
+          "result_file": "REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+          "result_sha256": "3dc4928298ed03390e77c54af590066e4670832e31602dc685b4b484906304e6",
+          "csv_file": "REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
+          "csv_sha256": "9b49946c56c3734b0860b6ca4b4316c9b98913667310fc60eb7ca241f3f56697",
+          "study_status": "PARTIAL_STOPPED_HARNESS_SERIALIZATION_FAILURE",
+          "model_calls": 2,
+          "provider_request_ids_recorded": 2,
+          "provider_response_ids_recorded": 2,
+          "input_tokens": 2719,
+          "output_tokens": 455,
+          "estimated_cost_usd": "0.001362",
+          "reserved_cost_usd": "0.000000",
+          "unknown_cost_usd": "0.000000",
+          "raw_initial_output_persisted": false,
+          "billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT"
+        }
+      ],
+      "billing_preflight": "AVAILABLE; TWO-TIMES-BATCH-CAP CUSHION; BALANCE AMOUNT NOT PERSISTED",
+      "billing_postflight": "NOT CHECKED AFTER HARNESS ABORT",
+      "workbench_accessed": false,
+      "top_up_or_payment_setting_changed": false
     }
   ],
   "authorized_research_limit_usd": "1.000000",
-  "cumulative_estimated_deepseek_research_usage_usd": "0.195845",
-  "remaining_authorized_estimate_usd": "0.804155",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.197207",
+  "remaining_authorized_estimate_usd": "0.802793",
   "maximum_cumulative_estimate_if_gate_b_reaches_cap_usd": "0.301385",
   "runs": [
     {
@@ -234,5 +278,6 @@
       "unknown_cost_usd": 0
     }
   ],
-  "maximum_cumulative_estimate_after_gate_c_v2_cap_usd": "0.294996"
+  "maximum_cumulative_estimate_after_gate_c_v2_cap_usd": "0.294996",
+  "maximum_cumulative_estimate_after_gate_d_phase_cap_usd": "0.315845"
 }
