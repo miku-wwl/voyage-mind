@@ -8,6 +8,9 @@ export type TripRequest = {
   currency: string
   budget_total_minor: number | null
   transportation: 'driving' | 'public_transit' | 'flight' | 'mixed'
+  planning_strategy: 'SINGLE_AGENT_LANGGRAPH' | 'MULTI_AGENT_SEQUENTIAL_SPECIALISTS' | 'MULTI_AGENT_SUPERVISOR_WORKERS' | 'MULTI_AGENT_PARALLEL_RESEARCH'
+  include_live_observations: boolean
+  reflection_rounds: 0 | 1 | 2
   travel_style: string
   accommodation_preference: string
   max_daily_driving_minutes: number | null
@@ -99,6 +102,7 @@ export type Itinerary = {
   assumptions: string[]
   limitations: string[]
   sources: SourceReference[]
+  external_observations?: LivePlanningObservation[]
   geojson: {
     type: 'FeatureCollection'
     features: Array<{
@@ -144,6 +148,32 @@ export type AgentRun = {
     missing_information?: string[]
     assumptions?: string[]
     candidate_cities?: string[]
+    candidate_history?: Array<{
+      candidate_index: number
+      candidate_city_ids: string[]
+      itinerary: Itinerary
+      validation_results: Array<{ name: string; passed: boolean; detail: string }>
+      valid: boolean
+    }>
+    reflection_history?: Array<{
+      round: number
+      status: string
+      failed_checks: Array<{ name: string | null; detail: string }>
+      candidate_city_ids_before: string[]
+      candidate_city_ids_after: string[]
+      error_type?: string
+    }>
+    worker_results?: Array<{
+      role: string
+      status: string
+      candidate_cities?: string[]
+      attempt_count?: number
+      error?: string | null
+      evidence?: Array<Record<string, unknown>>
+    }>
+    worker_assembly?: { worker_roles?: string[]; source_count?: number }
+    agent_call_count?: number
+    supervisor_turn_count?: number
   } | null
   failure_reason: string | null
   created_at: string
@@ -474,6 +504,15 @@ export type ProviderObservation = {
   data: unknown
   error: { code: string; message: string; retryable: boolean } | null
   limitations: string[]
+}
+
+export type LivePlanningObservation = {
+  purpose: 'route' | 'weather'
+  subject: Record<string, string>
+  status: 'succeeded' | 'unavailable' | 'disabled' | 'skipped'
+  observation: ProviderObservation | null
+  note: string | null
+  solver_effect: 'ADVISORY_ONLY'
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

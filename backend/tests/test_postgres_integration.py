@@ -38,6 +38,7 @@ from app.persistence.models import (
     ModelBudgetCampaign,
     ModelCallAttempt,
     ModelUsageLedgerEvent,
+    ToolCallRecord,
     Trip,
 )
 from scripts.import_historical_usage import apply_import
@@ -1039,6 +1040,94 @@ def test_model_budget_reservations_are_atomic_and_resume_holds_unknown_usage(
 
 
 @pytest.mark.integration
+def test_model_budget_blocks_a_campaign_with_an_invalid_usage_hash(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = postgres_client
+    campaign_id = f"voyagemind-ledger-integrity-{uuid4()}"
+    monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
+    batch_id = f"budget-integrity-{uuid4()}"
+    trip_response = client.post("/api/trips", json={"goal": "Offline ledger integrity guard test."})
+    assert trip_response.status_code == 201, trip_response.text
+    trip_id = UUID(trip_response.json()["id"])
+    run_id = uuid4()
+    budget_settings = settings.model_copy(
+        update={
+            "model_provider": "OPENAI_COMPATIBLE",
+            "max_cost_usd": Decimal("1"),
+            "max_batch_cost_usd": Decimal("1"),
+            "budget_batch_id": batch_id,
+            "max_output_tokens": 10,
+            "model_input_usd_per_million_tokens": Decimal("10"),
+            "model_output_usd_per_million_tokens": Decimal("10"),
+            "model_pricing_version": "ledger-integrity-test-v1",
+        }
+    )
+    with SessionLocal() as session:
+        session.add(
+            ModelBudgetCampaign(
+                campaign_id=campaign_id,
+                provider="OPENAI_COMPATIBLE",
+                cap_usd=Decimal("1"),
+                reconciliation_status="READY",
+            )
+        )
+        session.add(
+            AgentRun(
+                id=run_id,
+                trip_id=trip_id,
+                trip_revision=1,
+                strategy="LEDGER_INTEGRITY_TEST",
+                model_provider="OPENAI_COMPATIBLE",
+                model_name="offline-integrity-test-model",
+                status="cancelled",
+                tool_call_count=0,
+                input_tokens=0,
+                output_tokens=0,
+                estimated_cost_usd=Decimal("0"),
+                model_budget_cap_usd=Decimal("1"),
+                reserved_cost_usd=Decimal("0"),
+                unknown_cost_usd=Decimal("0"),
+                budget_batch_id=batch_id,
+            )
+        )
+        session.add(
+            ModelUsageLedgerEvent(
+                idempotency_key=f"corrupt-ledger-event-{uuid4()}",
+                campaign_id=campaign_id,
+                provider="OPENAI_COMPATIBLE",
+                event_sequence=1,
+                event_type="HISTORICAL_IMPORT",
+                reserved_delta_usd=Decimal("0"),
+                estimated_delta_usd=Decimal("0"),
+                unknown_delta_usd=Decimal("0"),
+                previous_event_sha256=None,
+                event_sha256="0" * 64,
+                details_json={},
+            )
+        )
+        session.commit()
+
+    with pytest.raises(ModelBudgetError, match="ledger failed integrity verification"):
+        reserve_model_call(
+            run_id=run_id,
+            settings=budget_settings,
+            call_kind="must-be-blocked",
+            input_token_estimate=1,
+        )
+
+    with SessionLocal() as session:
+        assert session.get(ModelBudgetBatch, batch_id) is None
+        assert session.scalar(select(ModelCallAttempt.id).where(ModelCallAttempt.run_id == run_id)) is None
+        run = session.get(AgentRun, run_id)
+        assert run is not None and run.reserved_cost_usd == Decimal("0")
+    with SessionLocal.begin() as session:
+        session.execute(delete(AgentRun).where(AgentRun.id == run_id))
+        session.execute(delete(Trip).where(Trip.id == trip_id))
+
+
+@pytest.mark.integration
 def test_postgres_layered_memory_crud_context_override_and_offline_evaluation(
     postgres_client: TestClient,
 ) -> None:
@@ -1113,4 +1202,69 @@ def test_postgres_layered_memory_crud_context_override_and_offline_evaluation(
             record = session.get(MemoryRecord, memory_id)
             if record:
                 session.delete(record)
+                session.commit()
+
+
+@pytest.mark.integration
+def test_postgres_multi_agent_strategy_runs_through_trip_api_and_sse(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "model_provider", "FIXTURE_MODEL")
+    monkeypatch.setattr(settings, "model_name", "fixture-nz-travel-v1")
+    client = postgres_client
+    trip_response = client.post(
+        "/api/trips",
+        json={
+            "goal": "Plan two days from Auckland to Rotorua within the supplied dates and budget.",
+            "origin": "Auckland",
+            "destination": "Rotorua",
+            "start_date": date(2027, 1, 10).isoformat(),
+            "end_date": date(2027, 1, 11).isoformat(),
+            "travellers": 1,
+            "currency": "NZD",
+            "budget_total_minor": 300_000,
+            "transportation": "driving",
+            "planning_strategy": "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        },
+    )
+    assert trip_response.status_code == 201, trip_response.text
+    trip_id = UUID(trip_response.json()["id"])
+    run_id: UUID | None = None
+
+    try:
+        run_response = client.post(f"/api/trips/{trip_id}/plan")
+        assert run_response.status_code == 202, run_response.text
+        run_id = UUID(run_response.json()["id"])
+        run_detail = client.get(f"/api/runs/{run_id}")
+        assert run_detail.status_code == 200, run_detail.text
+        payload = run_detail.json()
+        assert payload["status"] == "completed", payload.get("failure_reason")
+        assert payload["strategy"] == "MULTI_AGENT_SEQUENTIAL_SPECIALISTS"
+        assert payload["fixture_mode"] is True
+        assert len(payload["final_result"]["worker_results"]) == 3
+        assert payload["final_result"]["agent_call_count"] == 6
+        assert payload["validation"]
+        assert all(item["passed"] for item in payload["validation"])
+        assert payload["tool_calls"]
+        assert {call["name"] for call in payload["tool_calls"]} >= {
+            "search_places",
+            "get_route_options",
+        }
+        events = client.get(f"/api/runs/{run_id}/events?after=0")
+        assert events.status_code == 200
+        assert "event: agent.node.completed" in events.text
+        assert "event: tool.call" in events.text
+        assert "independent_validation" in events.text
+    finally:
+        if run_id is not None:
+            with SessionLocal() as session:
+                session.execute(delete(ToolCallRecord).where(ToolCallRecord.run_id == run_id))
+                session.execute(delete(AgentEvent).where(AgentEvent.run_id == run_id))
+                session.execute(delete(AgentRun).where(AgentRun.id == run_id))
+                session.execute(delete(Trip).where(Trip.id == trip_id))
+                session.commit()
+        else:
+            with SessionLocal() as session:
+                session.execute(delete(Trip).where(Trip.id == trip_id))
                 session.commit()

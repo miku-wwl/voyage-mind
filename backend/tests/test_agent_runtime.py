@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
@@ -11,7 +12,7 @@ from app.agent.provider import SYSTEM_PROMPT, CandidateProposal
 from app.agent.runtime import build_graph
 from app.agent.state import AgentState
 from app.config.settings import Settings
-from app.domain.schemas import TripRequest
+from app.domain.schemas import ConstraintCheck, TripRequest
 from app.tools.registry import AVAILABLE_TOOLS
 
 
@@ -64,6 +65,79 @@ def test_fixture_agent_runs_registered_tools_and_hard_validation() -> None:
     )
     assert all(check["passed"] for check in result["validation_results"])
     assert any(event[0] == "validation.completed" for event in events)
+
+
+@pytest.mark.parametrize("reflection_rounds", [1, 2])
+def test_fixture_reflection_preserves_failures_and_stops_at_its_round_limit(
+    monkeypatch, reflection_rounds: int
+) -> None:
+    request = _request().model_copy(update={"reflection_rounds": reflection_rounds})
+    state = _state()
+    state["request"] = request.model_dump(mode="json")
+    original_validate = agent_runtime.validate_itinerary
+    calls = 0
+
+    def fail_before_eventual_recovery(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls <= reflection_rounds:
+            return [ConstraintCheck(name=f"seeded_failure_{calls}", passed=False, detail="Synthetic validator fault.")]
+        return original_validate(*args, **kwargs)
+
+    monkeypatch.setattr(agent_runtime, "validate_itinerary", fail_before_eventual_recovery)
+    events: list[tuple[str, str, str, dict]] = []
+    graph = build_graph(
+        Settings(max_steps=12, max_tool_calls=8),
+        event_sink=lambda *event: events.append(event),
+        checkpointer=MemorySaver(),
+    )
+
+    result = graph.invoke(
+        state,
+        config={"configurable": {"thread_id": f"reflection-rounds-{reflection_rounds}"}},
+    )
+
+    assert result["status"] == "completed"
+    assert calls == reflection_rounds + 1
+    assert len(result["reflection_history"]) == reflection_rounds
+    assert [item["failed_checks"][0]["name"] for item in result["reflection_history"]] == [
+        f"seeded_failure_{round_number}" for round_number in range(1, reflection_rounds + 1)
+    ]
+    assert len(result["candidate_history"]) == reflection_rounds + 1
+    assert result["candidate_history"][0]["valid"] is False
+    assert result["candidate_history"][0]["validation_results"][0]["name"] == "seeded_failure_1"
+    assert result["candidate_history"][-1]["valid"] is True
+    assert result["candidate_history"][0]["itinerary"]
+    assert sum(event[0] == "reflection.started" for event in events) == reflection_rounds
+    assert sum(event[0] == "reflection.completed" for event in events) == reflection_rounds
+
+
+def test_reflection_disabled_keeps_the_first_validator_failure_without_replanning(monkeypatch) -> None:
+    calls = 0
+
+    def fail_validation(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return [ConstraintCheck(name="seeded_failure", passed=False, detail="Preserved failure evidence.")]
+
+    monkeypatch.setattr(agent_runtime, "validate_itinerary", fail_validation)
+    events: list[tuple[str, str, str, dict]] = []
+    graph = build_graph(
+        Settings(max_steps=12, max_tool_calls=8),
+        event_sink=lambda *event: events.append(event),
+        checkpointer=MemorySaver(),
+    )
+
+    result = graph.invoke(
+        _state(), config={"configurable": {"thread_id": "reflection-disabled"}}
+    )
+
+    assert result["status"] == "failed"
+    assert calls == 1
+    assert result["validation_results"][0]["name"] == "seeded_failure"
+    assert result["candidate_history"] == []
+    assert result.get("reflection_history", []) == []
+    assert not any(event[0] in {"reflection.started", "replanning.started"} for event in events)
 
 
 def test_langgraph_checkpoint_resumes_after_a_cancellation_interrupt() -> None:

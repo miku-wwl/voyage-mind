@@ -15,6 +15,7 @@ from sqlalchemy.engine import make_url
 
 from app.agent.provider import (
     SYSTEM_PROMPT,
+    CandidateProposal,
     fixture_agent_message,
     invoke_live_agent,
     propose_live_candidates,
@@ -377,8 +378,20 @@ def build_graph(
             "Independent hard-constraint validation completed.",
             {"passed": not failed, "checks": [check.model_dump(mode="json") for check in checks]},
         )
+        candidate_history = list(state.get("candidate_history", []))
+        if request.reflection_rounds > 0:
+            candidate_history.append(
+                {
+                    "candidate_index": int(state.get("replan_count", 0)),
+                    "candidate_city_ids": list(state.get("candidate_cities", [])),
+                    "itinerary": itinerary.model_dump(mode="json"),
+                    "validation_results": [check.model_dump(mode="json") for check in checks],
+                    "valid": not failed,
+                }
+            )
         return {
             "validation_results": [check.model_dump(mode="json") for check in checks],
+            "candidate_history": candidate_history,
             "status": "failed" if failed else "completed",
             "failure_reason": "; ".join(check.detail for check in failed) if failed else None,
         }
@@ -404,25 +417,107 @@ def build_graph(
     def route_after_validation(state: AgentState) -> str:
         if state.get("status") == "completed":
             return "finish"
-        if state.get("status") == "failed" and state.get("replan_count", 0) == 0:
+        request = TripRequest.model_validate(state["request"])
+        max_revisions = request.reflection_rounds
+        if state.get("status") == "failed" and state.get("replan_count", 0) < max_revisions:
             return "replan"
         return "finish"
 
     def replan(state: AgentState) -> dict[str, Any]:
-        failed_names = {
-            item["name"] for item in state.get("validation_results", []) if not item.get("passed")
-        }
+        request = TripRequest.model_validate(state["request"])
+        failed_checks = [
+            {"name": item.get("name"), "detail": item.get("detail", "")[:300]}
+            for item in state.get("validation_results", [])
+            if not item.get("passed")
+        ]
+        failed_names = {item["name"] for item in failed_checks if item.get("name")}
         current = state.get("candidate_cities", [])
-        revised = current[1:] if len(current) > 1 else current
-        emit(
-            "replanning.started",
-            "replan",
-            "A validation failure triggered one bounded candidate revision.",
-            {"failed_checks": sorted(failed_names), "removed_first_candidate": current[:1]},
-        )
+        round_number = state.get("replan_count", 0) + 1
+        history = list(state.get("reflection_history", []))
+        revised: list[str]
+        if request.reflection_rounds > 0:
+            emit(
+                "reflection.started",
+                "reflection",
+                "A bounded revision was requested from independent validator feedback.",
+                {"round": round_number, "max_rounds": request.reflection_rounds, "failed_checks": sorted(failed_names)},
+            )
+            try:
+                if settings.model_provider in LIVE_MODEL_PROVIDERS:
+                    proposal = propose_live_candidates(
+                        settings,
+                        request,
+                        state.get("observations", []),
+                        state["run_id"],
+                        planning_context={
+                            "revision_round": round_number,
+                            "previous_candidate_city_ids": current,
+                            "independent_validator_feedback": failed_checks,
+                            "instruction": (
+                                "Return a revised candidate city list that addresses only the listed validator failures. "
+                                "Choose only allowed reference-city IDs. Preserve explicit request constraints. "
+                                "Return concise user-facing assumptions and no hidden reasoning."
+                            ),
+                        },
+                        available_city_ids=list(CITY_POINTS),
+                        call_kind="reflection_revision",
+                    )
+                else:
+                    # Fixture mode exercises the same bounded revision contract without claiming model reasoning.
+                    proposal = CandidateProposal(
+                        candidate_cities=list(dict.fromkeys([*current, *CITY_POINTS.keys()]))[:11],
+                        assumptions=["Fixture reflection widened the candidate set after independent validation."],
+                    )
+                revised = list(dict.fromkeys(city for city in proposal.candidate_cities if city in CITY_POINTS))[:11]
+                if not revised:
+                    raise ValueError("The structured reflection proposal contained no allowed city IDs.")
+                history.append(
+                    {
+                        "round": round_number,
+                        "status": "REVISION_PROPOSED",
+                        "failed_checks": failed_checks,
+                        "candidate_city_ids_before": current,
+                        "candidate_city_ids_after": revised,
+                        "assumptions": proposal.assumptions,
+                    }
+                )
+                emit(
+                    "reflection.completed",
+                    "reflection",
+                    "A schema-validated candidate revision was accepted for a fresh solver and validator pass.",
+                    {"round": round_number, "candidate_count": len(revised), "failed_checks": sorted(failed_names)},
+                )
+            except Exception as exc:
+                # Keep the original validator evidence and continue only with a deterministic, bounded fallback.
+                revised = list(dict.fromkeys([*current, *CITY_POINTS.keys()]))[:11]
+                history.append(
+                    {
+                        "round": round_number,
+                        "status": "FALLBACK_AFTER_REVISION_ERROR",
+                        "failed_checks": failed_checks,
+                        "candidate_city_ids_before": current,
+                        "candidate_city_ids_after": revised,
+                        "error_type": exc.__class__.__name__,
+                    }
+                )
+                emit(
+                    "reflection.failed",
+                    "reflection",
+                    "Structured reflection did not produce an accepted revision; a deterministic bounded fallback was used.",
+                    {"round": round_number, "error_type": exc.__class__.__name__},
+                )
+        else:
+            revised = current[1:] if len(current) > 1 else current
+            emit(
+                "replanning.started",
+                "replan",
+                "A validation failure triggered one bounded deterministic candidate revision.",
+                {"failed_checks": sorted(failed_names), "removed_first_candidate": current[:1]},
+            )
         return {
             "candidate_cities": revised,
-            "replan_count": 1,
+            "reflection_history": history,
+            "replan_count": round_number,
             "status": "planning",
             "itinerary": {},
             "failure_reason": None,
@@ -462,6 +557,7 @@ def run_graph(
     settings: Settings = default_settings,
     resume: bool = False,
     research_simulation: dict[str, Any] | None = None,
+    initial_observations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if research_simulation is not None and not isinstance(research_simulation, dict):
         raise ValueError("Research simulation hooks must be an object.")
@@ -514,13 +610,15 @@ def run_graph(
                     ],
                     "step": 0,
                     "tool_call_count": 0,
-                    "observations": [],
+                    "observations": list(initial_observations or []),
                     "simulated_tool_failures": {},
                     "simulated_tool_failure_once": fail_first_tool_once,
                     "simulated_tool_result_injections": result_injections,
                     "candidate_cities": [],
                     "assumptions": [],
                     "validation_results": [],
+                    "reflection_history": [],
+                    "candidate_history": [],
                     "missing_information": [],
                     "replan_count": 0,
                     "status": "running",

@@ -13,6 +13,7 @@ from typing import Annotated, Any, Callable, Literal, TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field
 
 from app.agent.provider import invoke_live_agent, invoke_live_structured
@@ -319,6 +320,28 @@ class SharedExecutionBudget:
             local_capacity = self.agent_call_count < self.max_agent_calls
         return local_capacity and (self.batch_ledger is None or self.batch_ledger.has_agent_capacity())
 
+    def snapshot(self) -> dict[str, int]:
+        with self.lock:
+            return {
+                "max_tool_calls": self.max_tool_calls,
+                "max_agent_calls": self.max_agent_calls,
+                "tool_call_count": self.tool_call_count,
+                "agent_call_count": self.agent_call_count,
+                "specialist_call_count": self.specialist_call_count,
+                "supervisor_turn_count": self.supervisor_turn_count,
+                "model_call_count": self.model_call_count,
+                "context_char_count": self.context_char_count,
+            }
+
+    def restore(self, snapshot: dict[str, Any]) -> None:
+        with self.lock:
+            self.tool_call_count = max(0, int(snapshot.get("tool_call_count", 0)))
+            self.agent_call_count = max(0, int(snapshot.get("agent_call_count", 0)))
+            self.specialist_call_count = max(0, int(snapshot.get("specialist_call_count", 0)))
+            self.supervisor_turn_count = max(0, int(snapshot.get("supervisor_turn_count", 0)))
+            self.model_call_count = max(0, int(snapshot.get("model_call_count", 0)))
+            self.context_char_count = max(0, int(snapshot.get("context_char_count", 0)))
+
     def add_context(self, payload: dict[str, Any]) -> None:
         serialized = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
         with self.lock:
@@ -343,9 +366,9 @@ class MultiAgentState(TypedDict, total=False):
     pattern: str
     request: dict[str, Any]
     scenario: dict[str, Any]
-    budget: SharedExecutionBudget
     live_agent_evidence: Annotated[list[dict[str, Any]], add]
-    solver_configuration: SolverConfiguration
+    solver_configuration: dict[str, Any]
+    budget_snapshot: Annotated[dict[str, int], _merge_budget_snapshots]
     worker_results: Annotated[list[dict[str, Any]], add]
     pending_workers: list[str]
     active_worker: str
@@ -365,6 +388,67 @@ class MultiAgentState(TypedDict, total=False):
 
 def _json_dump(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def _merge_budget_snapshots(left: dict[str, int], right: dict[str, int]) -> dict[str, int]:
+    return {key: max(left.get(key, 0), right.get(key, 0)) for key in left.keys() | right.keys()}
+
+
+def _tracked_node(
+    name: str,
+    action: Callable[[MultiAgentState], dict[str, Any]],
+    budget: SharedExecutionBudget,
+    event_sink: Callable[[str, str, str, dict[str, Any]], None] | None,
+) -> Any:
+    def run(state: MultiAgentState) -> dict[str, Any]:
+        if budget.cancel_check():
+            interrupt({"reason": "cancelled", "at_node": name})
+        if event_sink:
+            event_sink("agent.node.started", name, f"{name.replace('_', ' ')} started.", {})
+        update = action(state)
+        snapshot = budget.snapshot()
+        update["budget_snapshot"] = snapshot
+        if event_sink:
+            for worker in update.get("worker_results", []):
+                if not isinstance(worker, dict):
+                    continue
+                for observation in worker.get("tool_observations", []):
+                    if not isinstance(observation, dict):
+                        continue
+                    summary = _json_dump(observation.get("result", {}))
+                    event_sink(
+                        "tool.call",
+                        str(observation.get("role", worker.get("role", name))),
+                        f"{observation.get('name', 'registered tool')} returned {observation.get('status', 'unknown')}.",
+                        {
+                            "name": observation.get("name", "unknown"),
+                            "arguments": observation.get("arguments", {}),
+                            "output_summary": summary[:2000],
+                            "status": observation.get("status", "failed"),
+                            "duration_ms": observation.get("duration_ms", 0),
+                            "data_mode": observation.get("data_mode", "SIMULATED_DATA"),
+                            "source": observation.get("source", {}),
+                        },
+                    )
+            statuses = [
+                str(item.get("status"))
+                for item in update.get("worker_results", [])
+                if isinstance(item, dict) and item.get("status")
+            ]
+            event_sink(
+                "agent.node.completed",
+                name,
+                f"{name.replace('_', ' ')} completed.",
+                {
+                    "status": update.get("status"),
+                    "worker_statuses": statuses,
+                    "tool_call_count": snapshot["tool_call_count"],
+                    "agent_call_count": snapshot["agent_call_count"],
+                },
+            )
+        return update
+
+    return run
 
 
 def _context_for_role(role: str, request: TripRequest) -> dict[str, Any]:
@@ -788,8 +872,7 @@ def _flatten_observations(worker_results: list[dict[str, Any]]) -> list[dict[str
     ]
 
 
-def _budget_optimizer_node(state: MultiAgentState) -> dict[str, Any]:
-    budget = state["budget"]
+def _budget_optimizer_node(state: MultiAgentState, budget: SharedExecutionBudget) -> dict[str, Any]:
     if budget.cancel_check():
         return {"status": "cancelled", "failure_reason": "Run cancelled before deterministic optimization."}
     if not budget.reserve_agent_call("budget_optimization"):
@@ -826,10 +909,12 @@ def _budget_optimizer_node(state: MultiAgentState) -> dict[str, Any]:
         }
     )
     try:
+        solver_values = state.get("solver_configuration") or {}
+        solver = SolverConfiguration(**solver_values)
         itinerary = optimize_itinerary(
             request,
             candidates,
-            solver_configuration=state.get("solver_configuration") or SolverConfiguration(),
+            solver_configuration=solver,
         )
         return {
             "candidate_cities": candidates,
@@ -851,8 +936,7 @@ def _budget_optimizer_node(state: MultiAgentState) -> dict[str, Any]:
         }
 
 
-def _itinerary_assembly_node(state: MultiAgentState) -> dict[str, Any]:
-    budget = state["budget"]
+def _itinerary_assembly_node(state: MultiAgentState, budget: SharedExecutionBudget) -> dict[str, Any]:
     if budget.cancel_check():
         return {"status": "cancelled", "failure_reason": "Run cancelled before itinerary assembly."}
     if state.get("status") != "assembling" or not state.get("itinerary"):
@@ -901,8 +985,7 @@ def _itinerary_assembly_node(state: MultiAgentState) -> dict[str, Any]:
     }
 
 
-def _independent_validation_node(state: MultiAgentState) -> dict[str, Any]:
-    budget = state["budget"]
+def _independent_validation_node(state: MultiAgentState, budget: SharedExecutionBudget) -> dict[str, Any]:
     if budget.cancel_check():
         return {"status": "cancelled", "failure_reason": "Run cancelled before independent validation."}
     if state.get("status") != "validating" or not state.get("itinerary"):
@@ -922,7 +1005,11 @@ def _independent_validation_node(state: MultiAgentState) -> dict[str, Any]:
     }
 
 
-def _sequential_graph(budget: SharedExecutionBudget):
+def _sequential_graph(
+    budget: SharedExecutionBudget,
+    event_sink: Callable[[str, str, str, dict[str, Any]], None] | None,
+    checkpointer: Any | None,
+):
     graph = StateGraph(MultiAgentState)
 
     def node(role: str):
@@ -935,10 +1022,24 @@ def _sequential_graph(budget: SharedExecutionBudget):
         return run
 
     for role in RESEARCH_ROLES:
-        graph.add_node(role, node(role))
-    graph.add_node("budget_optimizer", _budget_optimizer_node)
-    graph.add_node("itinerary_assembly", _itinerary_assembly_node)
-    graph.add_node("independent_validation", _independent_validation_node)
+        graph.add_node(role, _tracked_node(role, node(role), budget, event_sink))
+    graph.add_node(
+        "budget_optimizer",
+        _tracked_node("budget_optimizer", lambda state: _budget_optimizer_node(state, budget), budget, event_sink),
+    )
+    graph.add_node(
+        "itinerary_assembly",
+        _tracked_node("itinerary_assembly", lambda state: _itinerary_assembly_node(state, budget), budget, event_sink),
+    )
+    graph.add_node(
+        "independent_validation",
+        _tracked_node(
+            "independent_validation",
+            lambda state: _independent_validation_node(state, budget),
+            budget,
+            event_sink,
+        ),
+    )
     graph.add_edge(START, RESEARCH_ROLES[0])
     for current, following in zip(RESEARCH_ROLES, RESEARCH_ROLES[1:]):
         graph.add_edge(current, following)
@@ -946,10 +1047,14 @@ def _sequential_graph(budget: SharedExecutionBudget):
     graph.add_edge("budget_optimizer", "itinerary_assembly")
     graph.add_edge("itinerary_assembly", "independent_validation")
     graph.add_edge("independent_validation", END)
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)
 
 
-def _supervisor_graph(budget: SharedExecutionBudget):
+def _supervisor_graph(
+    budget: SharedExecutionBudget,
+    event_sink: Callable[[str, str, str, dict[str, Any]], None] | None,
+    checkpointer: Any | None,
+):
     graph = StateGraph(MultiAgentState)
 
     def supervisor_plan(state: MultiAgentState) -> dict[str, Any]:
@@ -1110,12 +1215,26 @@ def _supervisor_graph(budget: SharedExecutionBudget):
         output = _run_research_worker(role, state["request"], budget)
         return {"worker_results": [output]}
 
-    graph.add_node("supervisor_plan", supervisor_plan)
-    graph.add_node("supervisor_dispatch", supervisor_dispatch)
-    graph.add_node("supervisor_worker", worker)
-    graph.add_node("budget_optimizer", _budget_optimizer_node)
-    graph.add_node("itinerary_assembly", _itinerary_assembly_node)
-    graph.add_node("independent_validation", _independent_validation_node)
+    graph.add_node("supervisor_plan", _tracked_node("supervisor_plan", supervisor_plan, budget, event_sink))
+    graph.add_node("supervisor_dispatch", _tracked_node("supervisor_dispatch", supervisor_dispatch, budget, event_sink))
+    graph.add_node("supervisor_worker", _tracked_node("supervisor_worker", worker, budget, event_sink))
+    graph.add_node(
+        "budget_optimizer",
+        _tracked_node("budget_optimizer", lambda state: _budget_optimizer_node(state, budget), budget, event_sink),
+    )
+    graph.add_node(
+        "itinerary_assembly",
+        _tracked_node("itinerary_assembly", lambda state: _itinerary_assembly_node(state, budget), budget, event_sink),
+    )
+    graph.add_node(
+        "independent_validation",
+        _tracked_node(
+            "independent_validation",
+            lambda state: _independent_validation_node(state, budget),
+            budget,
+            event_sink,
+        ),
+    )
     graph.add_edge(START, "supervisor_plan")
     graph.add_edge("supervisor_plan", "supervisor_dispatch")
     graph.add_conditional_edges(
@@ -1127,10 +1246,14 @@ def _supervisor_graph(budget: SharedExecutionBudget):
     graph.add_edge("budget_optimizer", "itinerary_assembly")
     graph.add_edge("itinerary_assembly", "independent_validation")
     graph.add_edge("independent_validation", END)
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)
 
 
-def _parallel_graph(budget: SharedExecutionBudget):
+def _parallel_graph(
+    budget: SharedExecutionBudget,
+    event_sink: Callable[[str, str, str, dict[str, Any]], None] | None,
+    checkpointer: Any | None,
+):
     graph = StateGraph(MultiAgentState)
 
     def supervisor(state: MultiAgentState) -> dict[str, Any]:
@@ -1166,13 +1289,28 @@ def _parallel_graph(budget: SharedExecutionBudget):
         budget.add_context({"role": "supervisor", "action": "merge parallel evidence", "worker_count": len(results)})
         return {"worker_results": retry_results}
 
-    graph.add_node("parallel_supervisor", supervisor)
+    graph.add_node("parallel_supervisor", _tracked_node("parallel_supervisor", supervisor, budget, event_sink))
     for role in RESEARCH_ROLES:
-        graph.add_node(f"worker_{role}", worker(role))
-    graph.add_node("merge_worker_evidence", merge)
-    graph.add_node("budget_optimizer", _budget_optimizer_node)
-    graph.add_node("itinerary_assembly", _itinerary_assembly_node)
-    graph.add_node("independent_validation", _independent_validation_node)
+        name = f"worker_{role}"
+        graph.add_node(name, _tracked_node(name, worker(role), budget, event_sink))
+    graph.add_node("merge_worker_evidence", _tracked_node("merge_worker_evidence", merge, budget, event_sink))
+    graph.add_node(
+        "budget_optimizer",
+        _tracked_node("budget_optimizer", lambda state: _budget_optimizer_node(state, budget), budget, event_sink),
+    )
+    graph.add_node(
+        "itinerary_assembly",
+        _tracked_node("itinerary_assembly", lambda state: _itinerary_assembly_node(state, budget), budget, event_sink),
+    )
+    graph.add_node(
+        "independent_validation",
+        _tracked_node(
+            "independent_validation",
+            lambda state: _independent_validation_node(state, budget),
+            budget,
+            event_sink,
+        ),
+    )
     graph.add_edge(START, "parallel_supervisor")
     for role in RESEARCH_ROLES:
         graph.add_edge("parallel_supervisor", f"worker_{role}")
@@ -1181,7 +1319,7 @@ def _parallel_graph(budget: SharedExecutionBudget):
     graph.add_edge("budget_optimizer", "itinerary_assembly")
     graph.add_edge("itinerary_assembly", "independent_validation")
     graph.add_edge("independent_validation", END)
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)
 
 
 def run_multi_agent_pattern(
@@ -1199,11 +1337,19 @@ def run_multi_agent_pattern(
     solver_configuration: SolverConfiguration | None = None,
     live_model_settings: Settings | None = None,
     live_run_id: str | None = None,
+    event_sink: Callable[[str, str, str, dict[str, Any]], None] | None = None,
+    checkpointer: Any | None = None,
+    thread_id: str | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     if pattern not in MULTI_AGENT_PATTERNS:
         raise ValueError(f"Unknown multi-agent pattern: {pattern}")
     if (live_model_settings is None) != (live_run_id is None):
         raise ValueError("Live multi-agent execution requires both settings and a persisted run ID.")
+    if (checkpointer is None) != (thread_id is None):
+        raise ValueError("Checkpointed multi-agent execution requires both a checkpointer and thread ID.")
+    if resume and checkpointer is None:
+        raise ValueError("Multi-agent resume requires the original checkpointer and persisted thread ID.")
     if cancel_check and cancel_check():
         return {
             "status": "cancelled",
@@ -1251,20 +1397,37 @@ def run_multi_agent_pattern(
         SEQUENTIAL_SPECIALISTS: _sequential_graph,
         SUPERVISOR_WORKERS: _supervisor_graph,
         PARALLEL_RESEARCH_WORKERS: _parallel_graph,
-    }[pattern](budget)
+    }[pattern](budget, event_sink, checkpointer)
     initial: MultiAgentState = {
         "pattern": pattern,
         "request": request.model_dump(mode="json"),
         "scenario": scenario or {},
-        "budget": budget,
         "live_agent_evidence": [],
-        "solver_configuration": solver_configuration or SolverConfiguration(),
+        "solver_configuration": {
+            "time_limit_seconds": (solver_configuration or SolverConfiguration()).time_limit_seconds,
+            "workers": (solver_configuration or SolverConfiguration()).workers,
+            "random_seed": (solver_configuration or SolverConfiguration()).random_seed,
+        },
+        "budget_snapshot": budget.snapshot(),
         "worker_results": [],
         "status": "running",
         "failure_reason": None,
     }
     started = time.perf_counter()
-    final = dict(graph.invoke(initial, config={"recursion_limit": 80}))
+    config: dict[str, Any] = {"recursion_limit": 80}
+    if thread_id is not None:
+        config["configurable"] = {"thread_id": thread_id}
+    if resume:
+        checkpoint = graph.get_state(config)
+        snapshot = checkpoint.values.get("budget_snapshot", {}) if checkpoint else {}
+        budget.restore(snapshot)
+        final_value = graph.invoke(Command(resume=True), config=config)
+    else:
+        final_value = graph.invoke(initial, config=config)
+    final = dict(final_value)
+    if final.get("__interrupt__"):
+        final["status"] = "cancelled"
+        final["failure_reason"] = "Cancelled by user at a multi-agent graph boundary."
     elapsed_ms = (time.perf_counter() - started) * 1000
     worker_results = final.get("worker_results", [])
     observations = _flatten_observations(worker_results)
@@ -1300,4 +1463,5 @@ def run_multi_agent_pattern(
         "parallel_efficiency": parallel_efficiency,
         "latency_ms": round(elapsed_ms, 3),
         "data_mode": "SIMULATED_DATA",
+        "budget_snapshot": budget.snapshot(),
     }

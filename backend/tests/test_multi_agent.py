@@ -7,6 +7,7 @@ from datetime import date
 
 import pytest
 from langchain_core.messages import AIMessage
+from langgraph.checkpoint.memory import MemorySaver
 
 from app.agent.multi_agent import (
     AGENT_CONTRACTS,
@@ -303,6 +304,62 @@ def test_cancellation_before_start_does_not_dispatch_workers() -> None:
     assert result["status"] == "cancelled"
     assert result["tool_call_count"] == 0
     assert result["agent_call_count"] == 0
+
+
+def test_product_strategy_is_explicit_and_reflection_is_not_combined_with_multi_agent() -> None:
+    request = _request()
+    assert request.planning_strategy == "SINGLE_AGENT_LANGGRAPH"
+    multi_agent_request = request.model_copy(update={"planning_strategy": SEQUENTIAL_SPECIALISTS})
+    assert multi_agent_request.planning_strategy == SEQUENTIAL_SPECIALISTS
+    with pytest.raises(ValueError, match="Reflection rounds can only be used"):
+        TripRequest.model_validate(
+            {
+                **request.model_dump(mode="json"),
+                "planning_strategy": SEQUENTIAL_SPECIALISTS,
+                "reflection_rounds": 1,
+            }
+        )
+
+
+def test_checkpointed_multi_agent_run_resumes_without_repeating_completed_worker() -> None:
+    cancelled = threading.Event()
+    checkpointer = MemorySaver()
+    events: list[tuple[str, str]] = []
+
+    def event_sink(event_type: str, node: str, _message: str, _data: dict) -> None:
+        events.append((event_type, node))
+        if event_type == "agent.node.completed" and node == "destination_research":
+            cancelled.set()
+
+    paused = run_multi_agent_pattern(
+        SEQUENTIAL_SPECIALISTS,
+        _request(),
+        cancel_check=cancelled.is_set,
+        event_sink=event_sink,
+        checkpointer=checkpointer,
+        thread_id="multi-agent-resume-test",
+    )
+    assert paused["status"] == "cancelled"
+    assert paused["tool_call_count"] == 1
+    assert len(paused["worker_results"]) == 1
+
+    cancelled.clear()
+    resumed = run_multi_agent_pattern(
+        SEQUENTIAL_SPECIALISTS,
+        _request(),
+        cancel_check=cancelled.is_set,
+        event_sink=event_sink,
+        checkpointer=checkpointer,
+        thread_id="multi-agent-resume-test",
+        resume=True,
+    )
+
+    assert resumed["status"] == "completed"
+    assert resumed["tool_call_count"] == 3
+    assert resumed["agent_call_count"] == 6
+    assert len(resumed["worker_results"]) == 3
+    assert sum(event_type == "tool.call" for event_type, _node in events) == 3
+    assert all(item["passed"] for item in resumed["validation_results"])
 
 
 def test_worker_timeout_is_reported_as_failure(monkeypatch: pytest.MonkeyPatch) -> None:

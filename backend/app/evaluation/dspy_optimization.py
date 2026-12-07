@@ -1,11 +1,20 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import threading
-from decimal import Decimal
+from collections.abc import Mapping
 from typing import Any
 
+from app.agent.budget import (
+    conservative_input_token_estimate,
+    mark_model_call_unknown,
+    record_model_response_evidence,
+    reserve_model_call,
+    settle_model_call,
+)
+from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.evaluation.datasets import dataset_sha256, load_dataset
 
 REQUIRED_SPLITS = {"TRAIN", "DEVELOPMENT", "VALIDATION", "HELD_OUT_TEST"}
@@ -80,10 +89,11 @@ def build_dspy_optimization_plan(dataset_version: str = "planning-research-v2") 
         "optimizer": {
             "name": "DSPy GEPA",
             "version": "3.5.0",
-            "max_full_evals_for_minimal_smoke": 1,
+            "max_metric_calls_for_bounded_pilot": 8,
+            "development_valset_size": 3,
             "compile_arguments": {
                 "trainset_split": "TRAIN",
-                "valset_split": "DEVELOPMENT",
+                "valset_split": "DEVELOPMENT_FIXED_PILOT_SUBSET",
                 "validation_split": "FROZEN_COMPARISON_CHECKPOINT_ONLY",
                 "held_out_split": "DO_NOT_USE_UNTIL_CANDIDATE_FROZEN",
             },
@@ -162,6 +172,7 @@ def build_dspy_examples(dataset_version: str, split: str, *, candidate_frozen: b
         expected = {field: request.get(field) for field in EXTRACTION_FIELDS}
         examples.append(
             dspy.Example(
+                scenario_id=scenario["id"],
                 task_goal=request["goal"],
                 expected_constraints_json=json.dumps(expected, ensure_ascii=False, sort_keys=True),
             ).with_inputs("task_goal")
@@ -171,8 +182,15 @@ def build_dspy_examples(dataset_version: str, split: str, *, candidate_frozen: b
     return examples
 
 
-def dspy_constraint_extraction_metric(example: Any, prediction: Any, trace: Any = None) -> float:
-    del trace
+def dspy_constraint_extraction_metric(
+    example: Any,
+    prediction: Any,
+    trace: Any = None,
+    pred_name: str | None = None,
+    pred_trace: Any = None,
+) -> float:
+    """Score exact field recovery and accept DSPy's five-argument GEPA metric contract."""
+    del trace, pred_name, pred_trace
     try:
         expected = json.loads(example.expected_constraints_json)
         actual = json.loads(prediction.constraints_json)
@@ -181,18 +199,21 @@ def dspy_constraint_extraction_metric(example: Any, prediction: Any, trace: Any 
     return sum(actual.get(field) == expected.get(field) for field in EXTRACTION_FIELDS) / len(EXTRACTION_FIELDS)
 
 
-def build_dspy_gepa_optimizer(*, max_metric_calls: int) -> Any:
+def build_dspy_gepa_optimizer(*, max_metric_calls: int, reflection_lm: Any) -> Any:
     """Construct a serial, bounded GEPA optimizer; no compilation occurs here."""
     if max_metric_calls < 1:
         raise ValueError("max_metric_calls must be positive")
+    if reflection_lm is None:
+        raise ValueError("GEPA requires a budget-guarded reflection language model.")
     try:
         import dspy  # type: ignore[import-untyped]
     except ImportError as error:  # pragma: no cover - optional research dependency
         raise RuntimeError("Install the optional DSPy extra to construct a GEPA optimizer.") from error
     return dspy.GEPA(
         metric=dspy_constraint_extraction_metric,
-        max_full_evals=1,
         max_metric_calls=max_metric_calls,
+        reflection_lm=reflection_lm,
+        reflection_minibatch_size=3,
         num_threads=1,
         use_merge=False,
         use_wandb=False,
@@ -201,60 +222,122 @@ def build_dspy_gepa_optimizer(*, max_metric_calls: int) -> Any:
     )
 
 
+def _dspy_provider_configuration(settings: Settings) -> tuple[str, str, str]:
+    """Map supported VoyageMind provider settings to DSPy's OpenAI-compatible client."""
+    if settings.model_provider not in LIVE_MODEL_PROVIDERS:
+        raise ValueError("DSPy research requires a configured live provider.")
+    if settings.model_provider == "DEEPSEEK_API":
+        api_base = settings.api_base or "https://api.deepseek.com"
+        if api_base.rstrip("/") != "https://api.deepseek.com" or not settings.deepseek_api_key:
+            raise ValueError("DSPy DeepSeek mode requires the official API endpoint and configured API key.")
+        return f"openai/{settings.model_name}", settings.deepseek_api_key.get_secret_value(), api_base
+    if settings.model_provider == "OPENAI_COMPATIBLE":
+        if not settings.api_base or not settings.api_key:
+            raise ValueError("DSPy OpenAI-compatible mode requires its configured endpoint and API key.")
+        return f"openai/{settings.model_name}", settings.api_key.get_secret_value(), settings.api_base
+    if settings.model_provider == "LOCAL_MODEL":
+        if not settings.api_base:
+            raise ValueError("DSPy local-model mode requires a configured OpenAI-compatible endpoint.")
+        api_key = settings.api_key.get_secret_value() if settings.api_key else "local-model-no-auth"
+        return f"openai/{settings.model_name}", api_key, settings.api_base
+    raise ValueError(
+        "DSPy currently supports DeepSeek, OpenAI-compatible, and local OpenAI-compatible endpoints."
+    )
+
+
+def _dspy_usage_pair(usage: Any) -> tuple[int, int] | None:
+    if hasattr(usage, "model_dump"):
+        usage = usage.model_dump()
+    if not isinstance(usage, Mapping):
+        return None
+    input_tokens = usage.get("prompt_tokens", usage.get("input_tokens"))
+    output_tokens = usage.get("completion_tokens", usage.get("output_tokens"))
+    if (
+        isinstance(input_tokens, bool)
+        or not isinstance(input_tokens, int)
+        or isinstance(output_tokens, bool)
+        or not isinstance(output_tokens, int)
+        or input_tokens < 0
+        or output_tokens < 0
+    ):
+        return None
+    return input_tokens, output_tokens
+
+
+def _provider_identifier(value: Any, names: tuple[str, ...]) -> str | None:
+    if isinstance(value, Mapping):
+        for name in names:
+            candidate = value.get(name)
+            if isinstance(candidate, str) and candidate.strip():
+                return candidate.strip()[:200]
+        return None
+    for name in names:
+        candidate = getattr(value, name, None)
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip()[:200]
+    return None
+
+
+def _dspy_provider_identifiers(history_entry: Mapping[str, Any]) -> tuple[str | None, str | None]:
+    response = history_entry.get("response")
+    if isinstance(response, list):
+        response = response[0] if response else None
+    request = history_entry.get("request")
+    request_id = _provider_identifier(request, ("_request_id", "request_id"))
+    if request_id is None:
+        request_id = _provider_identifier(response, ("_request_id", "request_id"))
+    response_id = _provider_identifier(response, ("response_id", "id"))
+    return request_id, response_id
+
+
 def build_budget_guarded_dspy_lm(
     *,
-    model: str,
-    api_key: str,
-    api_base: str,
+    run_id: str,
+    settings: Settings,
     max_model_calls: int,
-    cost_budget_usd: Decimal,
-    input_usd_per_million_tokens: Decimal,
-    output_usd_per_million_tokens: Decimal,
-    max_output_tokens: int,
-    input_token_overhead: int = 512,
+    call_kind: str = "dspy_optimization",
 ) -> Any:
-    """Construct a fail-closed LM wrapper that reserves a conservative cost before each request."""
-    if max_model_calls < 1 or input_token_overhead < 0:
-        raise ValueError("Model call, output token, and input overhead limits must be valid positive limits.")
-    if not MIN_REASONING_OUTPUT_TOKENS <= max_output_tokens <= MAX_MODEL_OUTPUT_TOKENS:
-        raise ValueError(
-            "The approved reasoning model requires an output limit between 16000 and 128000 tokens."
-        )
-    if not cost_budget_usd.is_finite() or cost_budget_usd <= 0:
-        raise ValueError("A positive, explicitly authorized cost budget is required.")
-    if not input_usd_per_million_tokens.is_finite() or input_usd_per_million_tokens <= 0:
-        raise ValueError("A positive input token price is required.")
-    if not output_usd_per_million_tokens.is_finite() or output_usd_per_million_tokens <= 0:
-        raise ValueError("A positive output token price is required.")
-    if not api_key.strip() or api_base.rstrip("/") != OFFICIAL_OPENAI_API_BASE:
-        raise ValueError("An explicit API key and the official OpenAI API endpoint are required.")
-    if model != APPROVED_DSPY_MODEL:
-        raise ValueError(f"Only the reviewed model is allowed: {APPROVED_DSPY_MODEL}.")
+    """Build a DSPy LM whose every request uses VoyageMind's durable project ledger."""
+    if max_model_calls < 1:
+        raise ValueError("max_model_calls must be positive.")
+    if not run_id.strip():
+        raise ValueError("A persisted VoyageMind AgentRun ID is required for DSPy accounting.")
+    if not call_kind or len(call_kind) > 80:
+        raise ValueError("call_kind must contain 1 to 80 characters.")
+    if settings.max_output_tokens < 1 or settings.max_output_tokens > MAX_MODEL_OUTPUT_TOKENS:
+        raise ValueError("The configured maximum output token count is outside the supported hard limit.")
+    model, api_key, api_base = _dspy_provider_configuration(settings)
+    if (
+        settings.model_input_usd_per_million_tokens is None
+        or settings.model_output_usd_per_million_tokens is None
+        or not settings.model_pricing_version
+    ):
+        raise ValueError("A versioned provider price card is required by the campaign ledger.")
     try:
-        import dspy  # type: ignore[import-untyped]
+        import dspy  # type: ignore[import-not-found, import-untyped]
     except ImportError as error:  # pragma: no cover - optional research dependency
         raise RuntimeError("Install the optional DSPy extra to configure a language model.") from error
 
     class BudgetGuardedLM(dspy.LM):
         def __init__(self) -> None:
             self._budget_lock = threading.Lock()
+            self._provider_call_lock = threading.Lock()
             self._max_model_calls = max_model_calls
-            self._budget = cost_budget_usd
-            self._input_price = input_usd_per_million_tokens
-            self._output_price = output_usd_per_million_tokens
-            self._max_output_tokens = max_output_tokens
-            self._input_token_overhead = input_token_overhead
             self._model_calls = 0
-            self._reserved_cost = Decimal("0")
+            self._attempt_ids: list[str] = []
+            provider_options: dict[str, Any] = {}
+            if settings.model_provider == "DEEPSEEK_API":
+                provider_options["thinking"] = {"type": "disabled"}
             super().__init__(
                 model=model,
                 model_type="chat",
                 api_key=api_key,
                 api_base=api_base,
                 temperature=0,
-                max_tokens=max_output_tokens,
+                max_tokens=settings.max_output_tokens,
                 num_retries=0,
                 cache=False,
+                **provider_options,
             )
 
         def __call__(
@@ -265,40 +348,111 @@ def build_budget_guarded_dspy_lm(
             rollout_id: Any = None,
             **options: Any,
         ) -> Any:
-            del cache  # The optional disk cache is disabled for these research calls.
+            del cache  # The optional response cache is disabled for all research calls.
             config = getattr(prompt, "config", {}) or {}
-            if not isinstance(config, dict):
+            if not isinstance(config, Mapping):
                 config = getattr(config, "model_dump", lambda: {})() or {}
-            requested_output_tokens = int(
-                options.get("max_tokens") or config.get("max_tokens") or self._max_output_tokens
-            )
-            if requested_output_tokens > self._max_output_tokens:
+            requested_output_tokens = options.get("max_tokens")
+            if requested_output_tokens is None:
+                requested_output_tokens = config.get("max_tokens", settings.max_output_tokens)
+            if isinstance(requested_output_tokens, bool) or not isinstance(requested_output_tokens, int):
+                raise RuntimeError("DSPy output token limit must be an integer.")
+            if not 1 <= requested_output_tokens <= settings.max_output_tokens:
                 raise RuntimeError("DSPy output token request exceeds the configured hard limit.")
             serialized_prompt = json.dumps(
-                {"prompt": prompt, "options": options}, ensure_ascii=False, default=str
-            ).encode("utf-8")
-            input_tokens_upper_bound = len(serialized_prompt) + self._input_token_overhead
-            output_multiplier = max(1, int(options.get("n", config.get("n", 1))))
-            reserved_cost = (
-                Decimal(input_tokens_upper_bound) * self._input_price
-                + Decimal(requested_output_tokens * output_multiplier) * self._output_price
-            ) / Decimal(1_000_000)
+                {"prompt": prompt, "options": options},
+                ensure_ascii=False,
+                sort_keys=True,
+                default=str,
+            )
             with self._budget_lock:
                 if self._model_calls + 1 > self._max_model_calls:
                     raise RuntimeError("DSPy model-call budget exhausted before provider request.")
-                if self._reserved_cost + reserved_cost > self._budget:
-                    raise RuntimeError("DSPy cost budget exhausted before provider request.")
-                self._model_calls += 1
-                self._reserved_cost += reserved_cost
-            return super().__call__(prompt, cache=False, rollout_id=rollout_id, **options)
+                next_call_number = self._model_calls + 1
+                operation_key = hashlib.sha256(
+                    f"{run_id}:{call_kind}:{next_call_number}:{serialized_prompt}".encode("utf-8")
+                ).hexdigest()
+                attempt_id = reserve_model_call(
+                    run_id=run_id,
+                    settings=settings,
+                    call_kind=call_kind,
+                    input_token_estimate=conservative_input_token_estimate(
+                        {"prompt": prompt, "options": options, "output_token_limit": settings.max_output_tokens}
+                    ),
+                    operation_key=operation_key,
+                    experiment_id=settings.budget_batch_id,
+                )
+                self._model_calls = next_call_number
+                self._attempt_ids.append(str(attempt_id))
+            with self._provider_call_lock:
+                try:
+                    response = super().__call__(prompt, cache=False, rollout_id=rollout_id, **options)
+                except Exception:
+                    mark_model_call_unknown(attempt_id, "DSPyProviderCallFailure")
+                    raise RuntimeError(
+                        "DSPy provider call failed; the full conservative reservation remains unknown."
+                    ) from None
+
+                history = getattr(self, "history", [])
+                latest = history[-1] if history and isinstance(history[-1], Mapping) else {}
+                usage = _dspy_usage_pair(latest.get("usage"))
+                provider_request_id, provider_response_id = _dspy_provider_identifiers(latest)
+                try:
+                    evidence = {
+                        "attempt_id": str(attempt_id),
+                        "provider_request_id": provider_request_id,
+                        "provider_response_id": provider_response_id,
+                        "usage_status": "AVAILABLE" if usage is not None else "MISSING",
+                        "input_tokens": usage[0] if usage else None,
+                        "output_tokens": usage[1] if usage else None,
+                        "response_sha256": hashlib.sha256(
+                            json.dumps(
+                                response, ensure_ascii=False, sort_keys=True, default=str
+                            ).encode("utf-8")
+                        ).hexdigest(),
+                    }
+                    _stored, evidence_sha256 = record_model_response_evidence(
+                        attempt_id,
+                        evidence,
+                        provider_request_id=provider_request_id,
+                        provider_response_id=provider_response_id,
+                    )
+                except Exception:
+                    mark_model_call_unknown(
+                        attempt_id,
+                        "DSPyEvidencePersistenceFailure",
+                        provider_request_id=provider_request_id,
+                        provider_response_id=provider_response_id,
+                    )
+                    raise RuntimeError(
+                        "DSPy response evidence could not be persisted; the full reservation remains unknown."
+                    ) from None
+                if usage is None:
+                    mark_model_call_unknown(
+                        attempt_id,
+                        "DSPyProviderUsageUnavailable",
+                        provider_request_id=provider_request_id,
+                        provider_response_id=provider_response_id,
+                        response_evidence_sha256=evidence_sha256,
+                    )
+                else:
+                    settle_model_call(
+                        attempt_id,
+                        usage,
+                        response_evidence_sha256=evidence_sha256,
+                        provider_request_id=provider_request_id,
+                        provider_response_id=provider_response_id,
+                    )
+                return response
 
         def budget_snapshot(self) -> dict[str, Any]:
             with self._budget_lock:
                 return {
                     "model_call_count": self._model_calls,
-                    "reserved_worst_case_cost_usd": str(self._reserved_cost),
-                    "budget_cap_usd": str(self._budget),
-                    "confirmed_billing_usd": "NOT_AVAILABLE_FROM_LOCAL_RESERVATION",
+                    "max_model_calls": self._max_model_calls,
+                    "attempt_ids": list(self._attempt_ids),
+                    "accounting": "VOYAGEMIND_PROJECT_CAMPAIGN_LEDGER",
+                    "confirmed_provider_billing_usd": "NOT_AVAILABLE_FROM_LOCAL_LEDGER",
                 }
 
     return BudgetGuardedLM()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -232,27 +233,295 @@ def test_dspy_example_builder_filters_unscorable_scenarios_and_protects_test_spl
         build_dspy_examples("planning-research-v2", "HELD_OUT_TEST", candidate_frozen=True)
 
 
-def test_dspy_budget_guard_rejects_before_the_provider_call() -> None:
-    pytest.importorskip("dspy")
-    from decimal import Decimal
+def test_dspy_gepa_uses_the_guarded_reflection_lm_and_current_metric_contract() -> None:
+    dspy = pytest.importorskip("dspy")
+    from types import SimpleNamespace
 
-    from app.evaluation.dspy_optimization import build_budget_guarded_dspy_lm
-
-    lm = build_budget_guarded_dspy_lm(
-        model="openai/gpt-5.4-mini-2026-03-17",
-        api_key="test-only-not-a-real-key",
-        api_base="https://api.openai.com/v1",
-        max_model_calls=1,
-        cost_budget_usd=Decimal("0.000000000001"),
-        input_usd_per_million_tokens=Decimal("0.75"),
-        output_usd_per_million_tokens=Decimal("4.50"),
-        max_output_tokens=16_000,
+    from app.evaluation.dspy_optimization import (
+        EXTRACTION_FIELDS,
+        build_dspy_gepa_optimizer,
+        dspy_constraint_extraction_metric,
     )
 
-    with pytest.raises(RuntimeError, match="cost budget exhausted before provider request"):
+    reflection_lm = dspy.LM(
+        model="openai/offline-contract-test",
+        api_key="offline-test-key",
+        api_base="http://127.0.0.1:1",
+        cache=False,
+        num_retries=0,
+    )
+    optimizer = build_dspy_gepa_optimizer(max_metric_calls=8, reflection_lm=reflection_lm)
+
+    assert optimizer.max_metric_calls == 8
+    assert optimizer.reflection_lm is reflection_lm
+    expected = {field: None for field in EXTRACTION_FIELDS}
+    expected["destination"] = "Rotorua"
+    example = SimpleNamespace(expected_constraints_json=json.dumps(expected))
+    prediction = SimpleNamespace(constraints_json=json.dumps(expected))
+    assert dspy_constraint_extraction_metric(example, prediction, None, "predict", {}) == 1.0
+    with pytest.raises(ValueError, match="budget-guarded reflection"):
+        build_dspy_gepa_optimizer(max_metric_calls=8, reflection_lm=None)
+
+
+def test_dspy_execution_requires_an_exact_zero_call_readiness_manifest() -> None:
+    from scripts.run_dspy_optimization import _verify_prepared_artifact
+
+    keys = (
+        "dataset_sha256",
+        "source_git_sha",
+        "provider",
+        "model_identifier",
+        "pricing_version",
+        "input_price_usd_per_million_tokens",
+        "output_price_usd_per_million_tokens",
+        "max_output_tokens",
+        "development_pilot_scenario_ids",
+        "campaign_ledger_run_id",
+        "model_call_limit",
+        "optimizer_model_call_limit",
+        "optimizer_metric_call_limit",
+        "validation_model_call_reserve",
+        "registered_run_budget_cap_usd",
+        "registered_batch_cap_usd",
+        "campaign_authorized_cap_usd",
+        "campaign_used_before_run_usd",
+        "budget_batch_id",
+    )
+    prepared = {key: f"value-{key}" for key in keys}
+    prepared.update(status="READY_TO_RUN", model_calls_made=0)
+    _verify_prepared_artifact(prepared, prepared.copy())
+
+    stale = prepared.copy()
+    stale["source_git_sha"] = "old-source"
+    with pytest.raises(RuntimeError, match="does not match current source"):
+        _verify_prepared_artifact(stale, prepared)
+
+    with pytest.raises(RuntimeError, match="zero-call READY_TO_RUN"):
+        _verify_prepared_artifact(prepared | {"model_calls_made": 1}, prepared)
+
+
+def test_deepseek_balance_preflight_uses_a_conservative_currency_gate_without_persisting_amounts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from app.config.settings import Settings
+    from scripts.run_dspy_optimization import _read_deepseek_balance
+
+    request_calls: list[dict[str, object]] = []
+
+    def fake_get(url, *, headers, timeout):
+        request_calls.append({"url": url, "headers": headers, "timeout": timeout})
+        return SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "is_available": True,
+                "balance_infos": [
+                    {
+                        "currency": "CNY",
+                        "total_balance": "100.00",
+                        "granted_balance": "100.00",
+                        "topped_up_balance": "0.00",
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr("scripts.run_dspy_optimization.httpx.get", fake_get)
+    result = _read_deepseek_balance(
+        Settings(_env_file=None, deepseek_api_key="synthetic-test-key"), Decimal("0.20")
+    )
+
+    assert result["cushion_satisfied"] is True
+    assert result["balance_amount_persisted"] is False
+    assert "balance_infos" not in result
+    assert request_calls[0]["url"] == "https://api.deepseek.com/user/balance"
+    assert request_calls[0]["timeout"] == 10.0
+
+    def insufficient_get(_url, *, headers, timeout):
+        return SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "is_available": True,
+                "balance_infos": [{"currency": "CNY", "total_balance": "1.00"}],
+            },
+        )
+
+    monkeypatch.setattr("scripts.run_dspy_optimization.httpx.get", insufficient_get)
+    with pytest.raises(RuntimeError, match="ACCOUNT_BALANCE_INSUFFICIENT"):
+        _read_deepseek_balance(
+            Settings(_env_file=None, deepseek_api_key="synthetic-test-key"), Decimal("0.20")
+        )
+
+
+def test_deepseek_model_catalog_preflight_checks_only_the_configured_model_and_output_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from app.config.settings import Settings
+    from scripts.run_dspy_optimization import _read_deepseek_model_catalog
+
+    monkeypatch.setattr(
+        "scripts.run_dspy_optimization.httpx.get",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            status_code=200,
+            json=lambda: {
+                "object": "list",
+                "data": [
+                    {
+                        "id": "deepseek-flash",
+                        "context_window": 1_048_576,
+                        "max_output_tokens": 393_216,
+                    }
+                ],
+            },
+        ),
+    )
+    result = _read_deepseek_model_catalog(
+        Settings(
+            _env_file=None,
+            model_provider="DEEPSEEK_API",
+            model_name="deepseek-flash",
+            deepseek_api_key="synthetic-test-key",
+            max_output_tokens=256,
+        )
+    )
+    assert result["model_available"] is True
+    assert result["configured_max_output_tokens"] == 256
+    assert result["context_window"] == 1_048_576
+
+    with pytest.raises(RuntimeError, match="MODEL_CATALOG_MODEL_NOT_FOUND"):
+        _read_deepseek_model_catalog(
+            Settings(
+                _env_file=None,
+                model_provider="DEEPSEEK_API",
+                model_name="retired-model",
+                deepseek_api_key="synthetic-test-key",
+            )
+        )
+
+
+def test_dspy_budget_guard_rejects_before_the_provider_call(monkeypatch) -> None:
+    pytest.importorskip("dspy")
+    from app.agent import budget as budget_module
+    from app.config.settings import Settings
+    from app.evaluation.dspy_optimization import build_budget_guarded_dspy_lm
+
+    reservation_attempts: list[dict[str, object]] = []
+
+    def reject_before_provider(**kwargs):
+        reservation_attempts.append(kwargs)
+        raise budget_module.ModelBudgetError("synthetic campaign ledger cap")
+
+    monkeypatch.setattr("app.evaluation.dspy_optimization.reserve_model_call", reject_before_provider)
+    settings = Settings(
+        model_provider="DEEPSEEK_API",
+        model_name="deepseek-chat",
+        deepseek_api_key="synthetic-not-a-real-key",
+        max_cost_usd="0.05",
+        max_batch_cost_usd="0.10",
+        model_input_usd_per_million_tokens="0.20",
+        model_output_usd_per_million_tokens="0.60",
+        model_pricing_version="synthetic-deepseek-card-v1",
+    )
+
+    lm = build_budget_guarded_dspy_lm(
+        run_id=str(uuid4()),
+        settings=settings,
+        max_model_calls=1,
+    )
+
+    assert lm.model == "openai/deepseek-chat"
+    assert lm.kwargs["thinking"] == {"type": "disabled"}
+    with pytest.raises(RuntimeError, match="synthetic campaign ledger cap"):
         lm("synthetic prompt that cannot fit in the configured budget")
 
     assert lm.budget_snapshot()["model_call_count"] == 0
+    assert len(reservation_attempts) == 1
+
+
+def test_dspy_budget_guard_settles_mocked_usage_and_provider_ids(monkeypatch) -> None:
+    dspy = pytest.importorskip("dspy")
+    from uuid import uuid4
+
+    from app.config.settings import Settings
+    from app.evaluation import dspy_optimization
+
+    attempt_id = uuid4()
+    reservations: list[dict[str, object]] = []
+    evidence_records: list[dict[str, object]] = []
+    settlements: list[dict[str, object]] = []
+
+    monkeypatch.setattr(
+        dspy_optimization,
+        "reserve_model_call",
+        lambda **kwargs: reservations.append(kwargs) or attempt_id,
+    )
+    monkeypatch.setattr(
+        dspy_optimization,
+        "record_model_response_evidence",
+        lambda _attempt_id, evidence, **kwargs: (
+            evidence_records.append({"evidence": evidence, **kwargs}) or evidence,
+            "evidence-sha256",
+        ),
+    )
+    monkeypatch.setattr(
+        dspy_optimization,
+        "settle_model_call",
+        lambda _attempt_id, usage, **kwargs: settlements.append({"usage": usage, **kwargs}),
+    )
+    monkeypatch.setattr(
+        dspy_optimization,
+        "mark_model_call_unknown",
+        lambda *_args, **_kwargs: pytest.fail("Known mocked usage must not be marked unknown."),
+    )
+
+    def offline_lm_call(self, prompt=None, *, cache=None, rollout_id=None, **options):
+        del prompt, cache, rollout_id, options
+        self.history.append(
+            {
+                "usage": {"prompt_tokens": 21, "completion_tokens": 5},
+                "request": {"_request_id": "mock-request-123"},
+                "response": {"id": "mock-response-456"},
+            }
+        )
+        return ["mocked response"]
+
+    monkeypatch.setattr(dspy.LM, "__call__", offline_lm_call)
+    settings = Settings(
+        model_provider="DEEPSEEK_API",
+        model_name="deepseek-flash",
+        deepseek_api_key="offline-test-only",
+        max_cost_usd="0.05",
+        max_batch_cost_usd="0.05",
+        model_input_usd_per_million_tokens="0.30",
+        model_output_usd_per_million_tokens="1.20",
+        model_pricing_version="offline-test-price-card-v1",
+        max_output_tokens=120,
+    )
+    lm = dspy_optimization.build_budget_guarded_dspy_lm(
+        run_id="00000000-0000-0000-0000-000000000123",
+        settings=settings,
+        max_model_calls=1,
+    )
+
+    assert lm("offline contract only") == ["mocked response"]
+    assert len(reservations) == 1
+    assert reservations[0]["call_kind"] == "dspy_optimization"
+    assert len(evidence_records) == 1
+    assert evidence_records[0]["provider_request_id"] == "mock-request-123"
+    assert evidence_records[0]["provider_response_id"] == "mock-response-456"
+    assert settlements == [
+        {
+            "usage": (21, 5),
+            "response_evidence_sha256": "evidence-sha256",
+            "provider_request_id": "mock-request-123",
+            "provider_response_id": "mock-response-456",
+        }
+    ]
+    assert lm.budget_snapshot()["model_call_count"] == 1
 
 
 def test_fixture_dataset_records_recovery_and_non_recovery() -> None:

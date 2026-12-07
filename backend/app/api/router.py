@@ -109,10 +109,14 @@ def _add_revision(session: Session, trip: Trip, request: TripRequest, reason: st
 
 
 def _create_run(session: Session, trip: Trip, background_tasks: BackgroundTasks) -> AgentRun:
+    trip_request = TripRequest.model_validate(trip.request_json)
+    strategy: str = trip_request.planning_strategy
+    if strategy == "SINGLE_AGENT_LANGGRAPH" and trip_request.reflection_rounds:
+        strategy = "REFLECTION"
     run = AgentRun(
         trip_id=trip.id,
         trip_revision=trip.current_revision,
-        strategy="SINGLE_AGENT_LANGGRAPH",
+        strategy=strategy,
         model_provider=settings.model_provider,
         model_name=settings.model_name,
         model_budget_cap_usd=settings.max_cost_usd if settings.model_provider in LIVE_MODEL_PROVIDERS else Decimal("0"),
@@ -128,8 +132,8 @@ def _create_run(session: Session, trip: Trip, background_tasks: BackgroundTasks)
             run_id=run.id,
             event_type="run.queued",
             node="api",
-            message="Run queued for the local LangGraph runtime.",
-            data_json={"trip_revision": trip.current_revision},
+            message="Run queued for the selected VoyageMind agent strategy.",
+            data_json={"trip_revision": trip.current_revision, "strategy": strategy},
         )
     )
     session.commit()
@@ -190,6 +194,48 @@ def health(session: Session = Depends(get_db)) -> dict[str, str]:
 def list_agent_strategies() -> list[dict[str, object]]:
     """Describe executable and planned strategies without implying live validation."""
     return strategy_catalog(settings)
+
+
+@router.post("/research/dspy/runs", status_code=201)
+def create_dspy_research_run(
+    trip_id: UUID,
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Create a queued ledger anchor for DSPy; this endpoint never invokes a model."""
+    if settings.model_provider not in {"DEEPSEEK_API", "OPENAI_COMPATIBLE", "LOCAL_MODEL"}:
+        raise HTTPException(422, detail="DSPy requires a configured DeepSeek, OpenAI-compatible, or local provider.")
+    blockers = live_provider_configuration_blockers(settings)
+    if blockers:
+        raise HTTPException(422, detail={"provider_blockers": blockers})
+    trip = session.get(Trip, trip_id)
+    if trip is None:
+        raise HTTPException(404, detail="Trip not found")
+    run = AgentRun(
+        trip_id=trip.id,
+        trip_revision=trip.current_revision,
+        strategy="DSPY_GEPA_RESEARCH",
+        model_provider=settings.model_provider,
+        model_name=settings.model_name,
+        model_budget_cap_usd=settings.max_cost_usd,
+        budget_batch_id=settings.budget_batch_id,
+        status="queued",
+        tool_call_count=0,
+        cancel_requested=False,
+    )
+    session.add(run)
+    session.flush()
+    session.add(
+        AgentEvent(
+            run_id=run.id,
+            event_type="dspy.research.queued",
+            node="api",
+            message="DSPy research ledger run queued; no provider call has been made.",
+            data_json={"trip_revision": trip.current_revision, "provider": settings.model_provider},
+        )
+    )
+    session.commit()
+    session.refresh(run)
+    return _run_response(run)
 
 
 @router.get("/overview")

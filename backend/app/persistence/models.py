@@ -431,6 +431,12 @@ class EvaluationResult(Base):
 class ExperienceRecord(Base):
     __tablename__ = "learning_experiences"
     __table_args__ = (
+        Index(
+            "ix_learning_experience_category",
+            "dataset_sha256",
+            "task_category",
+            "review_status",
+        ),
         UniqueConstraint(
             "dataset_sha256", "scenario_id", "strategy", name="uq_learning_experience_evidence"
         ),

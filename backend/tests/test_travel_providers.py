@@ -258,7 +258,7 @@ def test_coordinate_and_forecast_bounds_fail_before_network() -> None:
     with pytest.raises(ValueError, match="valid WGS84"):
         registry.weather(91, 174)
     with pytest.raises(ValueError, match="forecast_days"):
-        registry.weather(-36.85, 174.76, forecast_days=8)
+        registry.weather(-36.85, 174.76, forecast_days=17)
 
 
 def test_legacy_model_provider_and_browser_allowlist_validation() -> None:
