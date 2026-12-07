@@ -434,12 +434,45 @@ def test_dspy_budget_guard_rejects_before_the_provider_call(monkeypatch) -> None
     )
 
     assert lm.model == "openai/deepseek-chat"
-    assert lm.kwargs["thinking"] == {"type": "disabled"}
+    assert "thinking" not in lm.kwargs
+    assert lm.kwargs["reasoning_effort"] == "none"
     with pytest.raises(RuntimeError, match="synthetic campaign ledger cap"):
         lm("synthetic prompt that cannot fit in the configured budget")
 
     assert lm.budget_snapshot()["model_call_count"] == 0
     assert len(reservation_attempts) == 1
+
+
+def test_dspy_deepseek_reasoning_parameters_build_offline_without_provider_call() -> None:
+    pytest.importorskip("dspy")
+    from dspy.clients.requests import build_request
+
+    from app.config.settings import Settings
+    from app.evaluation.dspy_optimization import build_budget_guarded_dspy_lm
+
+    settings = Settings(
+        model_provider="DEEPSEEK_API",
+        model_name="deepseek-flash",
+        deepseek_api_key="offline-test-only",
+        max_cost_usd="0.05",
+        max_batch_cost_usd="0.10",
+        model_input_usd_per_million_tokens="0.30",
+        model_output_usd_per_million_tokens="1.20",
+        model_pricing_version="offline-test-price-card-v1",
+        max_output_tokens=120,
+    )
+    lm = build_budget_guarded_dspy_lm(
+        run_id=str(uuid4()),
+        settings=settings,
+        max_model_calls=1,
+    )
+
+    request = build_request(lm, "offline reasoning dialect contract probe")
+
+    assert request.config.reasoning is not None
+    assert request.config.reasoning.is_off
+    assert request.config.max_tokens == 120
+    assert lm.budget_snapshot()["model_call_count"] == 0
 
 
 def test_dspy_budget_guard_settles_mocked_usage_and_provider_ids(monkeypatch) -> None:

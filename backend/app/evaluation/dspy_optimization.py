@@ -327,7 +327,11 @@ def build_budget_guarded_dspy_lm(
             self._attempt_ids: list[str] = []
             provider_options: dict[str, Any] = {}
             if settings.model_provider == "DEEPSEEK_API":
-                provider_options["thinking"] = {"type": "disabled"}
+                # DSPy routes this OpenAI-compatible endpoint through its
+                # canonical OpenAI Chat adapter, which accepts the official
+                # DeepSeek reasoning-effort spelling, not provider-only
+                # `thinking` payloads. `none` disables thinking on DeepSeek.
+                provider_options["reasoning_effort"] = "none"
             super().__init__(
                 model=model,
                 model_type="chat",
