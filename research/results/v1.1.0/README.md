@@ -1,6 +1,6 @@
 # VoyageMind v1.1.0–v2.0 Research Evidence
 
-This folder preserves the authorized real-model Gate A attempts and later research evidence. The initial DeepSeek batches and both AWS Bedrock attempts remain `NO_GO`; a separate bounded DeepSeek Gate A v2 run passed all five registered acceptance checks. Gate B is registered as a six-task pilot. Its initial and JSON-mode executions are retained as `PARTIAL_STOPPED`; adapter and schema-limit amendments document the prospective correction run. Raw results and cumulative usage ledgers are retained below.
+This folder preserves the authorized real-model Gate A attempts and later research evidence. The initial DeepSeek batches and both AWS Bedrock attempts remain `NO_GO`; a separate bounded DeepSeek Gate A v2 run passed all five registered acceptance checks. Gate B completed as a six-task synthetic pilot (20/24 passes). Gate C v1 and its controlled v2 correction retest are preserved separately; the v1 stop-rule deviation and v2 phase-remaining field correction are explicitly documented. The later gates remain represented only where their artifacts state so; no offline result is presented as live-model evidence. Raw results and cumulative usage ledgers are retained below.
 
 | File | Contents |
 | --- | --- |
@@ -18,6 +18,11 @@ This folder preserves the authorized real-model Gate A attempts and later resear
 | `PLANNING_STRATEGY_PILOT_V3_SOLVER_BASELINE_AUDIT.json` | Reproducible CPU-only audit from source commit `75a05122f35a37fae88e20380f7d47a9b18efed0`; SHA-256 `3e8d0bdf057ea81c7c98995e7b2fac3e5ce83eedeabbe0c838c401150544e170`. Reapplies hard-excluded city filtering to all six deterministic arms; both information conditions pass 3/3. Zero model/API calls. |
 | `GATE_B_CORRECTION_AMENDMENT.md` | Versioned JSON Output adapter correction protocol; preserves the initial attempt without changing the original six-task dataset. |
 | `GATE_B_SCHEMA_LIMIT_AMENDMENT.md` | Records the measured summary-length failure and registers the 1,200-character schema correction before the complete V3 run. |
+| `REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json` / `.csv` | Preserved original Gate C live pilot; 12 arms, 30 calls, USD `0.035691`; protocol deviation is described in the correction amendment. |
+| `REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json` / `.csv` | Controlled Gate C correction retest from source commit `1859a2efe5e77f27219f71c44bbcef7d781098b8`; 12 arms, 6/6 success per strategy, 30 identified calls, USD `0.040849`. |
+| `GATE_C_CORRECTION_AMENDMENT.md` / `GATE_C_LEDGER_RECONCILIATION_AMENDMENT.md` | Frozen pre-run correction and historical ledger reconciliation protocols. |
+| `GATE_C_V2_POST_RUN_AUDIT.md` | Outcome, cost comparison, phase-ledger correction and limitations for the immutable v2 result. |
+| `../../../backend/app/evaluation/datasets/react-vs-plan-execute-v2.json` | Registered correction-ret-test dataset; SHA-256 `55234510916c00a505cc228c9ea1c502473a96982fdb828738e064deac066586`. |
 | `../../../backend/app/evaluation/datasets/planning-strategy-pilot-v1.json` | Gate B registered synthetic pilot dataset; six paired tasks, three closed-world and three open-world. SHA-256 `7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833`. |
 | `AWS_LEDGER_RESTORATION.json` | Records the exact restoration of the prior USD `0.005853` AWS `UNKNOWN` attempt from the committed ledger snapshot into the active database before any compatibility retest. |
 | `MODEL_USAGE_LEDGER.json` | Sanitized PostgreSQL snapshot: one `UNKNOWN` attempt, USD `0.005853` held, no reported tokens. |

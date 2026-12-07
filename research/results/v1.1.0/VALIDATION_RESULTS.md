@@ -107,3 +107,19 @@ The 176-test result below includes the new excluded-city baseline regression. Th
 ## Offline deterministic-baseline audit
 
 The audit runner from source `75a05122f35a37fae88e20380f7d47a9b18efed0` verified the V3 result SHA-256 `b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6` and the registered dataset hash before rerunning only the deterministic arms with request-excluded cities filtered. All six corrected solver runs passed, including all three open-world tasks. The audit recorded zero model calls, zero travel API calls, and USD `0` API spend. The original V3 JSON/CSV was not modified or reclassified.
+
+
+## Gate C controlled correction retest
+
+Source commit `1859a2efe5e77f27219f71c44bbcef7d781098b8` froze the Gate C correction runner, dataset and protocol amendments before live execution. The separate v2 artifact completed all 12 arms with 30/30 model calls carrying provider identifiers; no reserved or unknown cost remained. It is a controlled retest on previously exposed tasks, not a new independent sample.
+
+| Check | Result |
+| --- | --- |
+| Focused backend tests | 43 passed |
+| Full backend suite | 184 passed, 3 skipped |
+| Ruff | Passed across backend app, scripts and tests |
+| Mypy | Passed for 50 backend application files and the Gate C runner |
+| Python bytecode compilation | Passed |
+| Live-result secret/hidden-reasoning scan | Passed; no credential, authorization, or hidden-reasoning field was found |
+
+The run used USD `0.040849` estimated DeepSeek API spend. No additional model call was made for validation. Billing remains token-price estimated rather than transaction-statement reconciled. The raw v2 artifact reports USD `0.139151` remaining against its USD `0.18` phase cap because it omits V1's earlier cost; the post-run audit and cumulative ledger correct this to USD `0.103460` without editing the raw file.
