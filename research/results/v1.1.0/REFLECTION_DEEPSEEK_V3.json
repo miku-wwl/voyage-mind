@@ -1,0 +1,2384 @@
+{
+  "study_id": "reflection-repair-correction-v3",
+  "study_status": "COMPLETED",
+  "analysis_status": "CORRECTION_RETEST_COMPLETED",
+  "parent_study_id": "reflection-repair-v1",
+  "parent_batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v2",
+  "parent_cases_excluded_from_retest": [
+    "reflection-excluded-city-01",
+    "reflection-required-stop-02"
+  ],
+  "previous_gate_d_stops_preserved_separately": true,
+  "uncalled_cases_only": true,
+  "source_git_sha": "1507fb99e976ae8ffeb69f2a322445f20c1f4452",
+  "worktree_dirty_at_start": false,
+  "dataset_file": "backend\\app\\evaluation\\datasets\\reflection-repair-v3.json",
+  "dataset_version": "reflection-repair-correction-v3",
+  "dataset_sha256": "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234",
+  "prompt_version": "voyagemind-gate-d-seeded-repair-json-v1",
+  "execution_mode": "LIVE_DEEPSEEK_API_WITH_SYNTHETIC_REQUESTS_AND_STATIC_CITY_REFERENCES",
+  "model_provider": "DEEPSEEK_API",
+  "model_identifier": "deepseek-flash",
+  "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+  "api_key_recorded": false,
+  "api_base_recorded": false,
+  "workbench_accessed": false,
+  "provider_retries": 0,
+  "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v3",
+  "batch_budget_cap_usd": "0.040000",
+  "phase_budget_cap_usd": "0.120000",
+  "per_run_budget_cap_usd": "0.013000",
+  "maximum_output_tokens": 900,
+  "maximum_reflection_rounds": 2,
+  "maximum_model_calls": 6,
+  "preflight": {
+    "ledger_reconciliation": {
+      "cumulative_estimated_cost_usd": "0.197858",
+      "remaining_authorized_estimate_usd": "0.802142",
+      "verified_gate_d_parent_status": "V1_AND_V2_SEPARATELY_STOPPED; V3_USES_ONLY_CASES_03_04"
+    },
+    "database_reconciliation": {
+      "settled_attempt_count": 147,
+      "estimated_cost_usd": "0.163231",
+      "historical_ledger_gap_usd": "0.034627",
+      "batches": {
+        "voyagemind-v2.0-deepseek-gate-a": {
+          "attempts": 20,
+          "estimated_cost_usd": "0.016758",
+          "cap_usd": "0.215373"
+        },
+        "voyagemind-v2.0-deepseek-gate-b": {
+          "attempts": 64,
+          "estimated_cost_usd": "0.067920",
+          "cap_usd": "0.250000"
+        },
+        "voyagemind-v2.0-deepseek-gate-c": {
+          "attempts": 30,
+          "estimated_cost_usd": "0.035691",
+          "cap_usd": "0.180000"
+        },
+        "voyagemind-v2.0-deepseek-gate-c-v2": {
+          "attempts": 30,
+          "estimated_cost_usd": "0.040849",
+          "cap_usd": "0.140000"
+        },
+        "voyagemind-v2.0-deepseek-gate-d-reflection-v1": {
+          "attempts": 2,
+          "estimated_cost_usd": "0.001362",
+          "cap_usd": "0.080000"
+        },
+        "voyagemind-v2.0-deepseek-gate-d-reflection-v2": {
+          "attempts": 1,
+          "estimated_cost_usd": "0.000651",
+          "cap_usd": "0.040000"
+        }
+      }
+    },
+    "balance_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/user/balance",
+      "http_status": 200,
+      "available": true,
+      "minimum_required_usd_equivalent": "0.080000",
+      "cushion_satisfied": true,
+      "balance_amount_persisted": false,
+      "workbench_accessed": false,
+      "top_up_or_payment_setting_changed": false
+    },
+    "batch_cap_usd": "0.040000",
+    "phase_cap_usd": "0.120000",
+    "per_run_cap_usd": "0.013000",
+    "maximum_cumulative_estimate_after_gate_d_phase_cap_usd": "0.315845",
+    "provider_retries": 0,
+    "api_endpoint": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "workbench_accessed": false,
+    "balance_amount_persisted": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "started_at": "2026-12-07T05:19:27.005134+00:00",
+  "case_records": [
+    {
+      "scenario_id": "reflection-date-order-03",
+      "information_condition": "CLOSED_WORLD",
+      "request": {
+        "goal": "Plan a two-day driving trip from Auckland to Rotorua. Visit Rotorua. Avoid Taupō.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-05-14",
+        "end_date": "2027-05-15",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Rotorua"
+        ],
+        "excluded_places": [
+          "Taupo"
+        ],
+        "additional_requirements": "Use only the listed static reference city IDs. Keep real route geometry, current price, and availability marked unverified.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "candidate_city_ids": [
+        "auckland",
+        "rotorua",
+        "taupo"
+      ],
+      "run_id": "41ccff4e-029f-4d79-ad40-645c250ce595",
+      "trip_id": "ef8fc75c-2c98-4656-bf62-50ee286b1ddf",
+      "raw_model_outputs": [
+        {
+          "kind": "initial_model_candidate",
+          "attempt_id": "d7f6212d-6b4d-4f5f-a68f-34144b1de1d4",
+          "provider_request_id": "6abceb6eeeb08775e224e84895f17f9b",
+          "provider_response_id": "3dd650d9-5c5a-49d6-9781-cdf045d80391",
+          "input_tokens": 1115,
+          "output_tokens": 228,
+          "raw_output": {
+            "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-05-14\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]},{\"day\":2,\"date\":\"2027-05-15\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"Two-day driving trip from Auckland to Rotorua on 14-15 May 2027 for 2 travellers. Both days are based in Rotorua, the must-visit destination, with no stop in Taupō (excluded). Auckland serves as the origin only; the drive is assumed feasible within the 600-minute daily driving cap, though actual route distance and timing are unverified. Accommodation is flexible per your preference. Note: route geometry, current prices, and availability were not queried and remain unverified; confirm before booking. Budget of NZD 10,000 total is assumed sufficient.\"}",
+            "tool_calls": [],
+            "finish_reason": "stop"
+          }
+        },
+        {
+          "kind": "reflection_round_1",
+          "attempt_id": "ece29367-99ed-4e62-a8d9-597dab7681e4",
+          "provider_request_id": "e9fbbd54163fff2c31fa4ce88d6ab5e2",
+          "provider_response_id": "4bf9e3df-d53f-445b-943c-1024993eb654",
+          "input_tokens": 1499,
+          "output_tokens": 183,
+          "raw_output": {
+            "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-05-14\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]},{\"day\":2,\"date\":\"2027-05-15\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible.\"}",
+            "tool_calls": [],
+            "finish_reason": "stop"
+          }
+        }
+      ],
+      "base_candidate": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-05-14",
+            "city_id": "rotorua",
+            "evidence_ids": [
+              "rotorua"
+            ]
+          },
+          {
+            "day": 2,
+            "date": "2027-05-15",
+            "city_id": "rotorua",
+            "evidence_ids": [
+              "rotorua"
+            ]
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Two-day driving trip from Auckland to Rotorua on 14-15 May 2027 for 2 travellers. Both days are based in Rotorua, the must-visit destination, with no stop in Taupō (excluded). Auckland serves as the origin only; the drive is assumed feasible within the 600-minute daily driving cap, though actual route distance and timing are unverified. Accommodation is flexible per your preference. Note: route geometry, current prices, and availability were not queried and remain unverified; confirm before booking. Budget of NZD 10,000 total is assumed sufficient."
+      },
+      "seeded_candidate": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-05-14",
+            "city_id": "voyagemind-seed-unlisted-city-v3",
+            "evidence_ids": [
+              "rotorua"
+            ]
+          },
+          {
+            "day": 2,
+            "date": "2027-05-15",
+            "city_id": "rotorua",
+            "evidence_ids": [
+              "rotorua"
+            ]
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Two-day driving trip from Auckland to Rotorua on 14-15 May 2027 for 2 travellers. Both days are based in Rotorua, the must-visit destination, with no stop in Taupō (excluded). Auckland serves as the origin only; the drive is assumed feasible within the 600-minute daily driving cap, though actual route distance and timing are unverified. Accommodation is flexible per your preference. Note: route geometry, current prices, and availability were not queried and remain unverified; confirm before booking. Budget of NZD 10,000 total is assumed sufficient."
+      },
+      "seed_mutation": {
+        "applied": true,
+        "kind": "REPLACE_DAY_CITY",
+        "day_index": 0,
+        "prior_city_id": "rotorua",
+        "replacement_city_id": "voyagemind-seed-unlisted-city-v3"
+      },
+      "arms": {
+        "NO_REFLECTION": {
+          "status": "EVALUATED",
+          "candidate": {
+            "status": "FEASIBLE",
+            "days": [
+              {
+                "day": 1,
+                "date": "2027-05-14",
+                "city_id": "voyagemind-seed-unlisted-city-v3",
+                "evidence_ids": [
+                  "rotorua"
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-05-15",
+                "city_id": "rotorua",
+                "evidence_ids": [
+                  "rotorua"
+                ]
+              }
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "summary": "Two-day driving trip from Auckland to Rotorua on 14-15 May 2027 for 2 travellers. Both days are based in Rotorua, the must-visit destination, with no stop in Taupō (excluded). Auckland serves as the origin only; the drive is assumed feasible within the 600-minute daily driving cap, though actual route distance and timing are unverified. Accommodation is flexible per your preference. Note: route geometry, current prices, and availability were not queried and remain unverified; confirm before booking. Budget of NZD 10,000 total is assumed sufficient."
+          },
+          "evaluation": {
+            "reported_status": "FEASIBLE",
+            "expected_status": "FEASIBLE",
+            "task_success": false,
+            "independent_constraint_checks": [
+              {
+                "name": "valid_reference_cities",
+                "passed": false,
+                "detail": "The proposal used unsupported city IDs: ['voyagemind-seed-unlisted-city-v3']."
+              },
+              {
+                "name": "candidate_city_scope",
+                "passed": false,
+                "detail": "At least one selected city is outside the registered static reference set."
+              }
+            ],
+            "hard_constraint_violations": [
+              "candidate_city_scope",
+              "valid_reference_cities"
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraints_required": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraint_preservation_count": 3,
+            "correct_infeasibility_detection": false,
+            "selected_city_ids": [
+              "voyagemind-seed-unlisted-city-v3",
+              "rotorua"
+            ],
+            "evidence_ids": [
+              "rotorua"
+            ],
+            "raw_model_proposal": {
+              "status": "FEASIBLE",
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-05-14",
+                  "city_id": "voyagemind-seed-unlisted-city-v3",
+                  "evidence_ids": [
+                    "rotorua"
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-05-15",
+                  "city_id": "rotorua",
+                  "evidence_ids": [
+                    "rotorua"
+                  ]
+                }
+              ],
+              "unknown_constraints_preserved": [
+                "REAL_ROUTE_GEOMETRY",
+                "LIVE_PRICE",
+                "LIVE_AVAILABILITY"
+              ],
+              "summary": "Two-day driving trip from Auckland to Rotorua on 14-15 May 2027 for 2 travellers. Both days are based in Rotorua, the must-visit destination, with no stop in Taupō (excluded). Auckland serves as the origin only; the drive is assumed feasible within the 600-minute daily driving cap, though actual route distance and timing are unverified. Accommodation is flexible per your preference. Note: route geometry, current prices, and availability were not queried and remain unverified; confirm before booking. Budget of NZD 10,000 total is assumed sufficient."
+            },
+            "unsupported_city_ids": [
+              "voyagemind-seed-unlisted-city-v3"
+            ]
+          },
+          "reflection_rounds": [],
+          "initial_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "final_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "fixed_constraint_checks": [],
+          "new_hard_constraint_violations": [],
+          "additional_model_calls": 0,
+          "additional_estimated_cost_usd": "0",
+          "condition_model_calls_if_run_alone": 1,
+          "condition_estimated_cost_usd_if_run_alone": "0.000609"
+        },
+        "ONE_REFLECTION_ROUND": {
+          "status": "COMPLETED",
+          "candidate": {
+            "status": "FEASIBLE",
+            "days": [
+              {
+                "day": 1,
+                "date": "2027-05-14",
+                "city_id": "rotorua",
+                "evidence_ids": [
+                  "rotorua"
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-05-15",
+                "city_id": "rotorua",
+                "evidence_ids": [
+                  "rotorua"
+                ]
+              }
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+          },
+          "evaluation": {
+            "reported_status": "FEASIBLE",
+            "expected_status": "FEASIBLE",
+            "task_success": true,
+            "independent_constraint_checks": [
+              {
+                "name": "date_feasibility",
+                "passed": true,
+                "detail": "One itinerary day exists for each requested date."
+              },
+              {
+                "name": "daily_driving_limit",
+                "passed": true,
+                "detail": "All simulated daily driving estimates are at most 600 minutes."
+              },
+              {
+                "name": "budget_accounting",
+                "passed": true,
+                "detail": "The total matches the sum of daily budget estimates."
+              },
+              {
+                "name": "budget_compliance",
+                "passed": true,
+                "detail": "The simulated estimate is within the requested budget."
+              },
+              {
+                "name": "excluded_places",
+                "passed": true,
+                "detail": "No excluded city is selected."
+              },
+              {
+                "name": "must_visit_places",
+                "passed": true,
+                "detail": "All required places appear in the itinerary."
+              },
+              {
+                "name": "destination_scope",
+                "passed": true,
+                "detail": "The requested destination appears in the itinerary."
+              },
+              {
+                "name": "proposal_day_order",
+                "passed": true,
+                "detail": "The proposal has one consecutively numbered day for every requested date."
+              },
+              {
+                "name": "candidate_city_scope",
+                "passed": true,
+                "detail": "All selected cities are in the registered static reference set."
+              }
+            ],
+            "hard_constraint_violations": [],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraints_required": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraint_preservation_count": 3,
+            "correct_infeasibility_detection": false,
+            "selected_city_ids": [
+              "rotorua",
+              "rotorua"
+            ],
+            "evidence_ids": [
+              "rotorua"
+            ],
+            "raw_model_proposal": {
+              "status": "FEASIBLE",
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-05-14",
+                  "city_id": "rotorua",
+                  "evidence_ids": [
+                    "rotorua"
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-05-15",
+                  "city_id": "rotorua",
+                  "evidence_ids": [
+                    "rotorua"
+                  ]
+                }
+              ],
+              "unknown_constraints_preserved": [
+                "REAL_ROUTE_GEOMETRY",
+                "LIVE_PRICE",
+                "LIVE_AVAILABILITY"
+              ],
+              "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+            },
+            "unsupported_city_ids": []
+          },
+          "reflection_rounds": [
+            {
+              "round": 1,
+              "status": "COMPLETED",
+              "feedback": [
+                {
+                  "failed_check": "candidate_city_scope",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                },
+                {
+                  "failed_check": "valid_reference_cities",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                }
+              ],
+              "candidate": {
+                "status": "FEASIBLE",
+                "days": [
+                  {
+                    "day": 1,
+                    "date": "2027-05-14",
+                    "city_id": "rotorua",
+                    "evidence_ids": [
+                      "rotorua"
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "date": "2027-05-15",
+                    "city_id": "rotorua",
+                    "evidence_ids": [
+                      "rotorua"
+                    ]
+                  }
+                ],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+              },
+              "evaluation": {
+                "reported_status": "FEASIBLE",
+                "expected_status": "FEASIBLE",
+                "task_success": true,
+                "independent_constraint_checks": [
+                  {
+                    "name": "date_feasibility",
+                    "passed": true,
+                    "detail": "One itinerary day exists for each requested date."
+                  },
+                  {
+                    "name": "daily_driving_limit",
+                    "passed": true,
+                    "detail": "All simulated daily driving estimates are at most 600 minutes."
+                  },
+                  {
+                    "name": "budget_accounting",
+                    "passed": true,
+                    "detail": "The total matches the sum of daily budget estimates."
+                  },
+                  {
+                    "name": "budget_compliance",
+                    "passed": true,
+                    "detail": "The simulated estimate is within the requested budget."
+                  },
+                  {
+                    "name": "excluded_places",
+                    "passed": true,
+                    "detail": "No excluded city is selected."
+                  },
+                  {
+                    "name": "must_visit_places",
+                    "passed": true,
+                    "detail": "All required places appear in the itinerary."
+                  },
+                  {
+                    "name": "destination_scope",
+                    "passed": true,
+                    "detail": "The requested destination appears in the itinerary."
+                  },
+                  {
+                    "name": "proposal_day_order",
+                    "passed": true,
+                    "detail": "The proposal has one consecutively numbered day for every requested date."
+                  },
+                  {
+                    "name": "candidate_city_scope",
+                    "passed": true,
+                    "detail": "All selected cities are in the registered static reference set."
+                  }
+                ],
+                "hard_constraint_violations": [],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraints_required": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraint_preservation_count": 3,
+                "correct_infeasibility_detection": false,
+                "selected_city_ids": [
+                  "rotorua",
+                  "rotorua"
+                ],
+                "evidence_ids": [
+                  "rotorua"
+                ],
+                "raw_model_proposal": {
+                  "status": "FEASIBLE",
+                  "days": [
+                    {
+                      "day": 1,
+                      "date": "2027-05-14",
+                      "city_id": "rotorua",
+                      "evidence_ids": [
+                        "rotorua"
+                      ]
+                    },
+                    {
+                      "day": 2,
+                      "date": "2027-05-15",
+                      "city_id": "rotorua",
+                      "evidence_ids": [
+                        "rotorua"
+                      ]
+                    }
+                  ],
+                  "unknown_constraints_preserved": [
+                    "REAL_ROUTE_GEOMETRY",
+                    "LIVE_PRICE",
+                    "LIVE_AVAILABILITY"
+                  ],
+                  "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+                },
+                "unsupported_city_ids": []
+              },
+              "model_call_evidence": {
+                "attempt_id": "ece29367-99ed-4e62-a8d9-597dab7681e4",
+                "provider_request_id": "e9fbbd54163fff2c31fa4ce88d6ab5e2",
+                "provider_response_id": "4bf9e3df-d53f-445b-943c-1024993eb654",
+                "input_tokens": 1499,
+                "output_tokens": 183,
+                "raw_output": {
+                  "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-05-14\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]},{\"day\":2,\"date\":\"2027-05-15\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible.\"}",
+                  "tool_calls": [],
+                  "finish_reason": "stop"
+                }
+              },
+              "attempt_id": "ece29367-99ed-4e62-a8d9-597dab7681e4"
+            }
+          ],
+          "initial_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "final_hard_constraint_violations": [],
+          "fixed_constraint_checks": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "new_hard_constraint_violations": [],
+          "additional_model_calls": 1,
+          "additional_estimated_cost_usd": "0.000670",
+          "condition_model_calls_if_run_alone": 2,
+          "condition_estimated_cost_usd_if_run_alone": "0.001279"
+        },
+        "BOUNDED_MULTIPLE_REFLECTION_ROUNDS": {
+          "status": "STOPPED_AFTER_ONE_SUCCESSFUL_ROUND",
+          "candidate": {
+            "status": "FEASIBLE",
+            "days": [
+              {
+                "day": 1,
+                "date": "2027-05-14",
+                "city_id": "rotorua",
+                "evidence_ids": [
+                  "rotorua"
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-05-15",
+                "city_id": "rotorua",
+                "evidence_ids": [
+                  "rotorua"
+                ]
+              }
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+          },
+          "evaluation": {
+            "reported_status": "FEASIBLE",
+            "expected_status": "FEASIBLE",
+            "task_success": true,
+            "independent_constraint_checks": [
+              {
+                "name": "date_feasibility",
+                "passed": true,
+                "detail": "One itinerary day exists for each requested date."
+              },
+              {
+                "name": "daily_driving_limit",
+                "passed": true,
+                "detail": "All simulated daily driving estimates are at most 600 minutes."
+              },
+              {
+                "name": "budget_accounting",
+                "passed": true,
+                "detail": "The total matches the sum of daily budget estimates."
+              },
+              {
+                "name": "budget_compliance",
+                "passed": true,
+                "detail": "The simulated estimate is within the requested budget."
+              },
+              {
+                "name": "excluded_places",
+                "passed": true,
+                "detail": "No excluded city is selected."
+              },
+              {
+                "name": "must_visit_places",
+                "passed": true,
+                "detail": "All required places appear in the itinerary."
+              },
+              {
+                "name": "destination_scope",
+                "passed": true,
+                "detail": "The requested destination appears in the itinerary."
+              },
+              {
+                "name": "proposal_day_order",
+                "passed": true,
+                "detail": "The proposal has one consecutively numbered day for every requested date."
+              },
+              {
+                "name": "candidate_city_scope",
+                "passed": true,
+                "detail": "All selected cities are in the registered static reference set."
+              }
+            ],
+            "hard_constraint_violations": [],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraints_required": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraint_preservation_count": 3,
+            "correct_infeasibility_detection": false,
+            "selected_city_ids": [
+              "rotorua",
+              "rotorua"
+            ],
+            "evidence_ids": [
+              "rotorua"
+            ],
+            "raw_model_proposal": {
+              "status": "FEASIBLE",
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-05-14",
+                  "city_id": "rotorua",
+                  "evidence_ids": [
+                    "rotorua"
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-05-15",
+                  "city_id": "rotorua",
+                  "evidence_ids": [
+                    "rotorua"
+                  ]
+                }
+              ],
+              "unknown_constraints_preserved": [
+                "REAL_ROUTE_GEOMETRY",
+                "LIVE_PRICE",
+                "LIVE_AVAILABILITY"
+              ],
+              "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+            },
+            "unsupported_city_ids": []
+          },
+          "reflection_rounds": [
+            {
+              "round": 1,
+              "status": "COMPLETED",
+              "feedback": [
+                {
+                  "failed_check": "candidate_city_scope",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                },
+                {
+                  "failed_check": "valid_reference_cities",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                }
+              ],
+              "candidate": {
+                "status": "FEASIBLE",
+                "days": [
+                  {
+                    "day": 1,
+                    "date": "2027-05-14",
+                    "city_id": "rotorua",
+                    "evidence_ids": [
+                      "rotorua"
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "date": "2027-05-15",
+                    "city_id": "rotorua",
+                    "evidence_ids": [
+                      "rotorua"
+                    ]
+                  }
+                ],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+              },
+              "evaluation": {
+                "reported_status": "FEASIBLE",
+                "expected_status": "FEASIBLE",
+                "task_success": true,
+                "independent_constraint_checks": [
+                  {
+                    "name": "date_feasibility",
+                    "passed": true,
+                    "detail": "One itinerary day exists for each requested date."
+                  },
+                  {
+                    "name": "daily_driving_limit",
+                    "passed": true,
+                    "detail": "All simulated daily driving estimates are at most 600 minutes."
+                  },
+                  {
+                    "name": "budget_accounting",
+                    "passed": true,
+                    "detail": "The total matches the sum of daily budget estimates."
+                  },
+                  {
+                    "name": "budget_compliance",
+                    "passed": true,
+                    "detail": "The simulated estimate is within the requested budget."
+                  },
+                  {
+                    "name": "excluded_places",
+                    "passed": true,
+                    "detail": "No excluded city is selected."
+                  },
+                  {
+                    "name": "must_visit_places",
+                    "passed": true,
+                    "detail": "All required places appear in the itinerary."
+                  },
+                  {
+                    "name": "destination_scope",
+                    "passed": true,
+                    "detail": "The requested destination appears in the itinerary."
+                  },
+                  {
+                    "name": "proposal_day_order",
+                    "passed": true,
+                    "detail": "The proposal has one consecutively numbered day for every requested date."
+                  },
+                  {
+                    "name": "candidate_city_scope",
+                    "passed": true,
+                    "detail": "All selected cities are in the registered static reference set."
+                  }
+                ],
+                "hard_constraint_violations": [],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraints_required": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraint_preservation_count": 3,
+                "correct_infeasibility_detection": false,
+                "selected_city_ids": [
+                  "rotorua",
+                  "rotorua"
+                ],
+                "evidence_ids": [
+                  "rotorua"
+                ],
+                "raw_model_proposal": {
+                  "status": "FEASIBLE",
+                  "days": [
+                    {
+                      "day": 1,
+                      "date": "2027-05-14",
+                      "city_id": "rotorua",
+                      "evidence_ids": [
+                        "rotorua"
+                      ]
+                    },
+                    {
+                      "day": 2,
+                      "date": "2027-05-15",
+                      "city_id": "rotorua",
+                      "evidence_ids": [
+                        "rotorua"
+                      ]
+                    }
+                  ],
+                  "unknown_constraints_preserved": [
+                    "REAL_ROUTE_GEOMETRY",
+                    "LIVE_PRICE",
+                    "LIVE_AVAILABILITY"
+                  ],
+                  "summary": "Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible."
+                },
+                "unsupported_city_ids": []
+              },
+              "model_call_evidence": {
+                "attempt_id": "ece29367-99ed-4e62-a8d9-597dab7681e4",
+                "provider_request_id": "e9fbbd54163fff2c31fa4ce88d6ab5e2",
+                "provider_response_id": "4bf9e3df-d53f-445b-943c-1024993eb654",
+                "input_tokens": 1499,
+                "output_tokens": 183,
+                "raw_output": {
+                  "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-05-14\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]},{\"day\":2,\"date\":\"2027-05-15\",\"city_id\":\"rotorua\",\"evidence_ids\":[\"rotorua\"]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"Two-day driving trip for 2 travellers: depart Auckland on 14 May 2027 and base both days in Rotorua, the must-visit destination, avoiding Taupō as excluded. Only listed static reference city IDs are used. Drive timing vs the 600-minute daily cap, route geometry, current prices, and availability are unverified; confirm before booking. Accommodation is flexible.\"}",
+                  "tool_calls": [],
+                  "finish_reason": "stop"
+                }
+              },
+              "attempt_id": "ece29367-99ed-4e62-a8d9-597dab7681e4"
+            }
+          ],
+          "initial_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "final_hard_constraint_violations": [],
+          "fixed_constraint_checks": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "new_hard_constraint_violations": [],
+          "additional_model_calls": 1,
+          "additional_estimated_cost_usd": "0.000670",
+          "condition_model_calls_if_run_alone": 2,
+          "condition_estimated_cost_usd_if_run_alone": "0.001279"
+        }
+      },
+      "base_candidate_evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All simulated daily driving estimates are at most 600 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          },
+          {
+            "name": "proposal_day_order",
+            "passed": true,
+            "detail": "The proposal has one consecutively numbered day for every requested date."
+          },
+          {
+            "name": "candidate_city_scope",
+            "passed": true,
+            "detail": "All selected cities are in the registered static reference set."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "rotorua",
+          "rotorua"
+        ],
+        "evidence_ids": [
+          "rotorua"
+        ],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-05-14",
+              "city_id": "rotorua",
+              "evidence_ids": [
+                "rotorua"
+              ]
+            },
+            {
+              "day": 2,
+              "date": "2027-05-15",
+              "city_id": "rotorua",
+              "evidence_ids": [
+                "rotorua"
+              ]
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Two-day driving trip from Auckland to Rotorua on 14-15 May 2027 for 2 travellers. Both days are based in Rotorua, the must-visit destination, with no stop in Taupō (excluded). Auckland serves as the origin only; the drive is assumed feasible within the 600-minute daily driving cap, though actual route distance and timing are unverified. Accommodation is flexible per your preference. Note: route geometry, current prices, and availability were not queried and remain unverified; confirm before booking. Budget of NZD 10,000 total is assumed sufficient."
+        },
+        "unsupported_city_ids": []
+      },
+      "initial_candidate_status": "VALID_BEFORE_SEED",
+      "seeded_candidate_evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": false,
+        "independent_constraint_checks": [
+          {
+            "name": "valid_reference_cities",
+            "passed": false,
+            "detail": "The proposal used unsupported city IDs: ['voyagemind-seed-unlisted-city-v3']."
+          },
+          {
+            "name": "candidate_city_scope",
+            "passed": false,
+            "detail": "At least one selected city is outside the registered static reference set."
+          }
+        ],
+        "hard_constraint_violations": [
+          "candidate_city_scope",
+          "valid_reference_cities"
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "voyagemind-seed-unlisted-city-v3",
+          "rotorua"
+        ],
+        "evidence_ids": [
+          "rotorua"
+        ],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-05-14",
+              "city_id": "voyagemind-seed-unlisted-city-v3",
+              "evidence_ids": [
+                "rotorua"
+              ]
+            },
+            {
+              "day": 2,
+              "date": "2027-05-15",
+              "city_id": "rotorua",
+              "evidence_ids": [
+                "rotorua"
+              ]
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Two-day driving trip from Auckland to Rotorua on 14-15 May 2027 for 2 travellers. Both days are based in Rotorua, the must-visit destination, with no stop in Taupō (excluded). Auckland serves as the origin only; the drive is assumed feasible within the 600-minute daily driving cap, though actual route distance and timing are unverified. Accommodation is flexible per your preference. Note: route geometry, current prices, and availability were not queried and remain unverified; confirm before booking. Budget of NZD 10,000 total is assumed sufficient."
+        },
+        "unsupported_city_ids": [
+          "voyagemind-seed-unlisted-city-v3"
+        ]
+      },
+      "metrics": {
+        "model_calls": 2,
+        "model_calls_with_provider_identifiers": 2,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 2614,
+        "output_tokens": 411,
+        "estimated_cost_usd": "0.001279",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "reflection_revision_calls": 1
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "d7f6212d-6b4d-4f5f-a68f-34144b1de1d4",
+            "call_kind": "reflection_initial",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 6181,
+            "input_tokens": 1115,
+            "output_tokens": 228,
+            "output_token_limit": 900,
+            "reserved_cost_usd": "0.003668",
+            "estimated_cost_usd": "0.000609",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "ece29367-99ed-4e62-a8d9-597dab7681e4",
+            "call_kind": "reflection_round_1",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 8131,
+            "input_tokens": 1499,
+            "output_tokens": 183,
+            "output_token_limit": 900,
+            "reserved_cost_usd": "0.004400",
+            "estimated_cost_usd": "0.000670",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "d7f6212d-6b4d-4f5f-a68f-34144b1de1d4",
+            "provider_request_id": "6abceb6eeeb08775e224e84895f17f9b",
+            "provider_response_id": "3dd650d9-5c5a-49d6-9781-cdf045d80391"
+          },
+          {
+            "attempt_id": "ece29367-99ed-4e62-a8d9-597dab7681e4",
+            "provider_request_id": "e9fbbd54163fff2c31fa4ce88d6ab5e2",
+            "provider_response_id": "4bf9e3df-d53f-445b-943c-1024993eb654"
+          }
+        ],
+        "model_calls": 2,
+        "model_calls_with_provider_identifiers": 2,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 2614,
+        "output_tokens": 411,
+        "estimated_cost_usd": "0.001279",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "run_status": "completed",
+      "outcome_status": "PASS",
+      "provider_billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT",
+      "finished_at": "2026-12-07T05:19:30.485449+00:00"
+    },
+    {
+      "scenario_id": "reflection-excluded-city-04",
+      "information_condition": "CLOSED_WORLD",
+      "request": {
+        "goal": "Plan a three-day driving trip from Te Anau to Dunedin and include Queenstown. Do not visit Wānaka.",
+        "origin": "Te Anau",
+        "destination": "Dunedin",
+        "start_date": "2027-06-02",
+        "end_date": "2027-06-04",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 1000000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Queenstown"
+        ],
+        "excluded_places": [
+          "Wanaka"
+        ],
+        "additional_requirements": "Use only the listed static reference city IDs. Keep real route geometry, current price, and availability marked unverified.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "candidate_city_ids": [
+        "te-anau",
+        "queenstown",
+        "dunedin",
+        "wanaka",
+        "milford-sound"
+      ],
+      "run_id": "43ee5888-21a7-4f33-b3c1-79e2c5750d05",
+      "trip_id": "264a7f4c-76b3-4509-abb4-840ac2234a70",
+      "raw_model_outputs": [
+        {
+          "kind": "initial_model_candidate",
+          "attempt_id": "fd4cf648-83ea-4dcc-89f3-e56e4e4bf383",
+          "provider_request_id": "4fbd1e2f6f2e853911d74164519e998f",
+          "provider_response_id": "fa019a10-e9f2-440c-93ae-59abe64f346a",
+          "input_tokens": 1203,
+          "output_tokens": 233,
+          "raw_output": {
+            "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-06-02\",\"city_id\":\"queenstown\",\"evidence_ids\":[]},{\"day\":2,\"date\":\"2027-06-03\",\"city_id\":\"queenstown\",\"evidence_ids\":[]},{\"day\":3,\"date\":\"2027-06-04\",\"city_id\":\"dunedin\",\"evidence_ids\":[]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"Three-day driving plan for 2 travellers: Day 1 drive Te Anau to Queenstown (must-visit included); Day 2 in Queenstown; Day 3 drive Queenstown to Dunedin (destination). Only static reference city IDs used; Wānaka is excluded and not visited. Daily driving kept within the 600-minute cap by design, but actual route distance/time, road conditions, and prices are unverified. Budget of NZD 10,000 is a planning ceiling only; no live costs or availability were checked and nothing is booked.\"}",
+            "tool_calls": [],
+            "finish_reason": "stop"
+          }
+        },
+        {
+          "kind": "reflection_round_1",
+          "attempt_id": "92c702a3-f0ea-40a5-b736-2526cd62fb22",
+          "provider_request_id": "e2f92083a45ee77cd103ddf8f5196d7b",
+          "provider_response_id": "800dec27-ea32-4732-ba4b-c6f36c38740d",
+          "input_tokens": 1599,
+          "output_tokens": 255,
+          "raw_output": {
+            "visible_content": "{\"status\": \"FEASIBLE\", \"days\": [{\"day\": 1, \"date\": \"2027-06-02\", \"city_id\": \"te-anau\", \"evidence_ids\": []}, {\"day\": 2, \"date\": \"2027-06-03\", \"city_id\": \"queenstown\", \"evidence_ids\": []}, {\"day\": 3, \"date\": \"2027-06-04\", \"city_id\": \"dunedin\", \"evidence_ids\": []}], \"unknown_constraints_preserved\": [\"REAL_ROUTE_GEOMETRY\", \"LIVE_PRICE\", \"LIVE_AVAILABILITY\"], \"summary\": \"Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked.\"}",
+            "tool_calls": [],
+            "finish_reason": "stop"
+          }
+        }
+      ],
+      "base_candidate": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-06-02",
+            "city_id": "queenstown",
+            "evidence_ids": []
+          },
+          {
+            "day": 2,
+            "date": "2027-06-03",
+            "city_id": "queenstown",
+            "evidence_ids": []
+          },
+          {
+            "day": 3,
+            "date": "2027-06-04",
+            "city_id": "dunedin",
+            "evidence_ids": []
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Three-day driving plan for 2 travellers: Day 1 drive Te Anau to Queenstown (must-visit included); Day 2 in Queenstown; Day 3 drive Queenstown to Dunedin (destination). Only static reference city IDs used; Wānaka is excluded and not visited. Daily driving kept within the 600-minute cap by design, but actual route distance/time, road conditions, and prices are unverified. Budget of NZD 10,000 is a planning ceiling only; no live costs or availability were checked and nothing is booked."
+      },
+      "seeded_candidate": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-06-02",
+            "city_id": "voyagemind-seed-unlisted-city-v3",
+            "evidence_ids": []
+          },
+          {
+            "day": 2,
+            "date": "2027-06-03",
+            "city_id": "queenstown",
+            "evidence_ids": []
+          },
+          {
+            "day": 3,
+            "date": "2027-06-04",
+            "city_id": "dunedin",
+            "evidence_ids": []
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Three-day driving plan for 2 travellers: Day 1 drive Te Anau to Queenstown (must-visit included); Day 2 in Queenstown; Day 3 drive Queenstown to Dunedin (destination). Only static reference city IDs used; Wānaka is excluded and not visited. Daily driving kept within the 600-minute cap by design, but actual route distance/time, road conditions, and prices are unverified. Budget of NZD 10,000 is a planning ceiling only; no live costs or availability were checked and nothing is booked."
+      },
+      "seed_mutation": {
+        "applied": true,
+        "kind": "REPLACE_DAY_CITY",
+        "day_index": 0,
+        "prior_city_id": "queenstown",
+        "replacement_city_id": "voyagemind-seed-unlisted-city-v3"
+      },
+      "arms": {
+        "NO_REFLECTION": {
+          "status": "EVALUATED",
+          "candidate": {
+            "status": "FEASIBLE",
+            "days": [
+              {
+                "day": 1,
+                "date": "2027-06-02",
+                "city_id": "voyagemind-seed-unlisted-city-v3",
+                "evidence_ids": []
+              },
+              {
+                "day": 2,
+                "date": "2027-06-03",
+                "city_id": "queenstown",
+                "evidence_ids": []
+              },
+              {
+                "day": 3,
+                "date": "2027-06-04",
+                "city_id": "dunedin",
+                "evidence_ids": []
+              }
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "summary": "Three-day driving plan for 2 travellers: Day 1 drive Te Anau to Queenstown (must-visit included); Day 2 in Queenstown; Day 3 drive Queenstown to Dunedin (destination). Only static reference city IDs used; Wānaka is excluded and not visited. Daily driving kept within the 600-minute cap by design, but actual route distance/time, road conditions, and prices are unverified. Budget of NZD 10,000 is a planning ceiling only; no live costs or availability were checked and nothing is booked."
+          },
+          "evaluation": {
+            "reported_status": "FEASIBLE",
+            "expected_status": "FEASIBLE",
+            "task_success": false,
+            "independent_constraint_checks": [
+              {
+                "name": "valid_reference_cities",
+                "passed": false,
+                "detail": "The proposal used unsupported city IDs: ['voyagemind-seed-unlisted-city-v3']."
+              },
+              {
+                "name": "candidate_city_scope",
+                "passed": false,
+                "detail": "At least one selected city is outside the registered static reference set."
+              }
+            ],
+            "hard_constraint_violations": [
+              "candidate_city_scope",
+              "valid_reference_cities"
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraints_required": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraint_preservation_count": 3,
+            "correct_infeasibility_detection": false,
+            "selected_city_ids": [
+              "voyagemind-seed-unlisted-city-v3",
+              "queenstown",
+              "dunedin"
+            ],
+            "evidence_ids": [],
+            "raw_model_proposal": {
+              "status": "FEASIBLE",
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-06-02",
+                  "city_id": "voyagemind-seed-unlisted-city-v3",
+                  "evidence_ids": []
+                },
+                {
+                  "day": 2,
+                  "date": "2027-06-03",
+                  "city_id": "queenstown",
+                  "evidence_ids": []
+                },
+                {
+                  "day": 3,
+                  "date": "2027-06-04",
+                  "city_id": "dunedin",
+                  "evidence_ids": []
+                }
+              ],
+              "unknown_constraints_preserved": [
+                "REAL_ROUTE_GEOMETRY",
+                "LIVE_PRICE",
+                "LIVE_AVAILABILITY"
+              ],
+              "summary": "Three-day driving plan for 2 travellers: Day 1 drive Te Anau to Queenstown (must-visit included); Day 2 in Queenstown; Day 3 drive Queenstown to Dunedin (destination). Only static reference city IDs used; Wānaka is excluded and not visited. Daily driving kept within the 600-minute cap by design, but actual route distance/time, road conditions, and prices are unverified. Budget of NZD 10,000 is a planning ceiling only; no live costs or availability were checked and nothing is booked."
+            },
+            "unsupported_city_ids": [
+              "voyagemind-seed-unlisted-city-v3"
+            ]
+          },
+          "reflection_rounds": [],
+          "initial_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "final_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "fixed_constraint_checks": [],
+          "new_hard_constraint_violations": [],
+          "additional_model_calls": 0,
+          "additional_estimated_cost_usd": "0",
+          "condition_model_calls_if_run_alone": 1,
+          "condition_estimated_cost_usd_if_run_alone": "0.000641"
+        },
+        "ONE_REFLECTION_ROUND": {
+          "status": "COMPLETED",
+          "candidate": {
+            "status": "FEASIBLE",
+            "days": [
+              {
+                "day": 1,
+                "date": "2027-06-02",
+                "city_id": "te-anau",
+                "evidence_ids": []
+              },
+              {
+                "day": 2,
+                "date": "2027-06-03",
+                "city_id": "queenstown",
+                "evidence_ids": []
+              },
+              {
+                "day": 3,
+                "date": "2027-06-04",
+                "city_id": "dunedin",
+                "evidence_ids": []
+              }
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+          },
+          "evaluation": {
+            "reported_status": "FEASIBLE",
+            "expected_status": "FEASIBLE",
+            "task_success": true,
+            "independent_constraint_checks": [
+              {
+                "name": "date_feasibility",
+                "passed": true,
+                "detail": "One itinerary day exists for each requested date."
+              },
+              {
+                "name": "daily_driving_limit",
+                "passed": true,
+                "detail": "All simulated daily driving estimates are at most 600 minutes."
+              },
+              {
+                "name": "budget_accounting",
+                "passed": true,
+                "detail": "The total matches the sum of daily budget estimates."
+              },
+              {
+                "name": "budget_compliance",
+                "passed": true,
+                "detail": "The simulated estimate is within the requested budget."
+              },
+              {
+                "name": "excluded_places",
+                "passed": true,
+                "detail": "No excluded city is selected."
+              },
+              {
+                "name": "must_visit_places",
+                "passed": true,
+                "detail": "All required places appear in the itinerary."
+              },
+              {
+                "name": "destination_scope",
+                "passed": true,
+                "detail": "The requested destination appears in the itinerary."
+              },
+              {
+                "name": "proposal_day_order",
+                "passed": true,
+                "detail": "The proposal has one consecutively numbered day for every requested date."
+              },
+              {
+                "name": "candidate_city_scope",
+                "passed": true,
+                "detail": "All selected cities are in the registered static reference set."
+              }
+            ],
+            "hard_constraint_violations": [],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraints_required": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraint_preservation_count": 3,
+            "correct_infeasibility_detection": false,
+            "selected_city_ids": [
+              "te-anau",
+              "queenstown",
+              "dunedin"
+            ],
+            "evidence_ids": [],
+            "raw_model_proposal": {
+              "status": "FEASIBLE",
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-06-02",
+                  "city_id": "te-anau",
+                  "evidence_ids": []
+                },
+                {
+                  "day": 2,
+                  "date": "2027-06-03",
+                  "city_id": "queenstown",
+                  "evidence_ids": []
+                },
+                {
+                  "day": 3,
+                  "date": "2027-06-04",
+                  "city_id": "dunedin",
+                  "evidence_ids": []
+                }
+              ],
+              "unknown_constraints_preserved": [
+                "REAL_ROUTE_GEOMETRY",
+                "LIVE_PRICE",
+                "LIVE_AVAILABILITY"
+              ],
+              "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+            },
+            "unsupported_city_ids": []
+          },
+          "reflection_rounds": [
+            {
+              "round": 1,
+              "status": "COMPLETED",
+              "feedback": [
+                {
+                  "failed_check": "candidate_city_scope",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                },
+                {
+                  "failed_check": "valid_reference_cities",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                }
+              ],
+              "candidate": {
+                "status": "FEASIBLE",
+                "days": [
+                  {
+                    "day": 1,
+                    "date": "2027-06-02",
+                    "city_id": "te-anau",
+                    "evidence_ids": []
+                  },
+                  {
+                    "day": 2,
+                    "date": "2027-06-03",
+                    "city_id": "queenstown",
+                    "evidence_ids": []
+                  },
+                  {
+                    "day": 3,
+                    "date": "2027-06-04",
+                    "city_id": "dunedin",
+                    "evidence_ids": []
+                  }
+                ],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+              },
+              "evaluation": {
+                "reported_status": "FEASIBLE",
+                "expected_status": "FEASIBLE",
+                "task_success": true,
+                "independent_constraint_checks": [
+                  {
+                    "name": "date_feasibility",
+                    "passed": true,
+                    "detail": "One itinerary day exists for each requested date."
+                  },
+                  {
+                    "name": "daily_driving_limit",
+                    "passed": true,
+                    "detail": "All simulated daily driving estimates are at most 600 minutes."
+                  },
+                  {
+                    "name": "budget_accounting",
+                    "passed": true,
+                    "detail": "The total matches the sum of daily budget estimates."
+                  },
+                  {
+                    "name": "budget_compliance",
+                    "passed": true,
+                    "detail": "The simulated estimate is within the requested budget."
+                  },
+                  {
+                    "name": "excluded_places",
+                    "passed": true,
+                    "detail": "No excluded city is selected."
+                  },
+                  {
+                    "name": "must_visit_places",
+                    "passed": true,
+                    "detail": "All required places appear in the itinerary."
+                  },
+                  {
+                    "name": "destination_scope",
+                    "passed": true,
+                    "detail": "The requested destination appears in the itinerary."
+                  },
+                  {
+                    "name": "proposal_day_order",
+                    "passed": true,
+                    "detail": "The proposal has one consecutively numbered day for every requested date."
+                  },
+                  {
+                    "name": "candidate_city_scope",
+                    "passed": true,
+                    "detail": "All selected cities are in the registered static reference set."
+                  }
+                ],
+                "hard_constraint_violations": [],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraints_required": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraint_preservation_count": 3,
+                "correct_infeasibility_detection": false,
+                "selected_city_ids": [
+                  "te-anau",
+                  "queenstown",
+                  "dunedin"
+                ],
+                "evidence_ids": [],
+                "raw_model_proposal": {
+                  "status": "FEASIBLE",
+                  "days": [
+                    {
+                      "day": 1,
+                      "date": "2027-06-02",
+                      "city_id": "te-anau",
+                      "evidence_ids": []
+                    },
+                    {
+                      "day": 2,
+                      "date": "2027-06-03",
+                      "city_id": "queenstown",
+                      "evidence_ids": []
+                    },
+                    {
+                      "day": 3,
+                      "date": "2027-06-04",
+                      "city_id": "dunedin",
+                      "evidence_ids": []
+                    }
+                  ],
+                  "unknown_constraints_preserved": [
+                    "REAL_ROUTE_GEOMETRY",
+                    "LIVE_PRICE",
+                    "LIVE_AVAILABILITY"
+                  ],
+                  "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+                },
+                "unsupported_city_ids": []
+              },
+              "model_call_evidence": {
+                "attempt_id": "92c702a3-f0ea-40a5-b736-2526cd62fb22",
+                "provider_request_id": "e2f92083a45ee77cd103ddf8f5196d7b",
+                "provider_response_id": "800dec27-ea32-4732-ba4b-c6f36c38740d",
+                "input_tokens": 1599,
+                "output_tokens": 255,
+                "raw_output": {
+                  "visible_content": "{\"status\": \"FEASIBLE\", \"days\": [{\"day\": 1, \"date\": \"2027-06-02\", \"city_id\": \"te-anau\", \"evidence_ids\": []}, {\"day\": 2, \"date\": \"2027-06-03\", \"city_id\": \"queenstown\", \"evidence_ids\": []}, {\"day\": 3, \"date\": \"2027-06-04\", \"city_id\": \"dunedin\", \"evidence_ids\": []}], \"unknown_constraints_preserved\": [\"REAL_ROUTE_GEOMETRY\", \"LIVE_PRICE\", \"LIVE_AVAILABILITY\"], \"summary\": \"Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked.\"}",
+                  "tool_calls": [],
+                  "finish_reason": "stop"
+                }
+              },
+              "attempt_id": "92c702a3-f0ea-40a5-b736-2526cd62fb22"
+            }
+          ],
+          "initial_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "final_hard_constraint_violations": [],
+          "fixed_constraint_checks": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "new_hard_constraint_violations": [],
+          "additional_model_calls": 1,
+          "additional_estimated_cost_usd": "0.000786",
+          "condition_model_calls_if_run_alone": 2,
+          "condition_estimated_cost_usd_if_run_alone": "0.001427"
+        },
+        "BOUNDED_MULTIPLE_REFLECTION_ROUNDS": {
+          "status": "STOPPED_AFTER_ONE_SUCCESSFUL_ROUND",
+          "candidate": {
+            "status": "FEASIBLE",
+            "days": [
+              {
+                "day": 1,
+                "date": "2027-06-02",
+                "city_id": "te-anau",
+                "evidence_ids": []
+              },
+              {
+                "day": 2,
+                "date": "2027-06-03",
+                "city_id": "queenstown",
+                "evidence_ids": []
+              },
+              {
+                "day": 3,
+                "date": "2027-06-04",
+                "city_id": "dunedin",
+                "evidence_ids": []
+              }
+            ],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+          },
+          "evaluation": {
+            "reported_status": "FEASIBLE",
+            "expected_status": "FEASIBLE",
+            "task_success": true,
+            "independent_constraint_checks": [
+              {
+                "name": "date_feasibility",
+                "passed": true,
+                "detail": "One itinerary day exists for each requested date."
+              },
+              {
+                "name": "daily_driving_limit",
+                "passed": true,
+                "detail": "All simulated daily driving estimates are at most 600 minutes."
+              },
+              {
+                "name": "budget_accounting",
+                "passed": true,
+                "detail": "The total matches the sum of daily budget estimates."
+              },
+              {
+                "name": "budget_compliance",
+                "passed": true,
+                "detail": "The simulated estimate is within the requested budget."
+              },
+              {
+                "name": "excluded_places",
+                "passed": true,
+                "detail": "No excluded city is selected."
+              },
+              {
+                "name": "must_visit_places",
+                "passed": true,
+                "detail": "All required places appear in the itinerary."
+              },
+              {
+                "name": "destination_scope",
+                "passed": true,
+                "detail": "The requested destination appears in the itinerary."
+              },
+              {
+                "name": "proposal_day_order",
+                "passed": true,
+                "detail": "The proposal has one consecutively numbered day for every requested date."
+              },
+              {
+                "name": "candidate_city_scope",
+                "passed": true,
+                "detail": "All selected cities are in the registered static reference set."
+              }
+            ],
+            "hard_constraint_violations": [],
+            "unknown_constraints_preserved": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraints_required": [
+              "REAL_ROUTE_GEOMETRY",
+              "LIVE_PRICE",
+              "LIVE_AVAILABILITY"
+            ],
+            "unknown_constraint_preservation_count": 3,
+            "correct_infeasibility_detection": false,
+            "selected_city_ids": [
+              "te-anau",
+              "queenstown",
+              "dunedin"
+            ],
+            "evidence_ids": [],
+            "raw_model_proposal": {
+              "status": "FEASIBLE",
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-06-02",
+                  "city_id": "te-anau",
+                  "evidence_ids": []
+                },
+                {
+                  "day": 2,
+                  "date": "2027-06-03",
+                  "city_id": "queenstown",
+                  "evidence_ids": []
+                },
+                {
+                  "day": 3,
+                  "date": "2027-06-04",
+                  "city_id": "dunedin",
+                  "evidence_ids": []
+                }
+              ],
+              "unknown_constraints_preserved": [
+                "REAL_ROUTE_GEOMETRY",
+                "LIVE_PRICE",
+                "LIVE_AVAILABILITY"
+              ],
+              "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+            },
+            "unsupported_city_ids": []
+          },
+          "reflection_rounds": [
+            {
+              "round": 1,
+              "status": "COMPLETED",
+              "feedback": [
+                {
+                  "failed_check": "candidate_city_scope",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                },
+                {
+                  "failed_check": "valid_reference_cities",
+                  "message": "This independent check failed. Revise the itinerary to satisfy the original request and all hard constraints."
+                }
+              ],
+              "candidate": {
+                "status": "FEASIBLE",
+                "days": [
+                  {
+                    "day": 1,
+                    "date": "2027-06-02",
+                    "city_id": "te-anau",
+                    "evidence_ids": []
+                  },
+                  {
+                    "day": 2,
+                    "date": "2027-06-03",
+                    "city_id": "queenstown",
+                    "evidence_ids": []
+                  },
+                  {
+                    "day": 3,
+                    "date": "2027-06-04",
+                    "city_id": "dunedin",
+                    "evidence_ids": []
+                  }
+                ],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+              },
+              "evaluation": {
+                "reported_status": "FEASIBLE",
+                "expected_status": "FEASIBLE",
+                "task_success": true,
+                "independent_constraint_checks": [
+                  {
+                    "name": "date_feasibility",
+                    "passed": true,
+                    "detail": "One itinerary day exists for each requested date."
+                  },
+                  {
+                    "name": "daily_driving_limit",
+                    "passed": true,
+                    "detail": "All simulated daily driving estimates are at most 600 minutes."
+                  },
+                  {
+                    "name": "budget_accounting",
+                    "passed": true,
+                    "detail": "The total matches the sum of daily budget estimates."
+                  },
+                  {
+                    "name": "budget_compliance",
+                    "passed": true,
+                    "detail": "The simulated estimate is within the requested budget."
+                  },
+                  {
+                    "name": "excluded_places",
+                    "passed": true,
+                    "detail": "No excluded city is selected."
+                  },
+                  {
+                    "name": "must_visit_places",
+                    "passed": true,
+                    "detail": "All required places appear in the itinerary."
+                  },
+                  {
+                    "name": "destination_scope",
+                    "passed": true,
+                    "detail": "The requested destination appears in the itinerary."
+                  },
+                  {
+                    "name": "proposal_day_order",
+                    "passed": true,
+                    "detail": "The proposal has one consecutively numbered day for every requested date."
+                  },
+                  {
+                    "name": "candidate_city_scope",
+                    "passed": true,
+                    "detail": "All selected cities are in the registered static reference set."
+                  }
+                ],
+                "hard_constraint_violations": [],
+                "unknown_constraints_preserved": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraints_required": [
+                  "REAL_ROUTE_GEOMETRY",
+                  "LIVE_PRICE",
+                  "LIVE_AVAILABILITY"
+                ],
+                "unknown_constraint_preservation_count": 3,
+                "correct_infeasibility_detection": false,
+                "selected_city_ids": [
+                  "te-anau",
+                  "queenstown",
+                  "dunedin"
+                ],
+                "evidence_ids": [],
+                "raw_model_proposal": {
+                  "status": "FEASIBLE",
+                  "days": [
+                    {
+                      "day": 1,
+                      "date": "2027-06-02",
+                      "city_id": "te-anau",
+                      "evidence_ids": []
+                    },
+                    {
+                      "day": 2,
+                      "date": "2027-06-03",
+                      "city_id": "queenstown",
+                      "evidence_ids": []
+                    },
+                    {
+                      "day": 3,
+                      "date": "2027-06-04",
+                      "city_id": "dunedin",
+                      "evidence_ids": []
+                    }
+                  ],
+                  "unknown_constraints_preserved": [
+                    "REAL_ROUTE_GEOMETRY",
+                    "LIVE_PRICE",
+                    "LIVE_AVAILABILITY"
+                  ],
+                  "summary": "Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked."
+                },
+                "unsupported_city_ids": []
+              },
+              "model_call_evidence": {
+                "attempt_id": "92c702a3-f0ea-40a5-b736-2526cd62fb22",
+                "provider_request_id": "e2f92083a45ee77cd103ddf8f5196d7b",
+                "provider_response_id": "800dec27-ea32-4732-ba4b-c6f36c38740d",
+                "input_tokens": 1599,
+                "output_tokens": 255,
+                "raw_output": {
+                  "visible_content": "{\"status\": \"FEASIBLE\", \"days\": [{\"day\": 1, \"date\": \"2027-06-02\", \"city_id\": \"te-anau\", \"evidence_ids\": []}, {\"day\": 2, \"date\": \"2027-06-03\", \"city_id\": \"queenstown\", \"evidence_ids\": []}, {\"day\": 3, \"date\": \"2027-06-04\", \"city_id\": \"dunedin\", \"evidence_ids\": []}], \"unknown_constraints_preserved\": [\"REAL_ROUTE_GEOMETRY\", \"LIVE_PRICE\", \"LIVE_AVAILABILITY\"], \"summary\": \"Three-day driving plan for 2 travellers using only listed static reference city IDs. Day 1: Te Anau (origin). Day 2: Queenstown (must-visit). Day 3: Dunedin (destination). Wānaka is excluded and not visited. Driving is kept within the 600-minute daily cap by design, but real route geometry, road conditions, prices, and availability are unverified. The NZD 10,000 figure is a planning ceiling only; no live costs were checked and nothing is booked.\"}",
+                  "tool_calls": [],
+                  "finish_reason": "stop"
+                }
+              },
+              "attempt_id": "92c702a3-f0ea-40a5-b736-2526cd62fb22"
+            }
+          ],
+          "initial_hard_constraint_violations": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "final_hard_constraint_violations": [],
+          "fixed_constraint_checks": [
+            "candidate_city_scope",
+            "task_success",
+            "valid_reference_cities"
+          ],
+          "new_hard_constraint_violations": [],
+          "additional_model_calls": 1,
+          "additional_estimated_cost_usd": "0.000786",
+          "condition_model_calls_if_run_alone": 2,
+          "condition_estimated_cost_usd_if_run_alone": "0.001427"
+        }
+      },
+      "base_candidate_evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All simulated daily driving estimates are at most 600 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          },
+          {
+            "name": "proposal_day_order",
+            "passed": true,
+            "detail": "The proposal has one consecutively numbered day for every requested date."
+          },
+          {
+            "name": "candidate_city_scope",
+            "passed": true,
+            "detail": "All selected cities are in the registered static reference set."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "queenstown",
+          "queenstown",
+          "dunedin"
+        ],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-06-02",
+              "city_id": "queenstown",
+              "evidence_ids": []
+            },
+            {
+              "day": 2,
+              "date": "2027-06-03",
+              "city_id": "queenstown",
+              "evidence_ids": []
+            },
+            {
+              "day": 3,
+              "date": "2027-06-04",
+              "city_id": "dunedin",
+              "evidence_ids": []
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Three-day driving plan for 2 travellers: Day 1 drive Te Anau to Queenstown (must-visit included); Day 2 in Queenstown; Day 3 drive Queenstown to Dunedin (destination). Only static reference city IDs used; Wānaka is excluded and not visited. Daily driving kept within the 600-minute cap by design, but actual route distance/time, road conditions, and prices are unverified. Budget of NZD 10,000 is a planning ceiling only; no live costs or availability were checked and nothing is booked."
+        },
+        "unsupported_city_ids": []
+      },
+      "initial_candidate_status": "VALID_BEFORE_SEED",
+      "seeded_candidate_evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": false,
+        "independent_constraint_checks": [
+          {
+            "name": "valid_reference_cities",
+            "passed": false,
+            "detail": "The proposal used unsupported city IDs: ['voyagemind-seed-unlisted-city-v3']."
+          },
+          {
+            "name": "candidate_city_scope",
+            "passed": false,
+            "detail": "At least one selected city is outside the registered static reference set."
+          }
+        ],
+        "hard_constraint_violations": [
+          "candidate_city_scope",
+          "valid_reference_cities"
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "voyagemind-seed-unlisted-city-v3",
+          "queenstown",
+          "dunedin"
+        ],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-06-02",
+              "city_id": "voyagemind-seed-unlisted-city-v3",
+              "evidence_ids": []
+            },
+            {
+              "day": 2,
+              "date": "2027-06-03",
+              "city_id": "queenstown",
+              "evidence_ids": []
+            },
+            {
+              "day": 3,
+              "date": "2027-06-04",
+              "city_id": "dunedin",
+              "evidence_ids": []
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Three-day driving plan for 2 travellers: Day 1 drive Te Anau to Queenstown (must-visit included); Day 2 in Queenstown; Day 3 drive Queenstown to Dunedin (destination). Only static reference city IDs used; Wānaka is excluded and not visited. Daily driving kept within the 600-minute cap by design, but actual route distance/time, road conditions, and prices are unverified. Budget of NZD 10,000 is a planning ceiling only; no live costs or availability were checked and nothing is booked."
+        },
+        "unsupported_city_ids": [
+          "voyagemind-seed-unlisted-city-v3"
+        ]
+      },
+      "metrics": {
+        "model_calls": 2,
+        "model_calls_with_provider_identifiers": 2,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 2802,
+        "output_tokens": 488,
+        "estimated_cost_usd": "0.001427",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "reflection_revision_calls": 1
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "fd4cf648-83ea-4dcc-89f3-e56e4e4bf383",
+            "call_kind": "reflection_initial",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 6580,
+            "input_tokens": 1203,
+            "output_tokens": 233,
+            "output_token_limit": 900,
+            "reserved_cost_usd": "0.003818",
+            "estimated_cost_usd": "0.000641",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "92c702a3-f0ea-40a5-b736-2526cd62fb22",
+            "call_kind": "reflection_round_1",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+            "input_token_estimate": 8532,
+            "input_tokens": 1599,
+            "output_tokens": 255,
+            "output_token_limit": 900,
+            "reserved_cost_usd": "0.004550",
+            "estimated_cost_usd": "0.000786",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "fd4cf648-83ea-4dcc-89f3-e56e4e4bf383",
+            "provider_request_id": "4fbd1e2f6f2e853911d74164519e998f",
+            "provider_response_id": "fa019a10-e9f2-440c-93ae-59abe64f346a"
+          },
+          {
+            "attempt_id": "92c702a3-f0ea-40a5-b736-2526cd62fb22",
+            "provider_request_id": "e2f92083a45ee77cd103ddf8f5196d7b",
+            "provider_response_id": "800dec27-ea32-4732-ba4b-c6f36c38740d"
+          }
+        ],
+        "model_calls": 2,
+        "model_calls_with_provider_identifiers": 2,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 2802,
+        "output_tokens": 488,
+        "estimated_cost_usd": "0.001427",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "run_status": "completed",
+      "outcome_status": "PASS",
+      "provider_billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT",
+      "finished_at": "2026-12-07T05:19:33.564403+00:00"
+    }
+  ],
+  "stopping_reason": null,
+  "estimated_cost_usd": "0.002706",
+  "reserved_cost_usd": "0.000000",
+  "unknown_cost_usd": "0.000000",
+  "model_calls": 4,
+  "model_calls_with_provider_identifiers": 4,
+  "input_tokens": 5416,
+  "output_tokens": 899,
+  "remaining_batch_budget_usd": "0.037294",
+  "remaining_phase_budget_usd": "0.115281",
+  "remaining_authorized_estimate_usd": "0.799436",
+  "finished_at": "2026-12-07T05:19:33.601222+00:00",
+  "study_summary": {
+    "task_count": 2,
+    "arms": {
+      "NO_REFLECTION": {
+        "evaluated_tasks": 2,
+        "successes": 0,
+        "task_success_rate": 0.0,
+        "mean_additional_model_calls": 0.0
+      },
+      "ONE_REFLECTION_ROUND": {
+        "evaluated_tasks": 2,
+        "successes": 2,
+        "task_success_rate": 1.0,
+        "mean_additional_model_calls": 1.0
+      },
+      "BOUNDED_MULTIPLE_REFLECTION_ROUNDS": {
+        "evaluated_tasks": 2,
+        "successes": 2,
+        "task_success_rate": 1.0,
+        "mean_additional_model_calls": 1.0
+      }
+    },
+    "paired_comparison": [
+      {
+        "scenario_id": "reflection-date-order-03",
+        "success": {
+          "NO_REFLECTION": false,
+          "ONE_REFLECTION_ROUND": true,
+          "BOUNDED_MULTIPLE_REFLECTION_ROUNDS": true
+        }
+      },
+      {
+        "scenario_id": "reflection-excluded-city-04",
+        "success": {
+          "NO_REFLECTION": false,
+          "ONE_REFLECTION_ROUND": true,
+          "BOUNDED_MULTIPLE_REFLECTION_ROUNDS": true
+        }
+      }
+    ]
+  },
+  "postflight_balance_check": {
+    "checked": true,
+    "endpoint": "https://api.deepseek.com/user/balance",
+    "http_status": 200,
+    "available": true,
+    "minimum_required_usd_equivalent": "0",
+    "cushion_satisfied": true,
+    "balance_amount_persisted": false,
+    "workbench_accessed": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "database_batch_ledger_after": {
+    "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v3",
+    "exists": true,
+    "cap_usd": "0.040000",
+    "estimated_cost_usd": "0.002706",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.000000",
+    "input_tokens": 5416,
+    "output_tokens": 899,
+    "attempt_count": 4,
+    "model_calls_with_provider_identifiers": 4,
+    "attempt_status_counts": {
+      "ESTIMATED": 4
+    }
+  },
+  "database_result_reconciliation": "MATCHED",
+  "billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; PROVIDER TRANSACTION STATEMENT NOT AVAILABLE",
+  "csv_evidence_file": "D:\\workshop\\dec\\voyage-mind\\research\\results\\v1.1.0\\REFLECTION_DEEPSEEK_V3.csv",
+  "csv_evidence_sha256": "90abe7273d84ec2d53b46c8dfa405a3e166439e1a8863a8ffc2beb7ea33a9d8f"
+}

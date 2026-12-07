@@ -250,11 +250,52 @@
           "billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT"
         }
       ]
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-v3",
+      "study_id": "reflection-repair-correction-v3",
+      "cap_usd": "0.040000",
+      "phase_cap_usd": "0.120000",
+      "estimated_cost_usd": "0.002706",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "model_calls": 4,
+      "model_calls_with_provider_identifiers": 4,
+      "input_tokens": 5416,
+      "output_tokens": 899,
+      "remaining_cap_usd": "0.037294",
+      "balance_preflight": "AVAILABLE_AND_ABOVE_TWO_TIMES_BATCH_CAP; AMOUNT_NOT_PERSISTED",
+      "balance_postflight": "AVAILABLE; AMOUNT_NOT_PERSISTED",
+      "provider_retries": 0,
+      "workbench_accessed": false,
+      "top_up_or_payment_setting_changed": false,
+      "runs": [
+        {
+          "execution_label": "CORRECTION_RETEST_UNCALLED_CASES_ONLY",
+          "source_git_sha": "1507fb99e976ae8ffeb69f2a322445f20c1f4452",
+          "dataset_sha256": "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234",
+          "result_file": "REFLECTION_DEEPSEEK_V3.json",
+          "result_sha256": "63b902de81307239f06ac5746d68f22e256d6ba31a1a06ac3d9f44c1d057197e",
+          "csv_file": "REFLECTION_DEEPSEEK_V3.csv",
+          "csv_sha256": "90abe7273d84ec2d53b46c8dfa405a3e166439e1a8863a8ffc2beb7ea33a9d8f",
+          "study_status": "COMPLETED",
+          "estimated_cost_usd": "0.002706",
+          "reserved_cost_usd": "0.000000",
+          "unknown_cost_usd": "0.000000",
+          "model_calls": 4,
+          "model_calls_with_provider_identifiers": 4,
+          "input_tokens": 5416,
+          "output_tokens": 899,
+          "raw_initial_output_recorded_case_count": 2,
+          "raw_initial_output_missing_case_count": 0,
+          "billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT"
+        }
+      ]
     }
   ],
   "authorized_research_limit_usd": "1.000000",
-  "cumulative_estimated_deepseek_research_usage_usd": "0.197858",
-  "remaining_authorized_estimate_usd": "0.802142",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.200564",
+  "remaining_authorized_estimate_usd": "0.799436",
   "maximum_cumulative_estimate_if_gate_b_reaches_cap_usd": "0.301385",
   "runs": [
     {
