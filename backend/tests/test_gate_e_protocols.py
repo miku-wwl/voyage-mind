@@ -2,11 +2,14 @@ from decimal import Decimal
 
 import pytest
 
+from app.domain.schemas import TripRequest
 from app.evaluation.gate_e_protocols import (
     GateEProtocolError,
     evaluate_gate_e_preflight,
     load_registered_protocol,
 )
+from app.evaluation.planning_strategies import evaluate_solver_itinerary
+from app.planning.optimizer import optimize_itinerary
 from scripts.run_live_memory_multiagent import (
     _exception_evidence,
     _remaining_model_calls,
@@ -39,6 +42,60 @@ def test_v6_and_v7_protocols_are_registered_and_have_disjoint_new_cases() -> Non
 def test_gate_e_v5_cannot_be_selected_by_the_new_runner() -> None:
     with pytest.raises(GateEProtocolError, match="not registered"):
         load_registered_protocol("voyagemind-v2.0-memory-multiagent-live-v5-supervisor-output-key")
+
+
+def test_v8_registers_fresh_bounded_memory_and_multiagent_scenarios() -> None:
+    v6 = load_registered_protocol("GATE_E_V6_DEVELOPMENT")
+    v7 = load_registered_protocol("GATE_E_V7_VALIDATION")
+    v8 = load_registered_protocol("GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT")
+    prior_ids = {
+        case["id"]
+        for protocol in (v6, v7)
+        for key in ("multiagent_scenarios", "memory_scenarios")
+        for case in protocol.dataset[key]
+    }
+    v8_ids = {
+        case["id"]
+        for key in ("multiagent_scenarios", "memory_scenarios")
+        for case in v8.dataset[key]
+    }
+
+    assert v8.protocol["status"] == "REGISTERED_NOT_EXECUTED"
+    assert v8_ids.isdisjoint(prior_ids)
+    assert prior_ids.issubset(set(v8.protocol["history_exclusions"]))
+    assert len(v8_ids) == 3
+    assert Decimal(v8.protocol["batch_cap_usd"]) == Decimal("0.025000")
+    assert Decimal(v8.protocol["phase_cap_usd"]) == Decimal("0.120000")
+    assert v8.protocol["maximum_model_calls"] == 28
+
+
+def test_v8_fresh_multiagent_tasks_have_offline_feasibility_witnesses() -> None:
+    protocol = load_registered_protocol("GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT")
+
+    for case in protocol.dataset["multiagent_scenarios"]:
+        request = TripRequest.model_validate(case["request"])
+        itinerary = optimize_itinerary(request, case["candidate_city_ids"])
+        result = evaluate_solver_itinerary(request, itinerary, case["expected_outcome"])
+
+        assert result["task_success"] is True, case["id"]
+        assert result["hard_constraint_violations"] == [], case["id"]
+
+
+def test_v8_gate_e_budget_fits_the_verified_remaining_phase_cap() -> None:
+    protocol = load_registered_protocol("GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT").protocol
+    decision = evaluate_gate_e_preflight(
+        protocol,
+        cumulative_estimate_usd=Decimal("0.256728"),
+        cumulative_reserved_usd=Decimal("0"),
+        cumulative_unknown_usd=Decimal("0"),
+        phase_held_usd=Decimal("0.038163"),
+        available_balance_usd_equivalent=Decimal("0.060000"),
+        batch_already_exists=False,
+        output_already_exists=False,
+    )
+
+    assert decision["passed"] is True
+    assert decision["phase_remaining_before_batch_usd"] == "0.081837"
 
 
 def test_gate_e_preflight_enforces_phase_balance_cumulative_and_duplicate_gates() -> None:
