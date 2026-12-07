@@ -179,6 +179,7 @@ def settle_model_call(
     *,
     failure_type: str | None = None,
     provider_request_id: str | None = None,
+    provider_response_id: str | None = None,
 ) -> None:
     """Settle known token usage; unknown usage stays charged against available budget."""
     with SessionLocal() as session:
@@ -226,6 +227,8 @@ def settle_model_call(
                     }
                     if provider_request_id:
                         event_data["provider_request_id"] = provider_request_id[:200]
+                    if provider_response_id:
+                        event_data["provider_response_id"] = provider_response_id[:200]
                     session.add(
                         AgentEvent(
                             run_id=run_id,
@@ -271,6 +274,8 @@ def settle_model_call(
                 }
                 if provider_request_id:
                     event_data["provider_request_id"] = provider_request_id[:200]
+                if provider_response_id:
+                    event_data["provider_response_id"] = provider_response_id[:200]
                 session.add(
                     AgentEvent(
                         run_id=run_id,
@@ -287,12 +292,14 @@ def mark_model_call_unknown(
     failure_type: str,
     *,
     provider_request_id: str | None = None,
+    provider_response_id: str | None = None,
 ) -> None:
     settle_model_call(
         attempt_id,
         None,
         failure_type=failure_type,
         provider_request_id=provider_request_id,
+        provider_response_id=provider_response_id,
     )
 
 

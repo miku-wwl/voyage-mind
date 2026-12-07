@@ -380,7 +380,10 @@ def _evaluate_live_case(
     checks: dict[str, bool] = {
         "registered_provider_and_model": provider,
         "model_requests_have_token_usage": metered,
-        "request_id_recorded_for_each_model_call": len(captured.get("provider_request_ids", [])) == len(attempts),
+        "provider_identifier_recorded_for_each_model_call": _provider_identifiers_cover_attempts(
+            captured,
+            attempts,
+        ),
     }
     if case_id != "toolcall-smoke-infeasible-05":
         checks["registered_tool_invocation_observed"] = bool(tool_calls) and all(
@@ -487,6 +490,28 @@ def _evaluate_live_case(
 
     failed = sorted(name for name, passed in checks.items() if not passed)
     return {"status": "PASS" if not failed else "FAIL", "checks": checks, "failed_checks": failed}
+
+
+def _provider_identifiers_cover_attempts(
+    captured: dict[str, Any],
+    attempts: list[dict[str, Any]],
+) -> bool:
+    identifiers = captured.get("provider_call_identifiers")
+    if not isinstance(identifiers, list):
+        return len(captured.get("provider_request_ids", [])) == len(attempts)
+    attempt_ids = {
+        item.get("attempt_id")
+        for item in attempts
+        if isinstance(item.get("attempt_id"), str)
+    }
+    identified_attempt_ids = {
+        item.get("attempt_id")
+        for item in identifiers
+        if isinstance(item, dict)
+        and isinstance(item.get("attempt_id"), str)
+        and (item.get("provider_request_id") or item.get("provider_response_id"))
+    }
+    return len(attempt_ids) == len(attempts) and attempt_ids.issubset(identified_attempt_ids)
 
 
 def _create_run(
@@ -632,6 +657,25 @@ def _capture_run(run_id: UUID) -> dict[str, Any]:
                 for event in events
                 if isinstance(event.data_json, dict)
                 and isinstance((value := event.data_json.get("provider_request_id")), str)
+            ],
+            "provider_response_ids": [
+                value
+                for event in events
+                if isinstance(event.data_json, dict)
+                and isinstance((value := event.data_json.get("provider_response_id")), str)
+            ],
+            "provider_call_identifiers": [
+                {
+                    "attempt_id": event.data_json.get("attempt_id"),
+                    "provider_request_id": event.data_json.get("provider_request_id"),
+                    "provider_response_id": event.data_json.get("provider_response_id"),
+                }
+                for event in events
+                if isinstance(event.data_json, dict)
+                and (
+                    isinstance(event.data_json.get("provider_request_id"), str)
+                    or isinstance(event.data_json.get("provider_response_id"), str)
+                )
             ],
             "provider_billing_reconciliation": "NOT_AVAILABLE_PENDING_PROVIDER_STATEMENT",
         }

@@ -224,6 +224,43 @@ def test_destination_gate_requires_live_usage_tool_action_and_independent_valida
     assert all(evaluation["checks"].values())
 
 
+def test_deepseek_gate_accepts_a_provider_response_id_for_each_attempt() -> None:
+    captured = _passing_case_capture()
+    captured["model_provider"] = "DEEPSEEK_API"
+    captured["model_identifier"] = "deepseek-flash"
+    captured["model_call_attempts"] = [
+        {"attempt_id": "attempt-1", "status": "ESTIMATED", "input_tokens": 80, "output_tokens": 20},
+        {"attempt_id": "attempt-2", "status": "ESTIMATED", "input_tokens": 90, "output_tokens": 30},
+    ]
+    captured["provider_request_ids"] = []
+    captured["provider_call_identifiers"] = [
+        {"attempt_id": "attempt-1", "provider_response_id": "chatcmpl-safe-1"},
+        {"attempt_id": "attempt-2", "provider_response_id": "chatcmpl-safe-2"},
+    ]
+
+    evaluation = smoke._evaluate_live_case("toolcall-smoke-destination-01", captured, smoke.DEEPSEEK_PROTOCOL)
+
+    assert evaluation["status"] == "PASS"
+    assert evaluation["checks"]["provider_identifier_recorded_for_each_model_call"] is True
+
+
+def test_provider_identifier_must_cover_each_distinct_model_attempt() -> None:
+    captured = _passing_case_capture()
+    captured["model_call_attempts"] = [
+        {"attempt_id": "attempt-1", "status": "ESTIMATED", "input_tokens": 80, "output_tokens": 20},
+        {"attempt_id": "attempt-2", "status": "ESTIMATED", "input_tokens": 90, "output_tokens": 30},
+    ]
+    captured["provider_call_identifiers"] = [
+        {"attempt_id": "attempt-1", "provider_response_id": "chatcmpl-safe-1"},
+        {"attempt_id": "attempt-1", "provider_response_id": "chatcmpl-duplicate"},
+    ]
+
+    evaluation = smoke._evaluate_live_case("toolcall-smoke-destination-01", captured)
+
+    assert evaluation["status"] == "FAIL"
+    assert evaluation["checks"]["provider_identifier_recorded_for_each_model_call"] is False
+
+
 def test_recovery_gate_requires_failure_observation_and_followup_model_action() -> None:
     captured = _passing_case_capture()
     captured["tool_calls"] = [{"name": "search_places", "status": "failed"}]

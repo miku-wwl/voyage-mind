@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import langchain_aws
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.outputs import ChatGeneration, LLMResult
 from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
@@ -215,6 +216,18 @@ def test_provider_request_id_is_extracted_from_provider_errors() -> None:
             }
         )
     ) == "req-botocore-error-id"
+
+
+def test_provider_response_id_capture_keeps_only_the_completion_identifier() -> None:
+    capture = provider._ProviderResponseIdCapture()
+    capture.on_llm_end(
+        LLMResult(
+            generations=[[ChatGeneration(message=AIMessage(content="ok"))]],
+            llm_output={"id": "chatcmpl-safe-response-id", "authorization": "never-record-this"},
+        )
+    )
+
+    assert capture.response_id == "chatcmpl-safe-response-id"
 
 
 def test_nova_schema_removes_unsupported_pydantic_metadata() -> None:
@@ -454,6 +467,75 @@ def test_live_tool_provider_failure_is_marked_unknown_without_retry(
         )
 
     assert unknown_calls == [("attempt-unit-test", "ProviderFailure", "req-unit-test-failed-call")]
+
+
+def test_deepseek_tool_call_records_provider_response_id_without_persisting_headers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = AIMessage(
+        content="I will inspect the Rotorua reference.",
+        tool_calls=[
+            {
+                "name": "search_places",
+                "args": {"city": "Rotorua"},
+                "id": "call-deepseek-reference",
+                "type": "tool_call",
+            }
+        ],
+        usage_metadata={"input_tokens": 80, "output_tokens": 20, "total_tokens": 100},
+        response_metadata={"headers": {"authorization": "never-record-this"}},
+    )
+
+    class DeepSeekFakeModel:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, messages, *, config):
+            assert messages
+            callback = config["callbacks"][0]
+            callback.on_llm_end(
+                LLMResult(
+                    generations=[[ChatGeneration(message=response)]],
+                    llm_output={"id": "chatcmpl-deepseek-response"},
+                )
+            )
+            return response
+
+    deepseek_settings = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="DEEPSEEK_API",
+        model_name="deepseek-flash",
+        api_base="https://api.deepseek.com",
+        deepseek_api_key="unit-test-only",
+        max_cost_usd=Decimal("0.05"),
+        max_batch_cost_usd=Decimal("0.25"),
+        budget_batch_id="voyagemind-v2.0-deepseek-gate-a",
+        model_input_usd_per_million_tokens=Decimal("0.30"),
+        model_output_usd_per_million_tokens=Decimal("1.20"),
+        model_pricing_version="offline-deepseek-rate-card-v1",
+    )
+    settlements: list[tuple[str, tuple[int, int] | None, str | None, str | None]] = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: DeepSeekFakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-deepseek-id")
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, *, provider_request_id=None, provider_response_id=None: settlements.append(
+            (attempt_id, usage, provider_request_id, provider_response_id)
+        ),
+    )
+
+    result = invoke_live_agent(
+        [HumanMessage(content="Find a place in Rotorua.")],
+        deepseek_settings,
+        "run-deepseek-id",
+    )
+
+    assert result.response_metadata["provider_response_id"] == "chatcmpl-deepseek-response"
+    assert "headers" not in result.response_metadata
+    assert settlements == [
+        ("attempt-deepseek-id", (80, 20), None, "chatcmpl-deepseek-response")
+    ]
 
 
 def test_live_candidate_contract_parses_structured_output_and_settles_usage(

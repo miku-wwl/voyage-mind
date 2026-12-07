@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, TypedDict
 
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.outputs import LLMResult
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field, SecretStr
 
@@ -25,6 +27,27 @@ from app.tools.simulated_environment import CITY_POINTS
 class CandidateProposal(BaseModel):
     candidate_cities: list[str] = Field(default_factory=list, max_length=11)
     assumptions: list[str] = Field(default_factory=list, max_length=20)
+
+
+class _ProviderIdKwargs(TypedDict, total=False):
+    provider_request_id: str
+    provider_response_id: str
+
+
+class _ProviderResponseIdCapture(BaseCallbackHandler):
+    """Capture only the response's provider-issued correlation ID from LangChain metadata."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.response_id: str | None = None
+
+    def on_llm_end(self, response: LLMResult, **_kwargs: Any) -> None:
+        llm_output = response.llm_output
+        if not isinstance(llm_output, Mapping):
+            return
+        value = llm_output.get("id")
+        if isinstance(value, str) and value.strip():
+            self.response_id = value.strip()[:200]
 
 
 _NOVA_SCHEMA_METADATA_KEYS = frozenset(
@@ -236,13 +259,20 @@ def propose_live_candidates(
         call_kind="draft_candidate",
         input_token_estimate=conservative_input_token_estimate(request_for_estimate),
     )
+    response_id_capture = _ProviderResponseIdCapture()
     try:
-        result = model.invoke(messages)
+        if settings.model_provider == "DEEPSEEK_API":
+            result = model.invoke(messages, config={"callbacks": [response_id_capture]})
+        else:
+            result = model.invoke(messages)
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
             exc.__class__.__name__,
-            provider_request_id=_extract_provider_request_id(exc),
+            **_provider_id_kwargs(
+                _extract_provider_request_id(exc),
+                response_id_capture.response_id,
+            ),
         )
         raise RuntimeError(
             "Live structured-output request failed; its conservative cost reservation remains held as unknown."
@@ -250,16 +280,19 @@ def propose_live_candidates(
     is_bedrock = settings.model_provider == "AWS_BEDROCK"
     raw = result if is_bedrock else result.get("raw") if isinstance(result, dict) else None
     provider_request_id = _extract_provider_request_id(raw)
+    provider_response_id = response_id_capture.response_id or _extract_provider_response_id(raw)
     settle_model_call(
         attempt_id,
         _extract_token_usage(raw),
-        provider_request_id=provider_request_id,
+        **_provider_id_kwargs(provider_request_id, provider_response_id),
     )
     if isinstance(raw, AIMessage):
         raw = _strip_hidden_reasoning(raw)
         _strip_provider_response_headers(raw)
         if provider_request_id and isinstance(raw.response_metadata, dict):
             raw.response_metadata["provider_request_id"] = provider_request_id
+        if provider_response_id and isinstance(raw.response_metadata, dict):
+            raw.response_metadata["provider_response_id"] = provider_response_id
     if is_bedrock:
         tool_calls = [
             call
@@ -303,27 +336,37 @@ def invoke_live_agent(messages: Sequence[BaseMessage], settings: Settings, run_i
         call_kind="select_tools",
         input_token_estimate=conservative_input_token_estimate(estimate_payload),
     )
+    response_id_capture = _ProviderResponseIdCapture()
     try:
-        response = model.invoke(messages)
+        if settings.model_provider == "DEEPSEEK_API":
+            response = model.invoke(messages, config={"callbacks": [response_id_capture]})
+        else:
+            response = model.invoke(messages)
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
             exc.__class__.__name__,
-            provider_request_id=_extract_provider_request_id(exc),
+            **_provider_id_kwargs(
+                _extract_provider_request_id(exc),
+                response_id_capture.response_id,
+            ),
         )
         raise RuntimeError(
             "Live tool-selection request failed; its conservative cost reservation remains held as unknown."
         ) from None
     provider_request_id = _extract_provider_request_id(response)
+    provider_response_id = response_id_capture.response_id or _extract_provider_response_id(response)
     settle_model_call(
         attempt_id,
         _extract_token_usage(response),
-        provider_request_id=provider_request_id,
+        **_provider_id_kwargs(provider_request_id, provider_response_id),
     )
     response = _strip_hidden_reasoning(response)
     _strip_provider_response_headers(response)
     if provider_request_id and isinstance(response.response_metadata, dict):
         response.response_metadata["provider_request_id"] = provider_request_id
+    if provider_response_id and isinstance(response.response_metadata, dict):
+        response.response_metadata["provider_response_id"] = provider_response_id
     return response
 
 
@@ -378,10 +421,32 @@ def _extract_provider_request_id(message: Any) -> str | None:
         headers_candidate = metadata_candidate.get("headers")
         if isinstance(headers_candidate, Mapping):
             for key, value in headers_candidate.items():
-                if isinstance(key, str) and key.casefold() == "x-request-id":
+                if isinstance(key, str) and key.casefold() in {"x-request-id", "x-ds-trace-id"}:
                     if isinstance(value, str) and value.strip():
                         return value.strip()[:200]
     return None
+
+
+def _extract_provider_response_id(message: Any) -> str | None:
+    """Read only the unique provider response identifier attached by the adapter."""
+    metadata = getattr(message, "response_metadata", None)
+    if isinstance(metadata, Mapping):
+        value = metadata.get("provider_response_id")
+        if isinstance(value, str) and value.strip():
+            return value.strip()[:200]
+    return None
+
+
+def _provider_id_kwargs(
+    provider_request_id: str | None,
+    provider_response_id: str | None,
+) -> _ProviderIdKwargs:
+    identifiers: _ProviderIdKwargs = {}
+    if provider_request_id:
+        identifiers["provider_request_id"] = provider_request_id
+    if provider_response_id:
+        identifiers["provider_response_id"] = provider_response_id
+    return identifiers
 
 
 def _strip_provider_response_headers(message: Any) -> None:
