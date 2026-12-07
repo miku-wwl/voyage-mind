@@ -7,7 +7,11 @@ from app.evaluation.gate_e_protocols import (
     evaluate_gate_e_preflight,
     load_registered_protocol,
 )
-from scripts.run_live_memory_multiagent import _exception_evidence, _safety_stop
+from scripts.run_live_memory_multiagent import (
+    _exception_evidence,
+    _remaining_model_calls,
+    _safety_stop,
+)
 
 
 def test_v6_and_v7_protocols_are_registered_and_have_disjoint_new_cases() -> None:
@@ -105,3 +109,11 @@ def test_exception_evidence_scrubs_secret_values_and_keeps_trace_hash() -> None:
     assert "abcdefghijklmnop" not in evidence["message"]
     assert "[REDACTED]" in evidence["message"]
     assert len(evidence["traceback_sha256"]) == 64
+
+
+def test_registered_model_call_limit_is_shared_across_individual_arms() -> None:
+    protocol = {"maximum_model_calls": 50}
+
+    assert _remaining_model_calls(protocol, {"attempt_count": 44}) == 6
+    assert _remaining_model_calls(protocol, {"attempt_count": 50}) == 0
+    assert _remaining_model_calls(protocol, {"attempt_count": 53}) == 0

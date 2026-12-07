@@ -998,7 +998,12 @@ def _run_memory_arm(
 
 
 def _run_multiagent_arm(
-    case: Mapping[str, Any], strategy_id: str, protocol: Mapping[str, Any], configured: Settings
+    case: Mapping[str, Any],
+    strategy_id: str,
+    protocol: Mapping[str, Any],
+    configured: Settings,
+    *,
+    max_model_calls_allowed: int,
 ) -> dict[str, Any]:
     request = TripRequest.model_validate(case["request"])
     run_id, trip_id = _create_run(request, protocol, str(case["id"]), strategy_id, configured)
@@ -1057,7 +1062,11 @@ def _run_multiagent_arm(
                 max_agent_calls=18,
                 max_supervisor_turns=12,
                 worker_timeout_ms=5_000,
-                max_model_calls=min(12, int(protocol["maximum_model_calls"])),
+                max_model_calls=min(
+                    12,
+                    int(protocol["maximum_model_calls"]),
+                    max_model_calls_allowed,
+                ),
                 live_model_settings=configured,
                 live_run_id=str(run_id),
                 event_sink=lambda event_type, node, message, data: _persist_multiagent_event(
@@ -1174,6 +1183,12 @@ def _ledger_batch_costs(events: list[ModelUsageLedgerEvent], batch_id: str) -> D
     reserved = sum((Decimal(event.reserved_delta_usd or 0) for event in selected), Decimal("0"))
     unknown = sum((Decimal(event.unknown_delta_usd or 0) for event in selected), Decimal("0"))
     return estimate + max(Decimal("0"), reserved) + unknown
+
+
+def _remaining_model_calls(protocol: Mapping[str, Any], batch: Mapping[str, Any]) -> int:
+    maximum = int(protocol["maximum_model_calls"])
+    used = int(batch.get("attempt_count", 0))
+    return max(0, maximum - used)
 
 
 def _safety_stop(record: Mapping[str, Any], batch: Mapping[str, Any]) -> tuple[bool, str | None]:
@@ -1521,6 +1536,11 @@ def _execute(
                 if context != "RELEVANT_MEMORY_RETRIEVAL"
             )
             for memory_strategy, context_strategy in planned:
+                batch_before = _batch_snapshot(str(protocol["batch_id"]))
+                if _remaining_model_calls(protocol, batch_before) < 1:
+                    stop = True
+                    bundle["stopping_reason"] = "REGISTERED_MAXIMUM_MODEL_CALLS_REACHED"
+                    break
                 record = _run_memory_arm(
                     case, memory_strategy, context_strategy, fixture, protocol, configured
                 )
@@ -1542,7 +1562,24 @@ def _execute(
         if not stop:
             for case in registered.dataset.get("multiagent_scenarios", []):
                 for strategy_id in protocol["arms"].get("multiagent_patterns", []):
-                    record = _run_multiagent_arm(case, strategy_id, protocol, configured)
+                    batch_before = _batch_snapshot(str(protocol["batch_id"]))
+                    remaining_calls = _remaining_model_calls(protocol, batch_before)
+                    minimum_calls = 1 if strategy_id == "DIRECT_LLM_BASELINE" else 3
+                    if remaining_calls < minimum_calls:
+                        stop = True
+                        bundle["stopping_reason"] = (
+                            "REGISTERED_MAXIMUM_MODEL_CALLS_REACHED"
+                            if remaining_calls == 0
+                            else "INSUFFICIENT_REMAINING_MODEL_CALLS_FOR_ARM"
+                        )
+                        break
+                    record = _run_multiagent_arm(
+                        case,
+                        strategy_id,
+                        protocol,
+                        configured,
+                        max_model_calls_allowed=remaining_calls,
+                    )
                     bundle["records"].append(record)
                     records_by_key.add(_arm_key(record))
                     batch = _batch_snapshot(str(protocol["batch_id"]))
