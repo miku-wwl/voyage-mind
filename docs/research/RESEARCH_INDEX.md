@@ -12,7 +12,7 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | Memory and context | Historical lexical and local embedding results plus partial live V2/V3 and all eight V4 arms on the final memory case (8/8 task-success checks) | Synthetic cases; V2/V3 summaries exceeded schema length; V4's 300-character prompt limit was exceeded by 7/8 outputs even though all passed the 500-character schema |
 | Multi-agent | V5 completed direct and sequential arms for the final case; supervisor stopped with an observability-limited runtime error and parallel was blocked | Only direct/sequential completed on both tasks; supervisor/parallel comparisons incomplete; no multi-agent conclusion |
 | Reward and CPU policy | Historical category-router replay plus fresh CPU LinUCB simulation pilot | Fresh pilot: 26 TRAIN online episodes, zero exploration, 26/26 DEVELOPMENT success for all four routers; no measured improvement, public split, no live-model evidence. |
-| DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
+| DSPy/GEPA | Preparation-only; live optimization blocked after Gate E stopped partial | 0 model calls, 0 tokens, USD 0.00; current runner is restricted to an explicitly authorized OpenAI endpoint/model and is not configured for the authorized DeepSeek route |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
 | Live LLM agents | DeepSeek Gate A v2 passed its five registered checks; bounded Gates B–D ran with documented partial/seeded scopes; Gate E V1 stopped pre-inference and V2–V5 stopped on schema/runtime failures. AWS Bedrock remains `NO_GO`. | Gate A v1 and correction failures remain preserved. AWS Converse attempts returned `ValidationException`; USD 0.011583 remains unknown, with no model response or tool call observed. DeepSeek transaction-level billing is unavailable; the sanitized token-price estimate through Gate E V5 is USD 0.212263. |
 | DeepSeek provider and Gate A | Two initial/correction batches were `NO_GO`; the separately bounded Gate A v2 run passed all five registered checks | Three Gate A batches: 60 calls, USD 0.051385 estimated spend, no unknown or reserved costs. These are token-price estimates, not a transaction-level billing statement. |
@@ -20,6 +20,8 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | LLM weight training | NOT_EXECUTED | No model weights were trained or changed |
 
 The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fixture result does not change a live-research status.
+
+The current v2.0 research branch also remains `PARTIAL_GO`, not a completed v2.0.0 release: DeepSeek Gate A passed, Gates B–D produced bounded results with documented limitations, Gate E stopped partial after every registered case had been exposed, and DSPy stayed preparation-only. AWS Bedrock Gate A remains `NO_GO`; the two request attempts retain unknown usage and final billing is pending. No model weights, GPU/cloud training, paid travel calls, or persistent AWS resources were used.
 
 ## Start here
 
@@ -40,6 +42,8 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [Gate E V4 post-run audit](../../research/results/v1.1.0/GATE_E_V4_POST_RUN_AUDIT.md) records eight successful memory decisions, the 7/8 prompt-length deviation, the supervisor output-schema stop, and reconciled cost.
 - [Gate E V5 supervisor-output amendment](v2.0-memory-multiagent-live-v5-amendment.md) registers a strict `worker_roles` prompt correction for only the unexposed multi-agent case, within the remaining USD `0.109909` Gate E phase allocation.
 - [Gate E V5 post-run audit](../../research/results/v1.1.0/GATE_E_V5_POST_RUN_AUDIT.md) records the final-case direct/sequential results, supervisor runtime failure, missing raw output, and reconciled costs.
+- [DSPy gate review](v2.0-dspy-gate-review.md) and [DSPy gate status](../../research/results/v1.1.0/DSPY_GATE_STATUS.json) record the zero-call preparation, prerequisite/provider blockers, and sealed held-out split.
+- [v2.0 live research close](v2.0-live-research-close.md) summarizes DeepSeek Gates A–E, DSPy/Agent Lightning status, and reconciled AWS and DeepSeek estimates.
 - [Gate A v2 raw results and ledgers](../../research/results/v1.1.0/README.md) contain the preserved provider evidence, cumulative sanitized usage ledgers, and latest Cost Explorer snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.

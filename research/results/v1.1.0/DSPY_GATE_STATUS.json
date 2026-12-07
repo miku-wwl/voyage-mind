@@ -1,0 +1,48 @@
+{
+  "as_of": "2026-12-07",
+  "protocol": "voyagemind-v2.0-dspy-preparation-gate-review-v1",
+  "observed_source_git_sha": "755d476907dcfa7a54316a8b01e5dc12a4406cd4",
+  "status": "BLOCKED_PREREQUISITE_AND_PROVIDER",
+  "execution_status": "PREPARATION_ONLY_NOT_EXECUTED",
+  "prerequisites": {
+    "gate_e_status": "PARTIAL_STOPPED_SUPERVISOR_RUNTIME_ERROR",
+    "gate_e_cases_remaining_unexposed": 0,
+    "gate_e_replay_allowed": false,
+    "ordered_gate_acceptance_complete": false
+  },
+  "preparation": {
+    "dataset_version": "planning-research-v2",
+    "dataset_sha256": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+    "optimizer": "DSPy GEPA 3.5.0",
+    "split_scenario_counts": {
+      "TRAIN": 34,
+      "DEVELOPMENT": 34,
+      "VALIDATION": 34,
+      "HELD_OUT_TEST": 34
+    },
+    "validation_scenario_ids_in_plan": false,
+    "held_out_scenario_ids_in_plan": false,
+    "held_out_split_accessed": false,
+    "candidate_prompt_version": "NOT_CREATED",
+    "model_identifier": "NOT_SELECTED"
+  },
+  "runner_constraints": {
+    "configured_endpoint": "https://api.openai.com/v1",
+    "requires_dedicated_key_env": "VOYAGEMIND_DSPY_API_KEY",
+    "requires_explicit_auth_env": "VOYAGEMIND_DSPY_LIVE_AUTHORIZED=true",
+    "approved_model": "openai/gpt-5.4-mini-2026-03-17",
+    "deepseek_api_supported_by_current_runner": false,
+    "openai_provider_authorized_for_this_run": false
+  },
+  "usage": {
+    "live_model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "estimated_cost_usd": "0.000000",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.000000",
+    "balance_preflight_performed": false,
+    "provider_billing_query_performed": false
+  },
+  "disposition": "No provider request was made. The ordered study remains partial at Gate E and the current DSPy runner is limited to a provider/model that was not authorized for this run. No provider substitution, runner change, or held-out evaluation was attempted."
+}
