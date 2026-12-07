@@ -2,7 +2,7 @@
 
 ## Scope
 
-VoyageMind studies whether autonomous agents improve travel planning under incomplete information and real-world constraints. The v1.0.0 baseline is a research-ready product and offline fixture suite, not evidence that live LLM agents improve travel planning. This v2.0.0 research branch preserves that baseline and is now preparing the first authorized live model pilot.
+VoyageMind studies whether autonomous agents improve travel planning under incomplete information and real-world constraints. The v1.0.0 baseline is a research-ready product and offline fixture suite, not evidence that live LLM agents improve travel planning. This v2.0.0 research branch preserves that baseline and has begun bounded live provider pilots.
 
 ## Current evidence
 
@@ -14,8 +14,8 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | Reward and CPU policy | Offline reward and frozen category-router comparison completed | Router matched but did not outperform the deterministic baseline |
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
-| Live LLM agents | Gate A v2 executed once and returned `NO_GO`; four later cases were `BLOCKED` | The first AWS Converse request returned `ValidationException`; token usage is unknown and USD 0.005853 remains held in the shared ledger. No tool call or model response was observed. |
-| DeepSeek provider discovery | Read-only balance/model checks passed; the first five-case live run completed but returned `NO_GO` because provider response identifiers were not captured; one bounded instrumentation retest is registered | The initial run used 20 model calls and USD 0.016747 estimated spend with no unknown cost; no downstream paid phase has started. |
+| Live LLM agents | Initial AWS Gate A returned `NO_GO`; a bounded AWS correction test is registered after ledger restoration | The first AWS Converse request returned `ValidationException`; its USD 0.005853 unknown-cost hold is preserved. No model response or tool call was observed on that initial request. |
+| DeepSeek provider and Gate A | Two five-case batches returned `NO_GO`; the corrected batch passed 4/5 cases | Total 40 calls, USD 0.034627 estimated spend, no unknown or reserved costs. The infeasible-budget case exhausted the eight-tool-call limit before handoff; no downstream paid phase started. |
 | Agent Lightning native rollout/training | NOT_EXECUTED | No native training runtime or GPU was used |
 | LLM weight training | NOT_EXECUTED | No model weights were trained or changed |
 
@@ -28,7 +28,8 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [v1.1.0 preflight](v1.1.0-preflight.md) records the Phase 0 repair, the verified checks, and the still-blocked live Gate A.
 - [Gate A v2 live result](v1.1.0-gate-a-v2-results.md) records the single failed Bedrock request, the unknown-cost hold, the post-run billing query, and the offline adapter correction.
 - [DeepSeek provider discovery and Gate A protocol](v1.1.0-deepseek-provider-discovery.md) records local API availability, read-only balance/model checks, the official price card, and the separate USD 0.25 campaign ceiling.
-- [DeepSeek Gate A correction addendum](v1.1.0-deepseek-gate-a-correction-addendum.md) freezes the one identifier-capture retest without changing the five task cases or cumulative budget batch.
+- [DeepSeek Gate A correction addendum](v1.1.0-deepseek-gate-a-correction-addendum.md) records the one identifier-capture retest without changing the five task cases or cumulative budget batch.
+- [AWS Bedrock Gate A correction addendum](v1.1.0-bedrock-gate-a-correction-addendum.md) registers one bounded retry of the original protocol after Nova schema normalization and restoration of its unknown-cost ledger hold.
 - [Gate A v2 raw result and ledger](../../research/results/v1.1.0/README.md) contain the preserved JSON evidence and a sanitized PostgreSQL usage snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.

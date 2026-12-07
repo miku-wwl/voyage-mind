@@ -1,0 +1,69 @@
+{
+  "provider": "DEEPSEEK_API",
+  "model": "deepseek-flash",
+  "api_endpoint": "https://api.deepseek.com",
+  "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+  "input_price_usd_per_million_tokens": "0.30",
+  "output_price_usd_per_million_tokens": "1.20",
+  "billing_reconciliation_status": "API_BALANCE_SNAPSHOT_ONLY_NO_TRANSACTION_LEVEL_STATEMENT",
+  "balance_api": {
+    "available_before_and_after_runs": true,
+    "existing_nonzero_cny_balance_before_and_after_runs": true,
+    "pre_post_snapshot_changed": false,
+    "automatic_top_up_setting": "NOT_EXPOSED_BY_READ_ONLY_API",
+    "account_console_accessed": false,
+    "account_settings_changed": false
+  },
+  "campaign": {
+    "batch_id": "voyagemind-v2.0-deepseek-gate-a",
+    "cap_usd": "0.250000",
+    "estimated_cost_usd": "0.034627",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.000000",
+    "remaining_cap_usd": "0.215373",
+    "attempt_count": 40,
+    "input_tokens": 66835,
+    "output_tokens": 12130
+  },
+  "runs": [
+    {
+      "run_group_id": "33a2fa1a-99bd-44e2-a385-ae0d9de4c9e5",
+      "source_git_sha": "6bc88893ade57bd7cdcaf38d3780ce9b1e0cd109",
+      "result_file": "LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json",
+      "result_sha256": "81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd",
+      "gate_a_status": "NO_GO",
+      "cases": 5,
+      "model_attempts": 20,
+      "provider_request_ids_recorded": 0,
+      "provider_response_ids_recorded": 0,
+      "input_tokens": 31108,
+      "output_tokens": 6171,
+      "estimated_cost_usd": "0.016747",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "failure_class": "EVIDENCE_IDENTIFIER_CAPTURE_MISSING"
+    },
+    {
+      "run_group_id": "489cc1cd-5ebf-4341-9232-12c2ad70eacc",
+      "source_git_sha": "cb997dff25d6816284e6ceed1d914c4888e03d90",
+      "result_file": "LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json",
+      "result_sha256": "68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300",
+      "gate_a_status": "NO_GO",
+      "case_results": {
+        "passed": 4,
+        "failed": 1,
+        "failure_case": "toolcall-smoke-infeasible-05",
+        "failure_reason": "Maximum tool calls reached before candidate handoff"
+      },
+      "model_attempts": 20,
+      "provider_request_ids_recorded": 20,
+      "provider_response_ids_recorded": 20,
+      "input_tokens": 35727,
+      "output_tokens": 5959,
+      "simulated_tool_calls": 28,
+      "estimated_cost_usd": "0.017880",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000"
+    }
+  ]
+}
