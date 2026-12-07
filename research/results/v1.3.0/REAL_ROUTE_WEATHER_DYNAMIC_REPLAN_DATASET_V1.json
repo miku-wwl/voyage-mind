@@ -1,0 +1,50 @@
+{
+  "dataset_id": "real-route-weather-dynamic-replan-v1",
+  "version": "1.3.0",
+  "license": "Project-authored development acceptance request with existing static city-reference catalog",
+  "cases": [
+    {
+      "id": "rotorua-weather-replan-01-v3",
+      "purpose": "Persist a fixture baseline, then replan the same two-day New Zealand trip after opting into fresh route and local-date weather evidence.",
+      "baseline_request": {
+        "goal": "Plan a two-day Rotorua road trip. On the second day, avoid high rain-risk stops when a feasible lower-risk option exists.",
+        "origin": "Rotorua",
+        "destination": "Rotorua",
+        "start_date": "2026-12-11",
+        "end_date": "2026-12-12",
+        "travellers": 2,
+        "currency": "NZD",
+        "transportation": "driving",
+        "include_live_observations": false,
+        "max_daily_driving_minutes": 360,
+        "budget_total_minor": 1000000,
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH"
+      },
+      "replan_patch": {
+        "include_live_observations": true
+      },
+      "allowed_candidate_catalog_ids": [
+        "auckland",
+        "rotorua",
+        "taupo",
+        "wellington",
+        "christchurch",
+        "queenstown",
+        "wanaka",
+        "lake-tekapo",
+        "te-anau",
+        "milford-sound",
+        "dunedin"
+      ],
+      "challenge": {
+        "registered_hard_limit_minutes": 360,
+        "weather_high_risk_threshold_percent": 60,
+        "target_forecast_dates": [
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "expected_weather_choice_change": "NOT_ASSUMED; measure using live saved values and a same-route-matrix offline counterfactual"
+      }
+    }
+  ]
+}
