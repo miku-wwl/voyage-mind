@@ -339,11 +339,41 @@
           "billing_reconciliation": "NO_INFERENCE_CALL; READ_ONLY_BALANCE_PREFLIGHT; NO TRANSACTION-LEVEL STATEMENT"
         }
       ]
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v2",
+      "study_id": "voyagemind-v2.0-memory-multiagent-live-v2",
+      "cap_usd": "0.120000",
+      "estimated_cost_usd": "0.001949",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "remaining_cap_usd": "0.118051",
+      "attempt_count": 4,
+      "input_tokens": 4072,
+      "output_tokens": 604,
+      "provider_request_ids_recorded": 4,
+      "provider_response_ids_recorded": 4,
+      "balance_preflight": "AVAILABLE; TWO-TIMES-BATCH-CAP CUSHION; AMOUNT NOT PERSISTED",
+      "balance_postflight": "AVAILABLE; AMOUNT NOT PERSISTED",
+      "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT",
+      "result_file": "MEMORY_MULTIAGENT_DEEPSEEK_V2.json",
+      "result_sha256": "e80ab202f38171b86d9fce20a378e73751d2dbcb682a86758ea209a23dc588ca",
+      "csv_file": "MEMORY_MULTIAGENT_DEEPSEEK_V2.csv",
+      "csv_sha256": "7f9ffc5fe7502bb97257476a742b2026e0b1a72cf9722646b3075c637b310d8e",
+      "study_status": "PARTIAL_STOPPED",
+      "completed_runs": 3,
+      "failed_runs": 1,
+      "blocked_runs": 28,
+      "execution_status": "PARTIAL_STOPPED_OUTPUT_SCHEMA",
+      "failure_class": "OUTPUT_SUMMARY_EXCEEDS_500_CHARACTER_SCHEMA",
+      "completed_arms": 3,
+      "failed_arms": 1,
+      "blocked_arms": 28
     }
   ],
   "authorized_research_limit_usd": "1.000000",
-  "cumulative_estimated_deepseek_research_usage_usd": "0.200564",
-  "remaining_authorized_estimate_usd": "0.799436",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.202513",
+  "remaining_authorized_estimate_usd": "0.797487",
   "maximum_cumulative_estimate_if_gate_b_reaches_cap_usd": "0.301385",
   "runs": [
     {
@@ -412,5 +442,6 @@
   "maximum_cumulative_estimate_after_gate_d_phase_cap_usd": "0.315845",
   "cumulative_reserved_cost_usd": "0.000000",
   "cumulative_unknown_cost_usd": "0.000000",
-  "maximum_cumulative_estimate_after_gate_e_phase_cap_usd": "0.435845"
+  "maximum_cumulative_estimate_after_gate_e_phase_cap_usd": "0.435845",
+  "maximum_cumulative_estimate_after_gate_e_cap_usd": "0.435845"
 }
