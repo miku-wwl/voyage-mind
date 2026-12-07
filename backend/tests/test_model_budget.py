@@ -435,6 +435,45 @@ def test_bedrock_tool_call_uses_nova_compatible_schemas_and_drops_reasoning(
     assert settlements == [("attempt-bedrock-schema", (80, 20), "req-bedrock-tool-schema")]
 
 
+def test_tool_free_live_finalization_does_not_bind_or_reserve_tool_schemas(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = AIMessage(content="The tool budget is exhausted; the deterministic planner will assess the request.")
+
+    class FakeModel:
+        def bind_tools(self, _tools):
+            raise AssertionError("tool-free finalization must not attach tool schemas")
+
+        def invoke(self, messages):
+            assert messages
+            return response
+
+    reserved: list[dict] = []
+    settlements: list[tuple[str, tuple[int, int] | None]] = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: FakeModel())
+    monkeypatch.setattr(
+        provider,
+        "reserve_model_call",
+        lambda **kwargs: reserved.append(kwargs) or "attempt-tool-free-finalization",
+    )
+    monkeypatch.setattr(
+        provider,
+        "settle_model_call",
+        lambda attempt_id, usage, **_kwargs: settlements.append((attempt_id, usage)),
+    )
+
+    result = invoke_live_agent(
+        [HumanMessage(content="Use prior observations and finish safely.")],
+        _live_test_settings(),
+        "run-tool-free-finalization",
+        allow_tools=False,
+    )
+
+    assert result.content == response.content
+    assert reserved[0]["call_kind"] == "select_tools"
+    assert settlements == [("attempt-tool-free-finalization", None)]
+
+
 def test_live_tool_provider_failure_is_marked_unknown_without_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -467,6 +506,44 @@ def test_live_tool_provider_failure_is_marked_unknown_without_retry(
         )
 
     assert unknown_calls == [("attempt-unit-test", "ProviderFailure", "req-unit-test-failed-call")]
+
+
+def test_provider_failure_records_only_sanitized_service_code_not_error_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ProviderFailure(Exception):
+        response = {
+            "Error": {"Code": "ValidationException", "Message": "secret request body and customer text"},
+            "ResponseMetadata": {"RequestId": "req-safe-code-only"},
+        }
+
+    class BoundFakeModel:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, _messages):
+            raise ProviderFailure("secret request body and customer text")
+
+    unknown_calls: list[tuple[str, str, str | None]] = []
+    monkeypatch.setattr(provider, "live_model", lambda _settings: BoundFakeModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: "attempt-safe-code-only")
+    monkeypatch.setattr(
+        provider,
+        "mark_model_call_unknown",
+        lambda attempt_id, failure_type, *, provider_request_id=None: unknown_calls.append(
+            (attempt_id, failure_type, provider_request_id)
+        ),
+    )
+
+    with pytest.raises(RuntimeError, match="cost reservation remains held as unknown") as caught:
+        invoke_live_agent(
+            [HumanMessage(content="Select a reference tool.")],
+            _live_test_settings(),
+            "run-safe-code-only",
+        )
+
+    assert "secret request body" not in str(caught.value)
+    assert unknown_calls == [("attempt-safe-code-only", "ValidationException", "req-safe-code-only")]
 
 
 def test_deepseek_tool_call_records_provider_response_id_without_persisting_headers(

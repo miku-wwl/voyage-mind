@@ -115,14 +115,14 @@ AWS_PROTOCOL = LiveProtocol(
     cost_explorer_reserve_usd=FUTURE_COST_EXPLORER_RESERVE_USD,
 )
 DEEPSEEK_PROTOCOL = LiveProtocol(
-    name="deepseek-v1",
-    study_id="live-tool-calling-gate-a-deepseek-v1",
+    name="deepseek-v2",
+    study_id="live-tool-calling-gate-a-deepseek-v2",
     dataset_path=Path(__file__).parents[1]
     / "app"
     / "evaluation"
     / "datasets"
-    / "live-tool-calling-gate-a-deepseek-v1.json",
-    expected_dataset_sha256="b8c1c636f3d46028c02c5a1e74453afebdee6a845e2ea9d3dbd4ab75212da6d4",
+    / "live-tool-calling-gate-a-deepseek-v2.json",
+    expected_dataset_sha256="2210a58e8aa89036c9d9c4c3cc7b9ca5b9ee977f849949a800fe07e0f9b7a1df",
     expected_legacy_dataset_sha256=EXPECTED_LEGACY_DATASET_SHA256,
     model_provider="DEEPSEEK_API",
     model_candidate="deepseek-flash",

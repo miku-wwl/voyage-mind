@@ -61,23 +61,128 @@ def build_graph(
             return {"status": "failed", "failure_reason": "Maximum agent steps reached."}
 
         messages = state.get("messages", [])
+        current_tool_calls = state.get("tool_call_count", 0)
+        force_tool_free_response = (
+            state.get("tool_limit_finalization_used", False)
+            or current_tool_calls >= settings.max_tool_calls
+            or state.get("step", 0) >= settings.max_steps - 1
+        )
         if settings.model_provider == "FIXTURE_MODEL":
-            response = fixture_agent_message(state)
+            response = (
+                AIMessage(content="The bounded tool budget is exhausted; the deterministic planner will check the hard constraints.")
+                if force_tool_free_response
+                else fixture_agent_message(state)
+            )
         else:
-            response = invoke_live_agent(messages, settings, state["run_id"])
+            response = invoke_live_agent(
+                messages,
+                settings,
+                state["run_id"],
+                allow_tools=not force_tool_free_response,
+            )
 
         requested_calls = response.tool_calls or []
-        count = state.get("tool_call_count", 0) + len(requested_calls)
+        count = current_tool_calls + len(requested_calls)
+        if force_tool_free_response and requested_calls:
+            emit(
+                "run.failed",
+                "select_tools",
+                "The model requested tools after the runtime had removed tool access for its final bounded response.",
+                {"max_tool_calls": settings.max_tool_calls, "max_steps": settings.max_steps},
+            )
+            return {
+                "status": "failed",
+                "failure_reason": "The final bounded response still requested tools.",
+            }
         if count > settings.max_tool_calls:
-            emit("run.failed", "select_tools", "Tool call limit reached.", {"max_tool_calls": settings.max_tool_calls})
-            return {"status": "failed", "failure_reason": "Maximum tool calls reached."}
+            if state.get("step", 0) + 2 > settings.max_steps:
+                emit(
+                    "run.failed",
+                    "select_tools",
+                    "Tool call budget was exceeded with no graph step left for a bounded final response.",
+                    {"max_tool_calls": settings.max_tool_calls, "max_steps": settings.max_steps},
+                )
+                return {"status": "failed", "failure_reason": "Maximum tool calls reached before a safe final response."}
+            emit(
+                "agent.tool_limit_finalization",
+                "select_tools",
+                "The model requested more tools than the remaining allowance; a single tool-free response is requested.",
+                {
+                    "max_tool_calls": settings.max_tool_calls,
+                    "executed_tool_calls": current_tool_calls,
+                    "requested_tool_calls": len(requested_calls),
+                },
+            )
+            if settings.model_provider == "FIXTURE_MODEL":
+                final_response = AIMessage(
+                    content="The remaining tool allowance was insufficient; the deterministic planner will check the hard constraints."
+                )
+            else:
+                final_response = invoke_live_agent(
+                    messages,
+                    settings,
+                    state["run_id"],
+                    allow_tools=False,
+                )
+            final_content = final_response.content
+            has_visible_content = (
+                bool(final_content.strip())
+                if isinstance(final_content, str)
+                else bool(final_content)
+            )
+            if final_response.tool_calls or not has_visible_content:
+                emit(
+                    "run.failed",
+                    "select_tools",
+                    "The bounded tool-free final response was empty or still requested tools.",
+                    {"max_tool_calls": settings.max_tool_calls},
+                )
+                return {
+                    "status": "failed",
+                    "failure_reason": "No safe model response was produced after the tool-call limit.",
+                }
+            emit(
+                "agent.step",
+                "select_tools",
+                "Agent returned a tool-free action after the tool-call budget was reached.",
+                {"step": state.get("step", 0) + 2, "tool_names": [], "tool_limit_finalization": True},
+            )
+            return {
+                "messages": [final_response],
+                "step": state.get("step", 0) + 2,
+                "tool_call_count": current_tool_calls,
+                "tool_limit_finalization_used": True,
+            }
+        if force_tool_free_response:
+            final_content = response.content
+            has_visible_content = (
+                bool(final_content.strip())
+                if isinstance(final_content, str)
+                else bool(final_content)
+            )
+            if not has_visible_content:
+                emit(
+                    "run.failed",
+                    "select_tools",
+                    "The final bounded response was empty or still requested tools.",
+                    {"max_tool_calls": settings.max_tool_calls, "max_steps": settings.max_steps},
+                )
+                return {
+                    "status": "failed",
+                    "failure_reason": "No safe tool-free response was produced at the runtime boundary.",
+                }
         emit(
             "agent.step",
             "select_tools",
             "Agent selected tools or completed its information gathering step.",
             {"step": state.get("step", 0) + 1, "tool_names": [item["name"] for item in requested_calls]},
         )
-        return {"messages": [response], "step": state.get("step", 0) + 1, "tool_call_count": count}
+        return {
+            "messages": [response],
+            "step": state.get("step", 0) + 1,
+            "tool_call_count": count,
+            "tool_limit_finalization_used": force_tool_free_response,
+        }
 
     def execute_tools(state: AgentState) -> dict[str, Any]:
         last = state.get("messages", [])[-1]

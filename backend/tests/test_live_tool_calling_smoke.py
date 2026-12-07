@@ -329,3 +329,17 @@ def test_registered_smoke_dataset_has_five_unexecuted_valid_requests() -> None:
         for case in dataset["cases"]
     )
     assert json.loads(smoke.DATASET_PATH.read_text(encoding="utf-8"))["blind_test"] is False
+
+
+def test_deepseek_protocol_v2_preserves_cases_and_reuses_cumulative_budget() -> None:
+    dataset, digest = smoke._load_dataset(smoke.DEEPSEEK_PROTOCOL)
+    legacy = json.loads(smoke.LEGACY_DATASET_PATH.read_text(encoding="utf-8"))
+
+    assert digest == "2210a58e8aa89036c9d9c4c3cc7b9ca5b9ee977f849949a800fe07e0f9b7a1df"
+    assert dataset["cases"] == legacy["cases"]
+    assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
+    assert dataset["protocol_metadata"]["protocol_revision"] == 2
+    assert "tool-free model finalization" in dataset["provenance"]
+    assert smoke.DEEPSEEK_PROTOCOL.name == "deepseek-v2"
+    assert smoke.DEEPSEEK_PROTOCOL.batch_id == "voyagemind-v2.0-deepseek-gate-a"
+    assert smoke.DEEPSEEK_PROTOCOL.batch_cap_usd == Decimal("0.25")

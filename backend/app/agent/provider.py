@@ -268,7 +268,7 @@ def propose_live_candidates(
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
-            exc.__class__.__name__,
+            _safe_provider_failure_type(exc),
             **_provider_id_kwargs(
                 _extract_provider_request_id(exc),
                 response_id_capture.response_id,
@@ -310,22 +310,32 @@ def propose_live_candidates(
     return CandidateProposal.model_validate(result["parsed"])
 
 
-def invoke_live_agent(messages: Sequence[BaseMessage], settings: Settings, run_id: str) -> AIMessage:
+def invoke_live_agent(
+    messages: Sequence[BaseMessage],
+    settings: Settings,
+    run_id: str,
+    *,
+    allow_tools: bool = True,
+) -> AIMessage:
     if settings.model_provider == "AWS_BEDROCK":
-        tool_schemas: list[Any] = _nova_tools(AVAILABLE_TOOLS)
-        model = live_model(settings).bind_tools(tool_schemas)
+        model: Any = live_model(settings)
+        tool_schemas: list[Any] = _nova_tools(AVAILABLE_TOOLS) if allow_tools else []
+        if allow_tools:
+            model = model.bind_tools(tool_schemas)
     else:
-        model = live_model(settings).bind_tools(AVAILABLE_TOOLS)
+        model = live_model(settings)
         tool_schemas = []
-        for tool in AVAILABLE_TOOLS:
-            schema_factory = getattr(tool.args_schema, "model_json_schema", None)
-            tool_schemas.append(
-                {
-                    "name": tool.name,
-                    "description": tool.description,
-                    "parameters": schema_factory() if callable(schema_factory) else {},
-                }
-            )
+        if allow_tools:
+            model = model.bind_tools(AVAILABLE_TOOLS)
+            for tool in AVAILABLE_TOOLS:
+                schema_factory = getattr(tool.args_schema, "model_json_schema", None)
+                tool_schemas.append(
+                    {
+                        "name": tool.name,
+                        "description": tool.description,
+                        "parameters": schema_factory() if callable(schema_factory) else {},
+                    }
+                )
     estimate_payload = {
         "messages": [message.model_dump(mode="json") for message in messages],
         "tools": tool_schemas,
@@ -345,7 +355,7 @@ def invoke_live_agent(messages: Sequence[BaseMessage], settings: Settings, run_i
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
-            exc.__class__.__name__,
+            _safe_provider_failure_type(exc),
             **_provider_id_kwargs(
                 _extract_provider_request_id(exc),
                 response_id_capture.response_id,
@@ -435,6 +445,16 @@ def _extract_provider_response_id(message: Any) -> str | None:
         if isinstance(value, str) and value.strip():
             return value.strip()[:200]
     return None
+
+
+def _safe_provider_failure_type(error: Exception) -> str:
+    """Use a provider error code when available without persisting its message body."""
+    response = getattr(error, "response", None)
+    details = response.get("Error") if isinstance(response, Mapping) else None
+    code = details.get("Code") if isinstance(details, Mapping) else None
+    if isinstance(code, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,99}", code):
+        return code
+    return error.__class__.__name__[:120]
 
 
 def _provider_id_kwargs(
