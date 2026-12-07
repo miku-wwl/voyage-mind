@@ -18,3 +18,9 @@ The first full-suite invocation in this follow-up used environment variables tha
 The pre-existing frontend result remains 76 tests passed across 11 files with a successful production build, from the prior committed source revision. No frontend source changed in this follow-up.
 
 The lockfile did not change in this follow-up. The prior dependency audit found two duplicate findings for the existing optional `diskcache 5.6.3` package (PYSEC-2026-2447) without a fixed version; it is not installed in the runtime image.
+
+## CPU contextual policy pilot source
+
+The dated LinUCB protocol correction was committed as `c5853715ee1ac872c048fa893dd17356c1032417`. After that source commit, Ruff passed, Mypy reported no issues across 46 backend application files, the focused policy suite passed 7 tests, and the full backend suite passed 161 tests with 3 skipped in 26.91 seconds. The formal offline runner then completed successfully from the clean source commit and produced the separately hashed `CPU_POLICY_LEARNING_PILOT.json` artifact. A first, pre-correction runner invocation aborted before executing any scenario because a TRAIN task had no dates; the correction and its effect are documented in the registered protocol.
+
+The Agent Lightning native-rollout probe is separately preregistered. Its execution result will be appended only after the isolated WSL run completes; it is not represented by these backend test results.

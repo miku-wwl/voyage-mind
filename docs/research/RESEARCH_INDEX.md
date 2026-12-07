@@ -11,12 +11,12 @@ VoyageMind studies whether autonomous agents improve travel planning under incom
 | Planning strategies | Offline comparison completed on TRAIN and VALIDATION | One run per strategy/split; 8 of 34 cases per run were NOT_TESTED |
 | Memory and context | Offline synthetic comparison completed | Eight scenarios; lexical keyword overlap, no embedding model |
 | Multi-agent | Offline fixture comparison completed | No live model calls; extra workers did not improve task success |
-| Reward and CPU policy | Offline reward and frozen category-router comparison completed | Router matched but did not outperform the deterministic baseline |
+| Reward and CPU policy | Historical category-router replay plus fresh CPU LinUCB simulation pilot | Fresh pilot: 26 TRAIN online episodes, zero exploration, 26/26 DEVELOPMENT success for all four routers; no measured improvement, public split, no live-model evidence. |
 | DSPy/GEPA | Integration and gated runner prepared | Live prompt optimization NOT_EXECUTED |
 | Phase 0 research repair | Implemented and offline-tested | Historical failures remain preserved; live data and live LLM checks remain untested |
 | Live LLM agents | DeepSeek and AWS Bedrock Gate A both returned `NO_GO`; all paid downstream gates are blocked | DeepSeek passed 4/5 correction cases but exhausted its tool-call cap on infeasible-budget handling. Both AWS Converse attempts returned `ValidationException`; USD 0.011583 remains unknown, with no model response or tool call observed. |
 | DeepSeek provider and Gate A | Two five-case batches returned `NO_GO`; the corrected batch passed 4/5 cases | Total 40 calls, USD 0.034627 estimated spend, no unknown or reserved costs. The infeasible-budget case exhausted the eight-tool-call limit before handoff; no downstream paid phase started. |
-| Agent Lightning native rollout/training | NOT_EXECUTED | No native training runtime or GPU was used |
+| Agent Lightning native rollout/training | One CPU rollout probe preregistered; native optimization and model-weight training BLOCKED | Official v1.0 flow uses the VERL/vLLM training stack; this machine has no NVIDIA GPU, and cloud/GPU training is outside authorization. CPU LinUCB is a separate VoyageMind policy pilot, not Agent Lightning training. |
 | LLM weight training | NOT_EXECUTED | No model weights were trained or changed |
 
 The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fixture result does not change a live-research status.
@@ -30,6 +30,8 @@ The published v1.0.0 verdict remains `PARTIAL_GO`. A passing software test or fi
 - [DeepSeek provider discovery and Gate A protocol](v1.1.0-deepseek-provider-discovery.md) records local API availability, read-only balance/model checks, the official price card, and the separate USD 0.25 campaign ceiling.
 - [DeepSeek Gate A correction addendum](v1.1.0-deepseek-gate-a-correction-addendum.md) records the one identifier-capture retest without changing the five task cases or cumulative budget batch.
 - [AWS Bedrock Gate A correction addendum](v1.1.0-bedrock-gate-a-correction-addendum.md) records the one bounded retry after Nova schema normalization and restoration of its unknown-cost ledger hold; it also returned `NO_GO`.
+- [CPU contextual policy-learning pilot](v2.0-cpu-policy-learning-pilot.md) records the preregistered offline experiment, its zero-exploration negative result, and reproducible runner.
+- [Agent Lightning feasibility and native rollout probe](v2.0-agent-lightning-feasibility.md) records current official requirements, local runtime inspection, the preregistered CPU rollout, and the blocked training scope.
 - [Gate A v2 raw results and ledgers](../../research/results/v1.1.0/README.md) contain the preserved provider evidence, cumulative sanitized usage ledgers, and latest Cost Explorer snapshot.
 - [Gate A v2 dataset](../../backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json) preserves the five original smoke tasks while pinning the AWS model, region, prices, and run limits.
 - [Stage-gated API budget](LIVE_MODEL_EXPERIMENT_BUDGET.md) records the USD 5 authorization, USD 4 operational cap, USD 1 reserve, Cost Explorer charges, and ordered phase ceilings.
