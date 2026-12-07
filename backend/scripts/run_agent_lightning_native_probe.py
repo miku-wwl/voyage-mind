@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -244,10 +245,35 @@ async def _run(output: Path) -> dict[str, Any]:
     server_task = asyncio.create_task(server.serve())
     controller_task: asyncio.Task[None] | None = None
     reconciler: Any = None
+    controller_shutdown = "NOT_STARTED"
     rollout_id = f"vm-agl-{uuid4().hex}"
+    result: dict[str, Any] | None = None
+
+    async def stop_controller() -> None:
+        nonlocal controller_task, controller_shutdown, reconciler
+        if reconciler is not None:
+            reconciler.stop()
+        if controller_task is not None:
+            try:
+                await asyncio.wait_for(controller_task, timeout=10)
+                controller_shutdown = "CLEAN"
+            except TimeoutError:
+                controller_task.cancel()
+                await asyncio.gather(controller_task, return_exceptions=True)
+                controller_shutdown = "TIMED_OUT"
+            except Exception as exc:  # record cleanup failures in the raw artifact
+                controller_shutdown = f"ERROR: {type(exc).__name__}"
+        controller_task = None
+        reconciler = None
+
     try:
         await _wait_for_health(base_url)
-        async with AgentLightningAsyncClient(base_url=base_url, key=api_key) as api:
+        async with AsyncExitStack() as stack:
+            api = AgentLightningAsyncClient(base_url=base_url, key=api_key)
+            await stack.enter_async_context(api)
+            # ExitStack runs callbacks in reverse registration order. This keeps
+            # the API client open for LocalReconciler's final state reconciliation.
+            stack.push_async_callback(stop_controller)
             create_response = await api.post(
                 "/api/rollouts",
                 json=[
@@ -344,6 +370,7 @@ async def _run(output: Path) -> dict[str, Any]:
                 "rollout": final_rollout,
                 "events": events,
                 "reward": reward_events[0]["data"],
+                "controller_shutdown": "PENDING",
                 "limitations": [
                     "The rollout used VoyageMind's deterministic OR-Tools strategy and synthetic reference data.",
                     "No model_request event was generated; this is not an LLM trajectory or an RL training sample.",
@@ -352,24 +379,25 @@ async def _run(output: Path) -> dict[str, Any]:
                     "Real-world routes, prices, availability, and transport schedules were not queried.",
                 ],
             }
-            output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            return result
     finally:
-        if reconciler is not None:
-            reconciler.stop()
-        if controller_task is not None:
-            try:
-                await asyncio.wait_for(controller_task, timeout=10)
-            except TimeoutError:
-                controller_task.cancel()
-                await asyncio.gather(controller_task, return_exceptions=True)
+        if reconciler is not None or controller_task is not None:
+            await stop_controller()
         server.should_exit = True
         try:
             await asyncio.wait_for(server_task, timeout=10)
         except TimeoutError:
             server_task.cancel()
             await asyncio.gather(server_task, return_exceptions=True)
+        if result is not None:
+            result["controller_shutdown"] = controller_shutdown
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(
+                json.dumps(result, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+    if result is None:
+        raise RuntimeError("Native AGL rollout ended without a result artifact.")
+    return result
 
 
 def main() -> None:
