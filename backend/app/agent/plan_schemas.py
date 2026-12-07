@@ -62,7 +62,7 @@ class ExecutionPlanProposal(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     revision_number: int = Field(ge=0, le=1)
-    revision_reason: str = Field(min_length=1, max_length=300)
+    revision_reason: str = Field(min_length=1, max_length=1000)
     steps: list[ExecutionPlanStep] = Field(min_length=1, max_length=4)
     completion_condition: Literal["ALL_REQUIRED_STEPS_COMPLETED"]
-    summary: str = Field(min_length=1, max_length=400, description="Brief user-facing plan summary, not chain-of-thought.")
+    summary: str = Field(min_length=1, max_length=1200, description="Brief user-facing plan summary, not chain-of-thought.")

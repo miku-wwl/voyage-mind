@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from sqlalchemy import select
 
+from app.agent.budget import ModelBudgetError
 from app.agent.plan_schemas import ExecutionPlanStep
 from app.agent.provider import (
     StructuredPlanOutputError,
@@ -37,14 +38,14 @@ from app.persistence.models import AgentRun, ModelBudgetBatch, ModelCallAttempt
 from app.tools.registry import TOOL_DATA_MODES
 from scripts import run_live_planning_comparison as gate_b
 
-STUDY_ID = "react-vs-plan-execute-v1"
-PROMPT_VERSION = "voyagemind-gate-c-react-plan-execute-json-v1"
+STUDY_ID = "react-vs-plan-execute-v2"
+PROMPT_VERSION = "voyagemind-gate-c-react-plan-execute-json-v2"
 MODEL_NAME = "deepseek-flash"
 PRICING_VERSION = "deepseek-official-pricing-2026-12-07-peak"
-BATCH_ID = "voyagemind-v2.0-deepseek-gate-c"
-BATCH_CAP_USD = Decimal("0.180000")
+BATCH_ID = "voyagemind-v2.0-deepseek-gate-c-v2"
+BATCH_CAP_USD = Decimal("0.140000")
 PHASE_CAP_USD = Decimal("0.180000")
-PER_RUN_CAP_USD = Decimal("0.015000")
+PER_RUN_CAP_USD = Decimal("0.025000")
 MAX_OUTPUT_TOKENS = 500
 MAX_REACT_TURNS = 3
 MAX_TOOL_CALLS = 4
@@ -52,14 +53,19 @@ MAX_PLAN_STEPS = 4
 MAX_PLAN_REVISIONS = 1
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / f"{STUDY_ID}.json"
-LEDGER_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
+RESULT_DIR = REPO_ROOT / "research" / "results" / "v1.1.0"
+LEDGER_PATH = RESULT_DIR / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
+V1_RESULT_PATH = RESULT_DIR / "REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json"
+V1_RESULT_SHA256 = "4a6133feaa41dcba596ff5863af3d82681ad69c7df0a3566faf4773e60d0c6ef"
+V1_BATCH_ID = "voyagemind-v2.0-deepseek-gate-c"
 PRIOR_BATCH_IDS = (
     "voyagemind-v2.0-deepseek-gate-a",
     "voyagemind-v2.0-deepseek-gate-b",
+    V1_BATCH_ID,
 )
-OUTPUT_PATH = REPO_ROOT / "research" / "results" / "v1.1.0" / "REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json"
-DATA_SOURCE_URI = "local://voyagemind/react-vs-plan-execute-v1"
-EXPECTED_DATASET_SHA256 = "6b4f5253e5c135ca0578972f9e7ea949c50f56e4b1c81b8aa9906e43b1cb658e"
+OUTPUT_PATH = RESULT_DIR / "REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json"
+DATA_SOURCE_URI = "local://voyagemind/react-vs-plan-execute-v2"
+EXPECTED_DATASET_SHA256 = "55234510916c00a505cc228c9ea1c502473a96982fdb828738e064deac066586"
 STRATEGIES = ("REACT", "PLAN_AND_EXECUTE")
 
 
@@ -88,12 +94,24 @@ def _load_dataset() -> tuple[dict[str, Any], str]:
     digest = hashlib.sha256(raw).hexdigest()
     if digest != EXPECTED_DATASET_SHA256:
         raise ValueError("Registered Gate C dataset changed after preregistration.")
-    if dataset.get("dataset_version") != STUDY_ID or dataset.get("study_status") != "REGISTERED_NOT_EXECUTED":
+    if dataset.get("dataset_version") != STUDY_ID or dataset.get("study_status") != "REGISTERED_CORRECTION_RETEST":
         raise ValueError("Gate C dataset is not in its preregistered, unexecuted state.")
     if dataset.get("model_protocol", {}).get("batch_id") != BATCH_ID:
         raise ValueError("Gate C dataset and runner batch IDs differ.")
     if dataset.get("model_protocol", {}).get("provider_retries") != 0:
         raise ValueError("Gate C provider retries must remain disabled.")
+    protocol = dataset["model_protocol"]
+    if (
+        protocol.get("provider") != "DEEPSEEK_API"
+        or protocol.get("model") != MODEL_NAME
+        or protocol.get("pricing_version") != PRICING_VERSION
+        or protocol.get("max_output_tokens") != MAX_OUTPUT_TOKENS
+        or protocol.get("max_react_turns") != MAX_REACT_TURNS
+        or protocol.get("max_tool_calls") != MAX_TOOL_CALLS
+        or protocol.get("max_plan_steps") != MAX_PLAN_STEPS
+        or protocol.get("max_plan_revisions") != MAX_PLAN_REVISIONS
+    ):
+        raise ValueError("Gate C correction protocol limits differ from the runner.")
     cases = dataset.get("cases")
     if not isinstance(cases, list) or len(cases) != 6:
         raise ValueError("Gate C must retain the six paired registered tasks.")
@@ -193,6 +211,51 @@ def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _verify_gate_c_v1_artifact() -> dict[str, Any]:
+    if not V1_RESULT_PATH.is_file():
+        raise RuntimeError("Gate C correction retest requires its preserved v1 result artifact.")
+    raw = V1_RESULT_PATH.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != V1_RESULT_SHA256:
+        raise RuntimeError("The preserved Gate C v1 result does not match its registered hash.")
+    bundle = json.loads(raw)
+    if (
+        bundle.get("study_id") != "react-vs-plan-execute-v1"
+        or bundle.get("batch_id") != V1_BATCH_ID
+        or bundle.get("study_status") != "COMPLETED"
+        or len(bundle.get("case_records", [])) != 12
+    ):
+        raise RuntimeError("The Gate C v1 correction source has an unexpected status or run count.")
+    estimated = Decimal(str(bundle.get("estimated_cost_usd", "-1")))
+    reserved = Decimal(str(bundle.get("reserved_cost_usd", "-1")))
+    unknown = Decimal(str(bundle.get("unknown_cost_usd", "-1")))
+    if estimated != Decimal("0.035691") or reserved or unknown:
+        raise RuntimeError("The Gate C v1 cost evidence differs from the correction preregistration.")
+    records = bundle["case_records"]
+    metrics = [record.get("metrics", {}) for record in records]
+    calls = sum(int(item.get("model_calls", 0) or 0) for item in metrics)
+    identified = sum(
+        int(item.get("model_calls_with_provider_identifiers", 0) or 0) for item in metrics
+    )
+    input_tokens = sum(int(item.get("input_tokens", 0) or 0) for item in metrics)
+    output_tokens = sum(int(item.get("output_tokens", 0) or 0) for item in metrics)
+    if (calls, identified, input_tokens, output_tokens) != (30, 30, 82910, 9001):
+        raise RuntimeError("Gate C v1 request identifiers or token totals differ from its recorded evidence.")
+    return {
+        "result_file": V1_RESULT_PATH.name,
+        "result_sha256_verified": True,
+        "estimated_cost_usd": estimated,
+        "reserved_cost_usd": reserved,
+        "unknown_cost_usd": unknown,
+        "model_calls": calls,
+        "model_calls_with_provider_identifiers": identified,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "record_count": len(records),
+        "protocol_deviation": "V1 runner continued after one ModelBudgetError; immutable audit recorded separately.",
+    }
+
+
 def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Settings) -> tuple[dict[str, Any], Decimal]:
     if model_settings.model_provider != "DEEPSEEK_API" or model_settings.model_mode != "LIVE_MODEL":
         raise RuntimeError("Gate C requires the previously validated DeepSeek live API provider.")
@@ -217,9 +280,15 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
 
     ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
     verified_prior = _verify_prior_ledger_artifacts(ledger)
-    expected_total = Decimal(str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1")))
+    v1 = _verify_gate_c_v1_artifact()
     gate_a_total = Decimal(str(verified_prior["gate_a_estimated_cost_usd"]))
     gate_b_total = Decimal(str(verified_prior["gate_b_estimated_cost_usd"]))
+    prior_campaign_total = Decimal(
+        str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1"))
+    )
+    if prior_campaign_total != gate_a_total + gate_b_total:
+        raise RuntimeError("Historical Gate A/B artifact totals do not reconcile before the Gate C retest.")
+    expected_total = prior_campaign_total + Decimal(str(v1["estimated_cost_usd"]))
 
     with SessionLocal() as session:
         rows = {
@@ -255,15 +324,7 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
             if any(status in {"UNKNOWN", "RESERVED"} for status in statuses):
                 raise RuntimeError("A prior DeepSeek attempt has unknown or pending status; Gate C is blocked.")
             db_attempt_counts[batch_id] = len(statuses)
-            if batch_id == PRIOR_BATCH_IDS[1]:
-                if (
-                    estimated != gate_b_total
-                    or row.input_tokens != 162062
-                    or row.output_tokens != 16061
-                    or len(statuses) != 64
-                ):
-                    raise RuntimeError("Active Gate B database totals differ from hash-verified run artifacts.")
-            else:
+            if batch_id == PRIOR_BATCH_IDS[0]:
                 gate_a_matches = [
                     run
                     for run in verified_prior["gate_a_runs"]
@@ -274,36 +335,62 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
                 ]
                 if len(gate_a_matches) != 1:
                     raise RuntimeError("Active Gate A database totals do not match one preserved run artifact.")
-        gate_c_row = rows.get(BATCH_ID)
-        if gate_c_row is not None:
-            existing_estimated = Decimal(gate_c_row.estimated_cost_usd or 0)
-            existing_reserved = Decimal(gate_c_row.reserved_cost_usd or 0)
-            existing_unknown = Decimal(gate_c_row.unknown_cost_usd or 0)
-            if existing_estimated or existing_reserved or existing_unknown:
-                raise RuntimeError("The Gate C batch ID already has cost records; refusing to replay it.")
-            if Decimal(gate_c_row.cap_usd) > BATCH_CAP_USD:
-                raise RuntimeError("The existing Gate C budget cap exceeds its preregistered limit.")
+            elif batch_id == PRIOR_BATCH_IDS[1]:
+                if (
+                    estimated != gate_b_total
+                    or row.input_tokens != 162062
+                    or row.output_tokens != 16061
+                    or len(statuses) != 64
+                ):
+                    raise RuntimeError("Active Gate B database totals differ from hash-verified run artifacts.")
+            elif (
+                estimated != Decimal(str(v1["estimated_cost_usd"]))
+                or row.input_tokens != v1["input_tokens"]
+                or row.output_tokens != v1["output_tokens"]
+                or len(statuses) != v1["model_calls"]
+            ):
+                raise RuntimeError("Active Gate C v1 database totals differ from its hash-verified result.")
+
+        gate_c_v2_row = rows.get(BATCH_ID)
+        if gate_c_v2_row is not None:
+            existing = (
+                Decimal(gate_c_v2_row.estimated_cost_usd or 0)
+                + Decimal(gate_c_v2_row.reserved_cost_usd or 0)
+                + Decimal(gate_c_v2_row.unknown_cost_usd or 0)
+            )
+            if existing:
+                raise RuntimeError("The Gate C v2 batch ID already has cost records; refusing to replay it.")
+            if Decimal(gate_c_v2_row.cap_usd) > BATCH_CAP_USD:
+                raise RuntimeError("The existing Gate C v2 batch cap exceeds its preregistered limit.")
 
     database_gap = expected_total - prior_db_total
-    documented_gate_a_gap = gate_a_total - Decimal(
-        str(rows[PRIOR_BATCH_IDS[0]].estimated_cost_usd or 0)
-    )
+    documented_gate_a_gap = gate_a_total - Decimal(str(rows[PRIOR_BATCH_IDS[0]].estimated_cost_usd or 0))
     if database_gap < 0 or database_gap != documented_gate_a_gap:
         raise RuntimeError("A prior database-to-artifact ledger gap is not fully accounted for.")
+    v1_phase_spend = Decimal(str(v1["estimated_cost_usd"]))
+    phase_remaining = PHASE_CAP_USD - v1_phase_spend
+    if BATCH_CAP_USD > phase_remaining:
+        raise RuntimeError("The Gate C correction retest cap exceeds the remaining USD 0.18 phase budget.")
     if expected_total + BATCH_CAP_USD > Decimal("1.00"):
-        raise RuntimeError("Gate C could exceed the USD 1 existing-balance research limit.")
+        raise RuntimeError("Gate C correction retest could exceed the USD 1 existing-balance research limit.")
 
     balance_check, available_equivalent = gate_b._balance_check(model_settings)
     if available_equivalent < BATCH_CAP_USD * Decimal("2"):
-        raise RuntimeError("Verified available balance is below the required two-times Gate C cushion.")
+        raise RuntimeError("Verified available balance is below the required two-times correction batch cushion.")
     return (
         {
-            "prior_deepseek_estimated_usage_usd": str(prior_db_total),
-            "cumulative_artifact_reconciled_usage_usd": str(expected_total),
+            "prior_active_database_estimated_usage_usd": str(prior_db_total),
+            "prior_artifact_reconciled_usage_usd": str(expected_total),
             "historical_cost_reconciled_from_sha256_verified_artifacts_usd": str(database_gap),
-            "historical_database_gap_scope": "EARLIER_GATE_A_RUNS_ABSENT_FROM_ACTIVE_POSTGRES; ALL_THREE_GATE_A_AND_ALL_GATE_B_JSON_HASHES_VERIFIED",
+            "historical_database_gap_scope": "EARLIER_GATE_A_RUNS_ABSENT_FROM_ACTIVE_POSTGRES; ALL_GATE_A_AND_GATE_B_JSON_HASHES_VERIFIED",
             "verified_prior_result_artifact_count": verified_prior["verified_result_artifact_count"],
+            "gate_c_v1_result_sha256_verified": True,
+            "gate_c_v1_estimated_cost_usd": str(v1["estimated_cost_usd"]),
+            "gate_c_v1_calls_with_provider_ids": v1["model_calls_with_provider_identifiers"],
             "active_database_attempt_counts": db_attempt_counts,
+            "gate_c_phase_cap_usd": str(PHASE_CAP_USD),
+            "gate_c_phase_spend_before_retest_usd": str(v1_phase_spend),
+            "gate_c_phase_remaining_before_retest_usd": str(phase_remaining),
             "gate_c_batch_cap_usd": str(BATCH_CAP_USD),
             "maximum_cumulative_estimate_usd": str(expected_total + BATCH_CAP_USD),
             "authorized_existing_balance_limit_usd": "1.000000",
@@ -595,6 +682,14 @@ def _run_settings(source: Settings) -> Settings:
     )
 
 
+def _should_stop_after_execution_error(exc: Exception, record: dict[str, Any], run_id: UUID) -> bool:
+    if isinstance(exc, ModelBudgetError):
+        record["budget_reservation_failed"] = True
+        record["outcome_status"] = "BUDGET_EXHAUSTED"
+        return True
+    return gate_b._run_has_unknown_or_pending_cost(run_id)
+
+
 def _tool_call_metrics(observations: list[dict[str, Any]]) -> tuple[int, int]:
     seen: set[str] = set()
     repeated = 0
@@ -698,7 +793,7 @@ def _execute_arm(
         run_status = "failed"
         failure_type = exc.__class__.__name__
         record["harness_error_type"] = failure_type
-        provider_failure = gate_b._run_has_unknown_or_pending_cost(run_id)
+        provider_failure = _should_stop_after_execution_error(exc, record, run_id)
     finally:
         latency_ms = int((time.perf_counter() - started) * 1000)
         run_evidence = gate_b._model_evidence(run_id)
@@ -956,8 +1051,8 @@ def main() -> int:
             if should_stop:
                 stopped = True
                 bundle["stopping_reason"] = (
-                    f"Stopped after {case['id']} / {strategy_id}: provider failure, unknown/pending reservation, "
-                    "or unrecoverable runner failure. No retry was made."
+                    f"Stopped after {case['id']} / {strategy_id}: provider failure, budget reservation failure, "
+                    "unknown/pending cost, or runner integrity failure. No retry was made."
                 )
             bundle["finished_at"] = datetime.now(timezone.utc).isoformat()
             _write_json(output_path, bundle)

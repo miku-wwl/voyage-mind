@@ -4,10 +4,13 @@ import json
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
+from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
 
+from app.agent.budget import ModelBudgetError
 from app.agent.plan_schemas import (
     DirectPlanProposal,
     ExecutionPlanProposal,
@@ -29,12 +32,14 @@ from app.tools.simulated_environment import CITY_POINTS, normalize_city
 from scripts.run_gate_c_planning_comparison import (
     _invoke_case_tool,
     _load_dataset,
+    _should_stop_after_execution_error,
+    _verify_gate_c_v1_artifact,
     _verify_prior_ledger_artifacts,
 )
 from scripts.run_live_planning_comparison import _closed_world_tool_check, _eligible_city_ids
 
 DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-strategy-pilot-v1.json"
-GATE_C_DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "react-vs-plan-execute-v1.json"
+GATE_C_DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "react-vs-plan-execute-v2.json"
 
 
 def _request(case_id: str) -> tuple[dict, TripRequest]:
@@ -77,9 +82,10 @@ def test_gate_c_dataset_registers_paired_tasks_and_one_synthetic_fault() -> None
     cases = dataset["cases"]
     injected = [item for item in cases if item.get("runtime_conditions")]
 
-    assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
+    assert dataset["study_status"] == "REGISTERED_CORRECTION_RETEST"
+    assert dataset["correction_retest_of"]["result_sha256"] == "4a6133feaa41dcba596ff5863af3d82681ad69c7df0a3566faf4773e60d0c6ef"
     assert dataset["methodology"]["task_reuse"]["source_dataset"] == "planning-strategy-pilot-v1"
-    assert "not a held-out or blind test set" in dataset["methodology"]["task_reuse"]["statement"]
+    assert "not held-out, blind, or independent" in dataset["methodology"]["task_reuse"]["statement"]
     assert len(cases) == 6
     assert sum(item["information_condition"] == "CLOSED_WORLD" for item in cases) == 3
     assert sum(item["information_condition"] == "OPEN_WORLD" for item in cases) == 3
@@ -88,8 +94,11 @@ def test_gate_c_dataset_registers_paired_tasks_and_one_synthetic_fault() -> None
     assert dataset["model_protocol"]["provider_retries"] == 0
     assert dataset["model_protocol"]["max_plan_revisions"] == 1
     loaded, digest = _load_dataset()
-    assert loaded["dataset_version"] == "react-vs-plan-execute-v1"
+    assert loaded["dataset_version"] == "react-vs-plan-execute-v2"
     assert len(digest) == 64
+    prior = _verify_gate_c_v1_artifact()
+    assert prior["estimated_cost_usd"] == Decimal("0.035691")
+    assert prior["model_calls_with_provider_identifiers"] == 30
 
 
 def test_gate_c_transient_failure_is_injected_once_then_local_tool_recovers() -> None:
@@ -106,6 +115,19 @@ def test_gate_c_transient_failure_is_injected_once_then_local_tool_recovers() ->
     assert first["status"] == "error"
     assert injected_second is False
     assert second["status"] == "succeeded"
+
+
+def test_gate_c_budget_reservation_error_stops_batch_as_budget_exhausted() -> None:
+    record: dict[str, Any] = {}
+
+    should_stop = _should_stop_after_execution_error(
+        ModelBudgetError("A private budget error message is not persisted."),
+        record,
+        UUID(int=1),
+    )
+
+    assert should_stop is True
+    assert record == {"budget_reservation_failed": True, "outcome_status": "BUDGET_EXHAUSTED"}
 
 
 def test_gate_c_historical_cost_gap_is_reconciled_only_from_hash_verified_results() -> None:
@@ -192,6 +214,35 @@ def test_direct_proposal_summary_limit_fits_registered_output_budget() -> None:
     assert len(accepted.summary) == 900
     with pytest.raises(ValidationError):
         DirectPlanProposal(status="FEASIBLE", days=[], summary="x" * 1201)
+
+
+def test_plan_execute_correction_schema_accepts_longer_summaries_and_revision_reasons() -> None:
+    step = ExecutionPlanStep(
+        step_id="catalog-search",
+        required_tool="search_destinations",
+        arguments={"query": "Auckland"},
+        expected_output="A local destination record.",
+        completion_condition="RESULT_HAS_CITY_RECORD",
+        failure_policy="REVISE_REMAINING_PLAN",
+    )
+    proposal = ExecutionPlanProposal(
+        revision_number=0,
+        revision_reason="r" * 500,
+        completion_condition="ALL_REQUIRED_STEPS_COMPLETED",
+        summary="s" * 900,
+        steps=[step],
+    )
+
+    assert len(proposal.revision_reason) == 500
+    assert len(proposal.summary) == 900
+    with pytest.raises(ValidationError):
+        ExecutionPlanProposal(
+            revision_number=0,
+            revision_reason="r" * 1001,
+            completion_condition="ALL_REQUIRED_STEPS_COMPLETED",
+            summary="brief",
+            steps=[step],
+        )
 
 
 def test_direct_infeasible_budget_violation_is_not_repaired() -> None:
