@@ -46,8 +46,8 @@ class ControlledTravelBrowser:
             raise ValueError("The browser origin is not in the explicit local allowlist.")
 
         try:
-            from playwright.sync_api import (
-                Error as PlaywrightError,  # type: ignore[import-not-found]
+            from playwright.sync_api import (  # type: ignore[import-not-found]
+                Error as PlaywrightError,
             )
             from playwright.sync_api import sync_playwright  # type: ignore[import-not-found]
         except ImportError as exc:

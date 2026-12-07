@@ -21,7 +21,7 @@ def _load_model(model_path: str):
     if not directory.is_dir() or not (directory / "model.onnx").is_file():
         raise EmbeddingModelUnavailable("The configured local embedding model files are unavailable.")
     try:
-        from fastembed import TextEmbedding
+        from fastembed import TextEmbedding  # type: ignore[import-not-found]
     except ImportError:
         raise EmbeddingModelUnavailable(
             "Install the optional backend memory dependencies to use embedding retrieval."
