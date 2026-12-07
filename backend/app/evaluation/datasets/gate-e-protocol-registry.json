@@ -25,6 +25,12 @@
       "path": "gate-e-v8-fresh-development.json",
       "protocol_sha256": "a902e42ebfd82490971ed4b78300b93086175b53858b129ff3481bdc1a2335d9",
       "dataset_sha256": "b66825557a5a3e4a10cb80c2ed5686643ad1156339875a36b5c87a83d66e64b6"
+    },
+    "GATE_E_V9_FRESH_MEMORY_MULTIAGENT_VALIDATION": {
+      "protocol_version": 9,
+      "path": "gate-e-v9-fresh-validation.json",
+      "protocol_sha256": "a8ef89a122efcf62c285d7b18efe19c90a33001e8d762d9c54a99a34a1a6a3df",
+      "dataset_sha256": "b3da53a4af0fe5653d5247ea2c678aca7c30da9c48d2942c19f607ebfda94852"
     }
   }
 }
