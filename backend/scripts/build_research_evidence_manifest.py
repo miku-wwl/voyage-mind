@@ -128,7 +128,14 @@ def _local_markdown_links(paths: list[Path]) -> list[dict[str, str]]:
 
 
 def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
-    wanted = {"source_sha", "source_sha256", "source_git_sha", "dataset_sha", "dataset_sha256"}
+    wanted = {
+        "source_sha",
+        "source_sha256",
+        "source_git_sha",
+        "dataset_sha",
+        "dataset_sha256",
+        "dataset_source_git_sha",
+    }
     found: set[tuple[str, str, str, str | None]] = set()
 
     def walk(
@@ -140,7 +147,12 @@ def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
                     str(child).lower()
                     for key, child in value.items()
                     if str(key).lower()
-                    in {"source_git_sha", "observed_source_git_sha", "baseline_main_sha"}
+                    in {
+                        "source_git_sha",
+                        "observed_source_git_sha",
+                        "baseline_main_sha",
+                        "dataset_source_git_sha",
+                    }
                     and isinstance(child, str)
                     and HASH_VALUE.fullmatch(child)
                 ),
@@ -224,7 +236,15 @@ def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
             "field": field,
             "recorded_hash": digest,
         }
-        if field.endswith((".source_git_sha", ".observed_source_git_sha", ".source_sha")):
+        if field.endswith(
+            (
+                ".source_git_sha",
+                ".observed_source_git_sha",
+                ".baseline_main_sha",
+                ".dataset_source_git_sha",
+                ".source_sha",
+            )
+        ):
             record["verification_status"] = (
                 "SOURCE_COMMIT_EXISTS" if commit_exists(digest) else "SOURCE_COMMIT_NOT_FOUND"
             )

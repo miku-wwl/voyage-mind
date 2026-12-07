@@ -22,6 +22,6 @@
 
 ## 证据、失败与适用范围
 
-项目已具备 evaluator 与 independent deterministic checks，但本轮没有新建人工盲测；Held-out 仍保持封存。历史公开开发集上的 CPU router 数据只有描述性意义。评估基础设施适合重复执行已冻结协议；小样本不能证明总体优越，模型自身打分也不能替代外部人工或客观规则。
+项目已具备 evaluator 与 independent deterministic checks，但本轮没有独立人工盲测。当前分支的 Fixture/确定性产品 E2E 在 DSPy b2 冻结后处理了公开 `planning-research-v1` 的 24 个 `held_out_test` 行；该公开 split 已不再视为封存证据，也不能当成盲测或 live-model 结果。历史公开开发集上的 CPU router 数据只有描述性意义。评估基础设施适合重复执行已冻结协议；小样本不能证明总体优越，模型自身打分也不能替代外部人工或客观规则。
 
 **参考**：[AgentBench](https://arxiv.org/abs/2308.03688)、[WebArena](https://arxiv.org/abs/2307.13854)、[HELM](https://arxiv.org/abs/2211.09110)。

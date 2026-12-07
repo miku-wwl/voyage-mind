@@ -29,3 +29,9 @@ The React frontend calls the FastAPI backend. The backend stores trips, revision
 ## Decision
 
 The architecture is stronger for budget enforcement and evidence integrity in local acceptance, but the evidence does not support a production release or v2.0.0 completion claim. Overall disposition remains `PARTIAL_GO`.
+
+## Current-branch supplemental review
+
+The implementation checkpoint `e68633c046f8c762b342bd499801f18eff101ea1` contains the bounded product Reflection node and multi-agent supervisor/worker control flow, public route/weather observations that remain advisory-only, and the DSPy GEPA runner. The backend suite passed 236 tests on isolated PostgreSQL database `voyagemind_closure_test_20261208d`; Ruff, mypy and Alembic schema checks passed. Chromium product E2E was performed separately on source `171208bb70b0943ab5b25ad2304579e013cfb6c9` in an isolated database. It has not yet passed exact-SHA GitHub CI and is not deployed to `main`.
+
+The b2 DSPy pilot is a completed live API prompt-search pilot with no measured score change; it does not change the application runtime's default Fixture behavior. The public 24-case held-out split was processed by current-branch E2E after that pilot was frozen; it is product regression evidence only. No independent human-blind review or LLM weight training was performed.

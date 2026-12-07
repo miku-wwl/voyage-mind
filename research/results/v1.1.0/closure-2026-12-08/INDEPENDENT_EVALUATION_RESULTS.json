@@ -1,11 +1,17 @@
 {
-  "status": "NOT_EXECUTED",
-  "held_out_test_opened": false,
+  "status": "PUBLIC_HELD_OUT_PRODUCT_REGRESSION_ONLY; INDEPENDENT_BLIND_EVALUATION_NOT_EXECUTED",
+  "held_out_test_opened": true,
+  "held_out_test_opened_by": "current-branch Chromium E2E after the DSPy b2 pilot was frozen",
+  "held_out_test_cases_processed": 24,
+  "held_out_evaluation_source_sha": "171208bb70b0943ab5b25ad2304579e013cfb6c9",
+  "held_out_evaluation_artifact": "BROWSER_E2E_CURRENT.json",
+  "held_out_evaluation_modes": ["DETERMINISTIC_OR_TOOLS_BASELINE", "LANGGRAPH_FIXTURE_AGENT", "MULTI_AGENT_PARALLEL_RESEARCH"],
+  "held_out_evaluation_model_calls": 0,
   "blind_scenarios_used": 0,
   "independent_evaluator": "NOT_ENGAGED",
   "fresh_cpu_policy_development_rows_per_comparator": 78,
   "development_split": "PUBLIC_AND_PREVIOUSLY_VISIBLE",
   "passed_as_independent_blind_evaluation": false,
-  "reason": "The registered public development split is not blind. The held-out test set remained sealed, and no separately authored independent challenge set was introduced in this closure.",
+  "reason": "The current-branch E2E processed all 24 publicly visible held_out_test rows using deterministic/fixture strategies after the DSPy pilot was frozen. This is product regression evidence, not a blinded or independent model evaluation; the fixture agent does not evaluate live-model generalization, and no separately authored human-reviewed challenge set was used.",
   "release_effect": "BLOCKS_FINAL_V2_RELEASE_CLAIM"
 }

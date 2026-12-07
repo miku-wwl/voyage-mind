@@ -60,7 +60,7 @@ def build(output: Path) -> None:
         "| Reflection | 产品控制流已实现；禁用轮数回归已加；历史 seeded repair | Fixture 控制流不等于模型泛化 |",
         "| Memory / Embedding / Context | 记忆管理与预览 API；本地 ONNX 与小型合成离线诊断；Gate E live 研究 partial | 预览目前未自动注入普通规划 Run；retrieval 诊断不可替代真实用户质量评估 |",
         "| Multi-Agent | 离线 supervisor/sequential/parallel 控制流实现；历史 live supervisor 失败 | 当前无完整 live 比较结论 |",
-        "| DSPy / GEPA | Runner 和预算保护离线验收；待实际预检/执行 | 未产生优化候选就不能声称优化结果 |",
+        "| DSPy / GEPA | 有界真实 API 优化试点已执行 | 修正标签后 26 例基线/候选均为 0.9201，候选提示未变；没有测得收益，也没有权重更新 |",
         "| CPU policy learning | 三种子公开 Development 模拟；无相对提升 | 仅为小型确定性离线负结果 |",
         "| Agent Lightning | CPU 本机 rollout/event integration pass | optimizer 与模型权重训练未执行 |",
         "| Route/weather | 一次 OSRM + Open-Meteo 只读 smoke；产品观察独立显示 | 尚非实时数据驱动求解或端到端 itinerary 验证 |",

@@ -1,14 +1,14 @@
 # Research limitations — 2026-12-08
 
-- Historical live-model estimates are token-price calculations, not transaction-level DeepSeek invoices. The DeepSeek balance endpoint did not expose automatic top-up settings.
-- The closure made no DeepSeek completion request because the read-only balance check did not meet the preregistered 2x cost cushion. The registered Gate E cases are exhausted; no exposed case was replayed.
-- Gate B/C/D/E results are small synthetic or seeded pilots with previously visible tasks. They do not establish statistical generalization or real customer performance.
-- The new three-seed policy study used public synthetic TRAIN and DEVELOPMENT splits. Every development router selected the deterministic baseline; no improvement was observed. No blind or held-out data was loaded.
-- Agent Lightning demonstrated local rollout/event integration only. There was no model-generated training trajectory, optimizer, GPU, or weight update.
-- DSPy/GEPA prompt optimization was not executed.
-- Free public geocoding/routing/weather were tested in a prior one-request-per-service smoke. Current full-trip integration and provider reliability remain untested.
+- DeepSeek API usage is estimated from token counts and the pinned peak price card; transaction-level provider billing is unavailable in the retained evidence. The read-only balance response passed the USD 0.20 cushion but did not expose automatic top-up settings. No balance amount was persisted or disclosed.
+- Two DSPy runs made 122 new model requests in total. The first was exploratory only: its targets included hidden TripRequest defaults and GEPA hit its small optimizer request allowance. The corrected `explicit-text-constraints-v1` run completed 10 optimization requests and two 26-case validation passes. Baseline and candidate both scored 0.9201, the prompt stayed unchanged, and no measured gain was observed.
+- The corrected DSPy target labels are produced by conservative, versioned text rules over project-authored synthetic tasks; they are not independently human-annotated. The validation set is synthetic and publicly visible. DSPy did not access held-out. Later, the current-branch product E2E processed the public 24-row held-out split with Fixture/deterministic modes after the DSPy candidate was frozen; that run was not independent or blind and did not tune the candidate. No independent human-blind evaluation was run.
+- Gate B/C/D/E results remain small synthetic or seeded pilots. Earlier Gate E versions stopped with incomplete supervisor/multi-agent cases; their exposed cases were not replayed. An unexposed case remains in the separately registered V5 protocol and is awaiting a fresh clean-source preflight. These results do not establish statistical generalization or real customer performance.
+- The three-seed policy study used public synthetic TRAIN and DEVELOPMENT splits. Every development router selected the deterministic baseline; no improvement was observed. No held-out data was loaded.
+- Agent Lightning demonstrated local rollout/event integration only. There was no model-generated training trajectory, native optimizer, GPU, or weight update. LLM weight training remains unexecuted.
+- Free public routing/geocoding/weather sources passed a small advisory smoke; this does not independently validate a complete live itinerary, source reliability, or safety under outages.
 - There is no paid travel inventory integration, booking, or payment flow.
-- Local dependency audits were clean; the final CI images passed the configured Trivy `HIGH,CRITICAL` gates. Docker Hub publishing rights remain unverified, so no image was pushed.
-- AWS final billing is pending for the historical USD 0.011583 unknown usage estimate.
+- PR #10 is merged and its CI passed. The current research branch has local checks but still needs its own PR, CI, and publication review. Registry publishing rights remain unverified, so no image was pushed.
+- AWS final billing is pending for the historical USD 0.011583 unknown usage estimate. This closure made six read-only AWS control-plane calls but no Bedrock Runtime inference call while that unknown remains unreconciled.
 
-These gaps are why this closure is `PARTIAL_GO` and does not release v2.0.0.
+These limits keep the project at `PARTIAL_GO`; they block a v2.0.0 release and do not invalidate the bounded DSPy no-gain result.
