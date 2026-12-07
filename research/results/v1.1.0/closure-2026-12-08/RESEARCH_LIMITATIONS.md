@@ -8,7 +8,7 @@
 - DSPy/GEPA prompt optimization was not executed.
 - Free public geocoding/routing/weather were tested in a prior one-request-per-service smoke. Current full-trip integration and provider reliability remain untested.
 - There is no paid travel inventory integration, booking, or payment flow.
-- Local dependency audits were clean; current image scanning awaits CI or a local scanner. Docker Hub publishing rights remain unverified.
+- Local dependency audits were clean; the final CI images passed the configured Trivy `HIGH,CRITICAL` gates. Docker Hub publishing rights remain unverified, so no image was pushed.
 - AWS final billing is pending for the historical USD 0.011583 unknown usage estimate.
 
 These gaps are why this closure is `PARTIAL_GO` and does not release v2.0.0.

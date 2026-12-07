@@ -23,7 +23,7 @@ The React frontend calls the FastAPI backend. The backend stores trips, revision
 - The ledger hash chain is tamper-evident within the database, not externally signed or immutable against a privileged database owner who can disable triggers and rewrite history.
 - Response sanitization is defense in depth. Provider SDKs, exception text, and future schema fields still require review; raw provider responses must not be logged or persisted outside the bounded sanitized evidence path.
 - Only DeepSeek and AWS historical campaigns were seeded. Any other live provider is rejected until its cumulative authorization and opening balance are explicitly reconciled.
-- Docker Hub rights and current-image vulnerability scan were not established. No image was published.
+- Both current CI images passed the configured Trivy `HIGH,CRITICAL` gates and runtime health checks. Docker Hub rights remain unverified, so no image was published.
 - A blind independent evaluation, complete Gate E multi-agent result, DSPy optimization, live-agent generalization, and actual model-weight training remain absent.
 
 ## Decision

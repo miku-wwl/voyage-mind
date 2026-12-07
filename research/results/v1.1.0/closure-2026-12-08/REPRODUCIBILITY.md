@@ -9,6 +9,8 @@
 - Dataset: `planning-research-v2`, SHA-256 `af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d`.
 - Seeds: `20261207`, `20261208`, `20261209`.
 - Mode: CPU-only deterministic simulator; zero model calls, zero AWS calls, no held-out split.
+- Final verified candidate: PR [#10](https://github.com/miku-wwl/voyage-mind/pull/10), head `6cc77496e728b0b5ef071fef149226c5a25acfa2`; GitHub Actions run [47815589539](https://github.com/miku-wwl/voyage-mind/actions/runs/47815589539) passed all required jobs. The PR remains open and unmerged.
+- Full local backend regression after cross-platform manifest digest correction: `217 passed`; GitHub CI independently passed the PostgreSQL, browser restart, container runtime, secret scan, and Trivy gates.
 
 ## Commands and observed checks
 

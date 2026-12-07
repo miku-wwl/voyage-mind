@@ -1,8 +1,8 @@
 # VoyageMind Final Research & Product Closure
 
 **日期：**2026-12-08（Pacific/Auckland）  
-**基线：**最新 `main` `165178fefa16e2f748926755ae39dc338dc28f6a`  
-**工程检查点：**`a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb`  
+**基线：**最新 `main` `165178fefa16e2f748926755ae39dc338dc28f6a`<br>
+**工程检查点：**`6cc77496e728b0b5ef071fef149226c5a25acfa2`<br>
 **结论：**`PARTIAL_GO`  
 **v2.0.0 发布：**`NOT_RELEASED`
 
@@ -34,14 +34,15 @@
 
 ## 工程与安全验收
 
-- 后端：Ruff、Mypy 通过；完整回归 **216 passed**。预算迁移与历史账本导入只在专用 closure PostgreSQL 数据库验证。
+- 后端：Ruff、Mypy 通过；完整回归 **217 passed**。预算迁移与历史账本导入只在专用 closure PostgreSQL 数据库验证。
 - 前端：ESLint、Vitest **76 passed**、生产构建通过；Chromium E2E 流程及 API 重启持久性通过，保留 21 张截图。
 - 依赖审计：锁定 Python 依赖 `pip-audit` 与 npm 官方 registry audit 均报告无已知漏洞。
 - 研究证据：统一清单覆盖 123 个资源、0 个本地 Markdown 断链、45 个 source commit 引用有效、21 个数据集哈希匹配来源资产；保留并标记 2 项历史 checksum mismatch。
-- 容器：前后端镜像本地构建通过；没有本机 Gitleaks/Trivy/Grype/Syft。上一次 v0.5 扫描的 8 项低危发现不是本次镜像扫描结果。
+- GitHub 验收：PR [#10](https://github.com/miku-wwl/voyage-mind/pull/10) 头部 `6cc77496e728b0b5ef071fef149226c5a25acfa2` 的强制 CI 全部通过，包含 PostgreSQL 集成、浏览器重启持久性、历史 Gitleaks 扫描，以及前后端 Trivy `HIGH,CRITICAL` 镜像门（运行 [47815589539](https://github.com/miku-wwl/voyage-mind/actions/runs/47815589539)）。GitGuardian 检查通过。
+- 容器：本地构建与 CI 运行时验证通过；Trivy 对本次前后端镜像的 `HIGH,CRITICAL` 阻断门通过。没有本机 Gitleaks/Trivy/Grype/Syft；v0.5 的 8 项低危发现仍只是历史结果。未推送镜像，Docker Hub 权限未核实。
 - 前端构建有 MapLibre 约 1.1 MB minified chunk 警告；不阻止构建，但后续可做代码拆分。
 - 视觉 QA：桌面/手机截图未见阻断布局问题；小屏研究比较表仍需要横向滚动。
-- GitHub 研究发布和 CI 状态会在 PR 阶段补录；未完成前不能将发布门记为通过。
+- 研究候选已发布到 GitHub PR #10 且强制 CI 通过，但 PR 仍开放、未合并；因此只记为可审阅候选，不记为 main 发布或 v2.0.0 发布。
 
 ## 累计预算与授权边界
 
@@ -51,6 +52,6 @@ AWS 历史保守新增估算 USD 0.051583，其中 USD 0.011583 仍属 unknown�
 
 ## 发布决定与后续门槛
 
-**不发布 v2.0.0。** 当前工作仅是可复现的 `PARTIAL_GO` 研究收口。恢复发布评估前至少需要：完成 Gate E 后续授权设计（不能重用旧 case）、DeepSeek API 余额预检满足预算双倍缓冲且累计估算低于授权 cap、获得独立盲测证据、完成 live travel itinerary integration、补做目标镜像安全扫描，并使 GitHub PR 的强制 CI 通过。Agent Lightning 权重训练若仍被要求，必须另行具备 GPU 和明确授权。
+**不发布 v2.0.0。** 当前工作是可复现且 CI 验收通过的 `PARTIAL_GO` 研究候选。恢复发布评估前至少需要：完成 Gate E 后续授权设计（不能重用旧 case）、DeepSeek API 余额预检满足预算双倍缓冲且累计估算低于授权 cap、获得独立盲测证据、完成 live travel itinerary integration，并确认 Docker Hub 发布权限。PR #10 的强制 CI、Secret scan 与本次 Trivy 高危/严重级扫描已通过。Agent Lightning 权重训练若仍被要求，必须另行具备 GPU 和明确授权。
 
 逐项证据见 [`RESEARCH_INDEX.md`](RESEARCH_INDEX.md)、[`FINAL_ACCEPTANCE.json`](FINAL_ACCEPTANCE.json) 与 [`COST_RECONCILIATION.json`](COST_RECONCILIATION.json)。

@@ -15,8 +15,8 @@
 | `REAL_WORLD_TOOL_VALIDATION.md` | Prior public-provider smoke and current integration gap. |
 | `LOCAL_RUNTIME_VALIDATION.md` | Local tests, dependency audits, builds, and warnings. |
 | `FRONTEND_VISUAL_QA.md` / `browser-evidence/` | Desktop/mobile Chromium visual review and 21 captures. |
-| `SECURITY_VALIDATION.md` | Dependency scan evidence, missing local scanners, and CI requirement. |
-| `CONTAINER_PUBLICATION.json` | Local image build only; registry push and current image scan not claimed. |
+| `SECURITY_VALIDATION.md` | Dependency audits, passed GitHub full-history secret scan, and configured Trivy image gates. |
+| `CONTAINER_PUBLICATION.json` | Local and CI image build/runtime evidence; Trivy gates passed; registry push withheld until rights are verified. |
 | `LEARNING_GUIDE.md` | Chinese replication instructions, learning goals, and self-checks. |
 | `REPRODUCIBILITY.md` | Source SHA, protocol, dataset hash, seeds, and commands. |
 | `RESEARCH_LIMITATIONS.md` | Explicit limits that keep this release at `PARTIAL_GO`. |

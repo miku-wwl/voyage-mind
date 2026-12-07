@@ -14,8 +14,14 @@
   "registry": "Docker Hub",
   "registry_push_rights": "NOT_VERIFIED",
   "push_attempted": false,
-  "image_vulnerability_scan": "NOT_RUN_LOCAL_SCANNERS_UNAVAILABLE",
+  "github_ci_run": "https://github.com/miku-wwl/voyage-mind/actions/runs/47815589539",
+  "github_ci_head_sha": "6cc77496e728b0b5ef071fef149226c5a25acfa2",
+  "image_vulnerability_scan": "PASSED_TRIVY_HIGH_CRITICAL_BOTH_CI_IMAGES",
+  "scanner": "Trivy",
+  "blocking_severities": ["HIGH", "CRITICAL"],
+  "runtime_health": "PASSED_BOTH_CI_CONTAINERS",
+  "local_scanners": "GITLEAKS_TRIVY_GRYPE_SYFT_UNAVAILABLE",
   "prior_scan_evidence": "v0.5.0 acceptance recorded eight low-severity OS-package findings without a scanner-provided fixed version; that result is not a scan of these newly built images.",
   "persistent_cloud_resources": false,
-  "decision": "Keep images local; do not claim registry publication or current image scan acceptance."
+  "decision": "CI build, runtime health, and configured Trivy severity gates passed. Keep images unpublished because Docker Hub rights remain unverified."
 }

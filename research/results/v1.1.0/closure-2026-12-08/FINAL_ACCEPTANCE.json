@@ -1,14 +1,19 @@
 {
   "as_of_client_date": "2026-12-08",
   "baseline_main_sha": "165178fefa16e2f748926755ae39dc338dc28f6a",
-  "implementation_checkpoint_sha": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+  "implementation_checkpoint_sha": "6cc77496e728b0b5ef071fef149226c5a25acfa2",
+  "github_research_pr": "https://github.com/miku-wwl/voyage-mind/pull/10",
+  "github_ci_run": "https://github.com/miku-wwl/voyage-mind/actions/runs/47815589539",
+  "verified_pr_head_sha": "6cc77496e728b0b5ef071fef149226c5a25acfa2",
+  "github_ci_conclusion": "SUCCESS",
+  "pr_state": "OPEN_NOT_MERGED",
   "overall": "PARTIAL_GO",
   "product_release": "v2.0.0_NOT_RELEASED",
   "gates": {
     "cumulative_budget_and_usage_ledger": "GO_LOCAL_TEST_DATABASE_ONLY",
-    "backend_engineering": "GO_LOCAL",
-    "frontend_engineering": "GO_LOCAL",
-    "browser_and_restart_e2e": "GO_LOCAL",
+    "backend_engineering": "GO_LOCAL_AND_GITHUB_CI",
+    "frontend_engineering": "GO_LOCAL_AND_GITHUB_CI",
+    "browser_and_restart_e2e": "GO_LOCAL_AND_GITHUB_CI_RESTART_PERSISTENCE",
     "python_and_node_dependency_audit": "GO_NO_KNOWN_VULNERABILITIES",
     "unified_research_manifest": "GO_123_ASSETS_ZERO_MISSING_LINKS_TWO_HISTORICAL_MISMATCHES_RETAINED",
     "deepseek_live_experiment": "BLOCKED_READ_ONLY_BALANCE_CUSHION",
@@ -20,10 +25,10 @@
     "cpu_policy_learning_v2": "GO_DESCRIPTIVE_OFFLINE_ONLY",
     "independent_blind_evaluation": "NOT_EXECUTED_HELD_OUT_SEALED",
     "free_public_travel_tools": "PRIOR_SMOKE_PASS_CURRENT_ITINERARY_INTEGRATION_NOT_TESTED",
-    "container_build": "GO_LOCAL_BUILD_ONLY",
-    "container_scan": "NOT_RUN_LOCAL_SCANNERS_UNAVAILABLE_CI_PENDING",
+    "container_build": "GO_LOCAL_AND_GITHUB_CI_RUNTIME_HEALTH",
+    "container_scan": "GO_GITHUB_CI_TRIVY_HIGH_CRITICAL_BOTH_IMAGES",
     "container_registry_publication": "NOT_PUBLISHED_REGISTRY_RIGHTS_UNVERIFIED",
-    "github_research_publication": "PENDING_PULL_REQUEST_AND_CI"
+    "github_research_publication": "GO_PR10_OPEN_CI_PASS_NOT_MERGED"
   },
   "release_blockers": [
     "DeepSeek read-only preflight did not meet the two-times cushion for the smallest registered billable experiment; no completion request was sent.",
@@ -31,7 +36,6 @@
     "DSPy/GEPA live optimization and Agent Lightning model optimization or weight training were not executed.",
     "No fresh blind independent evaluation was run; HELD_OUT_TEST remained sealed.",
     "Prior free public travel-provider smoke is not an end-to-end live itinerary integration result.",
-    "No local Gitleaks or container vulnerability scanner was available; current image scanning awaits CI or an authorized scanner environment.",
     "Docker Hub publication rights were not verified, so no image push was made.",
     "AWS final billing remains pending for prior unknown usage; no new AWS calls were made."
   ],
@@ -46,5 +50,13 @@
     "persistent_cloud_resources_created": false,
     "container_images_pushed": false,
     "product_database_migrated": false
+  },
+  "github_checks": {
+    "secret_scan": "SUCCESS",
+    "gitguardian": "SUCCESS",
+    "postgres_backend_frontend_browser_container_runtime_and_trivy": "SUCCESS",
+    "trivy_blocking_severities": ["HIGH", "CRITICAL"],
+    "image_push": false,
+    "merge": false
   }
 }

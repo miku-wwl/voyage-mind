@@ -7,11 +7,12 @@ The live model path now reserves against project, run, and batch caps before inv
 ## Acceptance evidence
 
 - Dedicated PostgreSQL migration and historical usage import reached head `20261207_0006`; import was idempotent.
-- Backend regression: `216 passed` against the dedicated closure database.
+- Backend regression: `217 passed` against the dedicated closure database. GitHub CI independently passed the PostgreSQL integration suite after the manifest digest was made independent of checkout line endings.
 - Ruff: passed for `app`, `tests`, and `scripts`.
 - Mypy: passed for 52 application source files.
 - Browser/API E2E: passed using fixture model and simulated travel data. Trip creation, revision, completed run, and infeasible request persisted after API restart.
 - No live provider call occurred in the closure; live failure modes were covered with mocked provider responses and PostgreSQL concurrency tests.
+- Exact PR head `6cc77496e728b0b5ef071fef149226c5a25acfa2` also passed GitHub CI, including migrations, PostgreSQL integration, browser restart persistence, and container runtime health.
 
 ## Limits
 
