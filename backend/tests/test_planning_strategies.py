@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,11 @@ from app.evaluation.planning_strategies import (
 )
 from app.planning.optimizer import optimize_itinerary
 from app.tools.simulated_environment import CITY_POINTS, normalize_city
-from scripts.run_gate_c_planning_comparison import _invoke_case_tool, _load_dataset
+from scripts.run_gate_c_planning_comparison import (
+    _invoke_case_tool,
+    _load_dataset,
+    _verify_prior_ledger_artifacts,
+)
 from scripts.run_live_planning_comparison import _closed_world_tool_check, _eligible_city_ids
 
 DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-strategy-pilot-v1.json"
@@ -101,6 +106,18 @@ def test_gate_c_transient_failure_is_injected_once_then_local_tool_recovers() ->
     assert first["status"] == "error"
     assert injected_second is False
     assert second["status"] == "succeeded"
+
+
+def test_gate_c_historical_cost_gap_is_reconciled_only_from_hash_verified_results() -> None:
+    ledger_path = Path(__file__).parents[2] / "research" / "results" / "v1.1.0" / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+
+    audit = _verify_prior_ledger_artifacts(ledger)
+
+    assert audit["gate_a_estimated_cost_usd"] == Decimal("0.051385")
+    assert audit["gate_b_estimated_cost_usd"] == Decimal("0.067920")
+    assert audit["cumulative_estimated_cost_usd"] == Decimal("0.119305")
+    assert audit["verified_result_artifact_count"] == 6
 
 
 def test_closed_world_tool_boundary_rejects_unregistered_facts() -> None:

@@ -33,7 +33,7 @@ from app.evaluation.planning_strategies import (
     score_information_discovery,
 )
 from app.persistence.db import SessionLocal
-from app.persistence.models import AgentRun, ModelBudgetBatch
+from app.persistence.models import AgentRun, ModelBudgetBatch, ModelCallAttempt
 from app.tools.registry import TOOL_DATA_MODES
 from scripts import run_live_planning_comparison as gate_b
 
@@ -104,6 +104,92 @@ def _load_dataset() -> tuple[dict[str, Any], str]:
     return dataset, digest
 
 
+def _verify_prior_ledger_artifacts(ledger: Mapping[str, Any]) -> dict[str, Any]:
+    """Reconcile historical runs using committed JSON hashes when old DB rows are absent."""
+    campaign = ledger.get("campaign")
+    if not isinstance(campaign, Mapping):
+        raise RuntimeError("The committed DeepSeek ledger has no Gate A campaign summary.")
+    if Decimal(str(campaign.get("reserved_cost_usd", "0"))) or Decimal(
+        str(campaign.get("unknown_cost_usd", "0"))
+    ):
+        raise RuntimeError("The committed Gate A campaign summary has reserved or unknown cost.")
+    gate_a_runs = ledger.get("runs")
+    batches = ledger.get("additional_batches")
+    if not isinstance(gate_a_runs, list) or len(gate_a_runs) != 3 or not isinstance(batches, list):
+        raise RuntimeError("The committed DeepSeek ledger does not contain all registered prior run records.")
+
+    def read_verified(row: Mapping[str, Any]) -> dict[str, Any]:
+        name = row.get("result_file")
+        expected_hash = row.get("result_sha256")
+        if not isinstance(name, str) or not isinstance(expected_hash, str):
+            raise RuntimeError("A prior DeepSeek run omits its result filename or hash.")
+        path = (LEDGER_PATH.parent / name).resolve()
+        if path.parent != LEDGER_PATH.parent.resolve() or not path.is_file():
+            raise RuntimeError("A prior DeepSeek result artifact is missing or outside the evidence directory.")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected_hash:
+            raise RuntimeError("A prior DeepSeek result artifact does not match its committed hash.")
+        artifact = json.loads(raw)
+        estimate_value = row.get("estimated_cost_usd")
+        if estimate_value is None:
+            estimate_value = artifact.get("estimated_cost_usd")
+        if estimate_value is None:
+            raise RuntimeError("A prior DeepSeek run has no auditable token-cost estimate.")
+        reserved_value = row.get("reserved_cost_usd", artifact.get("reserved_cost_usd", "0"))
+        unknown_value = row.get("unknown_cost_usd", artifact.get("unknown_cost_usd", "0"))
+        if Decimal(str(reserved_value or 0)) or Decimal(str(unknown_value or 0)):
+            raise RuntimeError("A prior DeepSeek result has reserved or unknown cost.")
+        return {
+            "result_file": name,
+            "result_sha256_verified": True,
+            "estimated_cost_usd": Decimal(str(estimate_value)),
+            "attempt_count": row.get("attempt_count", row.get("model_calls", artifact.get("model_calls"))),
+            "input_tokens": row.get("input_tokens", artifact.get("input_tokens")),
+            "output_tokens": row.get("output_tokens", artifact.get("output_tokens")),
+        }
+
+    verified_gate_a = [read_verified(row) for row in gate_a_runs if isinstance(row, Mapping)]
+    if len(verified_gate_a) != len(gate_a_runs):
+        raise RuntimeError("A Gate A prior run record is malformed.")
+    gate_a_total = sum((row["estimated_cost_usd"] for row in verified_gate_a), Decimal("0"))
+    if gate_a_total != Decimal(str(campaign.get("estimated_cost_usd", "-1"))):
+        raise RuntimeError("Hash-verified Gate A runs do not sum to the committed campaign estimate.")
+
+    verified_gate_b: list[dict[str, Any]] = []
+    for batch in batches:
+        if not isinstance(batch, Mapping):
+            raise RuntimeError("A prior DeepSeek batch record is malformed.")
+        if Decimal(str(batch.get("reserved_cost_usd", "0"))) or Decimal(
+            str(batch.get("unknown_cost_usd", "0"))
+        ):
+            raise RuntimeError("A prior DeepSeek batch summary has reserved or unknown cost.")
+        run_rows = batch.get("runs")
+        if not isinstance(run_rows, list):
+            raise RuntimeError("A prior DeepSeek batch omits its run records.")
+        verified_runs = [read_verified(row) for row in run_rows if isinstance(row, Mapping)]
+        if len(verified_runs) != len(run_rows):
+            raise RuntimeError("A prior DeepSeek batch contains a malformed run record.")
+        batch_total = sum((row["estimated_cost_usd"] for row in verified_runs), Decimal("0"))
+        if batch_total != Decimal(str(batch.get("estimated_cost_usd", "-1"))):
+            raise RuntimeError("Hash-verified Gate B runs do not sum to the committed batch estimate.")
+        verified_gate_b.extend(verified_runs)
+
+    cumulative = gate_a_total + sum(
+        (row["estimated_cost_usd"] for row in verified_gate_b), Decimal("0")
+    )
+    if cumulative != Decimal(str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1"))):
+        raise RuntimeError("Hash-verified prior results do not sum to the cumulative DeepSeek ledger.")
+    return {
+        "gate_a_estimated_cost_usd": gate_a_total,
+        "gate_b_estimated_cost_usd": sum(
+            (row["estimated_cost_usd"] for row in verified_gate_b), Decimal("0")
+        ),
+        "cumulative_estimated_cost_usd": cumulative,
+        "verified_result_artifact_count": len(verified_gate_a) + len(verified_gate_b),
+        "gate_a_runs": verified_gate_a,
+    }
+
+
 def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Settings) -> tuple[dict[str, Any], Decimal]:
     if model_settings.model_provider != "DEEPSEEK_API" or model_settings.model_mode != "LIVE_MODEL":
         raise RuntimeError("Gate C requires the previously validated DeepSeek live API provider.")
@@ -126,6 +212,12 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
     ):
         raise RuntimeError("Gate C cost limits differ from the frozen preregistration.")
 
+    ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    verified_prior = _verify_prior_ledger_artifacts(ledger)
+    expected_total = Decimal(str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1")))
+    gate_a_total = Decimal(str(verified_prior["gate_a_estimated_cost_usd"]))
+    gate_b_total = Decimal(str(verified_prior["gate_b_estimated_cost_usd"]))
+
     with SessionLocal() as session:
         rows = {
             row.batch_id: row
@@ -134,6 +226,16 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
             ).all()
         }
         prior_db_total = Decimal("0")
+        prior_attempt_ids = set(
+            session.scalars(
+                select(ModelCallAttempt.batch_id)
+                .where(ModelCallAttempt.provider == "DEEPSEEK_API")
+                .distinct()
+            ).all()
+        )
+        if prior_attempt_ids != set(PRIOR_BATCH_IDS):
+            raise RuntimeError("Active DeepSeek attempts contain an unregistered prior batch ID.")
+        db_attempt_counts: dict[str, int] = {}
         for batch_id in PRIOR_BATCH_IDS:
             row = rows.get(batch_id)
             if row is None:
@@ -144,6 +246,31 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
             if reserved or unknown:
                 raise RuntimeError("A prior DeepSeek batch has reserved or unknown cost; Gate C is blocked.")
             prior_db_total += estimated
+            statuses = session.scalars(
+                select(ModelCallAttempt.status).where(ModelCallAttempt.batch_id == batch_id)
+            ).all()
+            if any(status in {"UNKNOWN", "RESERVED"} for status in statuses):
+                raise RuntimeError("A prior DeepSeek attempt has unknown or pending status; Gate C is blocked.")
+            db_attempt_counts[batch_id] = len(statuses)
+            if batch_id == PRIOR_BATCH_IDS[1]:
+                if (
+                    estimated != gate_b_total
+                    or row.input_tokens != 162062
+                    or row.output_tokens != 16061
+                    or len(statuses) != 64
+                ):
+                    raise RuntimeError("Active Gate B database totals differ from hash-verified run artifacts.")
+            else:
+                gate_a_matches = [
+                    run
+                    for run in verified_prior["gate_a_runs"]
+                    if Decimal(str(run["estimated_cost_usd"])) == estimated
+                    and run.get("input_tokens") == row.input_tokens
+                    and run.get("output_tokens") == row.output_tokens
+                    and run.get("attempt_count") == len(statuses)
+                ]
+                if len(gate_a_matches) != 1:
+                    raise RuntimeError("Active Gate A database totals do not match one preserved run artifact.")
         gate_c_row = rows.get(BATCH_ID)
         if gate_c_row is not None:
             existing_estimated = Decimal(gate_c_row.estimated_cost_usd or 0)
@@ -154,10 +281,12 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
             if Decimal(gate_c_row.cap_usd) > BATCH_CAP_USD:
                 raise RuntimeError("The existing Gate C budget cap exceeds its preregistered limit.")
 
-    ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
-    expected_total = Decimal(str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "-1")))
-    if prior_db_total != expected_total:
-        raise RuntimeError("The prior DeepSeek database ledger does not match the preserved research ledger.")
+    database_gap = expected_total - prior_db_total
+    documented_gate_a_gap = gate_a_total - Decimal(
+        str(rows[PRIOR_BATCH_IDS[0]].estimated_cost_usd or 0)
+    )
+    if database_gap < 0 or database_gap != documented_gate_a_gap:
+        raise RuntimeError("A prior database-to-artifact ledger gap is not fully accounted for.")
     if expected_total + BATCH_CAP_USD > Decimal("1.00"):
         raise RuntimeError("Gate C could exceed the USD 1 existing-balance research limit.")
 
@@ -167,6 +296,11 @@ def _balance_and_budget_preflight(dataset: dict[str, Any], model_settings: Setti
     return (
         {
             "prior_deepseek_estimated_usage_usd": str(prior_db_total),
+            "cumulative_artifact_reconciled_usage_usd": str(expected_total),
+            "historical_cost_reconciled_from_sha256_verified_artifacts_usd": str(database_gap),
+            "historical_database_gap_scope": "EARLIER_GATE_A_RUNS_ABSENT_FROM_ACTIVE_POSTGRES; ALL_THREE_GATE_A_AND_ALL_GATE_B_JSON_HASHES_VERIFIED",
+            "verified_prior_result_artifact_count": verified_prior["verified_result_artifact_count"],
+            "active_database_attempt_counts": db_attempt_counts,
             "gate_c_batch_cap_usd": str(BATCH_CAP_USD),
             "maximum_cumulative_estimate_usd": str(expected_total + BATCH_CAP_USD),
             "authorized_existing_balance_limit_usd": "1.000000",

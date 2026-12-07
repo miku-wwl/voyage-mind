@@ -6,6 +6,8 @@
 **Prompt version:** `voyagemind-gate-c-react-plan-execute-json-v1`
 **Batch:** `voyagemind-v2.0-deepseek-gate-c`
 
+The preregistration is supplemented by `GATE_C_LEDGER_RECONCILIATION_AMENDMENT.md`, which freezes the exact historical-artifact reconciliation required by the current PostgreSQL snapshot.
+
 ## Question and design
 
 This six-task paired pilot compares two live DeepSeek strategies: a ReAct loop that chooses each next tool after reading the prior observation, and an independent Plan-and-Execute runtime that first returns a structured executable plan, then runs dependency-ready steps, records completion status, and may revise remaining work once after an actual failure. Both arms produce an un-repaired structured itinerary and use the same independent validator. Neither arm invokes OR-Tools. The first arm order alternates across tasks.
