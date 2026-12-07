@@ -309,9 +309,14 @@ def optimize_itinerary(
                 and request.max_daily_driving_minutes is not None
                 and direct_route.driving_minutes > request.max_daily_driving_minutes
             ):
+                route_measurement = (
+                    "live road-network"
+                    if direct_route.data_mode == "LIVE_READ_ONLY_DATA"
+                    else "simulated"
+                )
                 raise NoFeasiblePlan(
                     "The first transfer exceeds the requested daily driving limit.",
-                    [ConstraintCheck(name="route_feasibility", passed=False, detail=f"First transfer requires {direct_route.driving_minutes} simulated driving minutes; limit is {request.max_daily_driving_minutes}.")],
+                    [ConstraintCheck(name="route_feasibility", passed=False, detail=f"First transfer requires {direct_route.driving_minutes} {route_measurement} driving minutes; limit is {request.max_daily_driving_minutes}.")],
                     outcome="INFEASIBLE",
                 )
             minimum_nightly = min(nightly_stay_costs.values()) if nightly_stay_costs else 0

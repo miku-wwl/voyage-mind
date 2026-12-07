@@ -99,6 +99,40 @@ def test_fresh_live_route_matrix_changes_hard_driving_feasibility() -> None:
     assert itinerary.real_world_feasibility_status == "REAL_WORLD_FEASIBILITY_UNVERIFIED"
 
 
+def test_live_route_infeasibility_detail_identifies_live_measurement() -> None:
+    request = TripRequest(
+        goal="Plan a one-day road trip from Queenstown to Milford Sound with a strict 120-minute limit.",
+        origin="Queenstown",
+        destination="Milford Sound",
+        start_date="2026-12-10",
+        end_date="2026-12-10",
+        max_daily_driving_minutes=120,
+        budget_total_minor=1_000_000,
+    )
+    live_route_matrix = {
+        ("queenstown", "milford-sound"): {
+            "availability_status": "CONFIRMED",
+            "duration_seconds": 13_810,
+            "distance_m": 286_852,
+            "source": {
+                "uri": "https://router.project-osrm.org/table/v1/driving",
+                "title": "OSRM driving route matrix",
+                "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+                "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            },
+        }
+    }
+
+    try:
+        optimize_itinerary(request, live_route_matrix=live_route_matrix)
+    except NoFeasiblePlan as error:
+        detail = next(check.detail for check in error.checks if check.name == "route_feasibility")
+        assert detail == "First transfer requires 231 live road-network driving minutes; limit is 120."
+        assert "simulated" not in detail
+    else:
+        raise AssertionError("The live 231-minute transfer should exceed the 120-minute limit.")
+
+
 def test_local_date_weather_penalty_changes_route_and_unknown_is_not_safe() -> None:
     request = TripRequest(
         goal="Plan a two-day Rotorua break.",
