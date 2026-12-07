@@ -39,7 +39,7 @@
 ## 证据基线
 
 - 基线工程合并：PR #10 已正常合入，merge commit `8a8d18ced6f96445df1a832997555fc7fe633e2c`；精确主分支后续检查应另查，不把候选 CI 当作当前分支 CI。
-- 本轮增量实现提交：`0c67fbbf242c91c3a2e9290ac9677c4737139393`，包含产品 Reflection、多智能体控制流、路线/天气只读观察、DSPy GEPA 运行器与教材。后续修订及 Gate E 模型/余额预检修复位于 `e68633c046f8c762b342bd499801f18eff101ea1`；隔离 PostgreSQL 全量后端回归 236 项通过，Ruff、mypy（54 个源码文件）和 Alembic schema check 均通过。
+- 本轮增量实现提交：`0c67fbbf242c91c3a2e9290ac9677c4737139393`，包含产品 Reflection、多智能体控制流、路线/天气只读观察、DSPy GEPA 运行器与教材。后续修订及 Gate E 模型/余额预检修复位于 `99f1df02dbb0ef64bd0ed2c85a3bd629715a3139`；隔离 PostgreSQL 全量后端回归 237 项通过，Ruff、mypy（54 个源码文件）和 Alembic schema check 均通过。
 - 路线/天气：跟踪 runner 在干净 SHA `0c67fbbf242c91c3a2e9290ac9677c4737139393` 上各请求 OSRM 公共演示端点与 Open-Meteo 免费预报一次。最新结果为 FRESH、`ADVISORY_ONLY`，未进入求解器约束。
 - DSPy/GEPA：官方 API 模型目录和只读余额预检通过，具体余额未留存或披露。b2 在提交 `171208bb70b0943ab5b25ad2304579e013cfb6c9` 上，以隔离账本、每 run/batch USD 0.10 上限完成 62 次请求。修正标签的 26 例验证基线和候选均为 0.9201，候选提示未改变；结论为无测得收益。b1 因标签泄漏和优化预算触顶仅作无效探索记录。完整结果见 closure 实验 JSON/CSV。
 - 账本：旧研究数据库的累计费用值与历史 manifest 一致，但其中历史事件摘要无法通过当前 verifier；原库未被改写。新建隔离研究库从相同的校验过 manifest 导入后，DeepSeek/AWS 链均可验证；AWS 的 UNKNOWN 仍禁止 AWS 新调用。

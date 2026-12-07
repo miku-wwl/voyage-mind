@@ -4,7 +4,7 @@
 
 - Baseline for the original PR #10 work: `main` at `165178fefa16e2f748926755ae39dc338dc28f6a` (verified fetched before that work).
 - Current `main` after PR #10: `8a8d18ced6f96445df1a832997555fc7fe633e2c`.
-- Current research implementation checkpoint: `e68633c046f8c762b342bd499801f18eff101ea1` (local branch; new PR/CI pending).
+- Current research implementation checkpoint: `99f1df02dbb0ef64bd0ed2c85a3bd629715a3139` (local branch; new PR/CI pending).
 - CPU policy source checkpoint: `a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb`.
 - CPU protocol: `../closure-2026-12-07/CPU_POLICY_LEARNING_V2_PROTOCOL.json`.
 - CPU source SHA: `a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb`.
@@ -12,7 +12,7 @@
 - Seeds: `20261207`, `20261208`, `20261209`.
 - Mode: CPU-only deterministic simulator; zero model calls and zero AWS inference calls. The current browser E2E later processed the public `planning-research-v1` held-out split after the DSPy candidate was frozen; see `BROWSER_E2E_CURRENT.json`.
 - PR [#10](https://github.com/miku-wwl/voyage-mind/pull/10), head `6cc77496e728b0b5ef071fef149226c5a25acfa2`, was merged to main; GitHub Actions run [47815589539](https://github.com/miku-wwl/voyage-mind/actions/runs/47815589539) passed its required jobs. The new research branch has not yet been pushed or run through CI.
-- Backend regression at source `e68633c046f8c762b342bd499801f18eff101ea1` on isolated `voyagemind_closure_test_20261208d`: `236 passed`; full Ruff, mypy (54 source files) and Alembic schema check passed. Do not point this verification command at the original product database.
+- Backend regression at source `99f1df02dbb0ef64bd0ed2c85a3bd629715a3139` on isolated `voyagemind_closure_test_20261208e`: `237 passed`; full Ruff, mypy (54 source files) and Alembic schema check passed. Do not point this verification command at the original product database.
 - Current branch Chromium E2E passed on source `171208bb70b0943ab5b25ad2304579e013cfb6c9` in fresh isolated database `voyagemind_e2e_20261208`, Fixture Model, Simulated Data, and zero cost caps. Evidence summary is in `BROWSER_E2E_CURRENT.json`; 22 screenshots were generated locally under ignored `work/`.
 - The E2E processed all 72 rows of public `planning-research-v1`, including its 24-row `held_out_test` split, with deterministic/fixture strategies after DSPy b2 was frozen. This is product regression evidence, not a blind or independent model evaluation, and it was not used for model or prompt selection.
 
@@ -42,3 +42,7 @@ Use a newly registered AgentRun and batch for every further DSPy call; finished 
 ## Historical records
 
 The legacy `research/results/v1.1.0/SHA256SUMS.txt` was preserved. The unified `research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json` reports exact worktree matches, Git-blob matches, and the two known historic mismatches instead of silently rewriting prior checksum history.
+
+## Gate E V5 disposition
+
+The sole previously unexposed case was already run from source `422df525dfd94f231534e7b2af334d5522262ce1`. It produced 6 identified calls, USD `0.001608`, two completed arms, one Supervisor `RuntimeError`, and one blocked arm. The evidence hashes are in `GATE_E_V5_AUDIT.json`; the immutable result and CSV remain in `../`. A later clean-source preflight stopped on the historical batch ID before model-catalog, balance, or completion API calls. Do not replay this case.

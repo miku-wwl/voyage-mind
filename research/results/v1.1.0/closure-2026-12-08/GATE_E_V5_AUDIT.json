@@ -1,0 +1,52 @@
+{
+  "study_id": "voyagemind-v2.0-memory-multiagent-live-v5-supervisor-output-key",
+  "status": "PARTIAL_STOPPED_SUPERVISOR_RUNTIME_ERROR",
+  "protocol_sha256": "35653d7e30de30e5a0aee2f887ec5ed75773ddc6f9db8d08b1e2c39d2ec92e5a",
+  "source_git_sha": "422df525dfd94f231534e7b2af334d5522262ce1",
+  "source_commit_exists": true,
+  "case_id": "multiagent-queenstown-te-anau-02",
+  "case_exposed": true,
+  "arms": {
+    "completed": 2,
+    "failed": 1,
+    "blocked": 1
+  },
+  "completed_patterns": {
+    "DIRECT_LLM_BASELINE": "TASK_SUCCESS",
+    "MULTI_AGENT_SEQUENTIAL_SPECIALISTS": "TASK_SUCCESS"
+  },
+  "failed_pattern": {
+    "pattern": "MULTI_AGENT_SUPERVISOR_WORKERS",
+    "error_class": "RuntimeError",
+    "identified_calls_before_stop": 2,
+    "raw_dispatch_output_persisted": false,
+    "exact_failure_cause": "UNRECOVERABLE_FROM_PRESERVED_EVIDENCE"
+  },
+  "blocked_pattern": "MULTI_AGENT_PARALLEL_RESEARCH",
+  "provider_requests": 6,
+  "provider_request_ids": 6,
+  "provider_response_ids": 6,
+  "input_tokens": 3412,
+  "output_tokens": 485,
+  "estimated_cost_usd": "0.001608",
+  "reserved_cost_usd": "0.000000",
+  "unknown_cost_usd": "0.000000",
+  "historical_accounting": "INCLUDED_IN_218_HISTORICAL_CALLS_AND_USD_0.212263",
+  "retry_made": false,
+  "result_file": "../MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.json",
+  "result_sha256": "0b8ad8a781bdbfa68c38613e3cb88d035f96075e6bfb7147dabc451731c854c8",
+  "csv_file": "../MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.csv",
+  "csv_sha256": "3a99a55b177ee79cc1826ea1ad0e3703f01db4db25a850232171d8adf3a657d8",
+  "prior_audit": "../GATE_E_V5_POST_RUN_AUDIT.md",
+  "later_current_source_preflight": {
+    "source_git_sha": "99f1df02dbb0ef64bd0ed2c85a3bd629715a3139",
+    "protocol_and_context_text_hash_normalization": "PASSED_OFFLINE",
+    "batch_in_historical_usage_ledger": true,
+    "result": "BLOCKED_BEFORE_DEEPSEEK_API_OR_COMPLETION",
+    "model_catalog_api_called": false,
+    "balance_api_called": false,
+    "additional_completion_calls": 0,
+    "reason": "The only V5 case was already executed; its batch ID cannot be reused."
+  },
+  "replay_eligible": false
+}

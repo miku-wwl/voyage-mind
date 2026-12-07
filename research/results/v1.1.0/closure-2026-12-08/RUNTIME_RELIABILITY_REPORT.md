@@ -7,7 +7,7 @@ The live model path now reserves against project, run, and batch caps before inv
 ## Acceptance evidence
 
 - Dedicated PostgreSQL migration and historical usage import reached head `20261207_0006`; import was idempotent.
-- Backend regression on the current research branch: `236 passed` at source `e68633c046f8c762b342bd499801f18eff101ea1` against isolated `voyagemind_closure_test_20261208d`; Ruff, mypy and Alembic check passed. GitHub CI for this newer branch is pending.
+- Backend regression on the current research branch: `237 passed` at source `99f1df02dbb0ef64bd0ed2c85a3bd629715a3139` against isolated `voyagemind_closure_test_20261208e`; Ruff, mypy and Alembic check passed. GitHub CI for this newer branch is pending.
 - Ruff: passed for `app`, `tests`, and `scripts`.
 - Mypy: passed for 54 source files.
 - Browser/API E2E: passed using fixture model and simulated travel data. Trip creation, revision, completed run, and infeasible request persisted after API restart.

@@ -1,6 +1,6 @@
 {
   "as_of_client_date": "2026-12-08",
-  "implementation_source_sha": "e68633c046f8c762b342bd499801f18eff101ea1",
+  "implementation_source_sha": "99f1df02dbb0ef64bd0ed2c85a3bd629715a3139",
   "current_research_branch": "research/ultimate-completion-2026-12-08",
   "implementation": {
     "REFLECTION_RUNTIME": {
@@ -12,7 +12,7 @@
     },
     "SUPERVISOR_RUNTIME": {
       "status": "IMPLEMENTED_OFFLINE_VALIDATED",
-      "live_status": "GATE_E_V5_UNEXPOSED_CASE_PREFLIGHT_PENDING",
+      "live_status": "V5_PARTIAL_STOPPED; ONLY_REGISTERED_CASE_EXPOSED; NO_REPLAY",
       "evidence": [
         "backend/app/agent/multi_agent.py",
         "backend/tests/test_multi_agent.py"
@@ -20,7 +20,7 @@
     },
     "MULTI_AGENT_RUNTIME": {
       "status": "IMPLEMENTED_OFFLINE_VALIDATED",
-      "live_status": "PRIOR_GATE_E_PARTIAL; V5_CASE_PENDING",
+      "live_status": "V5_PARTIAL_STOPPED; 2_COMPLETED_1_FAILED_1_BLOCKED; NO_COMPLETE_COMPARISON",
       "evidence": [
         "backend/app/agent/multi_agent.py",
         "backend/app/evaluation/multi_agent.py"
@@ -139,7 +139,7 @@
     }
   },
   "engineering_acceptance": {
-    "backend_regression": "236_PASSED",
+    "backend_regression": "237_PASSED",
     "ruff": "PASSED",
     "mypy": "PASSED",
     "alembic_schema_check": "NO_NEW_OPERATIONS",
@@ -150,13 +150,13 @@
     "exact_source_github_ci": "PENDING_NORMAL_PR",
     "main_merge": "PR10_MERGED_AT_8a8d18ced6f96445df1a832997555fc7fe633e2c",
     "v2_release": "NOT_RELEASED",
-    "backend_validation_source_sha": "e68633c046f8c762b342bd499801f18eff101ea1",
-    "backend_validation_database": "voyagemind_closure_test_20261208d",
+    "backend_validation_source_sha": "99f1df02dbb0ef64bd0ed2c85a3bd629715a3139",
+    "backend_validation_database": "voyagemind_closure_test_20261208e",
     "browser_e2e_source_sha": "171208bb70b0943ab5b25ad2304579e013cfb6c9",
-    "research_manifest": "127_ASSETS; ZERO_MISSING_LINKS; 55_SOURCE_COMMITS_EXIST; 22_DATASET_HASHES_VERIFIED; TWO_HISTORICAL_CHECKSUM_MISMATCHES_RETAINED"
+    "research_manifest": "128_ASSETS; ZERO_MISSING_LINKS; 55_SOURCE_COMMITS_EXIST; 22_DATASET_HASHES_VERIFIED; TWO_HISTORICAL_CHECKSUM_MISMATCHES_RETAINED"
   },
   "remaining_external_conditions": [
-    "Fresh Gate E V5 run is eligible only after clean-source API model, USD 0.219818 balance cushion, and isolated ledger preflight pass.",
+    "Gate E V5 is already partially executed; the only registered case is exposed. Do not reuse its batch or case; a new independent protocol would require a new unexposed case.",
     "No independent human-blind reviewer or separately authored hidden challenge set was engaged.",
     "AWS historical USD 0.011583 unknown Bedrock usage and final billing remain unresolved; no new Bedrock inference was made.",
     "No local generative model endpoint was found on common local-serving ports.",

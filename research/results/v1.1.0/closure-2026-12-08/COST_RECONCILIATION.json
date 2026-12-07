@@ -28,7 +28,27 @@
     "closure_input_tokens": 27593,
     "closure_output_tokens": 8059,
     "cumulative_input_tokens": 504148,
-    "cumulative_output_tokens": 65720
+    "cumulative_output_tokens": 65720,
+    "historical_gate_e_v5": {
+      "provider_requests": 6,
+      "input_tokens": 3412,
+      "output_tokens": 485,
+      "estimated_cost_usd": "0.001608",
+      "reserved_usd": "0.000000",
+      "unknown_usd": "0.000000",
+      "included_in_historical_218_calls_and_0.212263": true,
+      "case": "multiagent-queenstown-te-anau-02",
+      "status": "PARTIAL_STOPPED_SUPERVISOR_RUNTIME_ERROR",
+      "case_replay_eligible": false
+    },
+    "latest_gate_e_v5_preflight_attempt": {
+      "source_git_sha": "99f1df02dbb0ef64bd0ed2c85a3bd629715a3139",
+      "result": "BLOCKED_BEFORE_DEEPSEEK_API_OR_COMPLETION",
+      "reason": "Historical usage ledger already contains the V5 batch ID; case is exposed.",
+      "model_catalog_api_calls": 0,
+      "balance_api_calls": 0,
+      "completion_calls": 0
+    }
   },
   "aws": {
     "authorized_incremental_ceiling_usd": "5.000000",

@@ -7,6 +7,7 @@
 | `COST_RECONCILIATION.json` | Cumulative DeepSeek and AWS limits, estimates, unknowns, and this closure's recorded new usage. |
 | `ARCHITECTURE_REVIEW.md` | Design changes, safety properties, and production risks. |
 | `RUNTIME_RELIABILITY_REPORT.md` | Reservation, settlement, unknown usage, idempotency, and persistence evidence. |
+| `GATE_E_V5_AUDIT.json` | Existing V5 partial result, verified immutable artifact hashes, historical cost inclusion, and the later no-API fail-closed preflight. |
 | `DSPY_OPTIMIZATION_RESULTS.json` | Three DSPy run dispositions: one zero-call adapter failure, one exploratory run with invalid hidden-default labels, and the corrected bounded no-gain GEPA pilot. |
 | `DSPY_VALIDATION_RESULTS.csv` | Compact baseline/candidate comparison and acceptance disposition for the two validation runs. |
 | `BROWSER_E2E_CURRENT.json` | Current branch source-bound Chromium E2E summary, isolated DB, fixture settings, and public held-out exposure. |

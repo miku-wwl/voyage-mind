@@ -1,5 +1,5 @@
 {
-  "asset_count": 127,
+  "asset_count": 128,
   "assets": [
     {
       "baseline_head_sha256": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
@@ -37,11 +37,11 @@
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "fa34b5a50251c674651896789597a92eaa7442913afa5555c7184d38fba9a68c",
+      "baseline_head_sha256": "a293aec36ed69cdad103df77d86ef3db2d2e53effe9feba3371539b88a969ae6",
       "path": "backend/scripts/build_research_evidence_manifest.py",
       "sha256": "a293aec36ed69cdad103df77d86ef3db2d2e53effe9feba3371539b88a969ae6",
       "size_bytes": 14049,
-      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
       "baseline_head_sha256": "08572180a4c782e24cafa302f7ff3ea9d9c7eeab8fc540237126ca3bab8c43e3",
@@ -576,31 +576,31 @@
       "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "163364cc841fe6972a425ac806b3e675dc703c7396ce5119b6862e02c1024a4a",
+      "baseline_head_sha256": "647b119644e96ec117f4972d488e8b1d12abab946d7cf678f6063847f4ac7dc4",
       "path": "research/results/v1.1.0/closure-2026-12-08/ARCHITECTURE_REVIEW.md",
-      "sha256": "97d909ba9cb5dd4c8d81788a6ed51d109d2f5bea02d869135b255bebd0ae6c91",
+      "sha256": "35f21952313aab050804744a44bc12257424abb49da480f0581401d81f40f81a",
       "size_bytes": 4233,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": null,
+      "baseline_head_sha256": "59886269583856e15c5e44f8193a0fb3c01dfdf7b8089422599ffe6967727acb",
       "path": "research/results/v1.1.0/closure-2026-12-08/BROWSER_E2E_CURRENT.json",
       "sha256": "59886269583856e15c5e44f8193a0fb3c01dfdf7b8089422599ffe6967727acb",
       "size_bytes": 3457,
-      "worktree_relation": "UNTRACKED_AT_BASELINE"
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "757c8b32fac87339f77c48823cfbe2b566dde0d4501bbbc85167feb828b74fc6",
+      "baseline_head_sha256": "621ee04e8dec21fb3bbf4eadb4f6a989dd2809417b8dbf497110811af7a0611b",
       "path": "research/results/v1.1.0/closure-2026-12-08/CONTAINER_PUBLICATION.json",
       "sha256": "621ee04e8dec21fb3bbf4eadb4f6a989dd2809417b8dbf497110811af7a0611b",
       "size_bytes": 1661,
-      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "76d2039c0e68d75c8db1c0b3d5f909f103dc1972b1c4b486bab46825c1bf9408",
+      "baseline_head_sha256": "97ce79871a68e4b1cc9ffbd87710ce7edec4ca8aedfcf23eb873e4436e7ac2b4",
       "path": "research/results/v1.1.0/closure-2026-12-08/COST_RECONCILIATION.json",
-      "sha256": "0865de1acf6406a9b7b0aba51029853eea320979f86308c251f4f7788749f6c1",
-      "size_bytes": 2980,
+      "sha256": "0a218ab3eb84276c2f13a5e65d75ef5252216bbca47a0a1ae009a1a08092efea",
+      "size_bytes": 3805,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
@@ -611,18 +611,18 @@
       "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "0b2df6cc8efd238accea00899a9b91ff85bf9bf339e554bf49dbcd17602308e1",
+      "baseline_head_sha256": "36c09868c075a246fa8a75d53ee598493570f1797a2dc341a4a5c02ae1f424c0",
       "path": "research/results/v1.1.0/closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json",
       "sha256": "ba2cd6c61913ad4a139242a08da38c1ce3e2e76312b972f9d2e33998ae603f8b",
       "size_bytes": 3961,
-      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": null,
+      "baseline_head_sha256": "264490cb08d212cc2689e469e11fd59499bcbd335a485b9242fbe9e1f3e3060a",
       "path": "research/results/v1.1.0/closure-2026-12-08/DSPY_VALIDATION_RESULTS.csv",
       "sha256": "5233deeefd77e76155f492b7a6ef5893271cb43882610aeaf9a5f40477ba24ca",
       "size_bytes": 769,
-      "worktree_relation": "UNTRACKED_AT_BASELINE"
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
       "baseline_head_sha256": "c310167cd23eeab094becaae8c67c658e7ac5e5e4cc0f5e1a40398059871e542",
@@ -632,24 +632,24 @@
       "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "fa877ac768ee6f8781e326d951ea08048956290173137807702d2c5922372b43",
+      "baseline_head_sha256": "5479b3d4431ae94b5bf5804ce997623caa70663535e4bb601cbf068ea6d36cd1",
       "path": "research/results/v1.1.0/closure-2026-12-08/FINAL_ACCEPTANCE.json",
-      "sha256": "1524db0e45a986b0ccdffe976eb75ac1a116a27111638f80701ed5eaf9cff0d1",
-      "size_bytes": 5263,
+      "sha256": "c8254070902781a88dd21223c46d236d83a7ff08e44b15bdc3bc4a965a632941",
+      "size_bytes": 5371,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": null,
+      "baseline_head_sha256": "08add3da7bb0fd74e9c57de4750099098a79e6f3bd3e2888e1ba67e7dfb24d04",
       "path": "research/results/v1.1.0/closure-2026-12-08/FINAL_IMPLEMENTATION_MATRIX.json",
-      "sha256": "5a0b1e106f0b3d334e6b2cc0f7acb7a35d3623de477bfc11899ac81a88c89aa4",
-      "size_bytes": 6448,
-      "worktree_relation": "UNTRACKED_AT_BASELINE"
+      "sha256": "2cd59309bbd748590f5d62854095c786de547c2402e7a648930685ab87b0babc",
+      "size_bytes": 6542,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "c59b082dcf256701e29c83c8a7d57857342b409b6e93a8de33b4327fd66f9959",
+      "baseline_head_sha256": "a5e25e9f0c94baad5d0b09f425e9aa7e969653e4b613d8e4218d793c9640baea",
       "path": "research/results/v1.1.0/closure-2026-12-08/FINAL_RESEARCH_REPORT.md",
-      "sha256": "f4f7b0adf2a06328c26a4ad401a19fdec3f4462072d6c47308acf5ed3e30d049",
-      "size_bytes": 8706,
+      "sha256": "87df28d41ca3fac10ff8cea564b4564b1481f01952d8bc3e968bf10a3e802f21",
+      "size_bytes": 9042,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
@@ -660,18 +660,25 @@
       "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "74fe0d81b4341c7a0fc99d75a45087121ee8fe8428ab15e6303b909e41ceb25d",
+      "baseline_head_sha256": null,
+      "path": "research/results/v1.1.0/closure-2026-12-08/GATE_E_V5_AUDIT.json",
+      "sha256": "884d277dcf8d0d678773dcee5fadc971996b038721eb3d5ff63a35da04e1d14d",
+      "size_bytes": 2194,
+      "worktree_relation": "UNTRACKED_AT_BASELINE"
+    },
+    {
+      "baseline_head_sha256": "429308a7a586849d970f1ac1178a501a82d6272eca54d46d1f98f218b6176041",
       "path": "research/results/v1.1.0/closure-2026-12-08/INDEPENDENT_EVALUATION_RESULTS.json",
       "sha256": "429308a7a586849d970f1ac1178a501a82d6272eca54d46d1f98f218b6176041",
       "size_bytes": 1242,
-      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "073fdde6bfe4314794ffea5c7daaad7ac8a30b8b3fe9bc04faa2b7599bb92707",
+      "baseline_head_sha256": "671c91f93b8cb630e899ba9d977d7ecb1457c03b4cc3616eb0b5b2e74a636eeb",
       "path": "research/results/v1.1.0/closure-2026-12-08/LEARNING_GUIDE.md",
       "sha256": "671c91f93b8cb630e899ba9d977d7ecb1457c03b4cc3616eb0b5b2e74a636eeb",
       "size_bytes": 4245,
-      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
       "baseline_head_sha256": "97e1a3780d69831ff4c5dabef916d90a677ab5c787c0302d4ff197e09ea88e4f",
@@ -681,9 +688,9 @@
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "58d30a6818d70d1c4034c754b68c79c4706d0935a0ecc6d70c33653210804965",
+      "baseline_head_sha256": "1d32814823113f9e235d998dd9704c53650bf166905895f0b2cae23f9effb349",
       "path": "research/results/v1.1.0/closure-2026-12-08/LOCAL_RUNTIME_VALIDATION.md",
-      "sha256": "b62f7556f58eebe9891920adcdd479bbdece8b2a49110221e5c17ed65675d8c7",
+      "sha256": "c9234f196db07b568b7489ecc0aacd92d448dc740dbff21d2d25b29b8c34cbcc",
       "size_bytes": 3079,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
@@ -702,30 +709,30 @@
       "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "9318075a2e6144358e938bf22498d9637322c531a309c982e1962d661b8ca27c",
+      "baseline_head_sha256": "df112554bc56d871b2668a6da027a7f45925af8eaf33d6c2763fba29fcc16691",
       "path": "research/results/v1.1.0/closure-2026-12-08/REPRODUCIBILITY.md",
-      "sha256": "b7d4b96354159c8c48fb9958af323aae2a9d1ab8822019ab7ebf72e3689383de",
-      "size_bytes": 4987,
+      "sha256": "1f32e9d4ea1dc5434e9b634d16d3a764e6bb7e964892a6385316104aa0d90a07",
+      "size_bytes": 5489,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "3e0b8def8c60206d5309ad7ce13c49f0f71826f10dec2ffcf133d15f3722d77d",
+      "baseline_head_sha256": "6e836d2f81a172874dc8a7525343d92b4b168b260ace281b04185312b240f692",
       "path": "research/results/v1.1.0/closure-2026-12-08/RESEARCH_INDEX.md",
-      "sha256": "6e836d2f81a172874dc8a7525343d92b4b168b260ace281b04185312b240f692",
-      "size_bytes": 2634,
+      "sha256": "c0273125bf12c33e2ab1a17cb43a4aa2044cc4403733857f41aab0b371f5c672",
+      "size_bytes": 2826,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "0f2bfc74320437cd51c6dd42306e943623876ffc67e85027d0c5cba54f349754",
+      "baseline_head_sha256": "71fbd398c51234352b5aff83e89e488cb6ebed896871c3a51c24942e4109b242",
       "path": "research/results/v1.1.0/closure-2026-12-08/RESEARCH_LIMITATIONS.md",
-      "sha256": "71fbd398c51234352b5aff83e89e488cb6ebed896871c3a51c24942e4109b242",
-      "size_bytes": 2895,
+      "sha256": "0895fb9645148c162a4d56ddc764ff120c2f18092609286828a68f9c67496c8e",
+      "size_bytes": 3147,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "3b287882c28c1347a82a49d3636e2165ba9ced6b66367f344ee9fd97cef14148",
+      "baseline_head_sha256": "57707bb369e793a7f0b1bcd710c5c3fb51312b509d1b47c6d1dcfc7b5ca6c454",
       "path": "research/results/v1.1.0/closure-2026-12-08/RUNTIME_RELIABILITY_REPORT.md",
-      "sha256": "145c84da3211e19f288a85f5df6407649b2c323e32163da038b18459a13becf5",
+      "sha256": "30f93046ae62d0c04cbf57979f9504d1604840a5be9cb8fa0b30ba1d90f8bcad",
       "size_bytes": 2133,
       "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
@@ -1774,6 +1781,12 @@
       "verification_status": "SOURCE_COMMIT_EXISTS"
     },
     {
+      "field": "$.deepseek.latest_gate_e_v5_preflight_attempt.source_git_sha",
+      "recorded_hash": "99f1df02dbb0ef64bd0ed2c85a3bd629715a3139",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/COST_RECONCILIATION.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
       "field": "$.dataset_sha256",
       "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
       "matched_source_commit": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
@@ -1859,6 +1872,18 @@
       "field": "$.runs[2].source_sha",
       "recorded_hash": "171208bb70b0943ab5b25ad2304579e013cfb6c9",
       "source_file": "research/results/v1.1.0/closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.later_current_source_preflight.source_git_sha",
+      "recorded_hash": "99f1df02dbb0ef64bd0ed2c85a3bd629715a3139",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/GATE_E_V5_AUDIT.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "422df525dfd94f231534e7b2af334d5522262ce1",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/GATE_E_V5_AUDIT.json",
       "verification_status": "SOURCE_COMMIT_EXISTS"
     },
     {
