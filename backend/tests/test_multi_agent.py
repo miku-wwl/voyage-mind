@@ -21,7 +21,12 @@ from app.agent.multi_agent import (
     SharedExecutionBudget,
     SupervisorNextAction,
     SupervisorWorkerPlan,
+    TripItinerary,
+    WorkerOutput,
+    _budget_optimizer_node,
+    _run_research_worker,
     _tracked_node,
+    _validated_worker_output,
     run_multi_agent_pattern,
 )
 from app.api.schemas import EvaluationCreate
@@ -244,6 +249,198 @@ def test_supervisor_live_contract_rejects_legacy_role_alias_and_extra_fields() -
         SupervisorWorkerPlan.model_validate(
             {"worker_roles": ["destination_research"], "type": "json_object"}
         )
+    with pytest.raises(ValidationError):
+        SupervisorWorkerPlan.model_validate({"worker_roles": []})
+    with pytest.raises(ValidationError):
+        SupervisorWorkerPlan.model_validate({"worker_roles": ["unknown_role"]})
+    with pytest.raises(ValidationError, match="duplicates"):
+        SupervisorWorkerPlan.model_validate(
+            {"worker_roles": ["destination_research", "destination_research"]}
+        )
+
+
+def test_unknown_worker_role_fails_closed_before_any_agent_or_tool_call() -> None:
+    budget = SharedExecutionBudget(
+        max_tool_calls=2, max_agent_calls=4, max_supervisor_turns=2, worker_timeout_ms=100
+    )
+
+    with pytest.raises(ValueError, match="Unknown research worker role"):
+        _run_research_worker("unknown_role", _request().model_dump(mode="json"), budget)
+
+    assert budget.snapshot()["agent_call_count"] == 0
+    assert budget.snapshot()["tool_call_count"] == 0
+
+
+def test_invalid_worker_output_is_converted_to_a_typed_failure() -> None:
+    result = _validated_worker_output(
+        "destination_research",
+        {"role": "transportation", "status": "failed", "unexpected": "ignored?"},
+    )
+
+    validated = WorkerOutput.model_validate(result)
+    assert validated.role == "destination_research"
+    assert validated.status == "failed"
+    assert validated.error == "Worker output failed the registered schema or role check."
+    assert validated.model_action == {"output_validation_error_type": "ValidationError"}
+
+
+def test_solver_resolves_worker_conflict_in_favor_of_explicit_request_constraints() -> None:
+    request = TripRequest.model_validate(
+        {
+            **_request().model_dump(mode="json"),
+            "must_visit": ["Rotorua"],
+            "excluded_places": ["Taupō"],
+        }
+    )
+    state = {
+        "request": request.model_dump(mode="json"),
+        "planning_observations": [],
+        "solver_configuration": {},
+        "worker_results": [
+            {"role": "destination_research", "status": "completed", "candidate_cities": ["taupo"]},
+            {"role": "transportation", "status": "completed", "candidate_cities": ["taupo"]},
+        ],
+    }
+    budget = SharedExecutionBudget(
+        max_tool_calls=1, max_agent_calls=5, max_supervisor_turns=2, worker_timeout_ms=100
+    )
+
+    result = _budget_optimizer_node(state, budget)
+    itinerary = TripItinerary.model_validate(result["itinerary"])
+
+    assert result["status"] == "assembling"
+    assert all(day.city != "Taupō" for day in itinerary.days)
+    assert "rotorua" in result["candidate_cities"]
+
+
+def test_supervisor_failure_does_not_discard_successful_independent_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.agent import multi_agent
+
+    replies = [
+        SupervisorWorkerPlan(worker_roles=["destination_research", "transportation"]),
+        SupervisorNextAction(action="DISPATCH", worker_role="destination_research"),
+        SupervisorNextAction(action="DISPATCH", worker_role="transportation"),
+        SupervisorNextAction(action="FINISH"),
+    ]
+
+    def fake_invoke_live_structured(_settings, output_schema, _system, _prompt, _run_id, *, call_kind):
+        assert call_kind.startswith("multiagent_supervisor_")
+        result = replies.pop(0)
+        assert isinstance(result, output_schema)
+        return result, {"call_kind": call_kind}
+
+    def fake_reserve_model_call(self: SharedExecutionBudget) -> bool:
+        self.model_call_count += 1
+        return True
+
+    def fake_worker(role: str, _request_data: dict, budget: SharedExecutionBudget) -> dict:
+        assert budget.reserve_agent_call(role)
+        if role == "destination_research":
+            return {"role": role, "status": "failed", "error": "bounded fixture failure"}
+        return {
+            "role": role,
+            "status": "completed",
+            "candidate_cities": ["rotorua"],
+            "evidence": [],
+            "tool_observations": [],
+            "attempt_count": 1,
+        }
+
+    monkeypatch.setattr(multi_agent, "invoke_live_structured", fake_invoke_live_structured)
+    monkeypatch.setattr(SharedExecutionBudget, "reserve_model_call", fake_reserve_model_call)
+    monkeypatch.setattr(multi_agent, "_run_research_worker", fake_worker)
+
+    result = run_multi_agent_pattern(
+        SUPERVISOR_WORKERS,
+        _request(),
+        max_tool_calls=3,
+        max_agent_calls=18,
+        max_supervisor_turns=12,
+        max_model_calls=12,
+        live_model_settings=Settings(),
+        live_run_id="offline-partial-supervisor-probe",
+    )
+
+    assert result["status"] == "completed"
+    assert [item["status"] for item in result["worker_results"]] == ["failed", "completed"]
+    assert result["validation_results"]
+    assert all(item["passed"] for item in result["validation_results"])
+    assert not replies
+
+
+def test_supervisor_cannot_dispatch_a_worker_that_is_not_pending(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.agent import multi_agent
+
+    replies = [
+        SupervisorWorkerPlan(worker_roles=["destination_research"]),
+        SupervisorNextAction(action="DISPATCH", worker_role="transportation"),
+    ]
+
+    def fake_invoke_live_structured(_settings, output_schema, _system, _prompt, _run_id, *, call_kind):
+        result = replies.pop(0)
+        assert isinstance(result, output_schema)
+        return result, {"call_kind": call_kind}
+
+    def fake_reserve_model_call(self: SharedExecutionBudget) -> bool:
+        self.model_call_count += 1
+        return True
+
+    monkeypatch.setattr(multi_agent, "invoke_live_structured", fake_invoke_live_structured)
+    monkeypatch.setattr(SharedExecutionBudget, "reserve_model_call", fake_reserve_model_call)
+
+    with pytest.raises(RuntimeError, match="not pending"):
+        run_multi_agent_pattern(
+            SUPERVISOR_WORKERS,
+            _request(),
+            max_agent_calls=18,
+            max_supervisor_turns=12,
+            live_model_settings=Settings(),
+            live_run_id="offline-missing-worker-dependency-probe",
+        )
+
+    assert not replies
+
+
+def test_invalid_supervisor_json_is_preserved_as_known_output_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uuid import UUID
+
+    from app.agent import provider
+
+    class FakeStructuredModel:
+        def with_structured_output(self, *_args, **_kwargs):
+            return self
+
+        def invoke(self, *_args, **_kwargs):
+            return {"raw": AIMessage(content="{not-json"), "parsed": None}
+
+    monkeypatch.setattr(provider, "live_model", lambda _settings: FakeStructuredModel())
+    monkeypatch.setattr(provider, "reserve_model_call", lambda **_kwargs: UUID(int=1))
+    monkeypatch.setattr(
+        provider,
+        "record_model_response_evidence",
+        lambda _attempt_id, evidence, **_kwargs: (evidence, "a" * 64),
+    )
+    monkeypatch.setattr(provider, "settle_model_call", lambda *_args, **_kwargs: None)
+    settings = Settings(
+        model_mode="LIVE_MODEL",
+        model_provider="DEEPSEEK_API",
+        deepseek_api_key="offline-test-key",
+    )
+
+    with pytest.raises(provider.StructuredPlanOutputError) as error:
+        provider.invoke_live_structured(
+            settings,
+            SupervisorWorkerPlan,
+            "offline test",
+            {"request": "synthetic"},
+            "offline-invalid-json-run",
+            call_kind="multiagent_supervisor_plan",
+        )
+
+    assert error.value.error_type == "JSONDecodeError"
+    assert error.value.evidence["output_validation_error_type"] == "JSONDecodeError"
 
 
 def test_live_supervisor_graph_completes_with_worker_role_schema(monkeypatch: pytest.MonkeyPatch) -> None:

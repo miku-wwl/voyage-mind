@@ -6,17 +6,26 @@
   "status": "REGISTERED_NOT_EXECUTED",
   "depends_on": [],
   "development_qualification": {
-    "artifact_path": "research/results/v1.1.0/GATE_E_V6_SUPERVISOR_REPAIR_QUALIFICATION.json",
+    "artifact_path": "research/results/v1.1.0/GATE_E_V8_OFFLINE_REQUALIFICATION.json",
     "source_result_path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V6_DEVELOPMENT.json",
     "required_test_ids": [
       "test_supervisor_live_contract_rejects_legacy_role_alias_and_extra_fields",
       "test_live_supervisor_graph_completes_with_worker_role_schema",
-      "test_tracked_node_emits_failure_type_before_propagating"
+      "test_tracked_node_emits_failure_type_before_propagating",
+      "test_registered_model_call_limit_is_shared_across_individual_arms",
+      "test_invalid_worker_output_is_converted_to_a_typed_failure",
+      "test_invalid_supervisor_json_is_preserved_as_known_output_failure",
+      "test_supervisor_cannot_dispatch_a_worker_that_is_not_pending",
+      "test_supervisor_failure_does_not_discard_successful_independent_worker",
+      "test_solver_resolves_worker_conflict_in_favor_of_explicit_request_constraints",
+      "test_v8_fresh_multiagent_tasks_have_offline_feasibility_witnesses",
+      "test_v8_offline_requalification_is_bound_to_current_code_and_tests"
     ],
     "implementation_paths": [
       "backend/app/agent/multi_agent.py",
       "backend/scripts/run_live_memory_multiagent.py",
-      "backend/tests/test_multi_agent.py"
+      "backend/tests/test_multi_agent.py",
+      "backend/tests/test_gate_e_protocols.py"
     ]
   },
   "dataset_version": "memory-multiagent-live-v8-fresh-development",

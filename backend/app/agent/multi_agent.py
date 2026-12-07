@@ -14,7 +14,7 @@ from typing import Annotated, Any, Callable, Literal, TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.agent.provider import invoke_live_agent, invoke_live_structured
 from app.config.settings import Settings
@@ -88,6 +88,8 @@ class DeterministicStageInput(BaseModel):
 
 
 class WorkerOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     role: str
     status: ResearchStatus
     candidate_cities: list[str] = Field(default_factory=list)
@@ -96,6 +98,7 @@ class WorkerOutput(BaseModel):
     error: str | None = None
     attempt_count: int = 0
     model_action: dict[str, Any] | None = None
+    model_evidence: dict[str, Any] | None = None
 
 
 class SupervisorWorkerPlan(BaseModel):
@@ -104,6 +107,12 @@ class SupervisorWorkerPlan(BaseModel):
     worker_roles: list[Literal["destination_research", "transportation", "accommodation"]] = Field(
         min_length=1, max_length=3
     )
+
+    @model_validator(mode="after")
+    def reject_duplicate_worker_roles(self) -> "SupervisorWorkerPlan":
+        if len(self.worker_roles) != len(set(self.worker_roles)):
+            raise ValueError("worker_roles must not contain duplicates.")
+        return self
 
 
 class SupervisorNextAction(BaseModel):
@@ -735,6 +744,22 @@ def _run_research_worker(
     return output.model_dump(mode="json")
 
 
+def _validated_worker_output(role: str, value: Any) -> dict[str, Any]:
+    """Validate a worker boundary and preserve malformed output as a typed failure."""
+    try:
+        output = WorkerOutput.model_validate(value)
+        if output.role != role:
+            raise ValueError("Worker output role differs from its assigned registry role.")
+    except (TypeError, ValueError, ValidationError) as exc:
+        return WorkerOutput(
+            role=role,
+            status="failed",
+            error="Worker output failed the registered schema or role check.",
+            model_action={"output_validation_error_type": type(exc).__name__},
+        ).model_dump(mode="json")
+    return output.model_dump(mode="json")
+
+
 def _run_live_research_worker(
     role: str,
     request: TripRequest,
@@ -857,7 +882,7 @@ def _execute_with_retry(
     request_data: dict[str, Any],
     budget: SharedExecutionBudget,
 ) -> list[dict[str, Any]]:
-    outputs = [_run_research_worker(role, request_data, budget)]
+    outputs = [_validated_worker_output(role, _run_research_worker(role, request_data, budget))]
     if budget.live_model_settings is not None:
         return outputs
     if (
@@ -866,7 +891,7 @@ def _execute_with_retry(
         and budget.has_tool_capacity()
         and budget.has_agent_capacity()
     ):
-        retry = _run_research_worker(role, request_data, budget)
+        retry = _validated_worker_output(role, _run_research_worker(role, request_data, budget))
         retry["attempt_count"] = 2
         outputs.append(retry)
     return outputs
@@ -1249,7 +1274,9 @@ def _supervisor_graph(
 
     def worker(state: MultiAgentState) -> dict[str, Any]:
         role = state.get("active_worker", "")
-        output = _run_research_worker(role, state["request"], budget)
+        output = _validated_worker_output(
+            role, _run_research_worker(role, state["request"], budget)
+        )
         return {"worker_results": [output]}
 
     graph.add_node("supervisor_plan", _tracked_node("supervisor_plan", supervisor_plan, budget, event_sink))
@@ -1300,7 +1327,9 @@ def _parallel_graph(
 
     def worker(role: str):
         def run(state: MultiAgentState) -> dict[str, Any]:
-            output = _run_research_worker(role, state["request"], budget)
+            output = _validated_worker_output(
+                role, _run_research_worker(role, state["request"], budget)
+            )
             return {"worker_results": [output]}
 
         return run

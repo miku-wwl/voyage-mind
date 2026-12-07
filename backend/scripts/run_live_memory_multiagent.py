@@ -523,7 +523,10 @@ def _verify_development_qualification(protocol: Mapping[str, Any]) -> dict[str, 
         or artifact.get("source_protocol_sha256") != development.protocol_sha256
     ):
         raise RuntimeError("Gate E development qualification does not match the completed V6 result.")
-    if artifact.get("status") != "OFFLINE_QUALIFIED_FOR_V7_BOUNDED_VALIDATION":
+    if artifact.get("status") not in {
+        "OFFLINE_QUALIFIED_FOR_V7_BOUNDED_VALIDATION",
+        "OFFLINE_REQUALIFIED_AFTER_V7_BUDGET_ENFORCEMENT",
+    }:
         raise RuntimeError("Gate E offline development qualification did not pass.")
     tests = artifact.get("tests", {})
     required_tests = set(qualification.get("required_test_ids", []))

@@ -23,7 +23,7 @@
     "GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT": {
       "protocol_version": 8,
       "path": "gate-e-v8-fresh-development.json",
-      "protocol_sha256": "efef31748e182a8d4f729ed1b8321720f4f1e9c178e685853bf8aeab55d9dab3",
+      "protocol_sha256": "a902e42ebfd82490971ed4b78300b93086175b53858b129ff3481bdc1a2335d9",
       "dataset_sha256": "b66825557a5a3e4a10cb80c2ed5686643ad1156339875a36b5c87a83d66e64b6"
     }
   }

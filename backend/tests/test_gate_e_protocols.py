@@ -14,6 +14,7 @@ from scripts.run_live_memory_multiagent import (
     _exception_evidence,
     _remaining_model_calls,
     _safety_stop,
+    _verify_development_qualification,
 )
 
 
@@ -96,6 +97,15 @@ def test_v8_gate_e_budget_fits_the_verified_remaining_phase_cap() -> None:
 
     assert decision["passed"] is True
     assert decision["phase_remaining_before_batch_usd"] == "0.081837"
+
+
+def test_v8_offline_requalification_is_bound_to_current_code_and_tests() -> None:
+    protocol = load_registered_protocol("GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT")
+    result = _verify_development_qualification(protocol.protocol)
+
+    assert result["status"] == "OFFLINE_REQUALIFIED_AFTER_V7_BUDGET_ENFORCEMENT"
+    assert result["required_tests"]
+    assert result["repair_source_sha256_normalized"]
 
 
 def test_gate_e_preflight_enforces_phase_balance_cumulative_and_duplicate_gates() -> None:
