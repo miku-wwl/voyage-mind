@@ -45,7 +45,7 @@
       }
     },
     "memory_arms_completed": 8,
-    "memory_arms_task_success": 0,
+    "memory_arms_task_success": 8,
     "notes": [
       "All model scenarios used synthetic/static or simulated travel context.",
       "Only five of six planned multi-agent task pairs completed before the global call cap.",
