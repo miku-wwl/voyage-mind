@@ -24,6 +24,4 @@ DSPy 将模型程序写成签名与模块，再根据指标编译提示或示例
 
 首次参数不兼容在预检阶段失败（0 调用）。b1 因标签泄漏和 GEPA 预算耗尽而无效（60 次请求，0.358/0.358）。b2 用 `explicit-text-constraints-v1` 完成 62 次请求（10 优化、52 验证）；基线/候选均为 **0.9201**，提示未变、无收益。
 
-试点只用合成数据搜提示；未打开 Held-out Test、未盲评或更新权重。b2 使用 14,714 输入/3,750 输出 token，估算 USD 0.008940（非供应商账单）。结果见 `closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json` 与同目录验证 CSV。
-
-**参考**：[DSPy 论文](https://arxiv.org/abs/2310.03714)、[GEPA 论文](https://arxiv.org/abs/2507.19457)、[DSPy GEPA API](https://dspy.ai/api/optimizers/GEPA/)。
+试点只用合成数据搜提示，未打开 Held-out Test、未盲评或更新权重。b2 使用 14,714 输入/3,750 输出 token，估算 USD 0.008940（非供应商账单）；结果见 `closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json` 与同目录验证 CSV。参考：[DSPy 论文](https://arxiv.org/abs/2310.03714)、[GEPA 论文](https://arxiv.org/abs/2507.19457)、[DSPy GEPA API](https://dspy.ai/api/optimizers/GEPA/)。
