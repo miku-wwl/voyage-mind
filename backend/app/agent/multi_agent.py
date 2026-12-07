@@ -14,7 +14,7 @@ from typing import Annotated, Any, Callable, Literal, TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.agent.provider import invoke_live_agent, invoke_live_structured
 from app.config.settings import Settings
@@ -36,11 +36,22 @@ MULTI_AGENT_PATTERNS = (SEQUENTIAL_SPECIALISTS, SUPERVISOR_WORKERS, PARALLEL_RES
 RESEARCH_ROLES = ("destination_research", "transportation", "accommodation")
 SUPERVISOR_PLAN_OUTPUT_FIELD = "worker_roles"
 SUPERVISOR_PLAN_OUTPUT_EXAMPLE = '{"worker_roles":["destination_research"]}'
+SUPERVISOR_ACTION_OUTPUT_EXAMPLE = (
+    '{"action":"DISPATCH","worker_role":"destination_research"}'
+)
 SUPERVISOR_PLAN_SYSTEM_PROMPT = (
     "You are the VoyageMind supervisor. Select which bounded research specialists should run for this request. "
     "Choose only roles from the supplied available list. Return exactly one JSON object using the top-level key "
     f"{SUPERVISOR_PLAN_OUTPUT_FIELD!r}; do not use selected_roles or add a type field. "
     f"Example shape: {SUPERVISOR_PLAN_OUTPUT_EXAMPLE}. Do not provide hidden reasoning."
+)
+SUPERVISOR_ACTION_SYSTEM_PROMPT = (
+    "You are the VoyageMind supervisor. Review the latest specialist result and decide whether "
+    "to dispatch one remaining specialist or finish research. Return exactly one JSON object with "
+    "only the keys 'action' and 'worker_role'. For DISPATCH, worker_role is required and must be "
+    "one exact role from the supplied pending list. For FINISH, worker_role must be null. Do not "
+    "use 'role' or 'type' as a key, add other fields, or provide hidden reasoning. Example: "
+    f"{SUPERVISOR_ACTION_OUTPUT_EXAMPLE}."
 )
 _TOOL_EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="voyagemind-multi-agent-tool")
 MultiAgentPattern = Literal[
@@ -87,14 +98,26 @@ class WorkerOutput(BaseModel):
 
 
 class SupervisorWorkerPlan(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     worker_roles: list[Literal["destination_research", "transportation", "accommodation"]] = Field(
         min_length=1, max_length=3
     )
 
 
 class SupervisorNextAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     action: Literal["DISPATCH", "FINISH"]
     worker_role: Literal["destination_research", "transportation", "accommodation"] | None = None
+
+    @model_validator(mode="after")
+    def validate_action_role(self) -> "SupervisorNextAction":
+        if self.action == "DISPATCH" and self.worker_role is None:
+            raise ValueError("DISPATCH requires worker_role.")
+        if self.action == "FINISH" and self.worker_role is not None:
+            raise ValueError("FINISH requires worker_role to be null.")
+        return self
 
 
 @dataclass(frozen=True)
@@ -405,7 +428,17 @@ def _tracked_node(
             interrupt({"reason": "cancelled", "at_node": name})
         if event_sink:
             event_sink("agent.node.started", name, f"{name.replace('_', ' ')} started.", {})
-        update = action(state)
+        try:
+            update = action(state)
+        except Exception as exc:
+            if event_sink:
+                event_sink(
+                    "agent.node.failed",
+                    name,
+                    f"{name.replace('_', ' ')} failed.",
+                    {"failure_type": exc.__class__.__name__},
+                )
+            raise
         snapshot = budget.snapshot()
         update["budget_snapshot"] = snapshot
         if event_sink:
@@ -444,6 +477,7 @@ def _tracked_node(
                     "worker_statuses": statuses,
                     "tool_call_count": snapshot["tool_call_count"],
                     "agent_call_count": snapshot["agent_call_count"],
+                    "live_agent_evidence": update.get("live_agent_evidence", []),
                 },
             )
         return update
@@ -1129,11 +1163,7 @@ def _supervisor_graph(
             action, evidence = invoke_live_structured(
                 budget.live_model_settings,
                 SupervisorNextAction,
-                (
-                    "You are the VoyageMind supervisor. Review the latest specialist result and decide whether "
-                    "to dispatch one remaining specialist or finish research. Dispatch only a role in the supplied "
-                    "pending list. Do not retry workers. Do not provide hidden reasoning; return JSON only."
-                ),
+                SUPERVISOR_ACTION_SYSTEM_PROMPT,
                 {
                     "trip_request": state["request"],
                     "completed_worker_results": results[:processed],

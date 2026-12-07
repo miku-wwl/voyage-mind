@@ -17,8 +17,8 @@
     "GATE_E_V7_VALIDATION": {
       "protocol_version": 7,
       "path": "gate-e-v7-validation.json",
-      "protocol_sha256": "478a85437d41d975d0634b1b9ae60b95debc28fe083bf16cc11cd00036f7f652",
-      "dataset_sha256": "483adb55d1dcc32ddc0b7199e34294922a36e3d7d894b70af11961ce1e0e663b"
+      "protocol_sha256": "b461c3a202f42a1e3cfc90f67d406240fd22b9732bd6b95c2ce202c940cfd0d0",
+      "dataset_sha256": "48b07a022f9db47e854f42a3b7829b09ee6dae6d0144cf98ab19dbdb0dc2cb9e"
     }
   }
 }

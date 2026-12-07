@@ -7,7 +7,7 @@ from app.evaluation.gate_e_protocols import (
     evaluate_gate_e_preflight,
     load_registered_protocol,
 )
-from scripts.run_live_memory_multiagent import _safety_stop
+from scripts.run_live_memory_multiagent import _exception_evidence, _safety_stop
 
 
 def test_v6_and_v7_protocols_are_registered_and_have_disjoint_new_cases() -> None:
@@ -96,3 +96,12 @@ def test_accounted_business_failure_keeps_independent_arms_eligible() -> None:
     }
     batch = {"reserved_cost_usd": "0", "unknown_cost_usd": "0"}
     assert _safety_stop(record, batch) == (False, None)
+
+
+def test_exception_evidence_scrubs_secret_values_and_keeps_trace_hash() -> None:
+    evidence = _exception_evidence(RuntimeError("authorization: Bearer abcdefghijklmnop"))
+
+    assert evidence["secret_scrubbed"] is True
+    assert "abcdefghijklmnop" not in evidence["message"]
+    assert "[REDACTED]" in evidence["message"]
+    assert len(evidence["traceback_sha256"]) == 64

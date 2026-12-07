@@ -130,6 +130,12 @@ def load_registered_protocol(protocol_id: str) -> RegisteredGateEProtocol:
         raise GateEProtocolError(
             "Gate E protocol dependencies must refer to an earlier registered version."
         )
+    if int(protocol["protocol_version"]) >= 7 and not isinstance(
+        protocol.get("development_qualification"), Mapping
+    ):
+        raise GateEProtocolError(
+            "Gate E validation protocols must preregister their development qualification evidence."
+        )
 
     _validate_protocol(protocol, registry)
     return RegisteredGateEProtocol(protocol_id, protocol, dataset, protocol_digest, dataset_digest)
@@ -260,6 +266,29 @@ def _validate_protocol(protocol: Mapping[str, Any], registry: Mapping[str, Any])
         )
     if not isinstance(protocol["measurement"], list) or not protocol["measurement"]:
         raise GateEProtocolError("Protocol measurement list must be preregistered.")
+    if int(protocol["protocol_version"]) >= 7:
+        qualification = protocol["development_qualification"]
+        if not isinstance(qualification, Mapping):
+            raise GateEProtocolError("Development qualification must be an object.")
+        for key in ("artifact_path", "source_result_path"):
+            value = str(qualification.get(key, ""))
+            if not value.startswith("research/results/") or ".." in Path(value).parts:
+                raise GateEProtocolError(
+                    "Development qualification evidence must remain under research/results."
+                )
+        tests = qualification.get("required_test_ids")
+        implementation_paths = qualification.get("implementation_paths")
+        if (
+            not isinstance(tests, list)
+            or not tests
+            or len(tests) != len(set(tests))
+            or not isinstance(implementation_paths, list)
+            or not implementation_paths
+            or any(not str(path).startswith("backend/") for path in implementation_paths)
+        ):
+            raise GateEProtocolError(
+                "Development qualification must pin distinct test IDs and backend source paths."
+            )
 
     dataset = protocol["dataset"]
     scenarios = (

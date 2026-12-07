@@ -6,8 +6,10 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import time
+import traceback
 from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -17,7 +19,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.agent.budget import CAMPAIGN_ID
+from app.agent.budget import CAMPAIGN_ID, _sanitize_response_value
 from app.agent.multi_agent import run_multi_agent_pattern
 from app.agent.provider import StructuredPlanOutputError, invoke_live_structured, propose_live_plan
 from app.agent.usage_ledger import verify_usage_ledger_chain
@@ -26,6 +28,7 @@ from app.domain.schemas import TripItinerary, TripRequest
 from app.evaluation.gate_e_protocols import (
     MAX_OUTPUT_TOKENS,
     PER_RUN_CAP_USD,
+    REGISTRY_PATH,
     REPO_ROOT,
     GateEProtocolError,
     RegisteredGateEProtocol,
@@ -79,6 +82,9 @@ GATE_E_BATCH_PREFIX = "voyagemind-v2.0-deepseek-gate-e-memory-multiagent"
 CAMPAIGN_CAP_USD = Decimal("1.000000")
 PRICE_INPUT = Decimal("0.30")
 PRICE_OUTPUT = Decimal("1.20")
+_EXCEPTION_AUTHORIZATION = re.compile(
+    r"(?i)(\bauthorization\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|Bearer\s+\S+|\S+)"
+)
 
 
 def _arguments() -> argparse.Namespace:
@@ -120,6 +126,41 @@ def _atomic_write(path: Path, value: Mapping[str, Any]) -> None:
         json.dumps(value, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8"
     )
     temp.replace(path)
+
+
+def _exception_evidence(exc: Exception) -> dict[str, Any]:
+    raw_trace = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+    raw_message = str(exc)
+    scrubbed = {
+        "message": _EXCEPTION_AUTHORIZATION.sub(r'\1"[REDACTED]"', raw_message),
+        "traceback": _EXCEPTION_AUTHORIZATION.sub(r'\1"[REDACTED]"', raw_trace),
+    }
+    sanitized = _sanitize_response_value(scrubbed)
+    safe_trace = str(sanitized["traceback"])
+    return {
+        "exception_type": exc.__class__.__name__,
+        "message": str(sanitized["message"])[:1000],
+        "traceback_sha256": hashlib.sha256(safe_trace.encode("utf-8")).hexdigest(),
+        "traceback_excerpt": safe_trace[-6000:],
+        "secret_scrubbed": True,
+    }
+
+
+def _persist_multiagent_event(
+    run_id: UUID, event_type: str, node: str, message: str, data: Mapping[str, Any]
+) -> None:
+    safe_data = _sanitize_response_value(dict(data))
+    with SessionLocal() as session:
+        session.add(
+            AgentEvent(
+                run_id=run_id,
+                event_type=event_type[:80],
+                node=node[:80],
+                message=message[:1000],
+                data_json=safe_data,
+            )
+        )
+        session.commit()
 
 
 def _database_guard() -> str:
@@ -327,32 +368,53 @@ def _verify_history_json(database: Mapping[str, Any]) -> dict[str, Any]:
         raise RuntimeError(
             "The current cumulative DeepSeek closure evidence is unreadable."
         ) from exc
-    ledger_baseline = Decimal(
+    ledger_estimate = Decimal(
         str(ledger.get("cumulative_estimated_deepseek_research_usage_usd", "0"))
     )
     closure_increment = Decimal(str(reconciliation.get("closure_estimated_new_cost_usd", "0")))
-    estimate = Decimal(str(reconciliation.get("cumulative_estimated_cost_usd", "0")))
+    historical_estimate = Decimal(str(reconciliation.get("cumulative_estimated_cost_usd", "0")))
     reserved = Decimal(str(reconciliation.get("reserved_usd", "0")))
     unknown = Decimal(str(reconciliation.get("unknown_usd", "0")))
-    if ledger_baseline + closure_increment != estimate:
+    if ledger_estimate < historical_estimate and ledger_estimate + closure_increment != historical_estimate:
         raise RuntimeError(
-            "The immutable usage ledger baseline plus closure increment does not reconcile."
+            "The cumulative usage ledger and historical closure snapshot do not reconcile."
         )
-    if (estimate, reserved, unknown) != (
-        database["cumulative_estimate_usd"],
-        database["cumulative_reserved_usd"],
-        database["cumulative_unknown_usd"],
-    ):
+    if Decimal(database["cumulative_estimate_usd"]) < historical_estimate:
         raise RuntimeError(
-            "Closure reconciliation evidence does not match the verified PostgreSQL campaign ledger."
+            "The verified PostgreSQL campaign is below its historical closure reconciliation."
         )
     if reconciliation.get("ledger_chain_valid") is not True:
         raise RuntimeError(
             "Closure reconciliation evidence does not confirm a valid ledger hash chain."
         )
-    if int(reconciliation.get("ledger_event_count", -1)) != int(database["ledger_event_count"]):
+    historical_event_count = int(reconciliation.get("ledger_event_count", -1))
+    if historical_event_count > int(database["ledger_event_count"]):
         raise RuntimeError(
-            "Closure reconciliation event count differs from the current database ledger."
+            "The current database ledger has fewer events than the historical closure snapshot."
+        )
+    if Decimal(database["cumulative_estimate_usd"]) == historical_estimate and (
+        historical_event_count != int(database["ledger_event_count"])
+    ):
+        raise RuntimeError(
+            "The unchanged historical campaign estimate has a different ledger event count."
+        )
+    if reserved != 0 or unknown != 0:
+        raise RuntimeError("Historical closure evidence contains reserved or unknown cost.")
+
+    current_ledger_matches_database = ledger_estimate == Decimal(
+        database["cumulative_estimate_usd"]
+    )
+    if not current_ledger_matches_database and Decimal(
+        database["cumulative_estimate_usd"]
+    ) != historical_estimate:
+        raise RuntimeError(
+            "The current cumulative usage JSON is stale after a newer campaign settlement."
+        )
+    if not current_ledger_matches_database and (reserved, unknown) != (
+        database["cumulative_reserved_usd"], database["cumulative_unknown_usd"]
+    ):
+        raise RuntimeError(
+            "Historical closure reservation totals differ from the current campaign ledger."
         )
     history_batch_totals: dict[str, Decimal] = {}
     for row in ledger.get("additional_batches", []):
@@ -372,17 +434,128 @@ def _verify_history_json(database: Mapping[str, Any]) -> dict[str, Any]:
         raise RuntimeError(
             "Gate E batch history JSON does not reconcile to the verified PostgreSQL event ledger."
         )
+    registered_new_batch_ids: set[str] = set()
+    for protocol_id, registry_entry in json.loads(
+        REGISTRY_PATH.read_text(encoding="utf-8")
+    ).get("protocols", {}).items():
+        if int(registry_entry.get("protocol_version", 0)) >= 6:
+            registered_new_batch_ids.add(load_registered_protocol(protocol_id).protocol["batch_id"])
+    new_gate_rows = [
+        row
+        for row in ledger.get("additional_batches", [])
+        if str(row.get("batch_id")) in registered_new_batch_ids
+    ]
+    new_gate_estimate = sum(
+        (
+            Decimal(str(row.get("estimated_cost_usd", "0")))
+            + Decimal(str(row.get("reserved_cost_usd", "0")))
+            + Decimal(str(row.get("unknown_cost_usd", "0")))
+            for row in new_gate_rows
+        ),
+        Decimal("0"),
+    )
+    expected_model_calls = int(reconciliation.get("cumulative_model_calls", 0)) + sum(
+        int(row.get("attempt_count", 0)) for row in new_gate_rows
+    )
+    expected_input_tokens = int(reconciliation.get("cumulative_input_tokens", 0)) + sum(
+        int(row.get("input_tokens", 0)) for row in new_gate_rows
+    )
+    expected_output_tokens = int(reconciliation.get("cumulative_output_tokens", 0)) + sum(
+        int(row.get("output_tokens", 0)) for row in new_gate_rows
+    )
+    if (
+        Decimal(database["cumulative_estimate_usd"])
+        != historical_estimate + new_gate_estimate
+        or Decimal(database["cumulative_reserved_usd"]) != 0
+        or Decimal(database["cumulative_unknown_usd"]) != 0
+        or int(database["cumulative_input_tokens"]) != expected_input_tokens
+        or int(database["cumulative_output_tokens"]) != expected_output_tokens
+    ):
+        raise RuntimeError(
+            "Current campaign totals do not reconcile from the historical closure plus registered new Gate E batches."
+        )
+    if current_ledger_matches_database and (
+        int(ledger.get("cumulative_model_calls", -1)) != expected_model_calls
+        or int(ledger.get("cumulative_input_tokens", -1)) != expected_input_tokens
+        or int(ledger.get("cumulative_output_tokens", -1)) != expected_output_tokens
+    ):
+        raise RuntimeError(
+            "The updated cumulative usage JSON does not match the historical closure plus new Gate E batches."
+        )
     return {
-        "cumulative_model_calls": int(reconciliation.get("cumulative_model_calls", 0)),
-        "cumulative_estimate_usd": str(estimate),
-        "cumulative_input_tokens": int(reconciliation.get("cumulative_input_tokens", 0)),
-        "cumulative_output_tokens": int(reconciliation.get("cumulative_output_tokens", 0)),
-        "cumulative_history_source": "closure-2026-12-08/COST_RECONCILIATION.json",
+        "cumulative_model_calls": expected_model_calls,
+        "cumulative_estimate_usd": str(database["cumulative_estimate_usd"]),
+        "cumulative_input_tokens": int(database["cumulative_input_tokens"]),
+        "cumulative_output_tokens": int(database["cumulative_output_tokens"]),
+        "cumulative_history_source": (
+            "verified PostgreSQL campaign ledger + cumulative usage JSON; "
+            "closure-2026-12-08/COST_RECONCILIATION.json anchors the historical snapshot"
+        ),
+        "historical_closure_estimate_usd": str(historical_estimate),
+        "historical_closure_event_count": historical_event_count,
+        "cumulative_json_matches_current_campaign": current_ledger_matches_database,
         "historical_gate_e_batch_count": len(history_batch_totals),
         "gate_e_batch_history_reconciled": True,
         "automatic_top_up_setting": ledger.get(
             "automatic_top_up_setting", "UNKNOWN_READ_ONLY_API_DOES_NOT_EXPOSE"
         ),
+    }
+
+
+def _verify_development_qualification(protocol: Mapping[str, Any]) -> dict[str, Any]:
+    qualification = protocol.get("development_qualification")
+    if not isinstance(qualification, Mapping):
+        raise RuntimeError("Gate E validation protocol omitted its development qualification.")
+    artifact_path = REPO_ROOT / str(qualification["artifact_path"])
+    source_path = REPO_ROOT / str(qualification["source_result_path"])
+    try:
+        artifact = json.loads(artifact_path.read_text(encoding="utf-8"))
+        source_result = json.loads(source_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Gate E development qualification evidence is unreadable.") from exc
+    development = load_registered_protocol("GATE_E_V6_DEVELOPMENT")
+    if (
+        source_path.resolve()
+        != (REPO_ROOT / str(development.protocol["execution_output"])).resolve()
+        or source_result.get("protocol_sha256") != development.protocol_sha256
+        or source_result.get("study_status") != "COMPLETED"
+        or artifact.get("source_result_sha256_normalized") != _normalized_sha256(source_path)
+        or artifact.get("source_protocol_sha256") != development.protocol_sha256
+    ):
+        raise RuntimeError("Gate E development qualification does not match the completed V6 result.")
+    if artifact.get("status") != "OFFLINE_QUALIFIED_FOR_V7_BOUNDED_VALIDATION":
+        raise RuntimeError("Gate E offline development qualification did not pass.")
+    tests = artifact.get("tests", {})
+    required_tests = set(qualification.get("required_test_ids", []))
+    if (
+        tests.get("status") != "PASS"
+        or not required_tests.issubset(set(tests.get("test_ids", [])))
+        or tests.get("ruff") != "PASS"
+        or tests.get("compileall") != "PASS"
+    ):
+        raise RuntimeError("Gate E development qualification is missing required passing tests.")
+    expected_paths = set(str(path) for path in qualification.get("implementation_paths", []))
+    recorded_hashes = artifact.get("implementation_sha256_normalized", {})
+    if set(recorded_hashes) != expected_paths:
+        raise RuntimeError("Gate E qualification source path set differs from the protocol.")
+    for path, digest in recorded_hashes.items():
+        source = REPO_ROOT / path
+        if not source.is_file() or _normalized_sha256(source) != digest:
+            raise RuntimeError("Gate E qualification source checksum differs from the current tree.")
+    root_cause = artifact.get("v6_supervisor_failure_diagnosis", {})
+    if (
+        root_cause.get("status") != "CONFIRMED_FROM_PERSISTED_RESPONSE_EVIDENCE"
+        or root_cause.get("required_key") != "worker_role"
+        or root_cause.get("observed_instead") != "role"
+        or root_cause.get("v6_result_replayed_or_rewritten") is not False
+    ):
+        raise RuntimeError("Gate E qualification does not document the V6 failure and repair boundary.")
+    return {
+        "status": artifact["status"],
+        "artifact_sha256_normalized": _normalized_sha256(artifact_path),
+        "source_result_sha256_normalized": _normalized_sha256(source_path),
+        "repair_source_sha256_normalized": recorded_hashes,
+        "required_tests": sorted(required_tests),
     }
 
 
@@ -409,6 +582,10 @@ def _prepare(
             "study_status": dependency_result.get("study_status"),
             "result_sha256": _sha256(dependency_output),
         }
+    if protocol.protocol.get("development_qualification"):
+        dependency_results["offline_development_qualification"] = (
+            _verify_development_qualification(protocol.protocol)
+        )
     catalog = _model_catalog_check(configured)
     balance, balance_equivalent = _balance_check(
         configured, batch_cap_usd=Decimal(str(protocol.protocol["batch_cap_usd"]))
@@ -766,14 +943,18 @@ def _run_memory_arm(
         )
     except StructuredPlanOutputError as exc:
         run_status, failure_type, output_evidence = "failed", exc.error_type, exc.evidence
+        record["exception_evidence"] = _exception_evidence(exc)
     except Exception as exc:
         run_status, failure_type = "failed", exc.__class__.__name__
+        record["exception_evidence"] = _exception_evidence(exc)
     latency_ms = int((time.perf_counter() - started) * 1000)
     evidence = _model_evidence(run_id)
+    retrieval_metrics = _memory_retrieval_metrics(preview, case)
+    decision_metrics = _memory_metrics(case, decision, preview) if decision else None
     result_json = {
         "decision": decision.model_dump(mode="json") if decision else None,
         "attempt_output_evidence": output_evidence,
-        "retrieved_memory_ids": _memory_retrieval_metrics(preview, case)["retrieved_memory_ids"],
+        "retrieval_evaluation": retrieval_metrics,
     }
     _finish_run(
         run_id,
@@ -790,14 +971,19 @@ def _run_memory_arm(
         {
             "run_status": run_status,
             "failure_type": failure_type,
-            "decision_evaluation": _memory_metrics(case, decision, preview) if decision else None,
-            "retrieval_evaluation": _memory_retrieval_metrics(preview, case),
+            "decision_evaluation": decision_metrics,
+            "retrieval_evaluation": retrieval_metrics,
             "model_call_evidence": evidence,
             "attempt_output_evidence": output_evidence,
             "metrics": {
-                "task_success": bool(_memory_metrics(case, decision, preview)["task_success"])
-                if decision
+                "task_success": bool(decision_metrics["task_success"])
+                if decision_metrics
                 else False,
+                "retrieval_precision": retrieval_metrics["retrieval_precision"],
+                "retrieval_recall": retrieval_metrics["retrieval_recall"],
+                "irrelevant_memory_count": retrieval_metrics["irrelevant_memory_count"],
+                "memory_conflict_count": retrieval_metrics["memory_conflict_count"],
+                "context_tokens_char_over_4": retrieval_metrics["context_tokens_char_over_4"],
                 "model_calls": evidence["model_calls"],
                 "input_tokens": evidence["input_tokens"],
                 "output_tokens": evidence["output_tokens"],
@@ -874,6 +1060,9 @@ def _run_multiagent_arm(
                 max_model_calls=min(12, int(protocol["maximum_model_calls"])),
                 live_model_settings=configured,
                 live_run_id=str(run_id),
+                event_sink=lambda event_type, node, message, data: _persist_multiagent_event(
+                    run_id, event_type, node, message, data
+                ),
             )
             itinerary = (
                 TripItinerary.model_validate(output["itinerary"])
@@ -893,8 +1082,10 @@ def _run_multiagent_arm(
     except StructuredPlanOutputError as exc:
         run_status, failure_type = "failed", exc.error_type
         record["output_error_evidence"] = exc.evidence
+        record["exception_evidence"] = _exception_evidence(exc)
     except Exception as exc:
         run_status, failure_type = "failed", exc.__class__.__name__
+        record["exception_evidence"] = _exception_evidence(exc)
     latency_ms = int((time.perf_counter() - started) * 1000)
     evidence = _model_evidence(run_id)
     tool_call_count = (
@@ -1141,6 +1332,9 @@ def _write_csv(path: Path, records: list[dict[str, Any]]) -> None:
         "unknown_cost_usd",
         "latency_ms",
         "failure_type",
+        "retrieval_precision",
+        "retrieval_recall",
+        "context_tokens_char_over_4",
     ]
     buffer = io.StringIO(newline="")
     writer = csv.DictWriter(buffer, fieldnames=fields)
@@ -1166,6 +1360,15 @@ def _write_csv(path: Path, records: list[dict[str, Any]]) -> None:
                 "unknown_cost_usd": (record.get("metrics") or {}).get("unknown_cost_usd"),
                 "latency_ms": (record.get("metrics") or {}).get("latency_ms"),
                 "failure_type": record.get("failure_type"),
+                "retrieval_precision": (record.get("retrieval_evaluation") or {}).get(
+                    "retrieval_precision"
+                ),
+                "retrieval_recall": (record.get("retrieval_evaluation") or {}).get(
+                    "retrieval_recall"
+                ),
+                "context_tokens_char_over_4": (record.get("retrieval_evaluation") or {}).get(
+                    "context_tokens_char_over_4"
+                ),
             }
         )
     path.parent.mkdir(parents=True, exist_ok=True)

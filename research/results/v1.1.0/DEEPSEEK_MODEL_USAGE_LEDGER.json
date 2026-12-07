@@ -473,11 +473,37 @@
       "completed_arms": 2,
       "failed_arms": 1,
       "blocked_arms": 1
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v6-development",
+      "study_id": "voyagemind-v2.0-memory-multiagent-live-v6-development",
+      "dataset_version": "memory-multiagent-live-v6-development",
+      "dataset_sha256": "b70382a4bbaa760c818d41d47b95d0f29e72db49aea20c6fa7aa2b6a97b9031f",
+      "cap_usd": "0.030000",
+      "estimated_cost_usd": "0.005903",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "remaining_cap_usd": "0.024097",
+      "attempt_count": 14,
+      "input_tokens": 13918,
+      "output_tokens": 1435,
+      "provider_request_ids_recorded": 14,
+      "provider_response_ids_recorded": 14,
+      "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT",
+      "result_file": "MEMORY_MULTIAGENT_DEEPSEEK_V6_DEVELOPMENT.json",
+      "result_sha256": "f0a3beff31e2c6aef97b3d703619af1575b4ace6ba5820da1b44b85e36adb041",
+      "csv_file": "MEMORY_MULTIAGENT_DEEPSEEK_V6_DEVELOPMENT.csv",
+      "csv_sha256": "231b09d76086739f8e4224c94f2b2040a4323afb4f710b6cf1cae239c94c16c9",
+      "study_status": "COMPLETED",
+      "completed_runs": 10,
+      "failed_runs": 2,
+      "blocked_runs": 0,
+      "execution_status": "COMPLETED"
     }
   ],
   "authorized_research_limit_usd": "1.000000",
-  "cumulative_estimated_deepseek_research_usage_usd": "0.212263",
-  "remaining_authorized_estimate_usd": "0.787737",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.236167",
+  "remaining_authorized_estimate_usd": "0.763833",
   "maximum_cumulative_estimate_if_gate_b_reaches_cap_usd": "0.301385",
   "runs": [
     {
@@ -544,8 +570,11 @@
   ],
   "maximum_cumulative_estimate_after_gate_c_v2_cap_usd": "0.294996",
   "maximum_cumulative_estimate_after_gate_d_phase_cap_usd": "0.315845",
-  "cumulative_reserved_cost_usd": "0.000000",
-  "cumulative_unknown_cost_usd": "0.000000",
+  "cumulative_reserved_cost_usd": "0",
+  "cumulative_unknown_cost_usd": "0",
   "maximum_cumulative_estimate_after_gate_e_phase_cap_usd": "0.435845",
-  "maximum_cumulative_estimate_after_gate_e_cap_usd": "0.435845"
+  "maximum_cumulative_estimate_after_gate_e_cap_usd": "0.435845",
+  "cumulative_input_tokens": 518066,
+  "cumulative_output_tokens": 67155,
+  "cumulative_model_calls": 354
 }

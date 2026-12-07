@@ -8,15 +8,20 @@ from datetime import date
 import pytest
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import MemorySaver
+from pydantic import ValidationError
 
 from app.agent.multi_agent import (
     AGENT_CONTRACTS,
     MULTI_AGENT_PATTERNS,
     PARALLEL_RESEARCH_WORKERS,
     SEQUENTIAL_SPECIALISTS,
+    SUPERVISOR_ACTION_SYSTEM_PROMPT,
     SUPERVISOR_WORKERS,
     SharedBatchLedger,
     SharedExecutionBudget,
+    SupervisorNextAction,
+    SupervisorWorkerPlan,
+    _tracked_node,
     run_multi_agent_pattern,
 )
 from app.api.schemas import EvaluationCreate
@@ -157,6 +162,119 @@ def test_supervisor_skips_unneeded_workers_and_uses_one_shared_tool_budget() -> 
     assert result["specialist_call_count"] == 2
     assert result["tool_call_count"] <= 2
     assert "transportation" not in {item["role"] for item in result["worker_results"]}
+
+
+def test_supervisor_live_contract_rejects_legacy_role_alias_and_extra_fields() -> None:
+    assert "worker_role" in SUPERVISOR_ACTION_SYSTEM_PROMPT
+    assert "role'" in SUPERVISOR_ACTION_SYSTEM_PROMPT
+    assert SupervisorNextAction.model_validate(
+        {"action": "DISPATCH", "worker_role": "destination_research"}
+    ).worker_role == "destination_research"
+
+    with pytest.raises(ValidationError):
+        SupervisorNextAction.model_validate(
+            {"action": "DISPATCH", "role": "destination_research"}
+        )
+    with pytest.raises(ValidationError):
+        SupervisorNextAction.model_validate(
+            {"action": "DISPATCH", "worker_role": "destination_research", "type": "json_object"}
+        )
+    with pytest.raises(ValidationError):
+        SupervisorNextAction.model_validate({"action": "DISPATCH"})
+    with pytest.raises(ValidationError):
+        SupervisorNextAction.model_validate(
+            {"action": "FINISH", "worker_role": "destination_research"}
+        )
+    with pytest.raises(ValidationError):
+        SupervisorWorkerPlan.model_validate(
+            {"worker_roles": ["destination_research"], "type": "json_object"}
+        )
+
+
+def test_live_supervisor_graph_completes_with_worker_role_schema(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.agent import multi_agent
+
+    replies = [
+        (SupervisorWorkerPlan(worker_roles=["destination_research"]), {"call_kind": "plan"}),
+        (
+            SupervisorNextAction(action="DISPATCH", worker_role="destination_research"),
+            {"call_kind": "dispatch"},
+        ),
+        (SupervisorNextAction(action="FINISH"), {"call_kind": "finish"}),
+    ]
+    expected_evidence_labels = ["plan", "dispatch", "finish"]
+
+    def fake_invoke_live_structured(
+        _settings, output_schema, system_prompt, _prompt, _run_id, *, call_kind
+    ):
+        assert "worker_role" in system_prompt
+        assert replies
+        call_index = len(expected_evidence_labels) - len(replies)
+        output, evidence = replies.pop(0)
+        assert isinstance(output, output_schema)
+        assert evidence["call_kind"] == expected_evidence_labels[call_index]
+        assert call_kind.startswith("multiagent_supervisor_")
+        return output, evidence
+
+    def fake_reserve_model_call(self) -> bool:
+        with self.lock:
+            self.model_call_count += 1
+        return True
+
+    def fake_worker(role, _request_data, budget):
+        assert budget.reserve_agent_call(role)
+        return {
+            "role": role,
+            "status": "completed",
+            "candidate_cities": ["rotorua"],
+            "evidence": [{"source": "offline-live-path-probe"}],
+            "tool_observations": [],
+            "attempt_count": 1,
+        }
+
+    monkeypatch.setattr(multi_agent, "invoke_live_structured", fake_invoke_live_structured)
+    monkeypatch.setattr(SharedExecutionBudget, "reserve_model_call", fake_reserve_model_call)
+    monkeypatch.setattr(multi_agent, "_run_research_worker", fake_worker)
+    events = []
+    result = run_multi_agent_pattern(
+        SUPERVISOR_WORKERS,
+        _request(),
+        max_tool_calls=3,
+        max_agent_calls=18,
+        max_supervisor_turns=12,
+        max_model_calls=12,
+        live_model_settings=Settings(),
+        live_run_id="offline-supervisor-live-path-probe",
+        event_sink=lambda *event: events.append(event),
+    )
+
+    assert result["status"] == "completed"
+    assert result["solver_outcome"] in {"OPTIMAL", "FEASIBLE"}
+    assert [item["role"] for item in result["worker_results"]] == ["destination_research"]
+    assert result["model_call_count"] == 3
+    assert result["supervisor_turn_count"] == 3
+    assert not replies
+    assert any(event[0] == "agent.node.completed" for event in events)
+
+
+def test_tracked_node_emits_failure_type_before_propagating() -> None:
+    budget = SharedExecutionBudget(max_tool_calls=1, max_agent_calls=1, max_supervisor_turns=1, worker_timeout_ms=100)
+    events = []
+
+    def fail(_state):
+        raise RuntimeError("synthetic dispatch failure")
+
+    node = _tracked_node(
+        "supervisor_dispatch",
+        fail,
+        budget,
+        lambda *event: events.append(event),
+    )
+    with pytest.raises(RuntimeError, match="synthetic dispatch failure"):
+        node({})
+
+    assert [event[0] for event in events] == ["agent.node.started", "agent.node.failed"]
+    assert events[-1][3] == {"failure_type": "RuntimeError"}
 
 
 def test_sequential_retry_recovers_injected_transient_failure() -> None:

@@ -7,8 +7,22 @@
   "depends_on": [
     "GATE_E_V6_DEVELOPMENT"
   ],
+  "development_qualification": {
+    "artifact_path": "research/results/v1.1.0/GATE_E_V6_SUPERVISOR_REPAIR_QUALIFICATION.json",
+    "source_result_path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V6_DEVELOPMENT.json",
+    "required_test_ids": [
+      "test_supervisor_live_contract_rejects_legacy_role_alias_and_extra_fields",
+      "test_live_supervisor_graph_completes_with_worker_role_schema",
+      "test_tracked_node_emits_failure_type_before_propagating"
+    ],
+    "implementation_paths": [
+      "backend/app/agent/multi_agent.py",
+      "backend/scripts/run_live_memory_multiagent.py",
+      "backend/tests/test_multi_agent.py"
+    ]
+  },
   "dataset_version": "memory-multiagent-live-v7-validation",
-  "dataset_sha256": "483adb55d1dcc32ddc0b7199e34294922a36e3d7d894b70af11961ce1e0e663b",
+  "dataset_sha256": "48b07a022f9db47e854f42a3b7829b09ee6dae6d0144cf98ab19dbdb0dc2cb9e",
   "provider": "DEEPSEEK_API",
   "model": "deepseek-flash",
   "endpoint": "https://api.deepseek.com",
@@ -268,7 +282,7 @@
     "memory_scenarios": [
       {
         "id": "gate-e-v7-validation-memory-confirmed-activity-07",
-        "goal": "Plan a quiet two-day Rotorua trip with gentle gardens and lakeside walks.",
+        "goal": "Plan a quiet two-day city break in Rotorua.",
         "current_request": {
           "destination": "Rotorua",
           "currency": "NZD",

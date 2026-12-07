@@ -1,0 +1,77 @@
+{
+  "campaign": "VoyageMind Final Research Breakthrough & Project Freeze",
+  "artifact_version": 1,
+  "created_at_utc": "2026-12-07T20:59:05.687127+00:00",
+  "status": "OFFLINE_QUALIFIED_FOR_V7_BOUNDED_VALIDATION",
+  "qualification_scope": "The corrected live Supervisor control flow passed a deterministic offline probe; V6 results remain unchanged and are not relabeled.",
+  "source_protocol_id": "GATE_E_V6_DEVELOPMENT",
+  "source_protocol_sha256": "6b1c2b1123aeacef6f122a380cc8cee63ef441f6b5943acf6169f9ca88b900bb",
+  "source_result_path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V6_DEVELOPMENT.json",
+  "source_result_sha256_normalized": "f40482fc84ad6f59373d3a5f3b6f79e8a6e195e1df16909ecea66bf517152b62",
+  "v6_supervisor_failure_diagnosis": {
+    "status": "CONFIRMED_FROM_PERSISTED_RESPONSE_EVIDENCE",
+    "exception_type": "RuntimeError",
+    "required_key": "worker_role",
+    "observed_instead": "role",
+    "response_evidence": [
+      {
+        "scenario_id": "gate-e-v6-dev-queenstown-wanaka-01",
+        "call_kind": "multiagent_supervisor_dispatch",
+        "status": "ESTIMATED",
+        "required_key": "worker_role",
+        "observed_response_keys": [
+          "action",
+          "reason",
+          "role",
+          "type"
+        ],
+        "observed_role_value": "destination_research",
+        "response_evidence_sha256": "f7a4cebafc32b8ed19f2faa51b245e79c12a5b01df4c683c3001598e61d5aa2d",
+        "provider_request_id_recorded": true,
+        "provider_response_id_recorded": true
+      },
+      {
+        "scenario_id": "gate-e-v6-dev-christchurch-dunedin-02",
+        "call_kind": "multiagent_supervisor_dispatch",
+        "status": "ESTIMATED",
+        "required_key": "worker_role",
+        "observed_response_keys": [
+          "action",
+          "role"
+        ],
+        "observed_role_value": "destination_research",
+        "response_evidence_sha256": "6bbaeb895d1fa4cee8ceeb034505e300e22c761752ce5ea8f9f18ea280319110",
+        "provider_request_id_recorded": true,
+        "provider_response_id_recorded": true
+      }
+    ],
+    "causal_summary": "Both live dispatch responses used role rather than worker_role. The permissive Pydantic model ignored the extra role key, leaving worker_role unset; the dispatcher then raised RuntimeError before a specialist ran. Each failure was fully metered at two provider calls, with zero tool calls.",
+    "v6_result_replayed_or_rewritten": false
+  },
+  "repair": {
+    "dispatch_schema_extra_fields": "FORBIDDEN",
+    "dispatch_requires_worker_role_for_DISPATCH": true,
+    "finish_requires_null_worker_role": true,
+    "prompt_names_exact_keys_and_examples": true,
+    "node_failure_type_event_persisted": true,
+    "exception_message_and_traceback_scrubbed_and_hashed": true
+  },
+  "implementation_sha256_normalized": {
+    "backend/app/agent/multi_agent.py": "38409d502e0c6f34c1e35426a6f73004c813343fe458026b6f059747a51fd1ce",
+    "backend/scripts/run_live_memory_multiagent.py": "79965798ed864941df7c96b64687fd3e7a8d307600d399fc87a1c36d95e4321f",
+    "backend/tests/test_multi_agent.py": "41e46783574a69d84a1283dc72b0501aa1fdfd9823c6d7ddb946bbb40ae11904"
+  },
+  "tests": {
+    "status": "PASS",
+    "test_command": "uv run --no-sync pytest tests/test_multi_agent.py tests/test_live_memory_multiagent_gate_e.py tests/test_gate_e_protocols.py -q",
+    "passed": 40,
+    "test_ids": [
+      "test_supervisor_live_contract_rejects_legacy_role_alias_and_extra_fields",
+      "test_live_supervisor_graph_completes_with_worker_role_schema",
+      "test_tracked_node_emits_failure_type_before_propagating"
+    ],
+    "ruff": "PASS",
+    "compileall": "PASS"
+  },
+  "live_status": "The schema repair has not yet been validated with a new live provider call; the prospective V7 protocol is the next bounded validation stage."
+}
