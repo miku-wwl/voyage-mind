@@ -1,0 +1,313 @@
+{
+  "protocol_version": 7,
+  "protocol_id": "GATE_E_V7_VALIDATION",
+  "study_id": "voyagemind-v2.0-memory-multiagent-live-v7-validation",
+  "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v7-validation",
+  "status": "REGISTERED_NOT_EXECUTED",
+  "depends_on": [
+    "GATE_E_V6_DEVELOPMENT"
+  ],
+  "dataset_version": "memory-multiagent-live-v7-validation",
+  "dataset_sha256": "483adb55d1dcc32ddc0b7199e34294922a36e3d7d894b70af11961ce1e0e663b",
+  "provider": "DEEPSEEK_API",
+  "model": "deepseek-flash",
+  "endpoint": "https://api.deepseek.com",
+  "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+  "batch_cap_usd": "0.070000",
+  "per_run_cap_usd": "0.015000",
+  "phase_cap_usd": "0.120000",
+  "maximum_cumulative_authorized_estimate_usd": "1.000000",
+  "maximum_model_calls": 50,
+  "output_token_limit": 500,
+  "model_protocol": {
+    "provider": "DEEPSEEK_API",
+    "model": "deepseek-flash",
+    "endpoint": "https://api.deepseek.com",
+    "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+    "input_usd_per_million_tokens": "0.30",
+    "output_usd_per_million_tokens": "1.20",
+    "provider_retries": 0,
+    "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v7-validation",
+    "batch_cap_usd": "0.070000",
+    "per_run_cap_usd": "0.015000",
+    "output_token_limit": 500,
+    "gate_e_phase_cap_usd": "0.120000",
+    "maximum_cumulative_authorized_estimate_usd": "1.000000"
+  },
+  "history_exclusions": [
+    "semantic-green-spaces-01",
+    "current-request-transport-override-02",
+    "confirmed-transport-conflict-03",
+    "multiagent-auckland-rotorua-01",
+    "multiagent-queenstown-te-anau-02",
+    "gate-e-v6-dev-queenstown-wanaka-01",
+    "gate-e-v6-dev-christchurch-dunedin-02",
+    "gate-e-v6-dev-memory-current-request-03"
+  ],
+  "arms": {
+    "multiagent_patterns": [
+      "DIRECT_LLM_BASELINE",
+      "MULTI_AGENT_SUPERVISOR_WORKERS"
+    ],
+    "memory_strategies": [
+      "NO_MEMORY",
+      "STRUCTURED_MEMORY",
+      "LEXICAL_MEMORY",
+      "EMBEDDING_MEMORY",
+      "HYBRID_MEMORY"
+    ],
+    "context_strategies": [
+      "FULL_HISTORY",
+      "SLIDING_WINDOW",
+      "RELEVANT_MEMORY_RETRIEVAL",
+      "STRUCTURED_COMPRESSION"
+    ]
+  },
+  "memory_runtime": {
+    "context_fixture": {
+      "path": "backend/app/memory/datasets/memory-context-v1.json",
+      "sha256": "36c8057957d7cc8094278ebfbfc8c4df93faf99d5b223014531542bcfe567a66"
+    },
+    "embedding_model": {
+      "id": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+      "dimensions": 384,
+      "onnx_sha256": "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5",
+      "local_files_only": true
+    }
+  },
+  "measurement": [
+    "memory_retrieval_precision_recall",
+    "current_request_preservation",
+    "memory_conflict_and_preference_application",
+    "multiagent_task_success",
+    "hard_constraint_violations",
+    "model_and_tool_call_counts",
+    "provider_identifiers_and_token_usage",
+    "latency_and_estimated_cost"
+  ],
+  "execution_output": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V7_VALIDATION.json",
+  "stopping_rules": [
+    "No provider retry; every provider call is metered through the shared campaign ledger.",
+    "Stop immediately on reserved or unknown cost, missing usage, missing provider identifiers, invalid ledger, or data loss.",
+    "Continue after a fully accounted business or output-schema failure so independent arms retain the planned evidence.",
+    "Do not call travel-provider endpoints, book, purchase, top up, access Workbench, or create cloud resources."
+  ],
+  "dataset": {
+    "version": "memory-multiagent-live-v7-validation",
+    "license": "Project-authored prospective synthetic travel tasks and memory records; public static reference locations; no personal data or travel-provider calls.",
+    "information_condition": "SYNTHETIC_MEMORY_AND_STATIC_OR_SIMULATED_TRAVEL",
+    "multiagent_scenarios": [
+      {
+        "id": "gate-e-v7-validation-rotorua-taupo-01",
+        "expected_outcome": "FEASIBLE",
+        "request": {
+          "goal": "Plan a two-day driving trip from Rotorua to Taupō for two travellers.",
+          "origin": "Rotorua",
+          "destination": "Taupō",
+          "start_date": "2027-03-02",
+          "end_date": "2027-03-03",
+          "travellers": 2,
+          "currency": "NZD",
+          "budget_total_minor": 300000,
+          "transportation": "driving",
+          "travel_style": "balanced",
+          "max_daily_driving_minutes": 240,
+          "must_visit": [
+            "Taupō"
+          ],
+          "excluded_places": [],
+          "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+          "confirmed_preferences": [],
+          "inferred_assumptions": []
+        },
+        "candidate_city_ids": [
+          "taupo"
+        ]
+      },
+      {
+        "id": "gate-e-v7-validation-queenstown-wanaka-02",
+        "expected_outcome": "FEASIBLE",
+        "request": {
+          "goal": "Plan a three-day South Island visit to Queenstown and Wānaka with a flexible activity schedule.",
+          "origin": "Queenstown",
+          "destination": "Wānaka",
+          "start_date": "2027-03-05",
+          "end_date": "2027-03-07",
+          "travellers": 2,
+          "currency": "NZD",
+          "budget_total_minor": 600000,
+          "transportation": "driving",
+          "travel_style": "relaxed",
+          "max_daily_driving_minutes": 240,
+          "must_visit": [
+            "Queenstown",
+            "Wānaka"
+          ],
+          "excluded_places": [],
+          "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+          "confirmed_preferences": [],
+          "inferred_assumptions": []
+        },
+        "candidate_city_ids": [
+          "queenstown",
+          "wanaka"
+        ]
+      },
+      {
+        "id": "gate-e-v7-validation-christchurch-tekapo-03",
+        "expected_outcome": "FEASIBLE",
+        "request": {
+          "goal": "Plan a two-day driving break from Christchurch to Lake Tekapo and preserve the stated budget.",
+          "origin": "Christchurch",
+          "destination": "Lake Tekapo",
+          "start_date": "2027-03-09",
+          "end_date": "2027-03-10",
+          "travellers": 2,
+          "currency": "NZD",
+          "budget_total_minor": 400000,
+          "transportation": "driving",
+          "travel_style": "balanced",
+          "max_daily_driving_minutes": 240,
+          "must_visit": [
+            "Lake Tekapo"
+          ],
+          "excluded_places": [],
+          "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+          "confirmed_preferences": [],
+          "inferred_assumptions": []
+        },
+        "candidate_city_ids": [
+          "lake-tekapo"
+        ]
+      },
+      {
+        "id": "gate-e-v7-validation-auckland-taupo-04",
+        "expected_outcome": "FEASIBLE",
+        "request": {
+          "goal": "Plan a three-day North Island trip from Auckland to Taupo, limiting daily driving to six hours.",
+          "origin": "Auckland",
+          "destination": "Taupō",
+          "start_date": "2027-03-12",
+          "end_date": "2027-03-14",
+          "travellers": 3,
+          "currency": "NZD",
+          "budget_total_minor": 700000,
+          "transportation": "driving",
+          "travel_style": "family-friendly",
+          "max_daily_driving_minutes": 360,
+          "must_visit": [
+            "Taupō"
+          ],
+          "excluded_places": [],
+          "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+          "confirmed_preferences": [],
+          "inferred_assumptions": []
+        },
+        "candidate_city_ids": [
+          "taupo"
+        ]
+      },
+      {
+        "id": "gate-e-v7-validation-dunedin-queenstown-05",
+        "expected_outcome": "FEASIBLE",
+        "request": {
+          "goal": "Plan a four-day South Island road journey from Dunedin to Queenstown with one overnight stop.",
+          "origin": "Dunedin",
+          "destination": "Queenstown",
+          "start_date": "2027-03-17",
+          "end_date": "2027-03-20",
+          "travellers": 2,
+          "currency": "NZD",
+          "budget_total_minor": 800000,
+          "transportation": "driving",
+          "travel_style": "scenic",
+          "max_daily_driving_minutes": 300,
+          "must_visit": [
+            "Queenstown"
+          ],
+          "excluded_places": [],
+          "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+          "confirmed_preferences": [],
+          "inferred_assumptions": []
+        },
+        "candidate_city_ids": [
+          "queenstown"
+        ]
+      },
+      {
+        "id": "gate-e-v7-validation-wanaka-milford-06",
+        "expected_outcome": "FEASIBLE",
+        "request": {
+          "goal": "Plan a four-day South Island trip that visits Wānaka and Milford Sound with a relaxed schedule.",
+          "origin": "Queenstown",
+          "destination": "Milford Sound",
+          "start_date": "2027-03-22",
+          "end_date": "2027-03-25",
+          "travellers": 2,
+          "currency": "NZD",
+          "budget_total_minor": 950000,
+          "transportation": "driving",
+          "travel_style": "relaxed",
+          "max_daily_driving_minutes": 360,
+          "must_visit": [
+            "Wānaka",
+            "Milford Sound"
+          ],
+          "excluded_places": [],
+          "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+          "confirmed_preferences": [],
+          "inferred_assumptions": []
+        },
+        "candidate_city_ids": [
+          "wanaka",
+          "milford-sound"
+        ]
+      }
+    ],
+    "memory_scenarios": [
+      {
+        "id": "gate-e-v7-validation-memory-confirmed-activity-07",
+        "goal": "Plan a quiet two-day Rotorua trip with gentle gardens and lakeside walks.",
+        "current_request": {
+          "destination": "Rotorua",
+          "currency": "NZD",
+          "budget_total_minor": 280000,
+          "transportation": "driving"
+        },
+        "requested_preference_keys": [
+          "activity_style"
+        ],
+        "memories": [
+          {
+            "id": "gate-e-v7-memory-gardens-walks",
+            "memory_type": "SEMANTIC",
+            "key": "activity_style",
+            "value": "quiet gardens and easy lakeside walks",
+            "confidence": 0.93,
+            "provenance": "USER_CONFIRMED",
+            "user_confirmed": true,
+            "enabled": true,
+            "tags": [
+              "garden",
+              "lake",
+              "quiet",
+              "walk"
+            ],
+            "created_at": "2026-11-15T00:00:00+00:00",
+            "updated_at": "2026-11-15T00:00:00+00:00",
+            "expires_at": null
+          }
+        ],
+        "expected_relevant_memory_ids": [
+          "gate-e-v7-memory-gardens-walks"
+        ],
+        "expected_activity_terms": [
+          "garden",
+          "lakeside"
+        ],
+        "preference_application_expected_when_retrieved": true
+      }
+    ]
+  }
+}
