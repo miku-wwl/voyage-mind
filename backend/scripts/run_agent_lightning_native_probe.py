@@ -38,7 +38,16 @@ TASK: dict[str, Any] = {
 
 def _source_sha() -> str:
     status = subprocess.run(
-        ["git", "status", "--porcelain"], check=True, capture_output=True, text=True
+        [
+            "git",
+            "-c",
+            "core.autocrlf=true",
+            "status",
+            "--porcelain",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout.strip()
     if status:
         raise RuntimeError("Commit the probe protocol and source before executing the rollout.")
