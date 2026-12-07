@@ -17,13 +17,13 @@
   "campaign": {
     "batch_id": "voyagemind-v2.0-deepseek-gate-a",
     "cap_usd": "0.250000",
-    "estimated_cost_usd": "0.034627",
+    "estimated_cost_usd": "0.051385",
     "reserved_cost_usd": "0.000000",
     "unknown_cost_usd": "0.000000",
-    "remaining_cap_usd": "0.215373",
-    "attempt_count": 40,
-    "input_tokens": 66835,
-    "output_tokens": 12130
+    "remaining_cap_usd": "0.198615",
+    "attempt_count": 60,
+    "input_tokens": 98461,
+    "output_tokens": 18182
   },
   "runs": [
     {
@@ -64,6 +64,28 @@
       "estimated_cost_usd": "0.017880",
       "reserved_cost_usd": "0.000000",
       "unknown_cost_usd": "0.000000"
+    },
+    {
+      "run_group_id": "0fdd23b9-a007-4a1c-9ada-67beacc74bf0",
+      "source_git_sha": "a812c9b42e31a4413fbecbad00d331518ee122f9",
+      "dataset_sha256": "e2e10aa5cbd0018d22c560452f1134d110ac1a93190bfd8990bf9c254d4882bc",
+      "result_file": "LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json",
+      "result_sha256": "7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1",
+      "gate_a_status": "GO",
+      "cases": 5,
+      "case_outcomes": {
+        "INFEASIBLE": 1,
+        "PASS": 4
+      },
+      "model_attempts": 20,
+      "provider_request_ids_recorded": 20,
+      "provider_response_ids_recorded": 20,
+      "input_tokens": 31626,
+      "output_tokens": 6052,
+      "simulated_tool_calls": 23,
+      "estimated_cost_usd": "0.016758",
+      "reserved_cost_usd": 0,
+      "unknown_cost_usd": 0
     }
   ]
 }
