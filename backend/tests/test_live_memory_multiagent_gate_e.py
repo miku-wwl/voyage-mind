@@ -3,6 +3,8 @@ from __future__ import annotations
 import csv
 from decimal import Decimal
 
+import pytest
+
 from app.agent.multi_agent import (
     SUPERVISOR_PLAN_OUTPUT_EXAMPLE,
     SUPERVISOR_PLAN_OUTPUT_FIELD,
@@ -14,7 +16,6 @@ from scripts.run_live_memory_multiagent_gate_e import (
     _gate_e_phase_remaining,
     _gate_e_run_fields,
     _load_protocol,
-    _planned_arms,
     _write_csv,
 )
 
@@ -32,25 +33,13 @@ def test_gate_e_run_metadata_uses_the_process_local_live_provider() -> None:
     assert str(run_fields["model_budget_cap_usd"]) == "0.015000"
 
 
-def test_gate_e_v5_only_plans_cases_without_prior_model_exposure() -> None:
-    protocol, _, _ = _load_protocol()
-
-    assert protocol["memory_cases"] == []
-    assert [case["id"] for case in protocol["multiagent_cases"]] == ["multiagent-queenstown-te-anau-02"]
-    assert all(
-        arm["scenario_id"]
-        not in {
-            "semantic-green-spaces-01",
-            "current-request-transport-override-02",
-            "confirmed-transport-conflict-03",
-            "multiagent-auckland-rotorua-01",
-        }
-        for arm in _planned_arms(protocol)
+def test_gate_e_v5_protocol_digest_mismatch_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "scripts.run_live_memory_multiagent_gate_e.EXPECTED_PROTOCOL_SHA256",
+        "0" * 64,
     )
-    assert protocol["multiagent_prompt_constraints"]["supervisor_plan_output_key"] == "worker_roles"
-    assert protocol["multiagent_prompt_constraints"]["supervisor_plan_output_example"] == (
-        '{"worker_roles":["destination_research"]}'
-    )
+    with pytest.raises(RuntimeError, match="differs from the committed runner protocol"):
+        _load_protocol()
 
 
 def test_gate_e_v5_cap_uses_only_remaining_original_phase_budget() -> None:

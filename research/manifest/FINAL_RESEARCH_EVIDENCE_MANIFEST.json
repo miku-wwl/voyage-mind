@@ -1,0 +1,1791 @@
+{
+  "asset_count": 123,
+  "assets": [
+    {
+      "baseline_head_sha256": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+      "path": "backend/app/evaluation/datasets/planning-strategy-pilot-v1.json",
+      "sha256": "2a366125f3f77d483ed1e1e7924595e777f76dc1eac47dca49fa409432fac94a",
+      "size_bytes": 32942,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "ee23a6859e625c38de559c3411ab6c50107d15a1184f936dc1c01f8f6a94c33b",
+      "path": "backend/app/evaluation/datasets/react-vs-plan-execute-v2.json",
+      "sha256": "55234510916c00a505cc228c9ea1c502473a96982fdb828738e064deac066586",
+      "size_bytes": 35896,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "b13664152aa7e50d5fef89778735c4521fe40ab904303cd87b31421c21f1f2b3",
+      "path": "backend/app/evaluation/datasets/reflection-repair-v1.json",
+      "sha256": "d48ccdfb8aa745f7a2e9230e08364c0c8e2b88edaccbbf9311db72065334f728",
+      "size_bytes": 9656,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "25c9181ecb61c11a801174957fc6c1377f845a937b2b1036ae90b7ed576aed1f",
+      "path": "backend/app/evaluation/datasets/reflection-repair-v2.json",
+      "sha256": "1c179a5a35afc5b62c2dd4fa880c42ef3937615f12ab6e58eda59459ac855c94",
+      "size_bytes": 8836,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "77bab8fc973dcb178061806111dad1be15549043d1462556579f85716ca241a5",
+      "path": "backend/app/evaluation/datasets/reflection-repair-v3.json",
+      "sha256": "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234",
+      "size_bytes": 8121,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "fa34b5a50251c674651896789597a92eaa7442913afa5555c7184d38fba9a68c",
+      "path": "backend/scripts/build_research_evidence_manifest.py",
+      "sha256": "fa34b5a50251c674651896789597a92eaa7442913afa5555c7184d38fba9a68c",
+      "size_bytes": 13657,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "08572180a4c782e24cafa302f7ff3ea9d9c7eeab8fc540237126ca3bab8c43e3",
+      "path": "backend/scripts/run_live_reflection_correction_retest.py",
+      "sha256": "4b200a1d44d418419546fe904d05b3cb7a52d65faefea9f068957a3553e0cec8",
+      "size_bytes": 36837,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "0c4448de8132b1fd681539f8b04dda33f733d087cadcac66b41c38e51b78fb6c",
+      "path": "backend/scripts/run_live_reflection_study.py",
+      "sha256": "6a5982ebc80aefb866b174b8da5431ee3c118ddb7fa3a9351fbd413123df2eca",
+      "size_bytes": 48089,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "dc407452c7f59b3183a866e92414b8f3ce8ab28db58657928e5d147165d51b5c",
+      "path": "backend/tests/test_reflection_research.py",
+      "sha256": "e3ffae8744f71b60a313f90fa4224689fb0a7f2947dd2e8717578dce23b816a9",
+      "size_bytes": 8465,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "678c1425b0c9c9077c061d6afa00c3c558dc57346c0b48b630c1f05809bad8a0",
+      "path": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT.json",
+      "sha256": "b39b8b370de3b31aad5848b55bc63be5052bf81b005c3ea29c24eeda831cd693",
+      "size_bytes": 9395,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "9fb1c03d1eddaf8081b87a20bffb74ee8d5c027a8901051646020596f844b8a6",
+      "path": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT_INITIAL.json",
+      "sha256": "6219425018ef16cb52aa98bd5dd408848f13c2985cdeeb85c9f0fefa332c7c86",
+      "size_bytes": 9359,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "d98cc5a17f9d4299234031c4cdb140c0e446fcf31f18ca5c84e26d7abf6857b0",
+      "path": "research/results/v1.1.0/AWS_COST_EXPLORER_FINAL.json",
+      "sha256": "03bec22a319528736ffc5ab828936f11ac0119efc0d9884b5e0d2c19282b81d5",
+      "size_bytes": 870,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "819bcdae1c0e057abb9e6c0ab88037727a9020eda3b1362fc646eb55fb1e8f68",
+      "path": "research/results/v1.1.0/AWS_COST_EXPLORER_POST_GATE_A.json",
+      "sha256": "53ae5c7529faacf8cac2704fae92da74ebd8ae23a646ec1d82e074ee6ea860ad",
+      "size_bytes": 320,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "51ad240b4526ef917c765f594e8559eec8e884368777da04fbe6d141341b9778",
+      "path": "research/results/v1.1.0/AWS_LEDGER_RESTORATION.json",
+      "sha256": "17998904f75fe6e27625fa1e0cb141cc8a5b90413df446d5a7731c7bba0b93f8",
+      "size_bytes": 1078,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "39c960ea060a14a2cdda3995533de4ce5674d8b1536d1ab9da55c21938e23e90",
+      "path": "research/results/v1.1.0/AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json",
+      "sha256": "8623fdeee2c8965041494c89e00a9befa33d58c56420737bfa6b112d7f8c9350",
+      "size_bytes": 1920,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "4ecb120b86b2b2756ce6aa5a5669b05b9f24dc2ade0d34bfd78b56c4cbd5c9b9",
+      "path": "research/results/v1.1.0/CPU_POLICY_LEARNING_PILOT.json",
+      "sha256": "0cda57cdea352d72a86aac347da272e84e67666866f226ce95e6d5764143c5e5",
+      "size_bytes": 1470952,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "68230dbcda47dd737fadfce077637511d008c9315ec8bb5cde42adf2d22246d6",
+      "path": "research/results/v1.1.0/CUMULATIVE_USAGE_IMPORT_MANIFEST.json",
+      "sha256": "68230dbcda47dd737fadfce077637511d008c9315ec8bb5cde42adf2d22246d6",
+      "size_bytes": 10926,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "618784212ea9868445ab99dadc4c35da341c0f8baf7b0dcb56c78c36f62f3507",
+      "path": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "sha256": "a918782449be1d5fb0cb50ae821b89fd289a56885fcd948174b748d53c0af746",
+      "size_bytes": 26107,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "b412bb41931a116e4167c20473b90e34ea751f4533156c520fc0df91edfdb0c0",
+      "path": "research/results/v1.1.0/DSPY_GATE_STATUS.json",
+      "sha256": "b412bb41931a116e4167c20473b90e34ea751f4533156c520fc0df91edfdb0c0",
+      "size_bytes": 1976,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "f9c3afad76adb9708280de5253d967290773a8378253013ba6a844165c68cb65",
+      "path": "research/results/v1.1.0/GATE_B_CORRECTION_AMENDMENT.md",
+      "sha256": "68596ddca323d07f998b49d5950190df044185829f46d8d45413312d74f9ea28",
+      "size_bytes": 2872,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "2b0d4d801f642c9d3bbfb659103bddd88434dc9b862199cd01962b5fc328ae6a",
+      "path": "research/results/v1.1.0/GATE_B_SCHEMA_LIMIT_AMENDMENT.md",
+      "sha256": "8fde0cda44fe5549cf1bf334468b281e98adb7e55bd884b1003c3ab0b7349f9f",
+      "size_bytes": 2560,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "7c6f4591c2f711c26dfb3dc7c542c9f2d34317597b7b373d1ce6478623074748",
+      "path": "research/results/v1.1.0/GATE_C_CORRECTION_AMENDMENT.md",
+      "sha256": "257446375de3254376f60af1d065dc633926168afa60381a4bf815f092ee3759",
+      "size_bytes": 3460,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "da2172d6a45028be64024161b4247b38152090b89fed89876faadbe8fd847b84",
+      "path": "research/results/v1.1.0/GATE_C_LEDGER_RECONCILIATION_AMENDMENT.md",
+      "sha256": "985067bc3024936193ada18c1b56a5807bfd659897b9d4b373c919ed85b19b78",
+      "size_bytes": 2203,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "dae1fdc756092d7c2313481b0920244bc079b8ad196f447e656667d0f6f5e513",
+      "path": "research/results/v1.1.0/GATE_C_PREREGISTRATION.md",
+      "sha256": "ddc498cdc286223e7de6156530669c33edd8eea6a8a6bb65ac21f30775377351",
+      "size_bytes": 4176,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "d5012f4cb429fc1a144797491665d0be521a67f076eb9d6d590a60ab24563c6d",
+      "path": "research/results/v1.1.0/GATE_C_V2_POST_RUN_AUDIT.md",
+      "sha256": "d4464912ce09ce28b6d477a19354cfd9d96a09c5c74e839546d35caf66184938",
+      "size_bytes": 3110,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "c4f4edb38398a083379837b593085e070790aaccaedc6a1adf99a34054dd25ec",
+      "path": "research/results/v1.1.0/GATE_D_CORRECTION_RETEST_V2_PREREGISTRATION.md",
+      "sha256": "56c4866f9ac5351c7b84dd49378d3b5bb4f3fceb04f443b204e9162a29d87abe",
+      "size_bytes": 2949,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "cc082a3aa1df5a5ca10f183aa1d722baac048ff81783a3a53e47ee0ab3c2fd5a",
+      "path": "research/results/v1.1.0/GATE_D_CORRECTION_RETEST_V3_PREREGISTRATION.md",
+      "sha256": "265170012ac5d0252574c8e4c7277a6fce77e131e13ece65fc313609cc5cb2ef",
+      "size_bytes": 2658,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "6c2c4eb90df1c55432689c06a51b9a513f21ca755726813b6159fed0662463e2",
+      "path": "research/results/v1.1.0/GATE_D_REFLECTION_PREREGISTRATION.md",
+      "sha256": "b1925481f82d404519a25aebc802258379f02b64626b26f5e4a10f905997c76c",
+      "size_bytes": 3163,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "5fc2f8f5d0aa56ec1292d95fe57c32b31e2f5be441316d4d5bd32680392b771d",
+      "path": "research/results/v1.1.0/GATE_D_V1_POST_RUN_AUDIT.md",
+      "sha256": "57aea6c438e2e3edc5c76cf6cdc9d98773403a62e8e1090ead4cb69f32ed5d8e",
+      "size_bytes": 2844,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "2c6c0c376b0dd83f23baecde6ef2c3639c5d4dbd428b0326236efb3f84e897b3",
+      "path": "research/results/v1.1.0/GATE_D_V2_POST_RUN_AUDIT.md",
+      "sha256": "c116a34f77f4637a9089c636eb47f551448b849eaf7d9b60ed310211de261b7a",
+      "size_bytes": 2372,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "94cedb95a4b861b427a86edf2ea70a78a635b5372d0f10fc8dd00c998e441321",
+      "path": "research/results/v1.1.0/GATE_D_V3_POST_RUN_AUDIT.md",
+      "sha256": "95bc17308974a58d5c3eb4b8c8ea1e62734853f89a1fc25a5ee4bd02e4d0110e",
+      "size_bytes": 4312,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "6cbf4ca3e13f7983bf80987072382b5839d5360d345971c5d01cc1a2e06f58b7",
+      "path": "research/results/v1.1.0/GATE_E_V1_POST_RUN_AUDIT.md",
+      "sha256": "933fd24fc6674bd12870acc445860ef3a4db34485fc4cada4ec30a692e8b8f83",
+      "size_bytes": 3366,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "1b050832c509e38b3e5affa3a51d24082e5534b90ab5af539d424899be4a4dc4",
+      "path": "research/results/v1.1.0/GATE_E_V2_POST_RUN_AUDIT.md",
+      "sha256": "9e635f8cfeae71b6247c2ec42cbf7ea2419c846730db088dd006b57bcbd0b7e2",
+      "size_bytes": 2786,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "b65c17763af9c0e2c8bd6175b0feba88d5f6885708015708ec671140291ac603",
+      "path": "research/results/v1.1.0/GATE_E_V3_POST_RUN_AUDIT.md",
+      "sha256": "90b38364fe8571cf609f5e0cbb5906e525affb4d41db662aecbb0a032a57a6a0",
+      "size_bytes": 2941,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "65d20a6374b298f1ce9c4c4256a5701c5b4456e13ff34a0a9c9b079ab36c0dcf",
+      "path": "research/results/v1.1.0/GATE_E_V4_POST_RUN_AUDIT.md",
+      "sha256": "f70b9bcb35fd15c91bae874bddd5e5aa6302f26e0729f9854cae89cf3c70dafc",
+      "size_bytes": 2970,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "ca303459b4f3e94e9b0a8edb5b719afc6e2471771d5366e5630f33e449f8ca03",
+      "path": "research/results/v1.1.0/GATE_E_V5_POST_RUN_AUDIT.md",
+      "sha256": "596646012b4620372ead45fc9f2c37a3643b6a47eb56d8929e4de8ff0c5a006c",
+      "size_bytes": 3309,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "fbbc4f9a5c67dec4e2585865a378b06ccf24f1f40dec1c8dea86cc7721c9d733",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_AWS_CORRECTION_NO_GO.json",
+      "sha256": "ec7aed93641d5254bc812360c12d87aece4223c5c1410087d0eb267758416517",
+      "size_bytes": 10676,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json",
+      "sha256": "68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300",
+      "size_bytes": 235087,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json",
+      "sha256": "81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd",
+      "size_bytes": 210429,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json",
+      "sha256": "7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1",
+      "size_bytes": 223775,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "255e72468c183f68ea3c1ff551c075d9f205095931e5595f149ded8e6e4dce2d",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_V2.json",
+      "sha256": "8877c3b767e826118ea52f0c59e3418ee395336c4f36082763c5f8eccc24c496",
+      "size_bytes": 10139,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "a0d13f46bd25db6096e9352145e42e258ba24f7b47462c5513194376127efaba",
+      "path": "research/results/v1.1.0/MEMORY_EMBEDDING_OFFLINE_DIAGNOSTIC_V1.csv",
+      "sha256": "990a68d1b5689af76170cafe0ee95062fadd250c917f9223ab158eebbceb94c4",
+      "size_bytes": 5192,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "767b2d524f949c8b75cffe6d2f259ed42869475a3214c4a62cbe95615c00d6f0",
+      "path": "research/results/v1.1.0/MEMORY_EMBEDDING_OFFLINE_DIAGNOSTIC_V1.json",
+      "sha256": "52a7ba09de59f6844d74315d31cddedd3722852e5c044eac7b528701e6a57065",
+      "size_bytes": 25314,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "c951624dfb082bd440d3c8c55f13d25861352a9c68dc292db2f7d220b2b26d0e",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1.json",
+      "sha256": "c21754fbe32c22da604cbb6a2811adde39ecb752c1016f15f7e180d53944d4f7",
+      "size_bytes": 33089,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "30597d508e1a4167975f5f7e0258e2e76c27b417b91d08ecd5182046e0a82ac4",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
+      "sha256": "329128cff48e145fa484d1ada1fd6802be83c8683e9bad00945a773c6b3d6482",
+      "size_bytes": 8360,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "ffbfa99cae18a64e2c3c01022c8eb10279856233faec6f333c7b22aebf1f4ad3",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "sha256": "986e22075ef1878acd64533b729ee26ef172504227a4450b9eb301475770fc1e",
+      "size_bytes": 34123,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "2df479ad1c803f77480c97f29e086fab592adc5a93944687282029aedfbc4cb3",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V2.csv",
+      "sha256": "7f9ffc5fe7502bb97257476a742b2026e0b1a72cf9722646b3075c637b310d8e",
+      "size_bytes": 5824,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "be9fc8ef3970efb64c56f5a1ed8113163fd0c8e09bfe5a23b081f035512b4563",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V2.json",
+      "sha256": "e80ab202f38171b86d9fce20a378e73751d2dbcb682a86758ea209a23dc588ca",
+      "size_bytes": 68246,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "e6c3f982e6924c7a03ac95d68d13ca93306d21778044f7ebd912d3c9c2ae3256",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.csv",
+      "sha256": "2a2c3e23c2295fcd1707e95b1707186a9ce4b36105245ba5fccdd661d8382175",
+      "size_bytes": 4433,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "4566331a143a6bcb15c586f6f26b77d105e2345046a4a88efc3bb201660474ef",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.json",
+      "sha256": "cd8cd17d32f1e526f9300d2aea89976193335e7d24c73dd3e72790bccdd7e2ad",
+      "size_bytes": 60006,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "2bb11b4adcc17ef6a687aba809a83323b5b53667ed7da7f01a73d23a7617e133",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.csv",
+      "sha256": "3646d6b39d68647529a9a4f06b52e0b573fa7afdd3cd42f4236bec01747eeecd",
+      "size_bytes": 2991,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "8aba2f418a6d938433134d3e6a170d30af86bc56b91efe1fe820c60721df32d6",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.json",
+      "sha256": "1c6a21f1e6525da72959d0b1fd22882df91d3faa07e9b66eb5b468bbd5b1c1f8",
+      "size_bytes": 162673,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "8e60bce6938dab5861e188d7f2bbf627f965cedb317ac313edfc11072d06cf08",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.csv",
+      "sha256": "3a99a55b177ee79cc1826ea1ad0e3703f01db4db25a850232171d8adf3a657d8",
+      "size_bytes": 914,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "5b2019fd2f281be593b63811d54e6f96176de3b1461bb71c3ced1c3bae352611",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.json",
+      "sha256": "0b8ad8a781bdbfa68c38613e3cb88d035f96075e6bfb7147dabc451731c854c8",
+      "size_bytes": 60859,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3562a5dfcb9a240776d0b15b5e2340ff1cc33883faa4d2b9e2ecf4d4ae420b8f",
+      "path": "research/results/v1.1.0/MODEL_USAGE_LEDGER.json",
+      "sha256": "185f26f96b029743e6f256afbfb4b47d312e96324d3a44055366eb286805b3a8",
+      "size_bytes": 1422,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "5993bc0fe494211e2659d10f0ed5512c7c395b266b680835e2fb82f44007ebb9",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv",
+      "sha256": "31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1",
+      "size_bytes": 2675,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3a0d20d12165a9c78a19a85a2f93b4da8f7c5cd4423af2b89a343cfb66e314ca",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json",
+      "sha256": "2cd644654d7f05d067ad480f1b3a764ffb753eb8afb2fd5664fa3c1a5cb84642",
+      "size_bytes": 41910,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "cc4454be549583f2d44e2a7708f548969270f306db952f9aeaeca10cc7f85059",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.csv",
+      "sha256": "91b4c4d046073a3946665bd2c8cdb2f2084b2e852453c62576f44107ba012cf4",
+      "size_bytes": 3492,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "cf78b1187e06089add41aa82e2971b01a5770bd98a6113320c7aaa376ea5ff84",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json",
+      "sha256": "32032b90d94e5612a95470aa6f125e4df2a5dca239b2d4d9fc9a455e470b46a0",
+      "size_bytes": 257776,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "def70e7234f0037fed2d9cd3ed0ad613aa157d6b19cee24d6f4ef8f61da73ebf",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.csv",
+      "sha256": "c57718650105929264530e7f37283b01421774cdd7847e70906e3080a27cafd8",
+      "size_bytes": 4118,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "bea0cbf4ddea98f140002a7ce45dafa7fc331b9032798b8ac704c65fd3fe1da5",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json",
+      "sha256": "b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6",
+      "size_bytes": 407017,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3e8d0bdf057ea81c7c98995e7b2fac3e5ce83eedeabbe0c838c401150544e170",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_V3_SOLVER_BASELINE_AUDIT.json",
+      "sha256": "e2bbf5c6791bb8ce98573cf8edfbc58235013a24c619110eeee28b2f3090bf84",
+      "size_bytes": 5349,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "c005670e3546dffe9c12c2789b9850c4f23f75f6f0d5da6f34488f916d4404de",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.csv",
+      "sha256": "21251f02755d5d53b50114a3571d320acccef811869e51a4ba6fd7e5d73d54f8",
+      "size_bytes": 1978,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "f0f3cea4d691b6cceb0f657c5204e17e3f874bd0d5c57673a7b1438a52b07438",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json",
+      "sha256": "4a6133feaa41dcba596ff5863af3d82681ad69c7df0a3566faf4773e60d0c6ef",
+      "size_bytes": 260712,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "9f46312386a6606c45f3c29a1c9a76bf0b3c9eb4cc24ec57d607d319ba448cf2",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.csv",
+      "sha256": "01af2b4f9167526b7dd2ab703d52b4a7c39b75bf6c1c3b05a386efd3b97d66e7",
+      "size_bytes": 1984,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "e32f19747eae2a0db682fc6825e21193dfc815b1d7b2fa7bc3c4512c1199bdb0",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json",
+      "sha256": "628abfd70f191ca764dda5f35ec8b24e7f1221c6b8e40cea3160bfed03ed3a5e",
+      "size_bytes": 326676,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "eda2dc0f7b66ce2223060a5e900940bee77f70359aa000eb555d2dd72e548eaf",
+      "path": "research/results/v1.1.0/README.md",
+      "sha256": "911e10a53db7bfa61b1cc1499bfb07160fdb375e8118dcce2ade222cef824bd3",
+      "size_bytes": 34214,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "7d5340a089ff3c5dd02e859975357504436d9c0c61b6860fba3f3d00b08d8573",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1.json",
+      "sha256": "bf5fdd59e24a37b73825b1057e7bbbe4c405568c86506dd2adea000d50157f81",
+      "size_bytes": 2934,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "e1b52adcca51173e97189b1c1900ed4309ec9a16576b6170424948c2fef36277",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
+      "sha256": "9b49946c56c3734b0860b6ca4b4316c9b98913667310fc60eb7ca241f3f56697",
+      "size_bytes": 593,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "1838ea4c10f68b27bd08df48ba406806cd3c4dde72abd3230b17abdb42d9bc8c",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "sha256": "3dc4928298ed03390e77c54af590066e4670832e31602dc685b4b484906304e6",
+      "size_bytes": 47852,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "730767a0791391a1fc7616c1d67f4c753ce64e4fa8b7157df2eae52f92c6e95b",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.csv",
+      "sha256": "1e5bcb8f3c38dc062605311d54e692e7ee6cbc8ed732cccb000438d5977933b0",
+      "size_bytes": 1128,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "6dfb42f6b8c8c3a2f45d884b75d5dcfa35c5624f39eda721909c22d55fa09ff8",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.json",
+      "sha256": "83f4fa4614c173324f5f374fe7e7071380bc6b3d58cf916175f6b35c75b44a42",
+      "size_bytes": 27343,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3bdd9e1fb71c9069b2602fc9339154853b6cb76c3c8c9ecbf8a42061952aa5b8",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.csv",
+      "sha256": "90abe7273d84ec2d53b46c8dfa405a3e166439e1a8863a8ffc2beb7ea33a9d8f",
+      "size_bytes": 1731,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "a50e83c24b3b29c33131c15c25e985a6a3e0f8f90c1fe3e4ce025ad2eaafb80e",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.json",
+      "sha256": "63b902de81307239f06ac5746d68f22e256d6ba31a1a06ac3d9f44c1d057197e",
+      "size_bytes": 103203,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3db10343b444dcae214a0c2b885de7fc8cc1c424934ef695da1730e81a18541f",
+      "path": "research/results/v1.1.0/SHA256SUMS.txt",
+      "sha256": "23fc0634ad6135b6dc3165c5576343b145ad688d59f3bcfb86979bb48693ea41",
+      "size_bytes": 5802,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "54304b8a82f978abdaef6fb2b440444b7e32576aa68aca52e34a30515fcd9c88",
+      "path": "research/results/v1.1.0/VALIDATION_RESULTS.md",
+      "sha256": "1fe1bafe19f57916ff2f885cdebbab8c2c4403ce4c296a65d781a6d235184bc1",
+      "size_bytes": 12640,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "e8bf6aac577129e1d836e4ae115648d5981cf9ce591a45a71d98d7552f19a615",
+      "path": "research/results/v1.1.0/closure-2026-12-07/COST_RECONCILIATION.json",
+      "sha256": "b6a91c6bf3f15bc9b6c0045cfaecf21c2f3d910767304d301e1766e103ca2568",
+      "size_bytes": 1607,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "9d87de0ba400c018d65555a6e410499cac9e2a734f9cc0cedd3ee761d273a2d8",
+      "path": "research/results/v1.1.0/closure-2026-12-07/CPU_POLICY_LEARNING_V2_PROTOCOL.json",
+      "sha256": "9d87de0ba400c018d65555a6e410499cac9e2a734f9cc0cedd3ee761d273a2d8",
+      "size_bytes": 2166,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "1a17df3c9e2172f5ee780e2ef777ec98a8627443acd266629806f5a0de5bd90b",
+      "path": "research/results/v1.1.0/closure-2026-12-07/FINAL_ACCEPTANCE.json",
+      "sha256": "58f2c12a7b62e4deafb831291150bdbfeba7998f5aacc122a49bbe81a6fe12e8",
+      "size_bytes": 1390,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "b508be646103e86b247d5aea88f1dc921d8f71d4809b126f50d13f4795c4730a",
+      "path": "research/results/v1.1.0/closure-2026-12-07/FINAL_RESEARCH_REPORT.md",
+      "sha256": "b16c0f2a3d1bfa44b1a3e31a145da6199b2a0095c1837bf7ba2acaf87334307d",
+      "size_bytes": 5034,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "46d564eb4755ca2b50149e2204636a054caf7c62da67438618925984bdc1d625",
+      "path": "research/results/v1.1.0/closure-2026-12-07/SHA256SUMS.txt",
+      "sha256": "cb0f840481ee8ae5bffd637b05a01cc49fdc9fffd7e03a29275a3e82f0482580",
+      "size_bytes": 273,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "34626c1d717610f6c455902256f33e0c239769567ab6407c31893253709aeded",
+      "path": "research/results/v1.1.0/closure-2026-12-08/AGENT_LIGHTNING_RESULTS.json",
+      "sha256": "34626c1d717610f6c455902256f33e0c239769567ab6407c31893253709aeded",
+      "size_bytes": 723,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "163364cc841fe6972a425ac806b3e675dc703c7396ce5119b6862e02c1024a4a",
+      "path": "research/results/v1.1.0/closure-2026-12-08/ARCHITECTURE_REVIEW.md",
+      "sha256": "163364cc841fe6972a425ac806b3e675dc703c7396ce5119b6862e02c1024a4a",
+      "size_bytes": 3181,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "757c8b32fac87339f77c48823cfbe2b566dde0d4501bbbc85167feb828b74fc6",
+      "path": "research/results/v1.1.0/closure-2026-12-08/CONTAINER_PUBLICATION.json",
+      "sha256": "757c8b32fac87339f77c48823cfbe2b566dde0d4501bbbc85167feb828b74fc6",
+      "size_bytes": 1137,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "76d2039c0e68d75c8db1c0b3d5f909f103dc1972b1c4b486bab46825c1bf9408",
+      "path": "research/results/v1.1.0/closure-2026-12-08/COST_RECONCILIATION.json",
+      "sha256": "76d2039c0e68d75c8db1c0b3d5f909f103dc1972b1c4b486bab46825c1bf9408",
+      "size_bytes": 2018,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "69855fdd371d4fb10324cd5715acad5f5318331432ee98581780baa478f14fdb",
+      "path": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "sha256": "69855fdd371d4fb10324cd5715acad5f5318331432ee98581780baa478f14fdb",
+      "size_bytes": 4910062,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "0b2df6cc8efd238accea00899a9b91ff85bf9bf339e554bf49dbcd17602308e1",
+      "path": "research/results/v1.1.0/closure-2026-12-08/DSPY_OPTIMIZATION_RESULTS.json",
+      "sha256": "0b2df6cc8efd238accea00899a9b91ff85bf9bf339e554bf49dbcd17602308e1",
+      "size_bytes": 756,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "c310167cd23eeab094becaae8c67c658e7ac5e5e4cc0f5e1a40398059871e542",
+      "path": "research/results/v1.1.0/closure-2026-12-08/E2E_RUN_SUMMARY.json",
+      "sha256": "c310167cd23eeab094becaae8c67c658e7ac5e5e4cc0f5e1a40398059871e542",
+      "size_bytes": 834,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "fa877ac768ee6f8781e326d951ea08048956290173137807702d2c5922372b43",
+      "path": "research/results/v1.1.0/closure-2026-12-08/FINAL_ACCEPTANCE.json",
+      "sha256": "fa877ac768ee6f8781e326d951ea08048956290173137807702d2c5922372b43",
+      "size_bytes": 3387,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "c59b082dcf256701e29c83c8a7d57857342b409b6e93a8de33b4327fd66f9959",
+      "path": "research/results/v1.1.0/closure-2026-12-08/FINAL_RESEARCH_REPORT.md",
+      "sha256": "c59b082dcf256701e29c83c8a7d57857342b409b6e93a8de33b4327fd66f9959",
+      "size_bytes": 6354,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "97ea71fa0596207123281ccd380e85d063ae3550e3e8d870b574ad6696a2e969",
+      "path": "research/results/v1.1.0/closure-2026-12-08/FRONTEND_VISUAL_QA.md",
+      "sha256": "97ea71fa0596207123281ccd380e85d063ae3550e3e8d870b574ad6696a2e969",
+      "size_bytes": 1108,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "74fe0d81b4341c7a0fc99d75a45087121ee8fe8428ab15e6303b909e41ceb25d",
+      "path": "research/results/v1.1.0/closure-2026-12-08/INDEPENDENT_EVALUATION_RESULTS.json",
+      "sha256": "74fe0d81b4341c7a0fc99d75a45087121ee8fe8428ab15e6303b909e41ceb25d",
+      "size_bytes": 546,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "073fdde6bfe4314794ffea5c7daaad7ac8a30b8b3fe9bc04faa2b7599bb92707",
+      "path": "research/results/v1.1.0/closure-2026-12-08/LEARNING_GUIDE.md",
+      "sha256": "073fdde6bfe4314794ffea5c7daaad7ac8a30b8b3fe9bc04faa2b7599bb92707",
+      "size_bytes": 3344,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "58d30a6818d70d1c4034c754b68c79c4706d0935a0ecc6d70c33653210804965",
+      "path": "research/results/v1.1.0/closure-2026-12-08/LOCAL_RUNTIME_VALIDATION.md",
+      "sha256": "58d30a6818d70d1c4034c754b68c79c4706d0935a0ecc6d70c33653210804965",
+      "size_bytes": 2079,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "319dd5f3eff66aea417ec7c5e3341875884c3cbcca76024243c1681892c7e2d5",
+      "path": "research/results/v1.1.0/closure-2026-12-08/POLICY_LEARNING_RESULTS.json",
+      "sha256": "319dd5f3eff66aea417ec7c5e3341875884c3cbcca76024243c1681892c7e2d5",
+      "size_bytes": 1140,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "45f58170e7e8d2ee7439f54860a68e2d5339401c4f8f4f1e7ad073af696d33d1",
+      "path": "research/results/v1.1.0/closure-2026-12-08/REAL_WORLD_TOOL_VALIDATION.md",
+      "sha256": "45f58170e7e8d2ee7439f54860a68e2d5339401c4f8f4f1e7ad073af696d33d1",
+      "size_bytes": 1646,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "9318075a2e6144358e938bf22498d9637322c531a309c982e1962d661b8ca27c",
+      "path": "research/results/v1.1.0/closure-2026-12-08/REPRODUCIBILITY.md",
+      "sha256": "9318075a2e6144358e938bf22498d9637322c531a309c982e1962d661b8ca27c",
+      "size_bytes": 2439,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3e0b8def8c60206d5309ad7ce13c49f0f71826f10dec2ffcf133d15f3722d77d",
+      "path": "research/results/v1.1.0/closure-2026-12-08/RESEARCH_INDEX.md",
+      "sha256": "3e0b8def8c60206d5309ad7ce13c49f0f71826f10dec2ffcf133d15f3722d77d",
+      "size_bytes": 2076,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "0f2bfc74320437cd51c6dd42306e943623876ffc67e85027d0c5cba54f349754",
+      "path": "research/results/v1.1.0/closure-2026-12-08/RESEARCH_LIMITATIONS.md",
+      "sha256": "0f2bfc74320437cd51c6dd42306e943623876ffc67e85027d0c5cba54f349754",
+      "size_bytes": 1598,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3b287882c28c1347a82a49d3636e2165ba9ced6b66367f344ee9fd97cef14148",
+      "path": "research/results/v1.1.0/closure-2026-12-08/RUNTIME_RELIABILITY_REPORT.md",
+      "sha256": "3b287882c28c1347a82a49d3636e2165ba9ced6b66367f344ee9fd97cef14148",
+      "size_bytes": 1855,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "29ed0addbd60bc5926ef1d1d83ad10ba44b4fbd88260d5debada4e8acf60764b",
+      "path": "research/results/v1.1.0/closure-2026-12-08/SECURITY_VALIDATION.md",
+      "sha256": "29ed0addbd60bc5926ef1d1d83ad10ba44b4fbd88260d5debada4e8acf60764b",
+      "size_bytes": 2491,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "1b0dfdfe862b86d7eb1ae7017c18a08458fbcbee7afc53c5a0b89ad0a316c407",
+      "path": "research/results/v1.1.0/closure-2026-12-08/SHA256SUMS.txt",
+      "sha256": "607a61934ad5196ead93b7db2642bcdc9c04bccaaf54879c6b912a8b91d6fb78",
+      "size_bytes": 4316,
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "93b1f434631b9f3c89d8629e9ca1ffd2a76eb380ac47cef3fe61b45a24407df3",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/agent-activity-desktop-light.png",
+      "sha256": "93b1f434631b9f3c89d8629e9ca1ffd2a76eb380ac47cef3fe61b45a24407df3",
+      "size_bytes": 138702,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "2882c7d987bddfe02db8f877753e290d1087c6556a1d108455bdb5ca189b9054",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/demo-template-review-desktop-light.png",
+      "sha256": "2882c7d987bddfe02db8f877753e290d1087c6556a1d108455bdb5ca189b9054",
+      "size_bytes": 218742,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "f9a212da6ef8ddc655614bdf962730b219605da7ac3454ee9bdf1f5b803f46e9",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/demonstrations-desktop-light.png",
+      "sha256": "f9a212da6ef8ddc655614bdf962730b219605da7ac3454ee9bdf1f5b803f46e9",
+      "size_bytes": 397476,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "27094a10e23dd530133c1bb2f25b4fa593c0d2ec412158149728cf6bd2284a28",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/evaluation-desktop-light.png",
+      "sha256": "27094a10e23dd530133c1bb2f25b4fa593c0d2ec412158149728cf6bd2284a28",
+      "size_bytes": 445193,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "deda44ea9ba4008a476098fa51719f89604d59335333c3f554f971f841249954",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/memory-desktop-light.png",
+      "sha256": "deda44ea9ba4008a476098fa51719f89604d59335333c3f554f971f841249954",
+      "size_bytes": 398898,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "404d868c265dae22acfc2bc81f34338c0b86f605573b7b75cb7c8624b087d210",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/memory-mobile-light.png",
+      "sha256": "404d868c265dae22acfc2bc81f34338c0b86f605573b7b75cb7c8624b087d210",
+      "size_bytes": 322970,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "b655d59c62f21a9c8db0b1cb54170723e2cd05ffc3f23f6fb7aa8d057d58ea38",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/my-trips-desktop-light.png",
+      "sha256": "b655d59c62f21a9c8db0b1cb54170723e2cd05ffc3f23f6fb7aa8d057d58ea38",
+      "size_bytes": 94932,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "f8d32eba4af0ec84a60ede1c427d1f97c1e330ae3f37e23e09a2795b2dab47c4",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/new-trip-desktop-light.png",
+      "sha256": "f8d32eba4af0ec84a60ede1c427d1f97c1e330ae3f37e23e09a2795b2dab47c4",
+      "size_bytes": 198405,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "55244ce0da5ebb74dc3f4505f9f077e1bf58fb87b889d1511e2fe5ef346801d5",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/overview-desktop-light.png",
+      "sha256": "55244ce0da5ebb74dc3f4505f9f077e1bf58fb87b889d1511e2fe5ef346801d5",
+      "size_bytes": 196316,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "790d098b69611adf9e9f9c826671a8339b216786a76d1877cf057527329ed1b2",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/overview-laptop-light.png",
+      "sha256": "790d098b69611adf9e9f9c826671a8339b216786a76d1877cf057527329ed1b2",
+      "size_bytes": 204936,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "449b84b754b1c9b197e9d326ea6b5d7799d096514c4881923ae70a74310c3472",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/overview-mobile-light.png",
+      "sha256": "449b84b754b1c9b197e9d326ea6b5d7799d096514c4881923ae70a74310c3472",
+      "size_bytes": 215384,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "87167c08d47504172314e3284ffc05ce1a2b7a35fc52119c5d7d83f9a74d04d2",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/planning-research-evaluation-desktop-light.png",
+      "sha256": "87167c08d47504172314e3284ffc05ce1a2b7a35fc52119c5d7d83f9a74d04d2",
+      "size_bytes": 454200,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "36ceb08ce6a4a38f0a16374d69905f6449aaf5757cb7029538bcf015be702668",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/planning-research-fixture-evaluation-desktop-light.png",
+      "sha256": "36ceb08ce6a4a38f0a16374d69905f6449aaf5757cb7029538bcf015be702668",
+      "size_bytes": 465960,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "e169c6a0cf3d5785e31afd99ac2ad018a8ceafa7c9bfc35b99253d1c6d44cc3b",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/planning-research-multi-agent-parallel-desktop-light.png",
+      "sha256": "e169c6a0cf3d5785e31afd99ac2ad018a8ceafa7c9bfc35b99253d1c6d44cc3b",
+      "size_bytes": 477587,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "16cb238c4796e4d18c51f1339021715aba08a864f59758214958783f8ce27a1e",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/research-dashboard-desktop-light.png",
+      "sha256": "16cb238c4796e4d18c51f1339021715aba08a864f59758214958783f8ce27a1e",
+      "size_bytes": 635392,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "04450a5d1043b7292d5e0e917333427b47a08107360f1ea95d183dbc92936bfa",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/research-dashboard-mobile-light.png",
+      "sha256": "04450a5d1043b7292d5e0e917333427b47a08107360f1ea95d183dbc92936bfa",
+      "size_bytes": 419340,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "6fd9197d3e60f49c3bf955dc23ca2eec6d4e84a85f2a9cc7de98121531400880",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/saved-places-desktop-light.png",
+      "sha256": "6fd9197d3e60f49c3bf955dc23ca2eec6d4e84a85f2a9cc7de98121531400880",
+      "size_bytes": 108887,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "82a43cbc52080f23d6f7f994260c7131acba8ae829de5eb7d1008ef77fa40e9e",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/settings-desktop-dark.png",
+      "sha256": "82a43cbc52080f23d6f7f994260c7131acba8ae829de5eb7d1008ef77fa40e9e",
+      "size_bytes": 191195,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "4d0d9d0eadfaf017c0836e80e291d4593811c7e9e5449e86bcf881fb8bae9bdb",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/trip-infeasible-desktop-light.png",
+      "sha256": "4d0d9d0eadfaf017c0836e80e291d4593811c7e9e5449e86bcf881fb8bae9bdb",
+      "size_bytes": 192093,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "3b96f71aea8c0bef432abe5c4c5af9045d3df5647a1f6a8755558d5d42c70f32",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/trip-revision-desktop-light.png",
+      "sha256": "3b96f71aea8c0bef432abe5c4c5af9045d3df5647a1f6a8755558d5d42c70f32",
+      "size_bytes": 605600,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_sha256": "dad9a99cf81e3a3fc6b3179ae101a44001c0d750812471410d8c150346115626",
+      "path": "research/results/v1.1.0/closure-2026-12-08/browser-evidence/trip-workspace-desktop-light.png",
+      "sha256": "dad9a99cf81e3a3fc6b3179ae101a44001c0d750812471410d8c150346115626",
+      "size_bytes": 599500,
+      "worktree_relation": "SAME_BYTES_AS_BASELINE_HEAD"
+    }
+  ],
+  "legacy_checksum_manifest": {
+    "entries": [
+      {
+        "head_blob_sha256": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+        "path": "backend/app/evaluation/datasets/planning-strategy-pilot-v1.json",
+        "recorded_sha256": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "2a366125f3f77d483ed1e1e7924595e777f76dc1eac47dca49fa409432fac94a"
+      },
+      {
+        "head_blob_sha256": "ee23a6859e625c38de559c3411ab6c50107d15a1184f936dc1c01f8f6a94c33b",
+        "path": "backend/app/evaluation/datasets/react-vs-plan-execute-v2.json",
+        "recorded_sha256": "55234510916c00a505cc228c9ea1c502473a96982fdb828738e064deac066586",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "55234510916c00a505cc228c9ea1c502473a96982fdb828738e064deac066586"
+      },
+      {
+        "head_blob_sha256": "b13664152aa7e50d5fef89778735c4521fe40ab904303cd87b31421c21f1f2b3",
+        "path": "backend/app/evaluation/datasets/reflection-repair-v1.json",
+        "recorded_sha256": "d48ccdfb8aa745f7a2e9230e08364c0c8e2b88edaccbbf9311db72065334f728",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "d48ccdfb8aa745f7a2e9230e08364c0c8e2b88edaccbbf9311db72065334f728"
+      },
+      {
+        "head_blob_sha256": "25c9181ecb61c11a801174957fc6c1377f845a937b2b1036ae90b7ed576aed1f",
+        "path": "backend/app/evaluation/datasets/reflection-repair-v2.json",
+        "recorded_sha256": "1c179a5a35afc5b62c2dd4fa880c42ef3937615f12ab6e58eda59459ac855c94",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "1c179a5a35afc5b62c2dd4fa880c42ef3937615f12ab6e58eda59459ac855c94"
+      },
+      {
+        "head_blob_sha256": "77bab8fc973dcb178061806111dad1be15549043d1462556579f85716ca241a5",
+        "path": "backend/app/evaluation/datasets/reflection-repair-v3.json",
+        "recorded_sha256": "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234"
+      },
+      {
+        "head_blob_sha256": "08572180a4c782e24cafa302f7ff3ea9d9c7eeab8fc540237126ca3bab8c43e3",
+        "path": "backend/scripts/run_live_reflection_correction_retest.py",
+        "recorded_sha256": "08572180a4c782e24cafa302f7ff3ea9d9c7eeab8fc540237126ca3bab8c43e3",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "4b200a1d44d418419546fe904d05b3cb7a52d65faefea9f068957a3553e0cec8"
+      },
+      {
+        "head_blob_sha256": "0c4448de8132b1fd681539f8b04dda33f733d087cadcac66b41c38e51b78fb6c",
+        "path": "backend/scripts/run_live_reflection_study.py",
+        "recorded_sha256": "6a5982ebc80aefb866b174b8da5431ee3c118ddb7fa3a9351fbd413123df2eca",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "6a5982ebc80aefb866b174b8da5431ee3c118ddb7fa3a9351fbd413123df2eca"
+      },
+      {
+        "head_blob_sha256": "dc407452c7f59b3183a866e92414b8f3ce8ab28db58657928e5d147165d51b5c",
+        "path": "backend/tests/test_reflection_research.py",
+        "recorded_sha256": "dc407452c7f59b3183a866e92414b8f3ce8ab28db58657928e5d147165d51b5c",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "e3ffae8744f71b60a313f90fa4224689fb0a7f2947dd2e8717578dce23b816a9"
+      },
+      {
+        "head_blob_sha256": "678c1425b0c9c9077c061d6afa00c3c558dc57346c0b48b630c1f05809bad8a0",
+        "path": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT.json",
+        "recorded_sha256": "678c1425b0c9c9077c061d6afa00c3c558dc57346c0b48b630c1f05809bad8a0",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "b39b8b370de3b31aad5848b55bc63be5052bf81b005c3ea29c24eeda831cd693"
+      },
+      {
+        "head_blob_sha256": "9fb1c03d1eddaf8081b87a20bffb74ee8d5c027a8901051646020596f844b8a6",
+        "path": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT_INITIAL.json",
+        "recorded_sha256": "9fb1c03d1eddaf8081b87a20bffb74ee8d5c027a8901051646020596f844b8a6",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "6219425018ef16cb52aa98bd5dd408848f13c2985cdeeb85c9f0fefa332c7c86"
+      },
+      {
+        "head_blob_sha256": "d98cc5a17f9d4299234031c4cdb140c0e446fcf31f18ca5c84e26d7abf6857b0",
+        "path": "research/results/v1.1.0/AWS_COST_EXPLORER_FINAL.json",
+        "recorded_sha256": "d98cc5a17f9d4299234031c4cdb140c0e446fcf31f18ca5c84e26d7abf6857b0",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "03bec22a319528736ffc5ab828936f11ac0119efc0d9884b5e0d2c19282b81d5"
+      },
+      {
+        "head_blob_sha256": "819bcdae1c0e057abb9e6c0ab88037727a9020eda3b1362fc646eb55fb1e8f68",
+        "path": "research/results/v1.1.0/AWS_COST_EXPLORER_POST_GATE_A.json",
+        "recorded_sha256": "53ae5c7529faacf8cac2704fae92da74ebd8ae23a646ec1d82e074ee6ea860ad",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "53ae5c7529faacf8cac2704fae92da74ebd8ae23a646ec1d82e074ee6ea860ad"
+      },
+      {
+        "head_blob_sha256": "51ad240b4526ef917c765f594e8559eec8e884368777da04fbe6d141341b9778",
+        "path": "research/results/v1.1.0/AWS_LEDGER_RESTORATION.json",
+        "recorded_sha256": "51ad240b4526ef917c765f594e8559eec8e884368777da04fbe6d141341b9778",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "17998904f75fe6e27625fa1e0cb141cc8a5b90413df446d5a7731c7bba0b93f8"
+      },
+      {
+        "head_blob_sha256": "39c960ea060a14a2cdda3995533de4ce5674d8b1536d1ab9da55c21938e23e90",
+        "path": "research/results/v1.1.0/AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json",
+        "recorded_sha256": "39c960ea060a14a2cdda3995533de4ce5674d8b1536d1ab9da55c21938e23e90",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "8623fdeee2c8965041494c89e00a9befa33d58c56420737bfa6b112d7f8c9350"
+      },
+      {
+        "head_blob_sha256": "4ecb120b86b2b2756ce6aa5a5669b05b9f24dc2ade0d34bfd78b56c4cbd5c9b9",
+        "path": "research/results/v1.1.0/CPU_POLICY_LEARNING_PILOT.json",
+        "recorded_sha256": "0cda57cdea352d72a86aac347da272e84e67666866f226ce95e6d5764143c5e5",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "0cda57cdea352d72a86aac347da272e84e67666866f226ce95e6d5764143c5e5"
+      },
+      {
+        "head_blob_sha256": "618784212ea9868445ab99dadc4c35da341c0f8baf7b0dcb56c78c36f62f3507",
+        "path": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+        "recorded_sha256": "b6b51c01d43e874b2ff75e3cf8317cd729fa206bfc40ec91fc49146c35ce9e24",
+        "status": "HISTORICAL_SHA_MISMATCH",
+        "worktree_sha256": "a918782449be1d5fb0cb50ae821b89fd289a56885fcd948174b748d53c0af746"
+      },
+      {
+        "head_blob_sha256": "f9c3afad76adb9708280de5253d967290773a8378253013ba6a844165c68cb65",
+        "path": "research/results/v1.1.0/GATE_B_CORRECTION_AMENDMENT.md",
+        "recorded_sha256": "f9c3afad76adb9708280de5253d967290773a8378253013ba6a844165c68cb65",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "68596ddca323d07f998b49d5950190df044185829f46d8d45413312d74f9ea28"
+      },
+      {
+        "head_blob_sha256": "2b0d4d801f642c9d3bbfb659103bddd88434dc9b862199cd01962b5fc328ae6a",
+        "path": "research/results/v1.1.0/GATE_B_SCHEMA_LIMIT_AMENDMENT.md",
+        "recorded_sha256": "2b0d4d801f642c9d3bbfb659103bddd88434dc9b862199cd01962b5fc328ae6a",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "8fde0cda44fe5549cf1bf334468b281e98adb7e55bd884b1003c3ab0b7349f9f"
+      },
+      {
+        "head_blob_sha256": "7c6f4591c2f711c26dfb3dc7c542c9f2d34317597b7b373d1ce6478623074748",
+        "path": "research/results/v1.1.0/GATE_C_CORRECTION_AMENDMENT.md",
+        "recorded_sha256": "7c6f4591c2f711c26dfb3dc7c542c9f2d34317597b7b373d1ce6478623074748",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "257446375de3254376f60af1d065dc633926168afa60381a4bf815f092ee3759"
+      },
+      {
+        "head_blob_sha256": "da2172d6a45028be64024161b4247b38152090b89fed89876faadbe8fd847b84",
+        "path": "research/results/v1.1.0/GATE_C_LEDGER_RECONCILIATION_AMENDMENT.md",
+        "recorded_sha256": "da2172d6a45028be64024161b4247b38152090b89fed89876faadbe8fd847b84",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "985067bc3024936193ada18c1b56a5807bfd659897b9d4b373c919ed85b19b78"
+      },
+      {
+        "head_blob_sha256": "dae1fdc756092d7c2313481b0920244bc079b8ad196f447e656667d0f6f5e513",
+        "path": "research/results/v1.1.0/GATE_C_PREREGISTRATION.md",
+        "recorded_sha256": "dae1fdc756092d7c2313481b0920244bc079b8ad196f447e656667d0f6f5e513",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "ddc498cdc286223e7de6156530669c33edd8eea6a8a6bb65ac21f30775377351"
+      },
+      {
+        "head_blob_sha256": "d5012f4cb429fc1a144797491665d0be521a67f076eb9d6d590a60ab24563c6d",
+        "path": "research/results/v1.1.0/GATE_C_V2_POST_RUN_AUDIT.md",
+        "recorded_sha256": "d4464912ce09ce28b6d477a19354cfd9d96a09c5c74e839546d35caf66184938",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "d4464912ce09ce28b6d477a19354cfd9d96a09c5c74e839546d35caf66184938"
+      },
+      {
+        "head_blob_sha256": "c4f4edb38398a083379837b593085e070790aaccaedc6a1adf99a34054dd25ec",
+        "path": "research/results/v1.1.0/GATE_D_CORRECTION_RETEST_V2_PREREGISTRATION.md",
+        "recorded_sha256": "c4f4edb38398a083379837b593085e070790aaccaedc6a1adf99a34054dd25ec",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "56c4866f9ac5351c7b84dd49378d3b5bb4f3fceb04f443b204e9162a29d87abe"
+      },
+      {
+        "head_blob_sha256": "cc082a3aa1df5a5ca10f183aa1d722baac048ff81783a3a53e47ee0ab3c2fd5a",
+        "path": "research/results/v1.1.0/GATE_D_CORRECTION_RETEST_V3_PREREGISTRATION.md",
+        "recorded_sha256": "cc082a3aa1df5a5ca10f183aa1d722baac048ff81783a3a53e47ee0ab3c2fd5a",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "265170012ac5d0252574c8e4c7277a6fce77e131e13ece65fc313609cc5cb2ef"
+      },
+      {
+        "head_blob_sha256": "6c2c4eb90df1c55432689c06a51b9a513f21ca755726813b6159fed0662463e2",
+        "path": "research/results/v1.1.0/GATE_D_REFLECTION_PREREGISTRATION.md",
+        "recorded_sha256": "6c2c4eb90df1c55432689c06a51b9a513f21ca755726813b6159fed0662463e2",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "b1925481f82d404519a25aebc802258379f02b64626b26f5e4a10f905997c76c"
+      },
+      {
+        "head_blob_sha256": "5fc2f8f5d0aa56ec1292d95fe57c32b31e2f5be441316d4d5bd32680392b771d",
+        "path": "research/results/v1.1.0/GATE_D_V1_POST_RUN_AUDIT.md",
+        "recorded_sha256": "5fc2f8f5d0aa56ec1292d95fe57c32b31e2f5be441316d4d5bd32680392b771d",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "57aea6c438e2e3edc5c76cf6cdc9d98773403a62e8e1090ead4cb69f32ed5d8e"
+      },
+      {
+        "head_blob_sha256": "2c6c0c376b0dd83f23baecde6ef2c3639c5d4dbd428b0326236efb3f84e897b3",
+        "path": "research/results/v1.1.0/GATE_D_V2_POST_RUN_AUDIT.md",
+        "recorded_sha256": "2c6c0c376b0dd83f23baecde6ef2c3639c5d4dbd428b0326236efb3f84e897b3",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "c116a34f77f4637a9089c636eb47f551448b849eaf7d9b60ed310211de261b7a"
+      },
+      {
+        "head_blob_sha256": "94cedb95a4b861b427a86edf2ea70a78a635b5372d0f10fc8dd00c998e441321",
+        "path": "research/results/v1.1.0/GATE_D_V3_POST_RUN_AUDIT.md",
+        "recorded_sha256": "94cedb95a4b861b427a86edf2ea70a78a635b5372d0f10fc8dd00c998e441321",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "95bc17308974a58d5c3eb4b8c8ea1e62734853f89a1fc25a5ee4bd02e4d0110e"
+      },
+      {
+        "head_blob_sha256": "fbbc4f9a5c67dec4e2585865a378b06ccf24f1f40dec1c8dea86cc7721c9d733",
+        "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_AWS_CORRECTION_NO_GO.json",
+        "recorded_sha256": "fbbc4f9a5c67dec4e2585865a378b06ccf24f1f40dec1c8dea86cc7721c9d733",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "ec7aed93641d5254bc812360c12d87aece4223c5c1410087d0eb267758416517"
+      },
+      {
+        "head_blob_sha256": "68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300",
+        "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json",
+        "recorded_sha256": "68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300"
+      },
+      {
+        "head_blob_sha256": "81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd",
+        "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json",
+        "recorded_sha256": "81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd"
+      },
+      {
+        "head_blob_sha256": "7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1",
+        "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json",
+        "recorded_sha256": "7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1"
+      },
+      {
+        "head_blob_sha256": "255e72468c183f68ea3c1ff551c075d9f205095931e5595f149ded8e6e4dce2d",
+        "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_V2.json",
+        "recorded_sha256": "255e72468c183f68ea3c1ff551c075d9f205095931e5595f149ded8e6e4dce2d",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "8877c3b767e826118ea52f0c59e3418ee395336c4f36082763c5f8eccc24c496"
+      },
+      {
+        "head_blob_sha256": "3562a5dfcb9a240776d0b15b5e2340ff1cc33883faa4d2b9e2ecf4d4ae420b8f",
+        "path": "research/results/v1.1.0/MODEL_USAGE_LEDGER.json",
+        "recorded_sha256": "185f26f96b029743e6f256afbfb4b47d312e96324d3a44055366eb286805b3a8",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "185f26f96b029743e6f256afbfb4b47d312e96324d3a44055366eb286805b3a8"
+      },
+      {
+        "head_blob_sha256": "5993bc0fe494211e2659d10f0ed5512c7c395b266b680835e2fb82f44007ebb9",
+        "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv",
+        "recorded_sha256": "31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1"
+      },
+      {
+        "head_blob_sha256": "3a0d20d12165a9c78a19a85a2f93b4da8f7c5cd4423af2b89a343cfb66e314ca",
+        "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json",
+        "recorded_sha256": "2cd644654d7f05d067ad480f1b3a764ffb753eb8afb2fd5664fa3c1a5cb84642",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "2cd644654d7f05d067ad480f1b3a764ffb753eb8afb2fd5664fa3c1a5cb84642"
+      },
+      {
+        "head_blob_sha256": "cc4454be549583f2d44e2a7708f548969270f306db952f9aeaeca10cc7f85059",
+        "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.csv",
+        "recorded_sha256": "91b4c4d046073a3946665bd2c8cdb2f2084b2e852453c62576f44107ba012cf4",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "91b4c4d046073a3946665bd2c8cdb2f2084b2e852453c62576f44107ba012cf4"
+      },
+      {
+        "head_blob_sha256": "cf78b1187e06089add41aa82e2971b01a5770bd98a6113320c7aaa376ea5ff84",
+        "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json",
+        "recorded_sha256": "32032b90d94e5612a95470aa6f125e4df2a5dca239b2d4d9fc9a455e470b46a0",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "32032b90d94e5612a95470aa6f125e4df2a5dca239b2d4d9fc9a455e470b46a0"
+      },
+      {
+        "head_blob_sha256": "def70e7234f0037fed2d9cd3ed0ad613aa157d6b19cee24d6f4ef8f61da73ebf",
+        "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.csv",
+        "recorded_sha256": "c57718650105929264530e7f37283b01421774cdd7847e70906e3080a27cafd8",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "c57718650105929264530e7f37283b01421774cdd7847e70906e3080a27cafd8"
+      },
+      {
+        "head_blob_sha256": "bea0cbf4ddea98f140002a7ce45dafa7fc331b9032798b8ac704c65fd3fe1da5",
+        "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json",
+        "recorded_sha256": "b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6"
+      },
+      {
+        "head_blob_sha256": "3e8d0bdf057ea81c7c98995e7b2fac3e5ce83eedeabbe0c838c401150544e170",
+        "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_V3_SOLVER_BASELINE_AUDIT.json",
+        "recorded_sha256": "3e8d0bdf057ea81c7c98995e7b2fac3e5ce83eedeabbe0c838c401150544e170",
+        "status": "RECORDED_GIT_BLOB_MATCH",
+        "worktree_sha256": "e2bbf5c6791bb8ce98573cf8edfbc58235013a24c619110eeee28b2f3090bf84"
+      },
+      {
+        "head_blob_sha256": "c005670e3546dffe9c12c2789b9850c4f23f75f6f0d5da6f34488f916d4404de",
+        "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.csv",
+        "recorded_sha256": "21251f02755d5d53b50114a3571d320acccef811869e51a4ba6fd7e5d73d54f8",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "21251f02755d5d53b50114a3571d320acccef811869e51a4ba6fd7e5d73d54f8"
+      },
+      {
+        "head_blob_sha256": "f0f3cea4d691b6cceb0f657c5204e17e3f874bd0d5c57673a7b1438a52b07438",
+        "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json",
+        "recorded_sha256": "4a6133feaa41dcba596ff5863af3d82681ad69c7df0a3566faf4773e60d0c6ef",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "4a6133feaa41dcba596ff5863af3d82681ad69c7df0a3566faf4773e60d0c6ef"
+      },
+      {
+        "head_blob_sha256": "9f46312386a6606c45f3c29a1c9a76bf0b3c9eb4cc24ec57d607d319ba448cf2",
+        "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.csv",
+        "recorded_sha256": "01af2b4f9167526b7dd2ab703d52b4a7c39b75bf6c1c3b05a386efd3b97d66e7",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "01af2b4f9167526b7dd2ab703d52b4a7c39b75bf6c1c3b05a386efd3b97d66e7"
+      },
+      {
+        "head_blob_sha256": "e32f19747eae2a0db682fc6825e21193dfc815b1d7b2fa7bc3c4512c1199bdb0",
+        "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json",
+        "recorded_sha256": "628abfd70f191ca764dda5f35ec8b24e7f1221c6b8e40cea3160bfed03ed3a5e",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "628abfd70f191ca764dda5f35ec8b24e7f1221c6b8e40cea3160bfed03ed3a5e"
+      },
+      {
+        "head_blob_sha256": "eda2dc0f7b66ce2223060a5e900940bee77f70359aa000eb555d2dd72e548eaf",
+        "path": "research/results/v1.1.0/README.md",
+        "recorded_sha256": "c2f50c94f51600a3430ef5fbca696641bbeae3718ecd7056802efde71ae129b1",
+        "status": "HISTORICAL_SHA_MISMATCH",
+        "worktree_sha256": "911e10a53db7bfa61b1cc1499bfb07160fdb375e8118dcce2ade222cef824bd3"
+      },
+      {
+        "head_blob_sha256": "7d5340a089ff3c5dd02e859975357504436d9c0c61b6860fba3f3d00b08d8573",
+        "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1.json",
+        "recorded_sha256": "bf5fdd59e24a37b73825b1057e7bbbe4c405568c86506dd2adea000d50157f81",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "bf5fdd59e24a37b73825b1057e7bbbe4c405568c86506dd2adea000d50157f81"
+      },
+      {
+        "head_blob_sha256": "e1b52adcca51173e97189b1c1900ed4309ec9a16576b6170424948c2fef36277",
+        "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
+        "recorded_sha256": "9b49946c56c3734b0860b6ca4b4316c9b98913667310fc60eb7ca241f3f56697",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "9b49946c56c3734b0860b6ca4b4316c9b98913667310fc60eb7ca241f3f56697"
+      },
+      {
+        "head_blob_sha256": "1838ea4c10f68b27bd08df48ba406806cd3c4dde72abd3230b17abdb42d9bc8c",
+        "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+        "recorded_sha256": "3dc4928298ed03390e77c54af590066e4670832e31602dc685b4b484906304e6",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "3dc4928298ed03390e77c54af590066e4670832e31602dc685b4b484906304e6"
+      },
+      {
+        "head_blob_sha256": "730767a0791391a1fc7616c1d67f4c753ce64e4fa8b7157df2eae52f92c6e95b",
+        "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.csv",
+        "recorded_sha256": "1e5bcb8f3c38dc062605311d54e692e7ee6cbc8ed732cccb000438d5977933b0",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "1e5bcb8f3c38dc062605311d54e692e7ee6cbc8ed732cccb000438d5977933b0"
+      },
+      {
+        "head_blob_sha256": "6dfb42f6b8c8c3a2f45d884b75d5dcfa35c5624f39eda721909c22d55fa09ff8",
+        "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.json",
+        "recorded_sha256": "83f4fa4614c173324f5f374fe7e7071380bc6b3d58cf916175f6b35c75b44a42",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "83f4fa4614c173324f5f374fe7e7071380bc6b3d58cf916175f6b35c75b44a42"
+      },
+      {
+        "head_blob_sha256": "3bdd9e1fb71c9069b2602fc9339154853b6cb76c3c8c9ecbf8a42061952aa5b8",
+        "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.csv",
+        "recorded_sha256": "90abe7273d84ec2d53b46c8dfa405a3e166439e1a8863a8ffc2beb7ea33a9d8f",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "90abe7273d84ec2d53b46c8dfa405a3e166439e1a8863a8ffc2beb7ea33a9d8f"
+      },
+      {
+        "head_blob_sha256": "a50e83c24b3b29c33131c15c25e985a6a3e0f8f90c1fe3e4ce025ad2eaafb80e",
+        "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.json",
+        "recorded_sha256": "63b902de81307239f06ac5746d68f22e256d6ba31a1a06ac3d9f44c1d057197e",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "63b902de81307239f06ac5746d68f22e256d6ba31a1a06ac3d9f44c1d057197e"
+      },
+      {
+        "head_blob_sha256": "54304b8a82f978abdaef6fb2b440444b7e32576aa68aca52e34a30515fcd9c88",
+        "path": "research/results/v1.1.0/VALIDATION_RESULTS.md",
+        "recorded_sha256": "1fe1bafe19f57916ff2f885cdebbab8c2c4403ce4c296a65d781a6d235184bc1",
+        "status": "EXACT_WORKTREE_MATCH",
+        "worktree_sha256": "1fe1bafe19f57916ff2f885cdebbab8c2c4403ce4c296a65d781a6d235184bc1"
+      }
+    ],
+    "entry_count": 54,
+    "path": "research/results/v1.1.0/SHA256SUMS.txt",
+    "sha256": "23fc0634ad6135b6dc3165c5576343b145ad688d59f3bcfb86979bb48693ea41",
+    "status_counts": {
+      "EXACT_WORKTREE_MATCH": 30,
+      "HISTORICAL_SHA_MISMATCH": 2,
+      "RECORDED_GIT_BLOB_MATCH": 22
+    }
+  },
+  "local_markdown_link_count": 17,
+  "missing_local_markdown_links": [],
+  "recorded_source_and_dataset_hashes": [
+    {
+      "field": "$.events[0].data.source_sha",
+      "recorded_hash": "736a3560532e5ff08381f1842623b2ae5d9f6698",
+      "source_file": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.rollout.input.source_sha",
+      "recorded_hash": "736a3560532e5ff08381f1842623b2ae5d9f6698",
+      "source_file": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.source_sha",
+      "recorded_hash": "736a3560532e5ff08381f1842623b2ae5d9f6698",
+      "source_file": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.events[0].data.source_sha",
+      "recorded_hash": "367bce5e3a3f9a7e76fa301a2d1f8e1837ebf05c",
+      "source_file": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT_INITIAL.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.rollout.input.source_sha",
+      "recorded_hash": "367bce5e3a3f9a7e76fa301a2d1f8e1837ebf05c",
+      "source_file": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT_INITIAL.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.source_sha",
+      "recorded_hash": "367bce5e3a3f9a7e76fa301a2d1f8e1837ebf05c",
+      "source_file": "research/results/v1.1.0/AGENT_LIGHTNING_NATIVE_ROLLOUT_INITIAL.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "c5853715ee1ac872c048fa893dd17356c1032417",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/CPU_POLICY_LEARNING_PILOT.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "c5853715ee1ac872c048fa893dd17356c1032417",
+      "source_file": "research/results/v1.1.0/CPU_POLICY_LEARNING_PILOT.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[0].runs[0].source_git_sha",
+      "recorded_hash": "8042221af96ec1af2df079c54d990b117302dec2",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[0].runs[1].source_git_sha",
+      "recorded_hash": "f4daca51b7861c55d83b8fbc44634d9146c8848e",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[0].runs[2].source_git_sha",
+      "recorded_hash": "a4dbcbb242d61913f04ee4ee1d8224346b08b25f",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[1].runs[0].source_git_sha",
+      "recorded_hash": "2250141ed341ebfd3f656ae0217bd5123a3d2afd",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[1].runs[1].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/react-vs-plan-execute-v2.json",
+      "recorded_hash": "55234510916c00a505cc228c9ea1c502473a96982fdb828738e064deac066586",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.additional_batches[1].runs[1].source_git_sha",
+      "recorded_hash": "1859a2efe5e77f27219f71c44bbcef7d781098b8",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[2].runs[0].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/reflection-repair-v1.json",
+      "recorded_hash": "d48ccdfb8aa745f7a2e9230e08364c0c8e2b88edaccbbf9311db72065334f728",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.additional_batches[2].runs[0].source_git_sha",
+      "recorded_hash": "663b7a3c4d2db5501b29f6ba2dae9b9d39dc80ea",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[3].runs[0].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/reflection-repair-v2.json",
+      "recorded_hash": "1c179a5a35afc5b62c2dd4fa880c42ef3937615f12ab6e58eda59459ac855c94",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.additional_batches[3].runs[0].source_git_sha",
+      "recorded_hash": "c449802764633804ca8ab5f4d29ecd77e0da381f",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[4].runs[0].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/reflection-repair-v3.json",
+      "recorded_hash": "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.additional_batches[4].runs[0].source_git_sha",
+      "recorded_hash": "1507fb99e976ae8ffeb69f2a322445f20c1f4452",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.additional_batches[5].runs[0].source_git_sha",
+      "recorded_hash": "bdd9683cabdd11026b067d43cab6704dd717240c",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[0].source_git_sha",
+      "recorded_hash": "6bc88893ade57bd7cdcaf38d3780ce9b1e0cd109",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[1].source_git_sha",
+      "recorded_hash": "cb997dff25d6816284e6ceed1d914c4888e03d90",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[2].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/live-tool-calling-gate-a-deepseek-v2.json",
+      "matched_source_commit": "a812c9b42e31a4413fbecbad00d331518ee122f9",
+      "recorded_hash": "e2e10aa5cbd0018d22c560452f1134d110ac1a93190bfd8990bf9c254d4882bc",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[2].source_git_sha",
+      "recorded_hash": "a812c9b42e31a4413fbecbad00d331518ee122f9",
+      "source_file": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.preparation.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "755d476907dcfa7a54316a8b01e5dc12a4406cd4",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/DSPY_GATE_STATUS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json",
+      "matched_source_commit": "7a05e7bab5a29edcfa8749991c7e55ba3f06539a",
+      "recorded_hash": "43b7a93c532861618bceb7ef5df2b554d114e6124893813ace8fd39de93c5d63",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_AWS_CORRECTION_NO_GO.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "7a05e7bab5a29edcfa8749991c7e55ba3f06539a",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_AWS_CORRECTION_NO_GO.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/live-tool-calling-gate-a-deepseek-v1.json",
+      "matched_source_commit": "cb997dff25d6816284e6ceed1d914c4888e03d90",
+      "recorded_hash": "b8c1c636f3d46028c02c5a1e74453afebdee6a845e2ea9d3dbd4ab75212da6d4",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "cb997dff25d6816284e6ceed1d914c4888e03d90",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/live-tool-calling-gate-a-deepseek-v1.json",
+      "matched_source_commit": "6bc88893ade57bd7cdcaf38d3780ce9b1e0cd109",
+      "recorded_hash": "b8c1c636f3d46028c02c5a1e74453afebdee6a845e2ea9d3dbd4ab75212da6d4",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "6bc88893ade57bd7cdcaf38d3780ce9b1e0cd109",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/live-tool-calling-gate-a-deepseek-v2.json",
+      "matched_source_commit": "a812c9b42e31a4413fbecbad00d331518ee122f9",
+      "recorded_hash": "e2e10aa5cbd0018d22c560452f1134d110ac1a93190bfd8990bf9c254d4882bc",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "a812c9b42e31a4413fbecbad00d331518ee122f9",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json",
+      "matched_source_commit": "ccc06dd260896eb89adf3def52db269e6e975d68",
+      "recorded_hash": "43b7a93c532861618bceb7ef5df2b554d114e6124893813ace8fd39de93c5d63",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_V2.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "ccc06dd260896eb89adf3def52db269e6e975d68",
+      "source_file": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "382a08bb42129911ece6678b0073e2130acf0a23",
+      "source_file": "research/results/v1.1.0/MEMORY_EMBEDDING_OFFLINE_DIAGNOSTIC_V1.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/memory-multiagent-live-v1.json",
+      "matched_source_commit": "bdd9683cabdd11026b067d43cab6704dd717240c",
+      "recorded_hash": "a869cc14bae7cb1018dc39126c2add0177145387e35dedb89c2ef65f0ca708d1",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "bdd9683cabdd11026b067d43cab6704dd717240c",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/memory-multiagent-live-v1.json",
+      "matched_source_commit": "bdd9683cabdd11026b067d43cab6704dd717240c",
+      "recorded_hash": "a869cc14bae7cb1018dc39126c2add0177145387e35dedb89c2ef65f0ca708d1",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "bdd9683cabdd11026b067d43cab6704dd717240c",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/memory-multiagent-live-v2.json",
+      "matched_source_commit": "816f5e15a3b7f0cbdba8265f63f60f27359178ea",
+      "recorded_hash": "cdc6b76e89b0f2b2546cfb6c5fefc0d8bd1fc426578684586e8240b52f58fbd4",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V2.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "816f5e15a3b7f0cbdba8265f63f60f27359178ea",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/memory-multiagent-live-v3-uncalled-cases.json",
+      "matched_source_commit": "3aadf034eac74ffb0d27e6a3d41405e418f3f5e5",
+      "recorded_hash": "39e5c426128c4a67b03ad40883e6ceabb425e453c777e4a056766be206a9796f",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "3aadf034eac74ffb0d27e6a3d41405e418f3f5e5",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/memory-multiagent-live-v4-concise-summary.json",
+      "matched_source_commit": "e4157ac8ab6f21fc4b06d559ec2bf3629bad9a91",
+      "recorded_hash": "db9489346cab14ad010a57983c516af13411f5eb6708953e838102341ff60ba4",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "e4157ac8ab6f21fc4b06d559ec2bf3629bad9a91",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/memory-multiagent-live-v5-supervisor-output-key.json",
+      "matched_source_commit": "422df525dfd94f231534e7b2af334d5522262ce1",
+      "recorded_hash": "35653d7e30de30e5a0aee2f887ec5ed75773ddc6f9db8d08b1e2c39d2ec92e5a",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "422df525dfd94f231534e7b2af334d5522262ce1",
+      "source_file": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-strategy-pilot-v1.json",
+      "recorded_hash": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+      "source_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "8042221af96ec1af2df079c54d990b117302dec2",
+      "source_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-strategy-pilot-v1.json",
+      "recorded_hash": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+      "source_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "f4daca51b7861c55d83b8fbc44634d9146c8848e",
+      "source_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-strategy-pilot-v1.json",
+      "recorded_hash": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+      "source_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "a4dbcbb242d61913f04ee4ee1d8224346b08b25f",
+      "source_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-strategy-pilot-v1.json",
+      "recorded_hash": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
+      "source_file": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_V3_SOLVER_BASELINE_AUDIT.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/react-vs-plan-execute-v1.json",
+      "matched_source_commit": "2250141ed341ebfd3f656ae0217bd5123a3d2afd",
+      "recorded_hash": "6b4f5253e5c135ca0578972f9e7ea949c50f56e4b1c81b8aa9906e43b1cb658e",
+      "source_file": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "2250141ed341ebfd3f656ae0217bd5123a3d2afd",
+      "source_file": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/react-vs-plan-execute-v2.json",
+      "recorded_hash": "55234510916c00a505cc228c9ea1c502473a96982fdb828738e064deac066586",
+      "source_file": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "1859a2efe5e77f27219f71c44bbcef7d781098b8",
+      "source_file": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/reflection-repair-v1.json",
+      "recorded_hash": "d48ccdfb8aa745f7a2e9230e08364c0c8e2b88edaccbbf9311db72065334f728",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "663b7a3c4d2db5501b29f6ba2dae9b9d39dc80ea",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/reflection-repair-v1.json",
+      "recorded_hash": "d48ccdfb8aa745f7a2e9230e08364c0c8e2b88edaccbbf9311db72065334f728",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "663b7a3c4d2db5501b29f6ba2dae9b9d39dc80ea",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/reflection-repair-v2.json",
+      "recorded_hash": "1c179a5a35afc5b62c2dd4fa880c42ef3937615f12ab6e58eda59459ac855c94",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "c449802764633804ca8ab5f4d29ecd77e0da381f",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/reflection-repair-v3.json",
+      "recorded_hash": "17e2f219c83820e19691ff7a099b9191c8a3a6843b5704ba06d90f4f8e1b3234",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "1507fb99e976ae8ffeb69f2a322445f20c1f4452",
+      "source_file": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "165178fefa16e2f748926755ae39dc338dc28f6a",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/closure-2026-12-07/CPU_POLICY_LEARNING_V2_PROTOCOL.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.replicates[0].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.replicates[0].source_git_sha",
+      "recorded_hash": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.replicates[1].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.replicates[1].source_git_sha",
+      "recorded_hash": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.replicates[2].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.replicates[2].source_git_sha",
+      "recorded_hash": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/POLICY_LEARNING_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb",
+      "source_file": "research/results/v1.1.0/closure-2026-12-08/POLICY_LEARNING_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Complete v1.1.0 research tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator."
+}

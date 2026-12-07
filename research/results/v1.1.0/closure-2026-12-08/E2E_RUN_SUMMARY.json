@@ -1,0 +1,24 @@
+{
+  "run_status": "PASSED",
+  "mode": "LOCAL_CHROMIUM_E2E_FIXTURE_MODEL_SIMULATED_DATA",
+  "database": "dedicated closure PostgreSQL database",
+  "api_restart_persistence": "PASSED",
+  "verified_paths": [
+    "trip creation and planning",
+    "trip revision persistence",
+    "infeasible request explanation",
+    "offline research evaluation",
+    "memory and fixture evaluation pages",
+    "parallel research evaluation page",
+    "desktop and mobile layouts"
+  ],
+  "screenshots": {
+    "count": 21,
+    "directory": "browser-evidence/",
+    "browser": "Chromium",
+    "fixture_data_only": true
+  },
+  "secret_values_recorded": false,
+  "provider_calls": 0,
+  "note": "After the API process restarted, the created itinerary revision, completed run, and infeasible status remained readable from the isolated PostgreSQL database."
+}

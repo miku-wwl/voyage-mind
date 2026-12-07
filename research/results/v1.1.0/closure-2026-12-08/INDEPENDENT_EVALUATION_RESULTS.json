@@ -1,0 +1,11 @@
+{
+  "status": "NOT_EXECUTED",
+  "held_out_test_opened": false,
+  "blind_scenarios_used": 0,
+  "independent_evaluator": "NOT_ENGAGED",
+  "fresh_cpu_policy_development_rows_per_comparator": 78,
+  "development_split": "PUBLIC_AND_PREVIOUSLY_VISIBLE",
+  "passed_as_independent_blind_evaluation": false,
+  "reason": "The registered public development split is not blind. The held-out test set remained sealed, and no separately authored independent challenge set was introduced in this closure.",
+  "release_effect": "BLOCKS_FINAL_V2_RELEASE_CLAIM"
+}

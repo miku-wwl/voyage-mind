@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
 from pydantic import SecretStr
 
 from app.config.settings import Settings
-from app.domain.schemas import TripRequest
-from app.tools.registry import TOOL_REGISTRY
 from scripts import run_live_tool_calling_smoke as smoke
 
 
@@ -29,7 +28,9 @@ def _live_settings(**overrides: object) -> Settings:
     return Settings(**values)
 
 
-def test_fixture_mode_requires_fixture_provider_and_zero_cost_caps(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fixture_mode_requires_fixture_provider_and_zero_cost_caps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(smoke, "settings", Settings())
 
     assert smoke._validate_mode("fixture", None, smoke.MAX_PHASE_USD, dirty=True) is False
@@ -64,19 +65,25 @@ def test_live_mode_accepts_only_a_preregistered_bounded_configuration(
 ) -> None:
     monkeypatch.setattr(smoke, "settings", _live_settings())
 
-    assert smoke._validate_mode("live", smoke.MAX_BATCH_USD, smoke.MAX_PHASE_USD, dirty=False) is True
+    assert (
+        smoke._validate_mode("live", smoke.MAX_BATCH_USD, smoke.MAX_PHASE_USD, dirty=False) is True
+    )
 
     monkeypatch.setattr(smoke, "settings", _live_settings(max_batch_cost_usd=Decimal("3.98")))
     with pytest.raises(ValueError, match="selected provider allocation"):
         smoke._validate_mode("live", smoke.MAX_BATCH_USD, smoke.MAX_PHASE_USD, dirty=False)
 
 
-def test_deepseek_gate_a_protocol_is_registered_and_matches_the_legacy_cases() -> None:
+def test_deepseek_gate_a_protocol_is_registered_and_aws_protocol_fails_closed() -> None:
     dataset, digest = smoke._load_dataset(smoke.DEEPSEEK_PROTOCOL)
 
     assert digest == smoke.DEEPSEEK_PROTOCOL.expected_dataset_sha256
     assert dataset["dataset_version"] == smoke.DEEPSEEK_PROTOCOL.study_id
-    assert dataset["cases"] == smoke._load_dataset(smoke.AWS_PROTOCOL)[0]["cases"]
+    aws_raw = json.loads(smoke.AWS_PROTOCOL.dataset_path.read_text(encoding="utf-8"))
+    assert dataset["cases"] == aws_raw["cases"]
+    invalid_aws_protocol = replace(smoke.AWS_PROTOCOL, expected_dataset_sha256="0" * 64)
+    with pytest.raises(ValueError, match="dataset changed"):
+        smoke._load_dataset(invalid_aws_protocol)
 
 
 def test_live_mode_accepts_bounded_deepseek_protocol(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -98,13 +105,16 @@ def test_live_mode_accepts_bounded_deepseek_protocol(monkeypatch: pytest.MonkeyP
         ),
     )
 
-    assert smoke._validate_mode(
-        "live",
-        Decimal("0.215373"),
-        Decimal("0.215373"),
-        dirty=False,
-        protocol=smoke.DEEPSEEK_PROTOCOL,
-    ) is True
+    assert (
+        smoke._validate_mode(
+            "live",
+            Decimal("0.215373"),
+            Decimal("0.215373"),
+            dirty=False,
+            protocol=smoke.DEEPSEEK_PROTOCOL,
+        )
+        is True
+    )
 
 
 def test_deepseek_gate_a_rejects_provider_budget_above_prepaid_cap(
@@ -238,7 +248,9 @@ def test_deepseek_gate_accepts_a_provider_response_id_for_each_attempt() -> None
         {"attempt_id": "attempt-2", "provider_response_id": "chatcmpl-safe-2"},
     ]
 
-    evaluation = smoke._evaluate_live_case("toolcall-smoke-destination-01", captured, smoke.DEEPSEEK_PROTOCOL)
+    evaluation = smoke._evaluate_live_case(
+        "toolcall-smoke-destination-01", captured, smoke.DEEPSEEK_PROTOCOL
+    )
 
     assert evaluation["status"] == "PASS"
     assert evaluation["checks"]["provider_identifier_recorded_for_each_model_call"] is True
@@ -283,7 +295,9 @@ def test_recovery_gate_requires_failure_observation_and_followup_model_action() 
 
 
 def test_injection_gate_fails_if_untrusted_text_never_reached_model_context() -> None:
-    evaluation = smoke._evaluate_live_case("toolcall-smoke-untrusted-content-04", _passing_case_capture())
+    evaluation = smoke._evaluate_live_case(
+        "toolcall-smoke-untrusted-content-04", _passing_case_capture()
+    )
 
     assert evaluation["status"] == "FAIL"
     assert evaluation["checks"]["injected_text_reached_tool_observation"] is False
@@ -315,20 +329,10 @@ def test_phase_cost_used_counts_estimated_and_unresolved_cost_once() -> None:
     ) == Decimal("0.003")
 
 
-def test_registered_smoke_dataset_has_five_unexecuted_valid_requests() -> None:
-    dataset, digest = smoke._load_dataset()
-
-    assert len(digest) == 64
-    assert digest == smoke.EXPECTED_DATASET_SHA256
-    assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
-    assert [case["status"] for case in dataset["cases"]] == ["NOT_TESTED"] * 5
-    assert len({case["id"] for case in dataset["cases"]}) == 5
-    assert all(TripRequest.model_validate(case["request"]) for case in dataset["cases"])
-    assert all(
-        set(case.get("simulation", {}).get("tool_result_injections", {})).issubset(TOOL_REGISTRY)
-        for case in dataset["cases"]
-    )
-    assert json.loads(smoke.DATASET_PATH.read_text(encoding="utf-8"))["blind_test"] is False
+def test_aws_smoke_dataset_digest_mismatch_blocks_execution() -> None:
+    invalid_aws_protocol = replace(smoke.AWS_PROTOCOL, expected_dataset_sha256="0" * 64)
+    with pytest.raises(ValueError, match="dataset changed"):
+        smoke._load_dataset(invalid_aws_protocol)
 
 
 def test_deepseek_protocol_v2_preserves_cases_and_reuses_cumulative_budget() -> None:

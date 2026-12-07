@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import re
 from datetime import datetime, timezone
 from decimal import ROUND_CEILING, Decimal
 from typing import Any
@@ -10,14 +12,40 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from app.agent.usage_ledger import append_usage_event, canonical_json
 from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.persistence.db import SessionLocal
-from app.persistence.models import AgentEvent, AgentRun, ModelBudgetBatch, ModelCallAttempt
+from app.persistence.models import (
+    AgentEvent,
+    AgentRun,
+    ModelBudgetBatch,
+    ModelBudgetCampaign,
+    ModelCallAttempt,
+)
 
 USD_QUANTUM = Decimal("0.000001")
 RESERVATION_MARGIN = Decimal("1.25")
 INPUT_TOKEN_MARGIN = Decimal("1.25")
 INPUT_PROTOCOL_HEADROOM = 512
+CAMPAIGN_ID = "voyagemind-research-2026-12-07"
+_SECRET_ASSIGNMENT = re.compile(
+    r"(?i)(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|"
+    r"auth[_-]?token|id[_-]?token|token|client[_-]?secret|secret|password|passwd|"
+    r"authorization|proxy[_-]?authorization|cookie|set-cookie|private[_-]?key|credential)"
+    r"\b[\"']?\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s,;&}]+)"
+)
+_SECRET_VALUE_PATTERNS = (
+    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
+    re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/-]+=*"),
+    re.compile(r"(?i)\b(Basic\s+)[A-Za-z0-9+/]{8,}={0,2}"),
+    re.compile(
+        r"(?i)\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{12,}|sk-ant-[A-Za-z0-9_-]{12,}|"
+        r"gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+        r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16})\b"
+    ),
+    re.compile(r"(?i)(https?://[^/\s:@]+:)[^@\s/]+(@)"),
+)
+_MAX_RESPONSE_EVIDENCE_BYTES = 64 * 1024
 
 
 class ModelBudgetError(RuntimeError):
@@ -66,13 +94,18 @@ def reserve_model_call(
     settings: Settings,
     call_kind: str,
     input_token_estimate: int,
+    operation_key: str | None = None,
+    experiment_id: str | None = None,
 ) -> UUID:
-    """Atomically reserve per-run and shared-batch limits before a provider request."""
+    """Reserve against run, batch, and immutable project-wide provider limits."""
     if settings.max_cost_usd <= 0 or settings.max_batch_cost_usd <= 0:
-        raise ModelBudgetError("Live model calls are disabled unless both run and batch USD caps are positive.")
+        raise ModelBudgetError("Live model calls require positive run and batch USD caps.")
     input_price, output_price, pricing_version = _configured_prices(settings)
     if input_token_estimate <= 0:
         raise ModelBudgetError("Live model call has no valid input token estimate.")
+    if operation_key is not None and (not operation_key or len(operation_key) > 64):
+        raise ModelBudgetError("Model call operation key must contain 1 to 64 characters.")
+
     attempt_id = uuid4()
     run_uuid = UUID(str(run_id))
     max_output_tokens = settings.max_output_tokens
@@ -91,11 +124,45 @@ def reserve_model_call(
                 raise ModelBudgetError("Live model call has no persisted run budget.")
             if run.model_provider not in LIVE_MODEL_PROVIDERS:
                 raise ModelBudgetError("Model budget ledger rejected a non-live provider call.")
+            if settings.model_provider != run.model_provider:
+                raise ModelBudgetError(
+                    "Configured provider does not match the persisted run provider."
+                )
             batch_id = run.budget_batch_id or settings.budget_batch_id
+
+            campaign = session.scalar(
+                select(ModelBudgetCampaign)
+                .where(
+                    ModelBudgetCampaign.campaign_id == CAMPAIGN_ID,
+                    ModelBudgetCampaign.provider == run.model_provider,
+                )
+                .with_for_update()
+            )
+            if campaign is None:
+                raise ModelBudgetError("Provider has no authorized project-wide budget campaign.")
+            if campaign.reconciliation_status != "READY":
+                raise ModelBudgetError(
+                    "Historical project spend has not been reconciled; live calls are blocked."
+                )
+            if Decimal(campaign.unknown_cost_usd or 0) > 0:
+                raise ModelBudgetError(
+                    "Provider has unresolved historical usage; live calls remain blocked."
+                )
+            campaign_used = (
+                Decimal(campaign.estimated_cost_usd or 0)
+                + Decimal(campaign.reserved_cost_usd or 0)
+                + Decimal(campaign.unknown_cost_usd or 0)
+            )
+            if campaign_used + reserve > Decimal(campaign.cap_usd):
+                raise ModelBudgetError(
+                    "Live model call would exceed the immutable project-wide provider USD cap."
+                )
+
             session.execute(
                 pg_insert(ModelBudgetBatch)
                 .values(
                     batch_id=batch_id,
+                    campaign_id=CAMPAIGN_ID,
                     cap_usd=settings.max_batch_cost_usd,
                     reserved_cost_usd=Decimal("0"),
                     estimated_cost_usd=Decimal("0"),
@@ -108,10 +175,29 @@ def reserve_model_call(
                 .on_conflict_do_nothing(index_elements=[ModelBudgetBatch.batch_id])
             )
             batch = session.scalar(
-                select(ModelBudgetBatch).where(ModelBudgetBatch.batch_id == batch_id).with_for_update()
+                select(ModelBudgetBatch)
+                .where(ModelBudgetBatch.batch_id == batch_id)
+                .with_for_update()
             )
             if batch is None:
                 raise ModelBudgetError("Could not create or lock the shared model budget batch.")
+            if batch.campaign_id not in (None, CAMPAIGN_ID):
+                raise ModelBudgetError(
+                    "Batch is already assigned to a different research campaign."
+                )
+            batch.campaign_id = CAMPAIGN_ID
+
+            if operation_key is not None:
+                existing = session.scalar(
+                    select(ModelCallAttempt.id).where(
+                        ModelCallAttempt.run_id == run_uuid,
+                        ModelCallAttempt.operation_key == operation_key,
+                    )
+                )
+                if existing is not None:
+                    raise ModelBudgetError(
+                        "This model operation already has a persisted attempt; automatic replay is blocked."
+                    )
 
             run_cap = min(Decimal(run.model_budget_cap_usd), settings.max_cost_usd)
             batch_cap = min(Decimal(batch.cap_usd), settings.max_batch_cost_usd)
@@ -127,33 +213,55 @@ def reserve_model_call(
             )
             if run_used + reserve > run_cap:
                 raise ModelBudgetError(
-                    f"Live model call blocked: conservative reservation would exceed the per-run USD cap ({run_cap})."
+                    f"Live model call blocked: reservation exceeds the per-run USD cap ({run_cap})."
                 )
             if batch_used + reserve > batch_cap:
                 raise ModelBudgetError(
-                    f"Live model call blocked: conservative reservation would exceed the shared batch USD cap ({batch_cap})."
+                    f"Live model call blocked: reservation exceeds the batch USD cap ({batch_cap})."
                 )
 
             run.reserved_cost_usd = Decimal(run.reserved_cost_usd or 0) + reserve
             batch.reserved_cost_usd = Decimal(batch.reserved_cost_usd or 0) + reserve
-            batch.updated_at = datetime.now(timezone.utc)
-            session.add(
-                ModelCallAttempt(
-                    id=attempt_id,
-                    run_id=run_uuid,
-                    batch_id=batch_id,
-                    call_kind=call_kind[:80],
-                    provider=run.model_provider,
-                    model_name=run.model_name,
-                    pricing_version=pricing_version,
-                    input_token_estimate=input_token_estimate,
-                    output_token_limit=max_output_tokens,
-                    input_price_usd_per_million=input_price,
-                    output_price_usd_per_million=output_price,
-                    reserved_cost_usd=reserve,
-                    status="RESERVED",
-                )
+            now = datetime.now(timezone.utc)
+            batch.updated_at = now
+            attempt = ModelCallAttempt(
+                id=attempt_id,
+                run_id=run_uuid,
+                batch_id=batch_id,
+                campaign_id=CAMPAIGN_ID,
+                experiment_id=experiment_id or batch_id,
+                operation_key=operation_key,
+                call_kind=call_kind[:80],
+                provider=run.model_provider,
+                model_name=run.model_name,
+                pricing_version=pricing_version,
+                input_token_estimate=input_token_estimate,
+                output_token_limit=max_output_tokens,
+                input_price_usd_per_million=input_price,
+                output_price_usd_per_million=output_price,
+                reserved_cost_usd=reserve,
+                status="RESERVED",
             )
+            session.add(attempt)
+            append_usage_event(
+                session,
+                campaign,
+                idempotency_key=f"attempt:{attempt_id}:reserve",
+                event_type="RESERVATION",
+                reserved_delta_usd=reserve,
+                run_id=run_uuid,
+                attempt_id=attempt_id,
+                experiment_id=attempt.experiment_id,
+                batch_id=batch_id,
+                call_kind=call_kind[:80],
+                model_name=run.model_name,
+                pricing_version=pricing_version,
+                details={
+                    "input_token_estimate": input_token_estimate,
+                    "output_token_limit": max_output_tokens,
+                },
+            )
+            campaign.reserved_cost_usd = Decimal(campaign.reserved_cost_usd or 0) + reserve
             session.add(
                 AgentEvent(
                     run_id=run_uuid,
@@ -167,10 +275,37 @@ def reserve_model_call(
                         "output_token_limit": max_output_tokens,
                         "reserved_cost_usd": str(reserve),
                         "budget_batch_id": batch_id,
+                        "campaign_id": CAMPAIGN_ID,
                     },
                 )
             )
     return attempt_id
+
+
+def _lock_accounting_rows(session, attempt_id: UUID):
+    identity = session.scalar(
+        select(ModelCallAttempt).where(ModelCallAttempt.id == attempt_id).with_for_update()
+    )
+    if identity is None:
+        raise ModelBudgetError(
+            "Model-call reservation was not found; the request must not be replayed automatically."
+        )
+    run = session.scalar(select(AgentRun).where(AgentRun.id == identity.run_id).with_for_update())
+    campaign_id = identity.campaign_id or CAMPAIGN_ID
+    campaign = session.scalar(
+        select(ModelBudgetCampaign)
+        .where(
+            ModelBudgetCampaign.campaign_id == campaign_id,
+            ModelBudgetCampaign.provider == identity.provider,
+        )
+        .with_for_update()
+    )
+    batch = session.scalar(
+        select(ModelBudgetBatch)
+        .where(ModelBudgetBatch.batch_id == identity.batch_id)
+        .with_for_update()
+    )
+    return identity, run, batch, campaign
 
 
 def settle_model_call(
@@ -180,62 +315,82 @@ def settle_model_call(
     failure_type: str | None = None,
     provider_request_id: str | None = None,
     provider_response_id: str | None = None,
+    response_evidence_sha256: str | None = None,
 ) -> None:
-    """Settle known token usage; unknown usage stays charged against available budget."""
+    """Settle known usage or move the full reservation to an unresolved hold."""
     with SessionLocal() as session:
         with session.begin():
-            identity = session.scalar(
-                select(ModelCallAttempt).where(ModelCallAttempt.id == attempt_id).with_for_update()
-            )
-            if identity is None:
-                raise ModelBudgetError(
-                    "Model-call reservation was not found; the request must not be replayed automatically."
-                )
+            identity, run, batch, campaign = _lock_accounting_rows(session, attempt_id)
             if identity.status != "RESERVED":
                 return
-            run_id = identity.run_id
-            batch_id = identity.batch_id
-            run = session.scalar(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
-            batch = session.scalar(
-                select(ModelBudgetBatch).where(ModelBudgetBatch.batch_id == batch_id).with_for_update()
-            )
-            attempt = session.scalar(
-                select(ModelCallAttempt).where(ModelCallAttempt.id == attempt_id).with_for_update()
-            )
-            if attempt is None or attempt.status != "RESERVED":
-                return
-            reservation = Decimal(attempt.reserved_cost_usd)
+            if batch is None or campaign is None:
+                raise ModelBudgetError(
+                    "Reserved model call has no durable campaign or batch record."
+                )
+            reservation = Decimal(identity.reserved_cost_usd)
             if run is not None:
-                run.reserved_cost_usd = max(Decimal("0"), Decimal(run.reserved_cost_usd or 0) - reservation)
-            if batch is not None:
-                batch.reserved_cost_usd = max(Decimal("0"), Decimal(batch.reserved_cost_usd or 0) - reservation)
-                batch.updated_at = datetime.now(timezone.utc)
+                run.reserved_cost_usd = max(
+                    Decimal("0"), Decimal(run.reserved_cost_usd or 0) - reservation
+                )
+            batch.reserved_cost_usd = max(
+                Decimal("0"), Decimal(batch.reserved_cost_usd or 0) - reservation
+            )
+            now = datetime.now(timezone.utc)
+            batch.updated_at = now
+            campaign.updated_at = now
+            identity.provider_request_id = (provider_request_id or "")[:200] or None
+            identity.provider_response_id = (provider_response_id or "")[:200] or None
 
             if usage is None:
-                attempt.status = "UNKNOWN"
-                attempt.failure_type = (failure_type or "ProviderUsageUnavailable")[:120]
-                attempt.completed_at = datetime.now(timezone.utc)
+                identity.status = "UNKNOWN"
+                identity.failure_type = (failure_type or "ProviderUsageUnavailable")[:120]
+                identity.completed_at = now
                 if run is not None:
                     run.unknown_cost_usd = Decimal(run.unknown_cost_usd or 0) + reservation
-                if batch is not None:
-                    batch.unknown_cost_usd = Decimal(batch.unknown_cost_usd or 0) + reservation
+                batch.unknown_cost_usd = Decimal(batch.unknown_cost_usd or 0) + reservation
+                append_usage_event(
+                    session,
+                    campaign,
+                    idempotency_key=f"attempt:{attempt_id}:unknown",
+                    event_type="USAGE_UNKNOWN",
+                    reserved_delta_usd=-reservation,
+                    unknown_delta_usd=reservation,
+                    run_id=identity.run_id,
+                    attempt_id=attempt_id,
+                    experiment_id=identity.experiment_id,
+                    batch_id=identity.batch_id,
+                    call_kind=identity.call_kind,
+                    model_name=identity.model_name,
+                    pricing_version=identity.pricing_version,
+                    provider_request_id=identity.provider_request_id,
+                    provider_response_id=identity.provider_response_id,
+                    evidence_ref=(
+                        f"model_call_attempts/{attempt_id}/response"
+                        if response_evidence_sha256
+                        else None
+                    ),
+                    evidence_sha256=response_evidence_sha256,
+                    details={"failure_type": identity.failure_type},
+                )
+                campaign.reserved_cost_usd = max(
+                    Decimal("0"), Decimal(campaign.reserved_cost_usd or 0) - reservation
+                )
+                campaign.unknown_cost_usd = Decimal(campaign.unknown_cost_usd or 0) + reservation
+                campaign.updated_at = now
                 if run is not None:
-                    event_data: dict[str, Any] = {
-                        "attempt_id": str(attempt_id),
-                        "held_cost_usd": str(reservation),
-                        "failure_type": attempt.failure_type,
-                    }
-                    if provider_request_id:
-                        event_data["provider_request_id"] = provider_request_id[:200]
-                    if provider_response_id:
-                        event_data["provider_response_id"] = provider_response_id[:200]
                     session.add(
                         AgentEvent(
-                            run_id=run_id,
+                            run_id=run.id,
                             event_type="model.call.usage_unknown",
-                            node=attempt.call_kind,
-                            message="Provider usage could not be confirmed; the full reservation remains charged against the budget.",
-                            data_json=event_data,
+                            node=identity.call_kind,
+                            message="Provider usage could not be confirmed; its full reservation remains held against the project budget.",
+                            data_json={
+                                "attempt_id": str(attempt_id),
+                                "held_cost_usd": str(reservation),
+                                "failure_type": identity.failure_type,
+                                "provider_request_id": identity.provider_request_id,
+                                "provider_response_id": identity.provider_response_id,
+                            },
                         )
                     )
                 return
@@ -246,45 +401,203 @@ def settle_model_call(
             actual = estimated_cost_for_tokens(
                 input_tokens,
                 output_tokens,
-                Decimal(attempt.input_price_usd_per_million),
-                Decimal(attempt.output_price_usd_per_million),
+                Decimal(identity.input_price_usd_per_million),
+                Decimal(identity.output_price_usd_per_million),
                 reservation=False,
             )
-            attempt.input_tokens = input_tokens
-            attempt.output_tokens = output_tokens
-            attempt.estimated_cost_usd = actual
-            attempt.status = "ESTIMATED"
-            attempt.completed_at = datetime.now(timezone.utc)
+            identity.input_tokens = input_tokens
+            identity.output_tokens = output_tokens
+            identity.estimated_cost_usd = actual
+            identity.status = "ESTIMATED"
+            identity.completed_at = now
             if run is not None:
                 run.input_tokens = int(run.input_tokens or 0) + input_tokens
                 run.output_tokens = int(run.output_tokens or 0) + output_tokens
                 run.estimated_cost_usd = Decimal(run.estimated_cost_usd or 0) + actual
-            if batch is not None:
-                batch.input_tokens += input_tokens
-                batch.output_tokens += output_tokens
-                batch.estimated_cost_usd = Decimal(batch.estimated_cost_usd or 0) + actual
+            batch.input_tokens += input_tokens
+            batch.output_tokens += output_tokens
+            batch.estimated_cost_usd = Decimal(batch.estimated_cost_usd or 0) + actual
+            campaign_total = (
+                Decimal(campaign.estimated_cost_usd or 0)
+                + max(Decimal("0"), Decimal(campaign.reserved_cost_usd or 0) - reservation)
+                + Decimal(campaign.unknown_cost_usd or 0)
+                + actual
+            )
+            over_cap = campaign_total > Decimal(campaign.cap_usd)
+            append_usage_event(
+                session,
+                campaign,
+                idempotency_key=f"attempt:{attempt_id}:settled",
+                event_type="SETTLED",
+                reserved_delta_usd=-reservation,
+                estimated_delta_usd=actual,
+                run_id=identity.run_id,
+                attempt_id=attempt_id,
+                experiment_id=identity.experiment_id,
+                batch_id=identity.batch_id,
+                call_kind=identity.call_kind,
+                model_name=identity.model_name,
+                pricing_version=identity.pricing_version,
+                provider_request_id=identity.provider_request_id,
+                provider_response_id=identity.provider_response_id,
+                evidence_ref=(
+                    f"model_call_attempts/{attempt_id}/response"
+                    if response_evidence_sha256
+                    else None
+                ),
+                evidence_sha256=response_evidence_sha256,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                details={
+                    "reservation_usd": str(reservation),
+                    "campaign_over_cap": over_cap,
+                },
+            )
+            campaign.reserved_cost_usd = max(
+                Decimal("0"), Decimal(campaign.reserved_cost_usd or 0) - reservation
+            )
+            campaign.estimated_cost_usd = Decimal(campaign.estimated_cost_usd or 0) + actual
+            campaign.input_tokens += input_tokens
+            campaign.output_tokens += output_tokens
+            if over_cap:
+                campaign.reconciliation_status = "OVERSPENT"
+            campaign.updated_at = now
             if run is not None:
-                event_data = {
-                    "attempt_id": str(attempt_id),
-                    "input_tokens": input_tokens,
-                    "output_tokens": output_tokens,
-                    "estimated_cost_usd": str(actual),
-                    "pricing_version": attempt.pricing_version,
-                    "confirmed_billing_usd": None,
-                }
-                if provider_request_id:
-                    event_data["provider_request_id"] = provider_request_id[:200]
-                if provider_response_id:
-                    event_data["provider_response_id"] = provider_response_id[:200]
                 session.add(
                     AgentEvent(
-                        run_id=run_id,
+                        run_id=run.id,
                         event_type="model.call.estimated",
-                        node=attempt.call_kind,
-                        message="Provider token usage was recorded and priced using the configured versioned rate card.",
-                        data_json=event_data,
+                        node=identity.call_kind,
+                        message="Provider token usage and versioned estimated cost were recorded in the project ledger.",
+                        data_json={
+                            "attempt_id": str(attempt_id),
+                            "input_tokens": input_tokens,
+                            "output_tokens": output_tokens,
+                            "estimated_cost_usd": str(actual),
+                            "pricing_version": identity.pricing_version,
+                            "confirmed_billing_usd": None,
+                            "provider_request_id": identity.provider_request_id,
+                            "provider_response_id": identity.provider_response_id,
+                        },
                     )
                 )
+
+
+def _sanitize_response_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        cleaned_object = {}
+        for key, item in value.items():
+            key_text = str(key)
+            compact_key = re.sub(r"[^a-z0-9]", "", key_text.lower())
+            credential_key = (
+                any(part in compact_key for part in ("secret", "password", "passwd", "credential"))
+                or compact_key
+                in {
+                    "apikey",
+                    "accesstoken",
+                    "refreshtoken",
+                    "sessiontoken",
+                    "authtoken",
+                    "idtoken",
+                    "token",
+                    "githubtoken",
+                    "awstoken",
+                    "awssecuritytoken",
+                    "accesskey",
+                    "awsaccesskeyid",
+                    "awssecretaccesskey",
+                    "authorization",
+                    "proxyauthorization",
+                    "cookie",
+                    "setcookie",
+                    "privatekey",
+                }
+                or (
+                    compact_key.endswith("token")
+                    and compact_key
+                    not in {
+                        "inputtokens",
+                        "outputtokens",
+                        "prompttokens",
+                        "completiontokens",
+                        "maxtokens",
+                        "maxoutputtokens",
+                        "totaltokens",
+                    }
+                )
+            )
+            if credential_key:
+                cleaned_object[key_text] = "[REDACTED]"
+            else:
+                cleaned_object[key_text] = _sanitize_response_value(item)
+        return cleaned_object
+    if isinstance(value, list):
+        return [_sanitize_response_value(item) for item in value]
+    if isinstance(value, str):
+        cleaned_text = _SECRET_ASSIGNMENT.sub(
+            lambda match: match.group(1) + '"[REDACTED]"', value
+        )
+        for pattern in _SECRET_VALUE_PATTERNS:
+            if pattern.groups == 2:
+                cleaned_text = pattern.sub(
+                    lambda match: match.group(1) + "[REDACTED]" + match.group(2), cleaned_text
+                )
+            elif pattern.groups == 1:
+                cleaned_text = pattern.sub(
+                    lambda match: match.group(1) + "[REDACTED]", cleaned_text
+                )
+            else:
+                cleaned_text = pattern.sub("[REDACTED]", cleaned_text)
+        return cleaned_text
+    return value
+
+
+def record_model_response_evidence(
+    attempt_id: UUID,
+    evidence: dict[str, Any],
+    *,
+    provider_request_id: str | None = None,
+    provider_response_id: str | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Persist and return credential-scrubbed evidence with its content digest."""
+    sanitized = _sanitize_response_value(evidence)
+    encoded = canonical_json(sanitized)
+    evidence_sha256 = hashlib.sha256(encoded).hexdigest()
+    persisted_evidence = sanitized
+    if len(encoded) > _MAX_RESPONSE_EVIDENCE_BYTES:
+        persisted_evidence = {
+            "evidence_truncated": True,
+            "sha256": evidence_sha256,
+            "byte_length": len(encoded),
+        }
+    with SessionLocal() as session:
+        with session.begin():
+            attempt = session.scalar(
+                select(ModelCallAttempt).where(ModelCallAttempt.id == attempt_id).with_for_update()
+            )
+            if attempt is None:
+                raise ModelBudgetError("Cannot persist response evidence without its cost attempt.")
+            if attempt.response_evidence_sha256 is not None:
+                if attempt.response_evidence_sha256 != evidence_sha256:
+                    raise ModelBudgetError("Response evidence is already persisted and immutable.")
+                return sanitized, evidence_sha256
+            attempt.response_evidence_json = persisted_evidence
+            attempt.response_evidence_sha256 = evidence_sha256
+            if provider_request_id:
+                attempt.provider_request_id = provider_request_id[:200]
+            if provider_response_id:
+                attempt.provider_response_id = provider_response_id[:200]
+    return sanitized, evidence_sha256
+
+
+def verify_model_response_evidence(attempt: ModelCallAttempt) -> bool:
+    evidence = attempt.response_evidence_json
+    digest = attempt.response_evidence_sha256
+    if evidence is None or digest is None:
+        return evidence is None and digest is None
+    if evidence.get("evidence_truncated") is True:
+        return evidence.get("sha256") == digest
+    return hashlib.sha256(canonical_json(evidence)).hexdigest() == digest
 
 
 def mark_model_call_unknown(
@@ -293,6 +606,7 @@ def mark_model_call_unknown(
     *,
     provider_request_id: str | None = None,
     provider_response_id: str | None = None,
+    response_evidence_sha256: str | None = None,
 ) -> None:
     settle_model_call(
         attempt_id,
@@ -300,6 +614,7 @@ def mark_model_call_unknown(
         failure_type=failure_type,
         provider_request_id=provider_request_id,
         provider_response_id=provider_response_id,
+        response_evidence_sha256=response_evidence_sha256,
     )
 
 
@@ -307,14 +622,25 @@ def mark_reserved_calls_unknown(run_id: UUID) -> None:
     """On explicit resume, convert crash-era reservations to unknown spend before new calls."""
     with SessionLocal() as session:
         with session.begin():
-            attempts = session.scalars(
-                select(ModelCallAttempt.id).where(
+            attempts = session.execute(
+                select(
+                    ModelCallAttempt.id,
+                    ModelCallAttempt.provider_request_id,
+                    ModelCallAttempt.provider_response_id,
+                    ModelCallAttempt.response_evidence_sha256,
+                ).where(
                     ModelCallAttempt.run_id == run_id,
                     ModelCallAttempt.status == "RESERVED",
                 )
             ).all()
-    for attempt_id in attempts:
-        mark_model_call_unknown(attempt_id, "PriorAttemptCompletionUnknownAfterResume")
+    for attempt_id, request_id, response_id, evidence_sha256 in attempts:
+        mark_model_call_unknown(
+            attempt_id,
+            "PriorAttemptCompletionUnknownAfterResume",
+            provider_request_id=request_id,
+            provider_response_id=response_id,
+            response_evidence_sha256=evidence_sha256,
+        )
 
 
 def run_cost_status(run: AgentRun) -> str:

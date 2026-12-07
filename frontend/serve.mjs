@@ -74,4 +74,8 @@ const server = createServer(async (request, response) => {
   createReadStream(file).pipe(response)
 })
 
-server.listen(4173, '0.0.0.0')
+const port = Number(process.env.VOYAGEMIND_FRONTEND_PORT ?? 4173)
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error('VOYAGEMIND_FRONTEND_PORT must be an integer between 1 and 65535.')
+}
+server.listen(port, '0.0.0.0')
