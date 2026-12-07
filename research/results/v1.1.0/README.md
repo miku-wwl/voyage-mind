@@ -8,6 +8,7 @@ This folder preserves the first authorized real-model attempt. Gate A returned `
 | `LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json` | Initial DeepSeek run from source commit `6bc88893ade57bd7cdcaf38d3780ce9b1e0cd109`; SHA-256 `81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd`. Five cases and 20 model calls completed, but the adapter did not retain a provider identifier. |
 | `LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json` | One bounded correction retest from source commit `cb997dff25d6816284e6ceed1d914c4888e03d90`; SHA-256 `68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300`. Four cases passed; the infeasible-budget case reached its tool-call limit. |
 | `DEEPSEEK_MODEL_USAGE_LEDGER.json` | Sanitized cumulative PostgreSQL token/cost summary for both DeepSeek batches; provider transaction-level billing is not available from the balance endpoint. |
+| `AWS_LEDGER_RESTORATION.json` | Records the exact restoration of the prior USD `0.005853` AWS `UNKNOWN` attempt from the committed ledger snapshot into the active database before any compatibility retest. |
 | `MODEL_USAGE_LEDGER.json` | Sanitized PostgreSQL snapshot: one `UNKNOWN` attempt, USD `0.005853` held, no reported tokens. |
 | `AWS_COST_EXPLORER_POST_GATE_A.json` | Sanitized Cost Explorer result for Amazon Bedrock on UTC 2026-12-06; USD `0.00` was returned, billing remains pending because of reporting lag. |
 | `VALIDATION_RESULTS.md` | Offline lint, type-check, focused test, and full PostgreSQL test results for the follow-up adapter correction. |
