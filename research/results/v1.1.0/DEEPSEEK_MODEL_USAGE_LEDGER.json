@@ -525,11 +525,37 @@
       "failed_runs": 0,
       "blocked_runs": 2,
       "execution_status": "PARTIAL_STOPPED"
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v8-fresh-development",
+      "study_id": "voyagemind-v2.0-memory-multiagent-live-v8-fresh-development",
+      "dataset_version": "memory-multiagent-live-v8-fresh-development",
+      "dataset_sha256": "b66825557a5a3e4a10cb80c2ed5686643ad1156339875a36b5c87a83d66e64b6",
+      "cap_usd": "0.025000",
+      "estimated_cost_usd": "0.009579",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "remaining_cap_usd": "0.015421",
+      "attempt_count": 22,
+      "input_tokens": 25036,
+      "output_tokens": 1715,
+      "provider_request_ids_recorded": 22,
+      "provider_response_ids_recorded": 22,
+      "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT",
+      "result_file": "MEMORY_MULTIAGENT_DEEPSEEK_V8_FRESH_DEVELOPMENT.json",
+      "result_sha256": "5cb491ce8571bda67cfb1e7c0b11cb6be1ae2636a4b40654d9a059f3367cbebc",
+      "csv_file": "MEMORY_MULTIAGENT_DEEPSEEK_V8_FRESH_DEVELOPMENT.csv",
+      "csv_sha256": "da875cab99fe127f31735703e36423f6b6ba089009e9072bce27a297d0c9a237",
+      "study_status": "COMPLETED",
+      "completed_runs": 8,
+      "failed_runs": 0,
+      "blocked_runs": 0,
+      "execution_status": "COMPLETED"
     }
   ],
   "authorized_research_limit_usd": "1.000000",
-  "cumulative_estimated_deepseek_research_usage_usd": "0.256728",
-  "remaining_authorized_estimate_usd": "0.743272",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.266307",
+  "remaining_authorized_estimate_usd": "0.733693",
   "maximum_cumulative_estimate_if_gate_b_reaches_cap_usd": "0.301385",
   "runs": [
     {
@@ -600,7 +626,7 @@
   "cumulative_unknown_cost_usd": "0",
   "maximum_cumulative_estimate_after_gate_e_phase_cap_usd": "0.435845",
   "maximum_cumulative_estimate_after_gate_e_cap_usd": "0.435845",
-  "cumulative_input_tokens": 572072,
-  "cumulative_output_tokens": 70766,
-  "cumulative_model_calls": 407
+  "cumulative_input_tokens": 597108,
+  "cumulative_output_tokens": 72481,
+  "cumulative_model_calls": 429
 }
