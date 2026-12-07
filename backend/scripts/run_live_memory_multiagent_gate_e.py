@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterator, Literal, Mapping
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
@@ -42,11 +43,17 @@ from app.memory.embeddings import (
 )
 from app.memory.schemas import ContextPreviewRequest
 from app.persistence.db import SessionLocal
-from app.persistence.models import ModelBudgetBatch, ModelCallAttempt
+from app.persistence.models import (
+    AgentEvent,
+    AgentRun,
+    ModelBudgetBatch,
+    ModelCallAttempt,
+    Trip,
+    TripRevision,
+)
 from app.tools.simulated_environment import CITY_POINTS
 from scripts.run_live_planning_comparison import (
     _balance_check,
-    _create_run,
     _finish_run,
     _model_evidence,
 )
@@ -330,6 +337,77 @@ def _fixture_request(case: Mapping[str, Any], fixture: Mapping[str, Any]) -> Con
     )
 
 
+def _create_gate_e_run(
+    request: TripRequest,
+    case_id: str,
+    strategy_id: str,
+    configured: Settings,
+) -> tuple[UUID, UUID]:
+    """Persist the live provider selected by this runner's process-local Settings copy."""
+    data = request.model_dump(mode="json")
+    with SessionLocal() as session:
+        trip = Trip(
+            title=request.goal[:200],
+            status="draft",
+            archived=False,
+            current_revision=1,
+            request_json=data,
+            itinerary_json=None,
+        )
+        session.add(trip)
+        session.flush()
+        session.add(
+            TripRevision(
+                trip_id=trip.id,
+                revision_number=1,
+                request_json=data,
+                itinerary_json=None,
+                reason=f"{STUDY_ID}:{case_id}:{strategy_id}",
+            )
+        )
+        run = AgentRun(
+            trip_id=trip.id,
+            trip_revision=1,
+            strategy=strategy_id,
+            status="running",
+            tool_call_count=0,
+            cancel_requested=False,
+            started_at=datetime.now(timezone.utc),
+            **_gate_e_run_fields(configured),
+        )
+        session.add(run)
+        session.flush()
+        session.add(
+            AgentEvent(
+                run_id=run.id,
+                event_type="run.started",
+                node=STUDY_ID,
+                message="Registered Gate E strategy run started.",
+                data_json={
+                    "study_id": STUDY_ID,
+                    "scenario_id": case_id,
+                    "strategy_id": strategy_id,
+                    "information_condition": "SYNTHETIC_MEMORY_AND_STATIC_OR_SIMULATED_TRAVEL",
+                    "live_model": True,
+                    "model_provider": configured.model_provider,
+                    "model_name": configured.model_name,
+                },
+            )
+        )
+        session.commit()
+        return run.id, trip.id
+
+
+def _gate_e_run_fields(configured: Settings) -> dict[str, Any]:
+    """Keep persisted AgentRun provider metadata aligned with the live call Settings."""
+    return {
+        "model_provider": configured.model_provider,
+        "model_name": configured.model_name,
+        "model_budget_cap_usd": PER_RUN_CAP_USD,
+        "budget_batch_id": BATCH_ID,
+    }
+
+
 def _db_trip_request(goal: str, current_request: Mapping[str, Any]) -> TripRequest:
     return TripRequest(
         goal=goal,
@@ -436,15 +514,7 @@ def _run_memory_arm(
     )
     trip_request = _db_trip_request(case["goal"], case["current_request"])
     strategy_id = f"MEMORY_{memory_strategy}_{context_strategy}"
-    run_id, trip_id = _create_run(
-        trip_request,
-        str(case["id"]),
-        strategy_id,
-        live=True,
-        budget_batch_id=BATCH_ID,
-        run_budget_cap_usd=PER_RUN_CAP_USD,
-        study_id=STUDY_ID,
-    )
+    run_id, trip_id = _create_gate_e_run(trip_request, str(case["id"]), strategy_id, configured)
     record: dict[str, Any] = {
         "phase": "MEMORY_CONTEXT",
         "scenario_id": case["id"],
@@ -535,15 +605,7 @@ def _multiagent_run(
     configured: Settings,
 ) -> tuple[dict[str, Any], bool]:
     request = TripRequest.model_validate(case["request"])
-    run_id, trip_id = _create_run(
-        request,
-        str(case["id"]),
-        strategy_id,
-        live=True,
-        budget_batch_id=BATCH_ID,
-        run_budget_cap_usd=PER_RUN_CAP_USD,
-        study_id=STUDY_ID,
-    )
+    run_id, trip_id = _create_gate_e_run(request, str(case["id"]), strategy_id, configured)
     record: dict[str, Any] = {
         "phase": "MULTIAGENT",
         "scenario_id": case["id"],
@@ -753,9 +815,9 @@ def _aggregate(records: list[dict[str, Any]]) -> dict[str, Any]:
         grouped[key].append(record)
     summaries: list[dict[str, Any]] = []
     for (dimension, strategy), group in sorted(grouped.items()):
-        metrics = [row.get("decision_evaluation", {}) for row in group]
+        metrics = [row.get("decision_evaluation") or {} for row in group]
         if dimension == "MULTIAGENT":
-            metrics = [row.get("metrics", {}) for row in group]
+            metrics = [row.get("metrics") or {} for row in group]
         tasks = [bool(item.get("task_success")) for item in metrics if item.get("task_success") is not None]
         summaries.append(
             {
@@ -764,24 +826,27 @@ def _aggregate(records: list[dict[str, Any]]) -> dict[str, Any]:
                 "run_count": len(group),
                 "task_success_rate": round(sum(tasks) / len(tasks), 4) if tasks else None,
                 "mean_retrieval_precision": _mean(
-                    row.get("retrieval_evaluation", {}).get("retrieval_precision") for row in group
+                    (row.get("retrieval_evaluation") or {}).get("retrieval_precision") for row in group
                 ),
                 "mean_retrieval_recall": _mean(
-                    row.get("retrieval_evaluation", {}).get("retrieval_recall") for row in group
+                    (row.get("retrieval_evaluation") or {}).get("retrieval_recall") for row in group
                 ),
                 "hard_constraint_match_rate": _mean(
                     1.0 if item.get("hard_constraint_match") else 0.0
                     for item in metrics
                     if item.get("hard_constraint_match") is not None
                 ),
-                "mean_model_calls": _mean(row.get("metrics", {}).get("model_calls") for row in group),
-                "mean_tool_calls": _mean(row.get("metrics", {}).get("tool_calls_executed") for row in group),
-                "mean_input_tokens": _mean(row.get("metrics", {}).get("input_tokens") for row in group),
-                "mean_output_tokens": _mean(row.get("metrics", {}).get("output_tokens") for row in group),
+                "mean_model_calls": _mean((row.get("metrics") or {}).get("model_calls") for row in group),
+                "mean_tool_calls": _mean((row.get("metrics") or {}).get("tool_calls_executed") for row in group),
+                "mean_input_tokens": _mean((row.get("metrics") or {}).get("input_tokens") for row in group),
+                "mean_output_tokens": _mean((row.get("metrics") or {}).get("output_tokens") for row in group),
                 "estimated_cost_usd": str(
-                    sum((Decimal(row.get("metrics", {}).get("estimated_cost_usd", "0")) for row in group), Decimal("0"))
+                    sum(
+                        (Decimal((row.get("metrics") or {}).get("estimated_cost_usd", "0")) for row in group),
+                        Decimal("0"),
+                    )
                 ),
-                "mean_latency_ms": _mean(row.get("metrics", {}).get("latency_ms") for row in group),
+                "mean_latency_ms": _mean((row.get("metrics") or {}).get("latency_ms") for row in group),
             }
         )
     return {"summaries": summaries}
@@ -821,8 +886,9 @@ def _write_csv(path: Path, records: list[dict[str, Any]]) -> None:
     writer = csv.DictWriter(buffer, fieldnames=fields)
     writer.writeheader()
     for record in records:
-        retrieval = record.get("retrieval_evaluation", {})
-        decision = record.get("decision_evaluation", {})
+        retrieval = record.get("retrieval_evaluation") or {}
+        decision = record.get("decision_evaluation") or {}
+        metrics = record.get("metrics") or {}
         writer.writerow(
             {
                 "phase": record.get("phase"),
@@ -831,21 +897,21 @@ def _write_csv(path: Path, records: list[dict[str, Any]]) -> None:
                 "memory_strategy": record.get("memory_strategy"),
                 "context_strategy": record.get("context_strategy"),
                 "run_status": record.get("run_status"),
-                "task_success": decision.get("task_success", record.get("metrics", {}).get("task_success")),
+                "task_success": decision.get("task_success", metrics.get("task_success")),
                 "retrieval_precision": retrieval.get("retrieval_precision"),
                 "retrieval_recall": retrieval.get("retrieval_recall"),
                 "hard_constraint_match": decision.get("hard_constraint_match"),
                 "saved_activity_preference_satisfied": decision.get("saved_activity_preference_satisfied"),
                 "explicit_transport_override_satisfied": decision.get("explicit_transport_override_satisfied"),
                 "conflict_clarification_satisfied": decision.get("conflict_clarification_satisfied"),
-                "model_calls": record.get("metrics", {}).get("model_calls"),
-                "tool_calls_executed": record.get("metrics", {}).get("tool_calls_executed"),
-                "input_tokens": record.get("metrics", {}).get("input_tokens"),
-                "output_tokens": record.get("metrics", {}).get("output_tokens"),
-                "estimated_cost_usd": record.get("metrics", {}).get("estimated_cost_usd"),
-                "reserved_cost_usd": record.get("metrics", {}).get("reserved_cost_usd"),
-                "unknown_cost_usd": record.get("metrics", {}).get("unknown_cost_usd"),
-                "latency_ms": record.get("metrics", {}).get("latency_ms"),
+                "model_calls": metrics.get("model_calls"),
+                "tool_calls_executed": metrics.get("tool_calls_executed"),
+                "input_tokens": metrics.get("input_tokens"),
+                "output_tokens": metrics.get("output_tokens"),
+                "estimated_cost_usd": metrics.get("estimated_cost_usd"),
+                "reserved_cost_usd": metrics.get("reserved_cost_usd"),
+                "unknown_cost_usd": metrics.get("unknown_cost_usd"),
+                "latency_ms": metrics.get("latency_ms"),
                 "failure_type": record.get("failure_type"),
             }
         )

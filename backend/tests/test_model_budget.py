@@ -363,6 +363,7 @@ def test_live_tool_response_contract_binds_tools_settles_usage_and_strips_header
     assert settlements == [("attempt-unit-test", (80, 20), "req-unit-test-tool-call")]
     assert result.response_metadata == {
         "finish_reason": "tool_calls",
+        "model_attempt_id": "attempt-unit-test",
         "provider_request_id": "req-unit-test-tool-call",
     }
 
@@ -433,7 +434,10 @@ def test_bedrock_tool_call_uses_nova_compatible_schemas_and_drops_reasoning(
     assert all("title" not in str(tool["function"]["parameters"]) for tool in fake_model.bound_tools)
     assert result.content == ""
     assert result.additional_kwargs == {}
-    assert result.response_metadata == {"provider_request_id": "req-bedrock-tool-schema"}
+    assert result.response_metadata == {
+        "model_attempt_id": "attempt-bedrock-schema",
+        "provider_request_id": "req-bedrock-tool-schema",
+    }
     assert settlements == [("attempt-bedrock-schema", (80, 20), "req-bedrock-tool-schema")]
 
 

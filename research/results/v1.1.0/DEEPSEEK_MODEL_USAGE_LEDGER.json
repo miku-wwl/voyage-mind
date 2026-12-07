@@ -291,6 +291,54 @@
           "billing_reconciliation": "TOKEN_USAGE_ESTIMATE_ONLY; NO TRANSACTION-LEVEL STATEMENT"
         }
       ]
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent",
+      "study_id": "voyagemind-v2.0-memory-multiagent-live-v1",
+      "cap_usd": "0.120000",
+      "estimated_cost_usd": "0.000000",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "remaining_cap_usd": "0.120000",
+      "attempt_count": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "provider_request_ids_recorded": 0,
+      "provider_response_ids_recorded": 0,
+      "balance_preflight": "AVAILABLE; TWO-TIMES-BATCH-CAP CUSHION; AMOUNT NOT PERSISTED",
+      "balance_postflight": "NOT_PERFORMED; STOPPED BEFORE PROVIDER REQUEST",
+      "provider_retries": 0,
+      "workbench_accessed": false,
+      "top_up_or_payment_setting_changed": false,
+      "execution_status": "PARTIAL_STOPPED_BEFORE_PROVIDER_CALL",
+      "runs": [
+        {
+          "execution_label": "V1_BUDGET_GUARD_STOP_BEFORE_PROVIDER",
+          "source_git_sha": "bdd9683cabdd11026b067d43cab6704dd717240c",
+          "raw_snapshot_file": "MEMORY_MULTIAGENT_DEEPSEEK_V1.json",
+          "raw_snapshot_sha256": "c21754fbe32c22da604cbb6a2811adde39ecb752c1016f15f7e180d53944d4f7",
+          "result_file": "MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+          "result_sha256": "986e22075ef1878acd64533b729ee26ef172504227a4450b9eb301475770fc1e",
+          "csv_file": "MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
+          "csv_sha256": "329128cff48e145fa484d1ada1fd6802be83c8683e9bad00945a773c6b3d6482",
+          "study_status": "PARTIAL_STOPPED_BEFORE_PROVIDER_CALL",
+          "planned_arms": 32,
+          "failed_arms": 1,
+          "blocked_arms": 31,
+          "model_calls": 0,
+          "provider_request_ids_recorded": 0,
+          "provider_response_ids_recorded": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost_usd": "0.000000",
+          "reserved_cost_usd": "0.000000",
+          "unknown_cost_usd": "0.000000",
+          "persisted_agent_run_provider": "FIXTURE_MODEL",
+          "failure_class": "PROCESS_LOCAL_SETTINGS_NOT_PROPAGATED_TO_AGENT_RUN",
+          "finalization_error_class": "ATTRIBUTE_ERROR_ON_NULL_DECISION_EVALUATION",
+          "billing_reconciliation": "NO_INFERENCE_CALL; READ_ONLY_BALANCE_PREFLIGHT; NO TRANSACTION-LEVEL STATEMENT"
+        }
+      ]
     }
   ],
   "authorized_research_limit_usd": "1.000000",
@@ -363,5 +411,6 @@
   "maximum_cumulative_estimate_after_gate_c_v2_cap_usd": "0.294996",
   "maximum_cumulative_estimate_after_gate_d_phase_cap_usd": "0.315845",
   "cumulative_reserved_cost_usd": "0.000000",
-  "cumulative_unknown_cost_usd": "0.000000"
+  "cumulative_unknown_cost_usd": "0.000000",
+  "maximum_cumulative_estimate_after_gate_e_phase_cap_usd": "0.435845"
 }
