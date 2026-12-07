@@ -31,6 +31,11 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _manifest_sha256(manifest_bytes: bytes) -> str:
+    """Hash the registered JSON manifest independently of checkout line endings."""
+    return hashlib.sha256(manifest_bytes.replace(b"\r\n", b"\n")).hexdigest()
+
+
 def _json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -177,7 +182,7 @@ def _load_and_verify_manifest(manifest_path: Path) -> tuple[dict, str]:
         2,
     ):
         raise ValueError("AWS history does not match the audited cumulative totals.")
-    return manifest, hashlib.sha256(manifest_bytes).hexdigest()
+    return manifest, _manifest_sha256(manifest_bytes)
 
 
 def plan_import(manifest_path: Path) -> dict:

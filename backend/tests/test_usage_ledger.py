@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app.agent.budget import _sanitize_response_value
 from app.agent.provider import _operation_key
-from scripts.import_historical_usage import plan_import
+from scripts.import_historical_usage import _manifest_sha256, plan_import
 
 
 def test_historical_usage_manifest_matches_preserved_evidence() -> None:
@@ -19,6 +19,13 @@ def test_historical_usage_manifest_matches_preserved_evidence() -> None:
     assert plan["providers"]["AWS_BEDROCK"]["unknown_cost_usd"] == "0.011583"
     assert plan["referenced_result_artifact_count"] == 31
     assert plan["apply_required"] is True
+    assert plan["manifest_sha256"] == "68230dbcda47dd737fadfce077637511d008c9315ec8bb5cde42adf2d22246d6"
+
+
+def test_manifest_digest_is_stable_across_checkout_line_endings() -> None:
+    assert _manifest_sha256(b'{"campaign_id":"sample"}\n') == _manifest_sha256(
+        b'{"campaign_id":"sample"}\r\n'
+    )
 
 
 def test_response_evidence_redacts_credentials() -> None:
