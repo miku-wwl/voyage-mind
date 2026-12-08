@@ -474,11 +474,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "e06e4ca11970a7cd7a391087443e06523c366e61",
-      "baseline_head_sha256": "b7b6e6c245c7a7e291f54654a527d460fdfd0ab6d711ffe9cf8d44333920d724",
+      "baseline_head_git_blob_oid": "2c188230c8738700ab988aaa4fc0ed0c76f5c92a",
+      "baseline_head_sha256": "2258f7fd616232baee4dbf85ef665acec8d4746cb8884e5d85980022eb86283f",
       "path": "research/results/final-freeze-2026-12-08/FINAL_ACCEPTANCE.json",
-      "sha256": "b7b6e6c245c7a7e291f54654a527d460fdfd0ab6d711ffe9cf8d44333920d724",
-      "size_bytes": 7399,
+      "sha256": "2258f7fd616232baee4dbf85ef665acec8d4746cb8884e5d85980022eb86283f",
+      "size_bytes": 7543,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
