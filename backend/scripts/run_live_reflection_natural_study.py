@@ -184,6 +184,7 @@ def _isolated_database_guard() -> str:
 def _verify_phase_and_ledger(dataset_sha256: str) -> tuple[dict[str, Any], dict[str, Any]]:
     database = gate_e._database_usage()
     history = gate_e._verify_history_json(database)
+    call_counts = _reconcile_model_call_counts(database, history)
     if database["has_reserved_or_unknown_attempts"]:
         raise RuntimeError(
             "The existing campaign has reserved or unknown usage; no new model call is allowed."
@@ -234,7 +235,10 @@ def _verify_phase_and_ledger(dataset_sha256: str) -> tuple[dict[str, Any], dict[
             "estimated_usd": str(database["cumulative_estimate_usd"]),
             "reserved_usd": str(database["cumulative_reserved_usd"]),
             "unknown_usd": str(database["cumulative_unknown_usd"]),
-            "model_calls": int(database["event_attempt_count"]),
+            "verified_cumulative_model_calls": call_counts["verified_cumulative_model_calls"],
+            "current_database_attempt_rows": call_counts["current_database_attempt_rows"],
+            "historically_imported_model_calls": call_counts["historically_imported_model_calls"],
+            "call_count_reconciled": True,
             "input_tokens": int(database["cumulative_input_tokens"]),
             "output_tokens": int(database["cumulative_output_tokens"]),
             "hash_chain_valid": database["ledger_chain_valid"],
@@ -246,6 +250,58 @@ def _verify_phase_and_ledger(dataset_sha256: str) -> tuple[dict[str, Any], dict[
             "maximum_phase_use_after_batch_cap_usd": str(phase_held + BATCH_CAP_USD),
             "phase_cap_usd": str(PHASE_CAP_USD),
         },
+    }
+
+
+def _reconcile_model_call_counts(
+    database: Mapping[str, Any], history: Mapping[str, Any]
+) -> dict[str, int]:
+    """Reconcile retained request rows with verified batch-level historical imports."""
+    ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    ledger_calls = int(ledger.get("cumulative_model_calls", -1))
+    history_calls = int(history.get("cumulative_model_calls", -1))
+    with SessionLocal() as session:
+        imported_events = session.scalars(
+            select(ModelUsageLedgerEvent)
+            .where(
+                ModelUsageLedgerEvent.campaign_id == gate_e.CAMPAIGN_ID,
+                ModelUsageLedgerEvent.provider == "DEEPSEEK_API",
+                ModelUsageLedgerEvent.event_type == "HISTORICAL_IMPORT",
+            )
+            .order_by(ModelUsageLedgerEvent.event_sequence)
+        ).all()
+        physical_attempt_batch_ids = set(
+            session.scalars(
+                select(ModelCallAttempt.batch_id)
+                .where(ModelCallAttempt.provider == "DEEPSEEK_API")
+                .distinct()
+            ).all()
+        )
+    imported_batch_ids: set[str] = set()
+    imported_calls = 0
+    for event in imported_events:
+        details = event.details_json if isinstance(event.details_json, Mapping) else {}
+        attempt_count = details.get("attempt_count")
+        if not isinstance(attempt_count, int) or attempt_count < 0:
+            raise RuntimeError("A historical DeepSeek import omits its model-call count.")
+        if event.batch_id and attempt_count:
+            imported_batch_ids.add(str(event.batch_id))
+        imported_calls += attempt_count
+    if imported_batch_ids.intersection(str(item) for item in physical_attempt_batch_ids):
+        raise RuntimeError(
+            "A DeepSeek batch has both imported and physical attempts; call counts may double-count."
+        )
+    physical_calls = int(database["event_attempt_count"])
+    verified_total = physical_calls + imported_calls
+    if history_calls != ledger_calls or verified_total != ledger_calls:
+        raise RuntimeError(
+            "Cumulative DeepSeek model-call counts do not reconcile across physical attempts, "
+            "historical imports, and cumulative JSON."
+        )
+    return {
+        "verified_cumulative_model_calls": verified_total,
+        "current_database_attempt_rows": physical_calls,
+        "historically_imported_model_calls": imported_calls,
     }
 
 
@@ -943,7 +999,9 @@ def _post_run_accounting(
     ledger["cumulative_unknown_cost_usd"] = str(unknown)
     ledger["cumulative_input_tokens"] = int(campaign.input_tokens or 0)
     ledger["cumulative_output_tokens"] = int(campaign.output_tokens or 0)
-    ledger["cumulative_model_calls"] = len(attempts) + int(database_before["event_attempt_count"])
+    ledger["cumulative_model_calls"] = int(
+        database_before["verified_cumulative_model_calls"]
+    ) + len(attempts)
     ledger["remaining_authorized_estimate_usd"] = str(
         max(Decimal("0"), AUTHORIZED_LIMIT_USD - current - reserved - unknown)
     )
@@ -995,6 +1053,11 @@ def main() -> int:
         )
         return 0
     database_before = gate_e._database_usage()
+    history_before = gate_e._verify_history_json(database_before)
+    call_counts_before = _reconcile_model_call_counts(database_before, history_before)
+    database_before["verified_cumulative_model_calls"] = call_counts_before[
+        "verified_cumulative_model_calls"
+    ]
     source_sha, _branch, _dirty = _git_state()
     bundle: dict[str, Any] = {
         "study_id": STUDY_ID,
