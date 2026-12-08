@@ -1,0 +1,13 @@
+{
+  "answer_key_sha256": "440d4b5631aee154278635cec2715cdf98b0688c055936eb3fd7eb4bdf65830d",
+  "audited_evidence_counts": {
+    "BUDGET_PROOF": 4,
+    "EXCLUSION_PROOF": 4,
+    "FEASIBLE_WITNESS": 12,
+    "ROUTE_PROOF": 4
+  },
+  "candidate_execution_started": false,
+  "challenge_sha256": "d721ab284a9835b6de6a5f859440d57ea3d6b438bae98ec9af600a2a47e3a367",
+  "protocol_sha256": "d06fc2bda3a504a35fb092f2d66603bc1b32826eb95b06c6a7c3ae8f49aa2c5d",
+  "status": "PASS"
+}

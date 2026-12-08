@@ -5,7 +5,11 @@
   "held_out_test_cases_processed": 24,
   "held_out_evaluation_source_sha": "171208bb70b0943ab5b25ad2304579e013cfb6c9",
   "held_out_evaluation_artifact": "BROWSER_E2E_CURRENT.json",
-  "held_out_evaluation_modes": ["DETERMINISTIC_OR_TOOLS_BASELINE", "LANGGRAPH_FIXTURE_AGENT", "MULTI_AGENT_PARALLEL_RESEARCH"],
+  "held_out_evaluation_modes": [
+    "DETERMINISTIC_OR_TOOLS_BASELINE",
+    "LANGGRAPH_FIXTURE_AGENT",
+    "MULTI_AGENT_PARALLEL_RESEARCH"
+  ],
   "held_out_evaluation_model_calls": 0,
   "blind_scenarios_used": 0,
   "independent_evaluator": "NOT_ENGAGED",
@@ -13,5 +17,35 @@
   "development_split": "PUBLIC_AND_PREVIOUSLY_VISIBLE",
   "passed_as_independent_blind_evaluation": false,
   "reason": "The current-branch E2E processed all 24 publicly visible held_out_test rows using deterministic/fixture strategies after the DSPy pilot was frozen. This is product regression evidence, not a blinded or independent model evaluation; the fixture agent does not evaluate live-model generalization, and no separately authored human-reviewed challenge set was used.",
-  "release_effect": "BLOCKS_FINAL_V2_RELEASE_CLAIM"
+  "release_effect": "BLOCKS_FINAL_V2_RELEASE_CLAIM",
+  "prospective_generated_evaluation": {
+    "status": "COMPLETED_PROSPECTIVE_GENERATED_EVALUATION",
+    "protocol_id": "PROSPECTIVE_CHALLENGE_SET_V1_1",
+    "protocol_sha256": "d06fc2bda3a504a35fb092f2d66603bc1b32826eb95b06c6a7c3ae8f49aa2c5d",
+    "source_sha": "975611e0f95b11892b5ea875449dc335b896e030",
+    "candidate": "DETERMINISTIC_SOLVER",
+    "sample_size": 24,
+    "case_mix": {
+      "FEASIBLE": 12,
+      "INFEASIBLE": 12
+    },
+    "successes": 24,
+    "task_success_rate": 1.0,
+    "outcome_accuracy": 1.0,
+    "independent_validation_pass_rate": 1.0,
+    "model_calls": 0,
+    "model_weight_updates": 0,
+    "challenge_file": "PROSPECTIVE_CHALLENGE_SET_V1_1_INPUT.json",
+    "challenge_sha256": "d721ab284a9835b6de6a5f859440d57ea3d6b438bae98ec9af600a2a47e3a367",
+    "answer_key_file": "PROSPECTIVE_CHALLENGE_SET_V1_1_ANSWER_KEY.json",
+    "answer_key_sha256": "440d4b5631aee154278635cec2715cdf98b0688c055936eb3fd7eb4bdf65830d",
+    "prediction_file": "PROSPECTIVE_CHALLENGE_SET_V1_1_PREDICTIONS.json",
+    "prediction_sha256": "611b34fcc9f9b117587b9451519df1480a4db1dec48708cb4b015530d3e8eb42",
+    "result_file": "PROSPECTIVE_CHALLENGE_SET_V1_1_RESULTS.json",
+    "result_sha256": "e10754a55e9b075dee2eedf0a7b6c9b578c1b69d20dcd2a90a960a83dca7f662",
+    "human_blind_evaluation": "NOT_EXECUTED; independent external reviewer required",
+    "review_packet_status": "PREPARED_NOT_REVIEWED",
+    "scope_note": "This is a frozen prospective generated challenge evaluation of the deterministic OR-Tools product path under static/synthetic fixtures. It does not test live LLM generalization, and it is not independent human-blind evidence.",
+    "superseded_attempt": "PROSPECTIVE_CHALLENGE_SET_V1_FAILURE.json records the prior invalid-schema partial attempt; that set was not replayed."
+  }
 }

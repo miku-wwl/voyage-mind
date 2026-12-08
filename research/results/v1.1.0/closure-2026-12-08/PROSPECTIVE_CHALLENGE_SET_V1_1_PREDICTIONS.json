@@ -1,0 +1,746 @@
+{
+  "candidate": "DETERMINISTIC_SOLVER",
+  "challenge_sha256": "d721ab284a9835b6de6a5f859440d57ea3d6b438bae98ec9af600a2a47e3a367",
+  "ground_truth_read": false,
+  "model_calls": 0,
+  "predictions": [
+    {
+      "case_id": "challenge-08",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 117 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "taupo",
+        "taupo",
+        "taupo",
+        "rotorua"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 60930
+    },
+    {
+      "case_id": "challenge-02",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 126 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "milford-sound",
+        "queenstown",
+        "wanaka",
+        "wanaka"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 72010
+    },
+    {
+      "case_id": "challenge-21",
+      "hard_constraint_violations": [
+        "excluded_places"
+      ],
+      "independent_checks": [
+        {
+          "detail": "The requested destination is also excluded.",
+          "name": "excluded_places",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-22",
+      "hard_constraint_violations": [
+        "excluded_places"
+      ],
+      "independent_checks": [
+        {
+          "detail": "The requested destination is also excluded.",
+          "name": "excluded_places",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-17",
+      "hard_constraint_violations": [
+        "route_feasibility"
+      ],
+      "independent_checks": [
+        {
+          "detail": "First transfer requires 98 simulated driving minutes; limit is 97.",
+          "name": "route_feasibility",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-14",
+      "hard_constraint_violations": [
+        "budget_compliance"
+      ],
+      "independent_checks": [
+        {
+          "detail": "Minimum modeled estimate is 58306 minor units; budget is 58305.",
+          "name": "budget_compliance",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-01",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 143 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "te-anau",
+        "milford-sound"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 31948
+    },
+    {
+      "case_id": "challenge-10",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 300 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "dunedin",
+        "wanaka",
+        "milford-sound",
+        "te-anau"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 150748
+    },
+    {
+      "case_id": "challenge-23",
+      "hard_constraint_violations": [
+        "excluded_places"
+      ],
+      "independent_checks": [
+        {
+          "detail": "The requested destination is also excluded.",
+          "name": "excluded_places",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-09",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 566 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "wellington",
+        "taupo",
+        "rotorua"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 76251
+    },
+    {
+      "case_id": "challenge-24",
+      "hard_constraint_violations": [
+        "excluded_places"
+      ],
+      "independent_checks": [
+        {
+          "detail": "The requested destination is also excluded.",
+          "name": "excluded_places",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-15",
+      "hard_constraint_violations": [
+        "budget_compliance"
+      ],
+      "independent_checks": [
+        {
+          "detail": "Minimum modeled estimate is 46605 minor units; budget is 46604.",
+          "name": "budget_compliance",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-07",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 401 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "dunedin",
+        "wanaka",
+        "queenstown"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 68370
+    },
+    {
+      "case_id": "challenge-12",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 117 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "rotorua",
+        "taupo",
+        "taupo"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 47430
+    },
+    {
+      "case_id": "challenge-13",
+      "hard_constraint_violations": [
+        "budget_compliance"
+      ],
+      "independent_checks": [
+        {
+          "detail": "Minimum modeled estimate is 24007 minor units; budget is 24006.",
+          "name": "budget_compliance",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-03",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 268 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "queenstown",
+        "wanaka",
+        "milford-sound"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 87453
+    },
+    {
+      "case_id": "challenge-18",
+      "hard_constraint_violations": [
+        "route_feasibility"
+      ],
+      "independent_checks": [
+        {
+          "detail": "First transfer requires 81 simulated driving minutes; limit is 80.",
+          "name": "route_feasibility",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-16",
+      "hard_constraint_violations": [
+        "budget_compliance"
+      ],
+      "independent_checks": [
+        {
+          "detail": "Minimum modeled estimate is 34312 minor units; budget is 34311.",
+          "name": "budget_compliance",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-05",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 209 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "wanaka",
+        "queenstown"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 31116
+    },
+    {
+      "case_id": "challenge-20",
+      "hard_constraint_violations": [
+        "route_feasibility"
+      ],
+      "independent_checks": [
+        {
+          "detail": "First transfer requires 350 simulated driving minutes; limit is 349.",
+          "name": "route_feasibility",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-19",
+      "hard_constraint_violations": [
+        "route_feasibility"
+      ],
+      "independent_checks": [
+        {
+          "detail": "First transfer requires 223 simulated driving minutes; limit is 222.",
+          "name": "route_feasibility",
+          "passed": false
+        }
+      ],
+      "reported_outcome": "INFEASIBLE",
+      "selected_city_ids": [],
+      "solver_status": null,
+      "total_budget_minor": null
+    },
+    {
+      "case_id": "challenge-11",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 245 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "lake-tekapo",
+        "wanaka",
+        "queenstown",
+        "te-anau"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 129312
+    },
+    {
+      "case_id": "challenge-06",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 501 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "milford-sound",
+        "te-anau",
+        "queenstown",
+        "wanaka"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 148971
+    },
+    {
+      "case_id": "challenge-04",
+      "hard_constraint_violations": [],
+      "independent_checks": [
+        {
+          "detail": "One itinerary day exists for each requested date.",
+          "name": "date_feasibility",
+          "passed": true
+        },
+        {
+          "detail": "All daily driving estimates are at most 395 minutes.",
+          "name": "daily_driving_limit",
+          "passed": true
+        },
+        {
+          "detail": "The total matches the sum of daily budget estimates.",
+          "name": "budget_accounting",
+          "passed": true
+        },
+        {
+          "detail": "The simulated estimate is within the requested budget.",
+          "name": "budget_compliance",
+          "passed": true
+        },
+        {
+          "detail": "No excluded city is selected.",
+          "name": "excluded_places",
+          "passed": true
+        },
+        {
+          "detail": "All required places appear in the itinerary.",
+          "name": "must_visit_places",
+          "passed": true
+        }
+      ],
+      "reported_outcome": "FEASIBLE",
+      "selected_city_ids": [
+        "wellington",
+        "christchurch"
+      ],
+      "solver_status": "SOLVER_OPTIMAL",
+      "total_budget_minor": 63624
+    }
+  ],
+  "processed_count": 24,
+  "protocol_sha256": "d06fc2bda3a504a35fb092f2d66603bc1b32826eb95b06c6a7c3ae8f49aa2c5d",
+  "source_sha": "975611e0f95b11892b5ea875449dc335b896e030",
+  "status": "CANDIDATE_EXECUTION_COMPLETE"
+}
