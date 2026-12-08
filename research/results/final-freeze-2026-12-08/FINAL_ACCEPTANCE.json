@@ -100,12 +100,12 @@
     "PROJECT_FREEZE": "COMPLETED"
   },
   "notes": [
-    "Implementation and local acceptance evidence are for validated source SHA 8b657a8ad8488fd61e427bc10c89c94ade448ed1. The report and manifest commits that follow are documentation-only; exact PR checks are shown on the live PR.",
+    "Local backend, frontend, PostgreSQL, Chromium, container, PDF, and image evidence was produced from implementation source 8b657a8ad8488fd61e427bc10c89c94ade448ed1. The later report and manifest commits are documentation/index changes; consult the live PR for checks on the latest exact head.",
     "The source candidate is frozen on PR #13 pending the one account-level GitGuardian disposition and ordinary merge/main CI. No bypass or history rewrite was used.",
     "The six final live-study requests are one request per task and are not additional independent tasks beyond the six-task study.",
     "The bounded research project freeze is distinct from the incomplete original full v2.0.0 scope; native training, independent blind review, AWS billing, and public release gates remain open."
   ],
-  "current_validation_snapshot": {
+  "implementation_validation_snapshot": {
     "as_of_client_date": "2026-12-08",
     "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
     "github_actions_run_id": "48020638131",
@@ -115,6 +115,7 @@
     "gitguardian": "FAILURE",
     "latest_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "pr_state": "OPEN",
-    "merge_state": "UNSTABLE"
+    "merge_state": "UNSTABLE",
+    "snapshot_type": "CODE_AND_PRODUCT_VALIDATION; SOURCE_IS_8B657A8"
   }
 }
