@@ -395,6 +395,11 @@ def _study_successful(bundle: Mapping[str, Any]) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
+    parser.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Check provenance, budget, ledger, and provider metadata without starting model calls.",
+    )
     args = parser.parse_args()
     output_path = args.output.resolve()
     _require(not output_path.exists(), "Refusing to overwrite an existing prospective result.")
@@ -404,6 +409,34 @@ def main() -> int:
         raise SystemExit(
             f"Live prospective continuation blocked before model calls: {exc.__class__.__name__}: {exc}"
         ) from None
+    if args.preflight_only:
+        print(json.dumps({
+            "study_id": runner.STUDY_ID,
+            "preflight_status": "PASSED_NO_MODEL_CALLS",
+            "remaining_task_ids": preflight["remaining_task_ids"],
+            "projected_remaining_reservation_usd": preflight[
+                "projected_remaining_reservation_usd"
+            ],
+            "batch_remaining_before_continuation_usd": preflight[
+                "batch_remaining_before_continuation_usd"
+            ],
+            "phase_remaining_before_continuation_usd": preflight[
+                "phase_remaining_before_continuation_usd"
+            ],
+            "usage_chain_valid": preflight["database"]["usage_chain_valid"],
+            "ledger_event_count": preflight["database"]["ledger_event_count"],
+            "campaign_reconciliation_status": preflight["database"][
+                "campaign_reconciliation_status"
+            ],
+            "balance_check_passed": preflight["provider_balance_check"].get(
+                "two_times_batch_cap_satisfied"
+            ),
+            "balance_amount_persisted": False,
+            "workbench_accessed": False,
+            "top_up_or_payment_setting_changed": False,
+            "model_calls_started": False,
+        }, ensure_ascii=False, indent=2))
+        return 0
 
     partial = runner._json(PARTIAL_RESULT_PATH)
     bundle: dict[str, Any] = {
