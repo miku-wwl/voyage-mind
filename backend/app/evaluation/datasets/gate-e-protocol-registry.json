@@ -37,6 +37,12 @@
       "path": "gate-e-v10-no-cue-validation.json",
       "protocol_sha256": "e5bf1e4209a181ef8b0b2877c7ecc5c7d82f06ded9afa2d70afa74a4bb584371",
       "dataset_sha256": "4bffd2e6424f5933e4f909d4ed220209fc3646b53740febc128365aef7cc8ab9"
+    },
+    "GATE_E_V11_FINAL_MULTIAGENT_VALIDATION": {
+      "protocol_version": 11,
+      "path": "gate-e-v11-final-validation.json",
+      "protocol_sha256": "c26139ee3ea2e5519fa45c58daa9174ff15d5d8b704ddcfd325365df2ea36cac",
+      "dataset_sha256": "f7dfaece699037ccbce5c7726c2f1afd6f75c54d452238b0a074f1c0fa7687bc"
     }
   }
 }
