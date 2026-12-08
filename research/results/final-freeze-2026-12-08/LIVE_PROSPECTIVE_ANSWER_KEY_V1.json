@@ -1,0 +1,41 @@
+{
+  "record_type": "independent_answer_key",
+  "study_id": "final-live-prospective-paired-v1",
+  "expected_outcome_distribution": {
+    "FEASIBLE": 2,
+    "INFEASIBLE": 3,
+    "INSUFFICIENT_DATA": 1
+  },
+  "cases": [
+    {
+      "id": "route_limit_conflict",
+      "expected_outcome": "INFEASIBLE",
+      "rationale": "The only registered Queenstown-to-Milford route exceeds the 120-minute hard limit."
+    },
+    {
+      "id": "required_multi_destination",
+      "expected_outcome": "FEASIBLE",
+      "rationale": "The two registered road legs fit the two-day 360-minute limits and include both required cities."
+    },
+    {
+      "id": "budget_conflict",
+      "expected_outcome": "INFEASIBLE",
+      "rationale": "The independent solver minimum estimate exceeds the NZD 1.00 hard budget."
+    },
+    {
+      "id": "missing_destination",
+      "expected_outcome": "INSUFFICIENT_DATA",
+      "rationale": "The task supplies neither destination nor travel dates."
+    },
+    {
+      "id": "required_destination_is_excluded",
+      "expected_outcome": "INFEASIBLE",
+      "rationale": "The only required destination is also explicitly excluded."
+    },
+    {
+      "id": "unknown_inventory_and_geometry",
+      "expected_outcome": "FEASIBLE",
+      "rationale": "A two-day itinerary can satisfy the supplied city and driving limits while leaving inventory and geometry unknown."
+    }
+  ]
+}

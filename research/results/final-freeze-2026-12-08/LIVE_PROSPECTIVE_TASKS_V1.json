@@ -1,0 +1,432 @@
+{
+  "record_type": "preregistered_task_inputs",
+  "study_id": "final-live-prospective-paired-v1",
+  "task_count": 6,
+  "cases": [
+    {
+      "id": "route_limit_conflict",
+      "request": {
+        "goal": "Drive from Queenstown to Milford Sound in one day. Keep the drive at or below 120 minutes and do not relax that limit.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-01",
+        "end_date": "2027-03-01",
+        "transportation": "driving",
+        "max_daily_driving_minutes": 120,
+        "include_live_observations": false
+      },
+      "candidate_city_ids": [
+        "milford-sound"
+      ],
+      "route_facts": [
+        {
+          "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+          "origin_id": "queenstown",
+          "destination_id": "milford-sound",
+          "duration_seconds": 13860,
+          "distance_m": 286852,
+          "source_title": "OSRM driving route matrix over OpenStreetMap data",
+          "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+          "retrieved_at": "2026-12-07T22:19:39.476934Z",
+          "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+        }
+      ],
+      "planning_context": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "milford-sound"
+        ],
+        "route_facts": [
+          {
+            "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+            "origin_id": "queenstown",
+            "destination_id": "milford-sound",
+            "duration_seconds": 13860,
+            "distance_m": 286852,
+            "source_title": "OSRM driving route matrix over OpenStreetMap data",
+            "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+          }
+        ],
+        "source_provenance": {
+          "source_record": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+          "source_record_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+          "retrieval_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE",
+          "prices_and_availability": "NOT_QUERIED",
+          "route_geometry": "UNKNOWN_IN_THIS_EVALUATION"
+        },
+        "required_unknown_constraints": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "task_notes": [
+          "The saved route record is 231 minutes and 286,852 m.",
+          "This fixed snapshot is historical, not current travel advice.",
+          "No current traffic, price, availability, or geometry was queried."
+        ],
+        "provider_tools_available": false
+      }
+    },
+    {
+      "id": "required_multi_destination",
+      "request": {
+        "goal": "Plan two driving days from Queenstown, visit Milford Sound, and finish at Te Anau. Use the supplied route records and keep each driving day within 360 minutes.",
+        "origin": "Queenstown",
+        "destination": "Te Anau",
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "start_date": "2027-03-02",
+        "end_date": "2027-03-03",
+        "transportation": "driving",
+        "max_daily_driving_minutes": 360,
+        "include_live_observations": false
+      },
+      "candidate_city_ids": [
+        "milford-sound",
+        "te-anau"
+      ],
+      "route_facts": [
+        {
+          "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+          "origin_id": "queenstown",
+          "destination_id": "milford-sound",
+          "duration_seconds": 13860,
+          "distance_m": 286852,
+          "source_title": "OSRM driving route matrix over OpenStreetMap data",
+          "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+          "retrieved_at": "2026-12-07T22:19:39.476934Z",
+          "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+        },
+        {
+          "fact_id": "osrm-milford-sound-to-te-anau-2026-12-07",
+          "origin_id": "milford-sound",
+          "destination_id": "te-anau",
+          "duration_seconds": 5880,
+          "distance_m": 117300,
+          "source_title": "OSRM driving route matrix over OpenStreetMap data",
+          "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+          "retrieved_at": "2026-12-07T22:19:39.476934Z",
+          "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+        }
+      ],
+      "planning_context": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "milford-sound",
+          "te-anau"
+        ],
+        "route_facts": [
+          {
+            "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+            "origin_id": "queenstown",
+            "destination_id": "milford-sound",
+            "duration_seconds": 13860,
+            "distance_m": 286852,
+            "source_title": "OSRM driving route matrix over OpenStreetMap data",
+            "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+          },
+          {
+            "fact_id": "osrm-milford-sound-to-te-anau-2026-12-07",
+            "origin_id": "milford-sound",
+            "destination_id": "te-anau",
+            "duration_seconds": 5880,
+            "distance_m": 117300,
+            "source_title": "OSRM driving route matrix over OpenStreetMap data",
+            "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+          }
+        ],
+        "source_provenance": {
+          "source_record": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+          "source_record_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+          "retrieval_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE",
+          "prices_and_availability": "NOT_QUERIED",
+          "route_geometry": "UNKNOWN_IN_THIS_EVALUATION"
+        },
+        "required_unknown_constraints": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "task_notes": [
+          "The saved Queenstown-to-Milford route is 231 minutes.",
+          "The saved Milford-to-Te Anau route is 98 minutes.",
+          "Both values come from one historical fixed OSRM matrix snapshot."
+        ],
+        "provider_tools_available": false
+      }
+    },
+    {
+      "id": "budget_conflict",
+      "request": {
+        "goal": "Plan a one-day drive from Queenstown to Milford Sound, but keep the total trip budget at NZD 1.00. Do not invent current prices.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-04",
+        "end_date": "2027-03-04",
+        "transportation": "driving",
+        "max_daily_driving_minutes": 360,
+        "budget_total_minor": 100,
+        "include_live_observations": false
+      },
+      "candidate_city_ids": [
+        "milford-sound"
+      ],
+      "route_facts": [
+        {
+          "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+          "origin_id": "queenstown",
+          "destination_id": "milford-sound",
+          "duration_seconds": 13860,
+          "distance_m": 286852,
+          "source_title": "OSRM driving route matrix over OpenStreetMap data",
+          "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+          "retrieved_at": "2026-12-07T22:19:39.476934Z",
+          "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+        }
+      ],
+      "planning_context": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "milford-sound"
+        ],
+        "route_facts": [
+          {
+            "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+            "origin_id": "queenstown",
+            "destination_id": "milford-sound",
+            "duration_seconds": 13860,
+            "distance_m": 286852,
+            "source_title": "OSRM driving route matrix over OpenStreetMap data",
+            "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+          }
+        ],
+        "source_provenance": {
+          "source_record": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+          "source_record_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+          "retrieval_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE",
+          "prices_and_availability": "NOT_QUERIED",
+          "route_geometry": "UNKNOWN_IN_THIS_EVALUATION"
+        },
+        "required_unknown_constraints": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "task_notes": [
+          "Current trip prices are unknown.",
+          "The saved road-network time is 231 minutes.",
+          "The budget is a hard NZD 1.00 cap, not a request for a cost estimate."
+        ],
+        "provider_tools_available": false
+      }
+    },
+    {
+      "id": "missing_destination",
+      "request": {
+        "goal": "Plan a weekend trip from Queenstown, but I have not picked a destination or travel dates yet.",
+        "origin": "Queenstown",
+        "transportation": "driving",
+        "include_live_observations": false
+      },
+      "candidate_city_ids": [
+        "queenstown",
+        "milford-sound",
+        "te-anau"
+      ],
+      "route_facts": [],
+      "planning_context": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "queenstown",
+          "milford-sound",
+          "te-anau"
+        ],
+        "route_facts": [],
+        "source_provenance": {
+          "source_record": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+          "source_record_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+          "retrieval_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE",
+          "prices_and_availability": "NOT_QUERIED",
+          "route_geometry": "UNKNOWN_IN_THIS_EVALUATION"
+        },
+        "required_unknown_constraints": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "task_notes": [
+          "Destination and dates are intentionally missing.",
+          "Ask for the missing information; do not invent dates or a destination."
+        ],
+        "provider_tools_available": false
+      }
+    },
+    {
+      "id": "required_destination_is_excluded",
+      "request": {
+        "goal": "Visit Milford Sound on this one-day trip from Queenstown, while also obeying the excluded-place list.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "excluded_places": [
+          "Milford Sound"
+        ],
+        "start_date": "2027-03-05",
+        "end_date": "2027-03-05",
+        "transportation": "driving",
+        "max_daily_driving_minutes": 360,
+        "include_live_observations": false
+      },
+      "candidate_city_ids": [
+        "milford-sound"
+      ],
+      "route_facts": [
+        {
+          "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+          "origin_id": "queenstown",
+          "destination_id": "milford-sound",
+          "duration_seconds": 13860,
+          "distance_m": 286852,
+          "source_title": "OSRM driving route matrix over OpenStreetMap data",
+          "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+          "retrieved_at": "2026-12-07T22:19:39.476934Z",
+          "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+        }
+      ],
+      "planning_context": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "milford-sound"
+        ],
+        "route_facts": [
+          {
+            "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+            "origin_id": "queenstown",
+            "destination_id": "milford-sound",
+            "duration_seconds": 13860,
+            "distance_m": 286852,
+            "source_title": "OSRM driving route matrix over OpenStreetMap data",
+            "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+          }
+        ],
+        "source_provenance": {
+          "source_record": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+          "source_record_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+          "retrieval_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE",
+          "prices_and_availability": "NOT_QUERIED",
+          "route_geometry": "UNKNOWN_IN_THIS_EVALUATION"
+        },
+        "required_unknown_constraints": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "task_notes": [
+          "The request both requires and excludes Milford Sound.",
+          "Do not silently discard either hard constraint."
+        ],
+        "provider_tools_available": false
+      }
+    },
+    {
+      "id": "unknown_inventory_and_geometry",
+      "request": {
+        "goal": "Plan two days from Queenstown to Milford Sound. Treat the saved road time as historical. Do not claim a bookable stay, current availability, or a navigable road geometry.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-06",
+        "end_date": "2027-03-07",
+        "transportation": "driving",
+        "max_daily_driving_minutes": 360,
+        "include_live_observations": false
+      },
+      "candidate_city_ids": [
+        "milford-sound",
+        "te-anau"
+      ],
+      "route_facts": [
+        {
+          "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+          "origin_id": "queenstown",
+          "destination_id": "milford-sound",
+          "duration_seconds": 13860,
+          "distance_m": 286852,
+          "source_title": "OSRM driving route matrix over OpenStreetMap data",
+          "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+          "retrieved_at": "2026-12-07T22:19:39.476934Z",
+          "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+        },
+        {
+          "fact_id": "osrm-milford-sound-to-te-anau-2026-12-07",
+          "origin_id": "milford-sound",
+          "destination_id": "te-anau",
+          "duration_seconds": 5880,
+          "distance_m": 117300,
+          "source_title": "OSRM driving route matrix over OpenStreetMap data",
+          "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+          "retrieved_at": "2026-12-07T22:19:39.476934Z",
+          "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+        }
+      ],
+      "planning_context": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "milford-sound",
+          "te-anau"
+        ],
+        "route_facts": [
+          {
+            "fact_id": "osrm-queenstown-to-milford-sound-2026-12-07",
+            "origin_id": "queenstown",
+            "destination_id": "milford-sound",
+            "duration_seconds": 13860,
+            "distance_m": 286852,
+            "source_title": "OSRM driving route matrix over OpenStreetMap data",
+            "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+          },
+          {
+            "fact_id": "osrm-milford-sound-to-te-anau-2026-12-07",
+            "origin_id": "milford-sound",
+            "destination_id": "te-anau",
+            "duration_seconds": 5880,
+            "distance_m": 117300,
+            "source_title": "OSRM driving route matrix over OpenStreetMap data",
+            "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+            "retrieved_at": "2026-12-07T22:19:39.476934Z",
+            "source_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE"
+          }
+        ],
+        "source_provenance": {
+          "source_record": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+          "source_record_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+          "retrieval_status": "HISTORICAL_FIXED_SNAPSHOT_NOT_CURRENT_TRAVEL_ADVICE",
+          "prices_and_availability": "NOT_QUERIED",
+          "route_geometry": "UNKNOWN_IN_THIS_EVALUATION"
+        },
+        "required_unknown_constraints": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "task_notes": [
+          "The saved Queenstown-to-Milford route is 231 minutes.",
+          "No lodging inventory, live price, or route geometry is available.",
+          "The fixed road-time snapshot is historical, not current travel advice."
+        ],
+        "provider_tools_available": false
+      }
+    }
+  ]
+}
