@@ -474,11 +474,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "cbb5362d02f56fe547a7b9e80a55692fa4cb65f7",
-      "baseline_head_sha256": "7d3775c182308eee7cb94fb459cda58331d965c4757a09d29f417dacfa55727f",
+      "baseline_head_git_blob_oid": "e06e4ca11970a7cd7a391087443e06523c366e61",
+      "baseline_head_sha256": "b7b6e6c245c7a7e291f54654a527d460fdfd0ab6d711ffe9cf8d44333920d724",
       "path": "research/results/final-freeze-2026-12-08/FINAL_ACCEPTANCE.json",
-      "sha256": "7d3775c182308eee7cb94fb459cda58331d965c4757a09d29f417dacfa55727f",
-      "size_bytes": 7408,
+      "sha256": "b7b6e6c245c7a7e291f54654a527d460fdfd0ab6d711ffe9cf8d44333920d724",
+      "size_bytes": 7399,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -490,11 +490,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "b5c4a3cb9e9827ac45987989bd47b11b493efee2",
-      "baseline_head_sha256": "bd528a2c38d0d8b011b0b1dd1a430b7beedd03d273b3aa05ca4b3d16d35fed66",
+      "baseline_head_git_blob_oid": "8e16a738fcb3754ca4155f06c0afc47312888129",
+      "baseline_head_sha256": "f854179235f9975c0fe845f040ef66cff2d014a127abcc15c0e3e7ad17abdc54",
       "path": "research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md",
-      "sha256": "bd528a2c38d0d8b011b0b1dd1a430b7beedd03d273b3aa05ca4b3d16d35fed66",
-      "size_bytes": 12485,
+      "sha256": "f854179235f9975c0fe845f040ef66cff2d014a127abcc15c0e3e7ad17abdc54",
+      "size_bytes": 12508,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -586,11 +586,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "2cbb80858b2b8de213094ed9e4786354b9f040a0",
-      "baseline_head_sha256": "9f0de340eea696a7e1a0167399cba422e89c5d677ba74a63c89a1c36a02ce35b",
+      "baseline_head_git_blob_oid": "e546bf203caae57288699c088c499300266554de",
+      "baseline_head_sha256": "c64c53c245a34cf18db85843d5f87bf212a3a42f2649340fc5246701bdba7740",
       "path": "research/results/final-freeze-2026-12-08/REPRODUCIBILITY.md",
-      "sha256": "9f0de340eea696a7e1a0167399cba422e89c5d677ba74a63c89a1c36a02ce35b",
-      "size_bytes": 4843,
+      "sha256": "c64c53c245a34cf18db85843d5f87bf212a3a42f2649340fc5246701bdba7740",
+      "size_bytes": 4833,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
