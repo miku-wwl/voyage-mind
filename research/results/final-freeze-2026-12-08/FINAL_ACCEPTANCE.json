@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of_client_date": "2026-12-08",
+  "as_of_client_date": "2026-12-09",
   "repository": "https://github.com/miku-wwl/voyage-mind",
   "baseline_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
   "candidate_branch": "research/final-critical-path",
@@ -13,9 +13,9 @@
     "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
     "validated_github_actions_run_id": "48020638131",
     "validated_github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131",
-    "latest_remote_head_observed": "e8178778eab5f3d6d03ab341d748f800f2524d48",
-    "latest_remote_ci_run_id": "48072364731",
-    "latest_remote_ci_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48072364731"
+    "latest_remote_head_observed": "c6a53fa986a1024a309e288c1d7217ad1d0e64f4",
+    "latest_remote_ci_run_id": "48074648354",
+    "latest_remote_ci_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48074648354"
   },
   "release_scope": {
     "latest_formal_release": "v1.0.0",
@@ -49,8 +49,8 @@
   },
   "engineering_acceptance": {
     "GITGUARDIAN_FINDING_33046154": "ACCOUNT_REVIEW_PENDING; TEST_REDACTION_CONTEXT_SUPPORTED_BUT_CREDENTIAL_PROVENANCE_AND_VALIDITY_UNVERIFIED; NOT_DISMISSED; NO_HISTORY_REWRITE",
-    "ALL_REQUIRED_SECURITY_CHECKS": "CANDIDATE_E817_SECRET_SCAN_AND_CORE_CI_SUCCESS_RUN_48072364731; GITGUARDIAN_FAILURE_FINDING_33046154; NORMAL_MERGE_BLOCKED_PENDING_ACCOUNT_REVIEW_AND_REFRESHED_CHECK",
-    "CLEAN_CHECKOUT_MANIFEST": "PASS_EXACT_CANDIDATE_E817_269_ASSETS_SHA256_BFE5EBF0D0A0D114F388FD59B859A28EB7670EF8E6EC21A201037033E0BF71C3; ZERO_MISSING_LOCAL_LINKS; 52_OF_54_LEGACY_ENTRIES_VERIFIED; TWO_HISTORICAL_MISMATCHES_RETAINED",
+    "ALL_REQUIRED_SECURITY_CHECKS": "EXACT_PR_CANDIDATE_C6A53FA_RUN_48074648354_SECRET_SCAN_AND_PRODUCT_CI_SUCCESS; GITGUARDIAN_FAILURE_FINDING_33046154; NORMAL_MERGE_BLOCKED_PENDING_OFFICIAL_REVIEW_AND_REFRESHED_CHECK",
+    "CLEAN_CHECKOUT_MANIFEST": "PASS_EXACT_CANDIDATE_C6A53FA_269_ASSETS_SHA256_9445741301D33359293CAEF137D5F1E1B1F3484DB272F2CDE37BE8ED8C32F37D; ZERO_MISSING_LOCAL_LINKS; 52_OF_54_LEGACY_ENTRIES_VERIFIED; TWO_HISTORICAL_MISMATCHES_RETAINED",
     "BACKEND_ACCEPTANCE": {
       "clean_checkout_full_suite": "321_PASSED_0_SKIPPED_AFTER_DEDICATED_POSTGRESQL_MIGRATIONS",
       "focused_optional_dspy_contract": "9_PASSED",
@@ -58,19 +58,19 @@
       "browser_and_mcp": "4_PASSED",
       "exact_validated_candidate_ci": "SUCCESS_RUN_48020638131",
       "route_provenance_and_same_city_geometry_regressions": "PASSED_IN_FULL_SUITE",
-      "latest_remote_candidate_ci": "SUCCESS_RUN_48072364731_ON_E817; GITGUARDIAN_FAILURE; THIS_IS_PR_CANDIDATE_CI_NOT_MAIN_CI"
+      "latest_remote_candidate_ci": "SUCCESS_RUN_48074648354_ON_C6A53FA_SECRET_SCAN_AND_PRODUCT_CI; GITGUARDIAN_FAILURE; PR_CANDIDATE_NOT_MAIN_CI"
     },
-    "FRONTEND_ACCEPTANCE": "CLEAN_8B_IMPLEMENTATION_CHECKOUT_321_BACKEND_0_SKIPPED_76_FRONTEND_LINT_BUILD_CHROMIUM_RESTART_PERSISTENCE_PASSED; EXACT_PR_HEAD_E817_FULL_CI_SUCCESS_RUN_48072364731",
+    "FRONTEND_ACCEPTANCE": "CLEAN_8B_IMPLEMENTATION_CHECKOUT_321_BACKEND_0_SKIPPED_76_FRONTEND_LINT_BUILD_CHROMIUM_RESTART_PERSISTENCE_PASSED; EXACT_C6A53FA_PR_CANDIDATE_PRODUCT_CI_SUCCESS_RUN_48074648354; GITGUARDIAN_FAILURE",
     "POSTGRESQL_ACCEPTANCE": "DEDICATED_DB_MIGRATIONS_AND_FULL_BACKEND_321_PASSED; PRODUCT_DATABASE_NOT_USED",
     "CHROMIUM_ACCEPTANCE": "CLEAN_CHECKOUT_REAL_PRODUCT_JOURNEY_PASSED; CI_PASSED; API_RESTART_PERSISTENCE_CONFIRMED",
-    "CONTAINER_SECURITY": "RUN_48072364731_ON_E817_SECRET_SCAN_CORE_CI_AND_BOTH_CONTAINER_SCANS_SUCCESS; V2_RELEASE_SOURCE_BUILD_AND_REGISTRY_PUSH_PENDING",
+    "CONTAINER_SECURITY": "RUN_48074648354_ON_C6A53FA_SECRET_SCAN_AND_PRODUCT_CONTAINER_CI_SUCCESS; GITGUARDIAN_FAILURE; V2_RELEASE_SOURCE_BUILD_AND_REGISTRY_PUSH_PENDING",
     "PR_13_MERGE": "NOT_MERGED_GITGUARDIAN_FAILURE; SINGLE_FINDING_REVIEW_AND_REFRESHED_EXACT_HEAD_CHECK_REQUIRED",
     "FINAL_MAIN_SHA": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "EXACT_MAIN_CI": "NOT_RUN_PR_NOT_MERGED",
-    "DOCKER_REGISTRY_PUBLICATION": "NOT_PUBLISHED_DOCKER_CLI_UNAUTHENTICATED; PUSH_PERMISSION_NOT_VERIFIED",
+    "DOCKER_REGISTRY_PUBLICATION": "NOT_PUBLISHED_DOCKER_CREDENTIAL_HELPER_STORES_USERNAME_MINGLAI; CREDENTIAL_VALIDITY_AND_NAMESPACE_WRITE_UNVERIFIED",
     "REGISTRY_PULL_DEPLOYMENT": "NOT_RUN_NO_REGISTRY_CANDIDATE_DIGEST",
-    "TEXTBOOK_PDF_PUBLICATION": "LOCAL_PDF_BUILT_AND_ALL_27_A4_PAGES_VISUALLY_REVIEWED; SHA256_0EAC78103B03D9AB527E8B269550539DDF7DCD3095D38B39ED9CE65F4B90D49D",
-    "RESEARCH_ZIP_PUBLICATION": "LOCAL_TRACKED_TREE_ARCHIVE_BUILT_AND_VERIFIED; NO_PUBLIC_RELEASE",
+    "TEXTBOOK_PDF_PUBLICATION": "CANDIDATE_C6A53FA_PREFLIGHT_27_PAGE_A4_ALL_20_DIAGRAMS_RENDERED; SHA256_8028D4A7F041141E39FA313FD2CA17A8AB9EE8417BFEC3E98238BA640DEE0365; FINAL_RELEASE_SOURCE_REBUILD_AND_PUBLICATION_PENDING",
+    "RESEARCH_ZIP_PUBLICATION": "CANDIDATE_C6A53FA_ARCHIVE_643_FILES_269_MANIFEST_ASSETS_HASH_MATCH_CRC_PASS; SHA256_B77363C938C6818E81100CA742D65E562AD5F2FA6C3BAC79BA68E3D13E169E65; FINAL_RELEASE_SOURCE_REBUILD_AND_PUBLICATION_PENDING",
     "RELEASE_ASSET_DOWNLOAD_VERIFICATION": "NOT_RUN_NO_RELEASE_ASSETS",
     "FINAL_RELEASE": "V2.0.0_APPROVED_NOT_PUBLISHED_PENDING_GATES",
     "LOCAL_DOCKER_COMPOSE_ACCEPTANCE": "PASS_FIXTURE_MODE_LOOPBACK_HEALTH_BROWSER_FLOW_AND_POST_RESTART_PERSISTENCE"
@@ -105,11 +105,11 @@
     "APPROVED_STABLE_PRODUCT_SCOPE": "APPROVED_PENDING_PUBLICATION"
   },
   "notes": [
-    "Candidate validation snapshot: PR head e8178778eab5f3d6d03ab341d748f800f2524d48, GitHub Actions run 48072364731. Secret scan and full product CI passed; GitGuardian failed on finding 33046154. This is not main CI. The final report synchronization commit that records this snapshot needs its own exact-head CI.",
+    "Exact candidate snapshot before this report refresh: PR head c6a53fa986a1024a309e288c1d7217ad1d0e64f4, GitHub Actions run 48074648354. Secret scan and product CI passed; GitGuardian failed on finding 33046154. This is PR-candidate CI, not main CI. The report-refresh commit requires its own exact-head checks.",
     "The owner explicitly approved stable product version v2.0.0 and moved native Agent Lightning optimization, GPU LLM weight training, and independent blind review to follow-up research. The original full research scope remains PARTIAL_GO.",
-    "The expanded 269-asset manifest includes the 27 newly covered historical result/protocol files; its exact-e817 clean-checkout check passed. Two historical SHA mismatches remain visible and unmodified.",
+    "The expanded 269-asset manifest SHA-256 is 9445741301d33359293caef137d5f1e1b1f3484db272f2cde37be8ed8c32f37d; a clean clone at exact candidate c6a53fa986a1024a309e288c1d7217ad1d0e64f4 passed --check. The two historical SHA mismatches remain visible and unchanged.",
     "The GitGuardian test-fixture context is not sufficient by itself to prove the historical value invalid. No incident disposition, security bypass, or history rewrite has occurred.",
-    "Docker Hub CLI is unauthenticated. AWS read-only identity exists; the Cost Explorer API was not called because each request costs USD 0.01. No Bedrock inference or cloud resource was created.",
+    "Docker Credential Helper stores a Docker Hub credential for username minglai and the desktop-linux engine is reachable; active credential validity and Namespace write permission remain unverified. No v2.0.0 image or registry digest exists.",
     "DeepSeek cost remains an estimate from token usage, not a provider invoice. The cumulative 555 API requests are not 555 independent evaluated tasks."
   ],
   "implementation_validation_snapshot": {
@@ -123,7 +123,7 @@
     "latest_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "pr_state": "OPEN",
     "merge_state": "UNSTABLE_GITGUARDIAN_FAILURE",
-    "snapshot_type": "EXACT_REMOTE_PR_CANDIDATE_SNAPSHOT_CA31; LOCAL_CHANGES_AFTER_SNAPSHOT_PENDING_CI"
+    "snapshot_type": "HISTORICAL_EXACT_REMOTE_PR_CANDIDATE_CA31; SUPERSEDED_BY_C6A53FA_CANDIDATE_PUBLICATION_SNAPSHOT"
   },
   "owner_release_scope_authorization": {
     "stable_product_version": "v2.0.0",
@@ -133,5 +133,15 @@
     "independent_human_blind_review": "FOLLOW_UP_RESEARCH_NOT_A_PRODUCT_RELEASE_GATE",
     "aws_final_billing": "SEPARATE_ACCOUNTING_TASK_NOT_A_PRODUCT_RELEASE_GATE",
     "original_full_research_scope": "PARTIAL_GO_RETAINED"
+  },
+  "candidate_publication_snapshot": {
+    "as_of_client_date": "2026-12-09",
+    "head_sha": "c6a53fa986a1024a309e288c1d7217ad1d0e64f4",
+    "github_actions_run_id": "48074648354",
+    "github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48074648354",
+    "secret_scan": "SUCCESS",
+    "backend_frontend_postgresql_chromium_container_scan": "SUCCESS",
+    "gitguardian": "FAILURE_FINDING_33046154",
+    "snapshot_type": "EXACT_REMOTE_PR_CANDIDATE_NOT_MAIN; REPORT_REFRESH_COMMIT_REQUIRES_ITS_OWN_EXACT_HEAD_CI"
   }
 }

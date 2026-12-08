@@ -12,10 +12,10 @@ Only the following external actions remain. Code, reports, local tests, and loca
 
 ## 2. Authenticate the authorized Docker Hub account
 
-- **Why:** Docker CLI is not logged in; push permission for `minglai` is unverified.
+- **Why:** Docker Credential Helper stores username `minglai`, but active credential validity and Namespace write permission are unverified.
 - **Prepared evidence:** Existing public v1.0.0 manifests are readable. The candidate backend and frontend were built locally from validated source `8b657a8ad8488fd61e427bc10c89c94ade448ed1`; the isolated fixture-mode Compose health check, Chromium journey, API restart/persistence check, and candidate CI image scans passed. No image was pushed and no registry digest exists.
-- **Action:** In a user-controlled PowerShell, run `docker login --username minglai` and complete the registry's normal authentication. Do not send credentials in chat.
-- **Unblocks when:** `docker info` reports the authenticated account and repository push permission is confirmed.
+- **Action:** After the normal security merge and exact-main acceptance, attempt the authorized v2.0.0 push using the stored credential. If Docker reports an authentication error, complete `docker login --username minglai` in a user-controlled PowerShell. Do not send credentials in chat.
+- **Unblocks when:** The Docker Hub accepts the authorized push to `minglai/voyagemind-backend` and `minglai/voyagemind-frontend`, confirming namespace write permission.
 - **Impact:** Required for the approved `v2.0.0` image push, pull-by-digest, and public Compose smoke after main and security gates pass. Local candidate build and runtime evidence are already prepared.
 
 ## 3. Close AWS historical billing separately

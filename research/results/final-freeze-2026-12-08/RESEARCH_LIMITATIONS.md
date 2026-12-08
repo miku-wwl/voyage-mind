@@ -22,8 +22,8 @@
 ## Security and release limits
 
 - GitGuardian finding 33046154 is still failed on the historical PR commit. Source context supports a redaction-test fixture, but detector, credential provenance, validity, current occurrence, and potential account origin remain unverified. The account dashboard has not yet been authenticated; the finding is not marked ignored, resolved, or false positive.
-- PR #13 is not merged. Current local version and expanded-manifest changes still require exact-head CI. Until the finding is reviewed and all required checks pass, there is no final main SHA, final-main CI run, release tag, or new public container digest.
-- Docker Hub CLI is not authenticated. Push permission is unverified; no candidate image was pushed or pulled by digest.
+- PR #13 is not merged. Exact candidate `c6a53fa986a1024a309e288c1d7217ad1d0e64f4` passed Secret scan and product CI in run 48074648354, but GitGuardian failed on finding 33046154. The report-refresh commit requires its own exact-head CI. Until the finding is reviewed and all required checks pass, there is no final main SHA, final-main CI run, release tag, or new public container digest.
+- Docker Credential Helper stores a Docker Hub credential for username `minglai`; active credential validity and Namespace write permission are unverified. No v2.0.0 image was pushed or pulled by digest.
 - The historical AWS estimate includes USD 0.011583 unknown usage. The final provider invoice has not been checked; no new Bedrock inference was performed. AWS read-only identity is available, but the Cost Explorer API was not called because each request costs USD 0.01; a free account-console review remains pending.
 - Historical SHA256 records for `research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json` and `research/results/v1.1.0/README.md` do not match current bytes and were not found in local path history. The mismatches remain visible in the unified manifest; no replacement historical hash is inferred.
 

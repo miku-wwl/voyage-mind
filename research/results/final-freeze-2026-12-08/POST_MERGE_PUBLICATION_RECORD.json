@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "record_type": "FINAL_CANDIDATE_PUBLICATION_GATE_SNAPSHOT_NOT_POST_MERGE",
-  "as_of_client_date": "2026-12-08",
+  "as_of_client_date": "2026-12-09",
   "repository": "https://github.com/miku-wwl/voyage-mind",
   "main_sha_at_campaign_start": "77bc958b34ab2f7d46343c7923b7137c2292b783",
   "pull_request": {
@@ -11,15 +11,15 @@
     "base_branch": "main",
     "head_branch": "research/final-critical-path",
     "head_sha_at_campaign_start": "ca31d6356e94a4f0ea95f9451540437446ac79e8",
-    "latest_remote_head_observed": "e8178778eab5f3d6d03ab341d748f800f2524d48",
+    "latest_remote_head_observed": "c6a53fa986a1024a309e288c1d7217ad1d0e64f4",
     "merge_status_at_campaign_start": "UNSTABLE_GITGUARDIAN_FAILURE",
     "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
-    "latest_checked_head_sha": "e8178778eab5f3d6d03ab341d748f800f2524d48",
-    "merge_status": "UNSTABLE_GITGUARDIAN_FAILURE; REPORT_SYNC_COMMIT_REQUIRES_EXACT_HEAD_CI"
+    "latest_checked_head_sha": "c6a53fa986a1024a309e288c1d7217ad1d0e64f4",
+    "merge_status": "UNSTABLE_GITGUARDIAN_FAILURE; RUN_48074648354_SECRET_SCAN_AND_PRODUCT_CI_SUCCESS; REPORT_REFRESH_COMMIT_REQUIRES_EXACT_HEAD_CI"
   },
   "merge": {
     "status": "NOT_MERGED",
-    "reason": "Candidate snapshot e8178778eab5f3d6d03ab341d748f800f2524d48 passed Secret scan and product CI in run 48072364731; GitGuardian finding 33046154 remains unresolved in the account. No bypass or history rewrite was used.",
+    "reason": "Exact candidate snapshot c6a53fa986a1024a309e288c1d7217ad1d0e64f4 passed Secret scan and product CI in run 48074648354; GitGuardian finding 33046154 remains unresolved in the account. No bypass or history rewrite was used.",
     "final_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "exact_final_main_ci": "NOT_RUN_BECAUSE_PR_IS_NOT_MERGED"
   },
@@ -43,7 +43,7 @@
     "external_release_gates": [
       "GitGuardian finding review and refreshed passing check",
       "Normal PR merge and exact main CI",
-      "Docker Hub account login and candidate push permission",
+      "Validate Docker Hub stored credential and Namespace write permission",
       "Release Docker builds, remote digest verification, and pull-by-digest deployment",
       "Final textbook and evidence ZIP publication with public download hash verification"
     ],
@@ -55,13 +55,13 @@
   },
   "main_sha_at_final_check": "77bc958b34ab2f7d46343c7923b7137c2292b783",
   "checks_observed_on_validated_candidate_sha": {
-    "head_sha": "e8178778eab5f3d6d03ab341d748f800f2524d48",
-    "github_actions_run_id": "48072364731",
-    "run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48072364731",
+    "head_sha": "c6a53fa986a1024a309e288c1d7217ad1d0e64f4",
+    "github_actions_run_id": "48074648354",
+    "run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48074648354",
     "secret_scan": "SUCCESS",
     "backend_frontend_postgresql_chromium_container_scan": "SUCCESS",
     "gitguardian": "FAILURE",
-    "note": "This is exact PR-candidate CI, not main CI. The report-sync commit that records this snapshot requires its own exact-head CI."
+    "note": "Exact PR-candidate snapshot, not main CI. This report-refresh commit needs its own exact-head CI."
   },
   "checks_observed_on_prior_pr_head": {
     "github_actions_run_id": "47986675936",
@@ -71,5 +71,5 @@
     "gitguardian": "FAILURE",
     "note": "This is the previously observed head; the final report commit requires fresh PR checks."
   },
-  "candidate_source_branch": "PR_13_OPEN; CANDIDATE_E817_CI_SUCCESS_EXCEPT_GITGUARDIAN; REPORT_SYNC_COMMIT_REQUIRES_EXACT_HEAD_CI"
+  "candidate_source_branch": "PR_13_OPEN; CANDIDATE_C6A53FA_CI_SUCCESS_EXCEPT_GITGUARDIAN; REPORT_REFRESH_COMMIT_REQUIRES_EXACT_HEAD_CI"
 }

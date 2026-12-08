@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of_client_date": "2026-12-08",
+  "as_of_client_date": "2026-12-09",
   "baseline_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
   "candidate_branch": "research/final-critical-path",
   "implementation": {
@@ -34,16 +34,16 @@
     "INDEPENDENT_BLIND_REVIEW": "Not executed; requires an independent reviewer and a fresh sealed dataset/key."
   },
   "engineering_acceptance": {
-    "manifest": "269-asset Git-index catalog covers all research results, protocols, scripts, manual files, legacy references, and the generator; all 27 omitted paths included; exact-e817 clean-checkout check passed; 2 historical SHA mismatches retained.",
+    "manifest": "269-asset Git-index catalog covers all research results, protocols, scripts, manual files, legacy references, and generator; all 27 omitted paths included; exact-c6a53fa clean-checkout --check passed with SHA-256 9445741301d33359293caef137d5f1e1b1f3484db272f2cde37be8ed8c32f37d; 2 historical SHA mismatches retained.",
     "historical_hashes": "Two SHA256 records remain unresolved and explicit; no current hash was used as a substitute.",
-    "backend_local": "321 passed, 0 skipped in the clean implementation checkout; focused optional paths ran separately. Current version/report/manifest changes still need exact-head CI.",
-    "exact_candidate_github_ci": "Run 48072364731 passed Secret scan and core CI on e8178778eab5f3d6d03ab341d748f800f2524d48; GitGuardian failed. This is PR candidate CI, not main CI. The report-sync commit requires a new exact-head run.",
+    "backend_local": "321 passed, 0 skipped in the clean implementation checkout; focused optional paths ran separately. Exact candidate run 48074648354 passed Secret scan and product CI; GitGuardian failed on finding 33046154. This is not main CI.",
+    "exact_candidate_github_ci": "Run 48074648354 passed Secret scan and core CI on exact PR candidate c6a53fa986a1024a309e288c1d7217ad1d0e64f4; GitGuardian failed on finding 33046154. This is PR-candidate CI, not main CI. The report-refresh commit needs its own exact-head run.",
     "gitguardian": "Finding 33046154 remains unresolved; redaction-test source context does not establish credential validity or provenance; no disposition made.",
     "merge": "PR #13 remains open; normal merge is blocked by the failed GitGuardian finding.",
-    "container_distribution": "No v2.0.0 image push or registry digest; Docker CLI is unauthenticated.",
+    "container_distribution": "No v2.0.0 image push or registry digest. Docker Credential Helper stores username minglai; credential validity and Namespace write permission are unverified.",
     "github_release": "Stable v2.0.0 product scope approved; no tag or release assets created yet.",
-    "textbook_pdf": "27-page A4 PDF with 20 diagrams was locally rendered and reviewed from the prior candidate; rebuild from final release source pending.",
-    "research_archive": "Prior candidate ZIP integrity passed; rebuild final archive from the expanded 269-asset manifest and final release source pending."
+    "textbook_pdf": "Preflight built from exact candidate c6a53fa986a1024a309e288c1d7217ad1d0e64f4: 27-page A4 PDF, all 20 diagrams loaded, all pages rendered and contact sheets visually reviewed; SHA-256 8028d4a7f041141e39fa313fd2ca17a8ab9ee8417bfec3e98238ba640dee0365. Rebuild from exact release source before publication.",
+    "research_archive": "Preflight git archive from exact candidate c6a53fa986a1024a309e288c1d7217ad1d0e64f4: 643 files, all 269 manifest paths present and hash-matching, ZIP CRC passed; SHA-256 b77363c938c6818e81100ca742d65e562ad5f2fa6c3bac79ba68e3d13e169e65. Rebuild from exact release source and add final publication record before publication."
   },
   "completion_levels": {
     "PRODUCT_ENGINEERING_COMPLETION": "PARTIAL_GO",
