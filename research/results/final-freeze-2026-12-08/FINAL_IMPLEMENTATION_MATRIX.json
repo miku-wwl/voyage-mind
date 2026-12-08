@@ -34,12 +34,12 @@
     "INDEPENDENT_BLIND_REVIEW": "Not executed; requires an independent reviewer and a fresh sealed dataset/key."
   },
   "engineering_acceptance": {
-    "manifest": "269-asset Git-index tracked catalog now covers all research results, protocols, scripts, manual files, legacy references, and the generator; 27 omitted paths added, focused tests passed, clean-checkout verification pending.",
+    "manifest": "269-asset Git-index catalog covers all research results, protocols, scripts, manual files, legacy references, and the generator; all 27 omitted paths included; exact-e817 clean-checkout check passed; 2 historical SHA mismatches retained.",
     "historical_hashes": "Two SHA256 records remain unresolved and explicit; no current hash was used as a substitute.",
     "backend_local": "321 passed, 0 skipped in the clean implementation checkout; focused optional paths ran separately. Current version/report/manifest changes still need exact-head CI.",
-    "exact_candidate_github_ci": "Run 48029095499 passed Secret scan and core CI on ca31d6356e94a4f0ea95f9451540437446ac79e8; GitGuardian failed. The later local closure changes need a new run.",
-    "gitguardian": "Finding 33046154 remains unresolved; test-redaction context is not enough to establish credential validity or provenance; no disposition made.",
-    "merge": "PR #13 remains open; main has not changed.",
+    "exact_candidate_github_ci": "Run 48072364731 passed Secret scan and core CI on e8178778eab5f3d6d03ab341d748f800f2524d48; GitGuardian failed. This is PR candidate CI, not main CI. The report-sync commit requires a new exact-head run.",
+    "gitguardian": "Finding 33046154 remains unresolved; redaction-test source context does not establish credential validity or provenance; no disposition made.",
+    "merge": "PR #13 remains open; normal merge is blocked by the failed GitGuardian finding.",
     "container_distribution": "No v2.0.0 image push or registry digest; Docker CLI is unauthenticated.",
     "github_release": "Stable v2.0.0 product scope approved; no tag or release assets created yet.",
     "textbook_pdf": "27-page A4 PDF with 20 diagrams was locally rendered and reviewed from the prior candidate; rebuild from final release source pending.",
