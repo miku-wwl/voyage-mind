@@ -7,7 +7,11 @@ import pytest
 
 from scripts import build_research_evidence_manifest as manifest
 
-SCOPES = ("manual", "research/results/v1.1.0")
+SCOPES = (
+    "manual",
+    "research/results/v1.1.0",
+    "research/results/final-freeze-2026-12-08",
+)
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -29,6 +33,10 @@ def _initialized_repo(tmp_path: Path) -> Path:
     (repo / "manual/chapters/01.md").write_bytes(b"chapter one\n")
     (repo / "research/results/v1.1.0").mkdir(parents=True)
     (repo / "research/results/v1.1.0/experiment.csv").write_bytes(b"case,result\n1,pass\n")
+    (repo / "research/results/final-freeze-2026-12-08").mkdir(parents=True)
+    (repo / "research/results/final-freeze-2026-12-08/FINAL.md").write_bytes(
+        b"final freeze evidence\n"
+    )
     _git(repo, "add", "manual", "research")
     _git(repo, "commit", "--quiet", "-m", "manifest baseline")
     return repo
@@ -38,14 +46,20 @@ def _paths(repo: Path) -> list[Path]:
     return manifest._tracked_asset_paths(repo, SCOPES)
 
 
+def _manifest_bytes(repo: Path) -> bytes:
+    return manifest._render({"assets": manifest._asset_entries(_paths(repo), repo)})
+
+
 def test_manifest_uses_git_tracked_release_files_and_ignores_caches_and_untracked_files(
     tmp_path: Path,
 ) -> None:
     repo = _initialized_repo(tmp_path)
     original = {path.relative_to(repo).as_posix() for path in _paths(repo)}
+    original_manifest = _manifest_bytes(repo)
     assert original == {
         "manual/chapters/01.md",
         "research/results/v1.1.0/experiment.csv",
+        "research/results/final-freeze-2026-12-08/FINAL.md",
     }
 
     cache = repo / "manual/__pycache__/build_diagrams.cpython-313.pyc"
@@ -56,10 +70,12 @@ def test_manifest_uses_git_tracked_release_files_and_ignores_caches_and_untracke
         '{"candidate": "not staged"}\n', encoding="utf-8"
     )
     assert {path.relative_to(repo).as_posix() for path in _paths(repo)} == original
+    assert _manifest_bytes(repo) == original_manifest
 
     _git(repo, "add", "manual/__pycache__/build_diagrams.cpython-313.pyc")
     _git(repo, "add", "research/results/v1.1.0/untracked.tmp")
     assert {path.relative_to(repo).as_posix() for path in _paths(repo)} == original
+    assert _manifest_bytes(repo) == original_manifest
 
 
 def test_manifest_detects_real_research_file_changes_and_retains_git_blob_relation(
@@ -80,6 +96,21 @@ def test_manifest_detects_real_research_file_changes_and_retains_git_blob_relati
     assert after_entry["worktree_relation"] == "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
 
 
+def test_manifest_can_identify_the_exact_git_blob_for_a_tracked_asset(tmp_path: Path) -> None:
+    repo = _initialized_repo(tmp_path)
+    relative = "manual/chapters/01.md"
+    expected = subprocess.run(
+        ["git", "rev-parse", f"HEAD:{relative}"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout.strip()
+
+    assert manifest._git_blob_oid(f"HEAD:{relative}", repo) == expected
+
+
 def test_manifest_fails_when_a_tracked_research_file_is_missing_from_checkout(
     tmp_path: Path,
 ) -> None:
@@ -98,7 +129,13 @@ def test_manifest_paths_exist_and_remain_inside_declared_release_scope(tmp_path:
     for path in paths:
         relative = path.relative_to(repo).as_posix()
         assert path.is_file()
-        assert relative.startswith(("manual/", "research/results/v1.1.0/"))
+        assert relative.startswith(
+            (
+                "manual/",
+                "research/results/v1.1.0/",
+                "research/results/final-freeze-2026-12-08/",
+            )
+        )
 
 
 def test_manifest_classifies_windows_crlf_against_the_exact_git_blob() -> None:

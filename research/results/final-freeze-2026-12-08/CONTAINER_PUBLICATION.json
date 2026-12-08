@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "as_of_client_date": "2026-12-08",
+  "registry": "Docker Hub",
+  "namespace": "minglai",
+  "docker_cli_engine": "RUNNING",
+  "docker_cli_authenticated": false,
+  "push_permission": "NOT_VERIFIED",
+  "existing_v1_0_0_backend_manifest_readable": true,
+  "existing_v1_0_0_frontend_manifest_readable": true,
+  "candidate_source_branch": "research/final-critical-path",
+  "candidate_image_build": "DEFERRED_UNTIL_NORMAL_MERGE_AND_SECURITY_GATES_PASS",
+  "candidate_images": [],
+  "candidate_digest": null,
+  "push_attempted": false,
+  "published": false,
+  "pull_by_digest": "NOT_RUN_NO_CANDIDATE_DIGEST",
+  "compose_deployment": "NOT_RUN_NO_CANDIDATE_DIGEST",
+  "runtime_health_and_browser_smoke": "NOT_RUN_FOR_UNPUBLISHED_CANDIDATE",
+  "published_compose_file": "compose.release.yml pins existing v1.0.0 backend/frontend OCI manifests only",
+  "prior_local_candidate_build_evidence": {
+    "source_sha": "171208bb70b0943ab5b25ad2304579e013cfb6c9",
+    "result_path": "research/results/v1.1.0/closure-2026-12-08/CONTAINER_PUBLICATION.json",
+    "interpretation": "Prior candidate build/scan evidence is not a scan of this final report/source head."
+  },
+  "decision": "NO_REGISTRY_CHANGE; owner login and push permission are required after security and main gates pass",
+  "authorization_boundaries": {
+    "registry_visibility_changed": false,
+    "other_registry_used": false,
+    "persistent_cloud_resource_created": false,
+    "credential_printed_or_exported": false
+  }
+}

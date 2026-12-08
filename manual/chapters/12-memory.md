@@ -22,6 +22,6 @@
 
 ## 证据、失败与适用范围
 
-此前 Gate E 的真实 Memory/Multi-Agent 研究已用尽预注册案例，并在多智能体 Supervisor 分支部分停止；结果不支持完整对照。记忆可以延续明确偏好，但用户纠正、冲突、删除和过期规则必须优先。它适合重复任务，不适合储存未经确认的敏感推断或把沉默当同意。
+此前 Gate E 的真实 Memory/Multi-Agent 研究已用尽预注册案例，并在多智能体 Supervisor 分支部分停止；结果不支持完整对照。V10 的无提示线索任务保留了一个重要反例：结构化记忆、Hybrid 相关检索和 Hybrid 结构化压缩成功；词法与 Embedding 单独检索未找回相关记忆；Hybrid Full History 虽找回记忆却生成了失败答案。检索是否找到内容与任务是否因此变好必须分别计分。记忆可以延续明确偏好，但用户纠正、冲突、删除和过期规则必须优先。它适合重复任务，不适合储存未经确认的敏感推断或把沉默当同意。
 
 **参考**：[Generative Agents](https://arxiv.org/abs/2304.03442)、[LangGraph memory](https://docs.langchain.com/oss/python/langgraph/add-memory)。

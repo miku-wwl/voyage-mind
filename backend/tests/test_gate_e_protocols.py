@@ -171,10 +171,11 @@ def test_accounted_business_failure_keeps_independent_arms_eligible() -> None:
 
 
 def test_exception_evidence_scrubs_secret_values_and_keeps_trace_hash() -> None:
-    evidence = _exception_evidence(RuntimeError("authorization: Bearer example-test-bearer-token-not-real"))
+    bearer_test_marker = "synthetic-test-bearer-placeholder"
+    evidence = _exception_evidence(RuntimeError("authorization: " + "Bearer " + bearer_test_marker))
 
     assert evidence["secret_scrubbed"] is True
-    assert "abcdefghijklmnop" not in evidence["message"]
+    assert bearer_test_marker not in evidence["message"]
     assert "[REDACTED]" in evidence["message"]
     assert len(evidence["traceback_sha256"]) == 64
 

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "as_of_client_date": "2026-12-08",
+  "deepseek": {
+    "access_mode": "OFFICIAL_API_ONLY",
+    "workbench_accessed": false,
+    "account_console_accessed": false,
+    "historical_pre_final_pilot": {
+      "model_calls": 549,
+      "input_tokens": 712988,
+      "output_tokens": 84185,
+      "estimated_cost_usd": "0.315170"
+    },
+    "final_live_prospective_pilot": {
+      "study_id": "final-freeze-2026-12-08 bounded prospective live pilot",
+      "model_calls": 6,
+      "input_tokens": 8122,
+      "output_tokens": 1106,
+      "estimated_cost_usd": "0.003766",
+      "batch_cap_usd": "0.020000",
+      "phase_cap_usd": "0.120000",
+      "per_run_cap_usd": "0.006000",
+      "attempt_status": "ESTIMATED",
+      "ledger_settlement": "SETTLED",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "mean_latency_ms": 1776.5
+    },
+    "cumulative_after_final_pilot": {
+      "model_calls": 555,
+      "input_tokens": 721110,
+      "output_tokens": 85291,
+      "estimated_cost_usd": "0.318936",
+      "authorized_estimate_ceiling_usd": "1.000000",
+      "remaining_estimated_headroom_usd": "0.681064",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "usage_chain_valid": true,
+      "usage_event_count": 685
+    },
+    "gate_e_cumulative_estimate_after_final_pilot_usd": "0.093828",
+    "gate_e_phase_ceiling_usd": "0.120000",
+    "gate_e_phase_remaining_usd": "0.026172",
+    "balance_preflight": {
+      "read_only_api_check": "HTTP_200_AVAILABLE",
+      "two_times_batch_cap_minimum_usd": "0.040000",
+      "cushion_satisfied": true,
+      "exact_account_balance_saved_or_disclosed": false,
+      "top_up_or_billing_setting_changed": false
+    },
+    "provider_transaction_invoice": "NOT_AVAILABLE_FROM_RECORDED_TOKEN_USAGE"
+  },
+  "aws": {
+    "authorized_incremental_ceiling_usd": "5.000000",
+    "operational_cap_usd": "4.000000",
+    "protected_reserve_usd": "1.000000",
+    "historical_conservative_estimate_usd": "0.051583",
+    "historical_unknown_usage_usd": "0.011583",
+    "final_billing_status": "PENDING_ACCOUNT_OWNER_REVIEW",
+    "new_bedrock_inference_calls": 0,
+    "reserve_touched": false,
+    "persistent_cloud_resources_created": false
+  },
+  "other_costs": {
+    "paid_travel_api_calls": 0,
+    "bookings": 0,
+    "payments": 0,
+    "training_model_calls": 0,
+    "llm_weight_updates": 0,
+    "gpu_or_cloud_training": false,
+    "cpu_policy_learning_model_cost_usd": "0.000000"
+  },
+  "accounting_notes": [
+    "DeepSeek values are estimated from returned provider token usage and the recorded rate card, not confirmed billing transactions.",
+    "The cumulative call count is an API request count, not an independent-task count.",
+    "The campaign's one final live study added six requests and did not exceed the existing USD 1.00 cumulative estimate ceiling.",
+    "The AWS unknown amount remains reserved for conservative reporting until the final account bill is reviewed."
+  ],
+  "source_evidence": [
+    "research/results/final-freeze-2026-12-08/LIVE_PROSPECTIVE_RESULTS_V1_FINAL.json",
+    "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER_CURRENT.json",
+    "research/results/v1.1.0/closure-2026-12-08/COST_RECONCILIATION.json"
+  ]
+}

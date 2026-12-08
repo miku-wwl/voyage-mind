@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "as_of_client_date": "2026-12-08",
+  "baseline_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
+  "candidate_branch": "research/final-critical-path",
+  "implementation": {
+    "CORE_AGENT_RUNTIME": "Implemented with persisted LangGraph state, budget guards, tool routing, validation, and run evidence.",
+    "TOOL_CALLING": "Provider adapter supports fixture and bounded live API tool-call paths; live request evidence is retained.",
+    "HYBRID_PLANNING": "LLM candidates feed deterministic OR-Tools planning and independent constraint validation.",
+    "REACT": "Implemented as a bounded strategy with explicit observations and tool limits.",
+    "PLAN_AND_EXECUTE": "Implemented as a bounded strategy with explicit plan and execution stages.",
+    "REFLECTION_RUNTIME": "Implemented with validator feedback, bounded rounds, and retained candidate history.",
+    "MEMORY_RUNTIME": "Typed persistent memory and retrieval previews exist; ordinary planning does not automatically inject the preview.",
+    "MULTI_AGENT_RUNTIME": "Sequential, Supervisor, and Parallel specialist patterns use typed contracts and shared budgets.",
+    "DSPY_PROVIDER_AND_OPTIMIZER": "Metered DSPy/GEPA adapter and corrected-label pilot are implemented; the final candidate prompt did not change.",
+    "POLICY_LEARNING_RUNTIME": "CPU LinUCB and experience-guided synthetic policy runners are implemented; neither is promoted online.",
+    "AGENT_LIGHTNING_ADAPTER": "Native local controller rollout integration is implemented and observed once; training is not enabled.",
+    "INDEPENDENT_EVALUATOR": "Saved result validators score task success, hard constraints, infeasibility, and evidence boundaries.",
+    "REAL_ROUTE_INTEGRATION": "Fresh eligible route matrices can inform OR-Tools; selected route geometry is source/path checked.",
+    "REAL_WEATHER_INTEGRATION": "Fresh city-day forecasts can inform bounded re-planning and are stored with source/freshness.",
+    "PERSISTENCE_AND_UI": "PostgreSQL persistence, React UI, evaluation and research views, and fixture-default workflows are in the candidate."
+  },
+  "research_acceptance": {
+    "GATE_E_V9_V11": "Completed bounded six-task live comparison; Direct 4/6; Sequential/Supervisor/Parallel 6/6; zero hard violations in each arm.",
+    "V10_NO_CUE_MEMORY": "One-task counterexample retained; recall and task success are separately reported.",
+    "REFLECTION_NATURAL_ERROR": "Completed; 8 first-pass successes, zero natural errors; repair rate not estimable.",
+    "DSPY_GEPA": "Completed bounded pilot; b1 labels not used for efficacy; corrected b2 validation 0.9201 to 0.9201, prompt unchanged.",
+    "CPU_LINUCB_V3": "Completed synthetic CPU study; 180 updates and descriptive gain in 80 held-seed tasks, with higher modeled resource use.",
+    "EXPERIENCE_GUIDED": "Completed separate synthetic CPU study; lower reward than no-experience and frozen-LinUCB comparisons.",
+    "AGENT_LIGHTNING": "One live local-controller rollout completed; no optimizer or model-weight update.",
+    "LIVE_ROUTE_AND_WEATHER": "One bounded route/solver evidence path and one persisted weather-driven replanning study recorded.",
+    "DETERMINISTIC_PROSPECTIVE": "24/24 generated static/synthetic challenge cases passed with zero model calls.",
+    "LIVE_PROSPECTIVE": "Final six-task study completed; Direct and Hybrid 6/6, zero hard violations, three infeasible tasks correctly identified.",
+    "INDEPENDENT_BLIND_REVIEW": "Not executed; requires an independent reviewer and a fresh sealed dataset/key."
+  },
+  "engineering_acceptance": {
+    "manifest": "Git-index tracked asset enumeration with cache/temp filtering and historical blob relationships; focused tests passed.",
+    "historical_hashes": "Two SHA256 records remain unresolved and explicit; no current hash was used as a substitute.",
+    "backend_local": "307 passed, 11 skipped; optional DSPy, Agent Lightning, browser/MCP, route, and manifest tests ran separately.",
+    "exact_candidate_github_ci": "Fresh CI required after final report/manifest push.",
+    "gitguardian": "Unresolved account-side finding 33046154; no dashboard disposition made.",
+    "merge": "PR #13 remains open; main has not changed.",
+    "container_distribution": "No candidate image push or digest; Docker CLI is unauthenticated.",
+    "github_release": "No release or release assets created.",
+    "textbook_pdf": "Final candidate PDF build and all-page visual review pending.",
+    "research_archive": "Final candidate ZIP build, safety review, and checksum verification pending."
+  },
+  "completion_levels": {
+    "PRODUCT_ENGINEERING_COMPLETION": "PARTIAL_GO",
+    "BOUNDED_AGENT_RESEARCH_COMPLETION": "GO",
+    "ADVANCED_MODEL_TRAINING": "BLOCKED",
+    "INDEPENDENT_HUMAN_RESEARCH": "NOT_EXECUTED",
+    "RESEARCH_ARCHIVE_PUBLICATION": "PARTIAL_GO",
+    "TEXTBOOK_PUBLICATION": "PARTIAL_GO",
+    "REGISTRY_DISTRIBUTION": "PARTIAL_GO",
+    "ORIGINAL_FULL_V2_RESEARCH_SCOPE": "PARTIAL_GO",
+    "PROJECT_FREEZE": "BLOCKED_EXTERNAL"
+  }
+}

@@ -23,3 +23,9 @@ Agent Lightning 将既有 Agent 的可观察 rollout 转成训练框架可消费
 ## 证据、失败与适用范围
 
 单次 live rollout 的 token 估算为 USD 0.000852（1,845 输入、248 输出），不是交易账单。协议没有执行 optimizer step；没有权重、checkpoint 或语言模型能力发生训练性变化。固定版本 Agent Lightning 1.0.3 在本机暴露的 trainable path 依赖 VERL/GPU，当前无授权 GPU/云训练环境，故 native optimization 被准确记为未执行。CPU LinUCB 是另一类策略统计更新，不能改称 Agent Lightning optimizer。适用于已有训练轨迹与可训练模型的条件未满足时，应只报告 rollout 集成。**参考**：[Agent Lightning 论文](https://arxiv.org/abs/2508.03680)、[Agent Lightning 官方仓库](https://github.com/microsoft/agent-lightning)、[LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)。
+
+截至 2026-12-08 检查的官方训练指南也要求安装 VERL 与 vLLM 的 GPU 栈；官方单机 quick start 以 1×A100 为基线，且注明本地 runner 不支持原生 Windows。当前仓库与授权环境没有相应 GPU/WSL 训练栈、训练模型、优化器步骤或新训练轨迹，因此不启动新的训练环境。具体要求以 [官方安装](https://github.com/microsoft/agent-lightning/blob/main/docs/00-installation.md) 与 [quick start](https://github.com/microsoft/agent-lightning/blob/main/docs/01-quick-start.md) 为准；该依据只说明所检查的官方路径，不声称其他硬件或算法不存在。
+
+## 研究候选的发布流程
+
+项目通过安全与工程门后才把候选分支正常合并至 main；候选研究发布需打 `v2.0.0-rc.1` prerelease 标签，并上传经过哈希、解压、PDF 页图与来源 SHA 复核的报告、教材和研究 ZIP。正式 v2.0.0 还需满足原始高级研究门槛。当前 PR #13 的 GitGuardian finding 33046154 尚未复核，因而没有合并、候选 Release、下载附件或新 Docker 镜像；本地可复现材料不等同于 GitHub 已发布材料。

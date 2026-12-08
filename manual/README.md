@@ -45,3 +45,5 @@
 - 前瞻 V1.1 生成评估为 24/24 确定性求解器正确并通过独立约束证明；不是 live LLM 泛化或人工盲评。公开 held-out split 曾被 fixture/确定性产品回归读取，不能再称为封存或盲测材料。
 - 历史 DeepSeek 导入文件继续按 `CUMULATIVE_USAGE_IMPORT_MANIFEST.json` 的原字节哈希保存。当前累计用量单独保存在 `DEEPSEEK_MODEL_USAGE_LEDGER_CURRENT.json` 并与隔离 PostgreSQL 账本对照，避免改写一次性历史导入来源。
 - 最终源与研究状态、路线天气证据、策略学习、AGL rollout、前瞻评估、账目和外部条件分列记录；`v2.0.0` 不因工程测试通过而自动发布。
+- 冻结候选后的六任务 live prospective 配对评估已完成：Direct 与 Hybrid 均为 6/6、无硬约束违规，并正确识别 3 项不可行；总计 6 次 DeepSeek API 请求、USD 0.003766 token 用量估算。它是小样本、有界试点；Hybrid 不可行结果没有单独 typed unknown-preservation 评分。详细指标和终止门禁见 `research/results/final-freeze-2026-12-08/`。
+- 当前分支的最终接受与发布仍受 PR #13 GitGuardian 历史 finding 阻塞；GitHub Release 与新 Docker Hub 镜像尚未发布。PDF 和研究 ZIP 在完成本地校验后只作为本地交付，不能称为 GitHub 发布附件。

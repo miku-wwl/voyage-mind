@@ -11,6 +11,7 @@ from urllib.parse import unquote
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_ROOT = REPO_ROOT / "research/results/v1.1.0"
+FINAL_FREEZE_ROOT = REPO_ROOT / "research/results/final-freeze-2026-12-08"
 MANUAL_ROOT = REPO_ROOT / "manual"
 LEGACY_SUMS = RESULTS_ROOT / "SHA256SUMS.txt"
 MANIFEST_PATH = REPO_ROOT / "research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json"
@@ -68,6 +69,38 @@ def _git_show(path: str, repo_root: Path = REPO_ROOT) -> bytes | None:
         capture_output=True,
     )
     return result.stdout if result.returncode == 0 else None
+
+
+def _git_blob_oid(revision_path: str, repo_root: Path = REPO_ROOT) -> str | None:
+    result = subprocess.run(
+        ["git", "rev-parse", revision_path],
+        cwd=repo_root,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def _historical_checksum_origin(
+    relative: str, expected_sha256: str, repo_root: Path = REPO_ROOT
+) -> tuple[str | None, str | None, int]:
+    """Locate a recorded historical byte hash without substituting today's hash."""
+    history = subprocess.run(
+        ["git", "rev-list", "--all", "--", relative],
+        cwd=repo_root,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    commits = history.stdout.splitlines() if history.returncode == 0 else []
+    for commit in commits:
+        content = _git_show(f"{commit}:{relative}", repo_root)
+        if content is not None and _sha256(content) == expected_sha256:
+            return commit, _git_blob_oid(f"{commit}:{relative}", repo_root), len(commits)
+    return None, None, len(commits)
 
 
 def _is_allowed_asset_path(relative: str) -> bool:
@@ -141,6 +174,14 @@ def _blob_relation(raw: bytes, git_bytes: bytes) -> str:
 
 def _legacy_entries() -> list[dict[str, str]]:
     entries: list[dict[str, str]] = []
+    baseline_commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout.strip()
     for line_number, line in enumerate(LEGACY_SUMS.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -157,18 +198,41 @@ def _legacy_entries() -> list[dict[str, str]]:
         repo_path = target.relative_to(REPO_ROOT).as_posix()
         git_bytes = _git_show(repo_path)
         git_digest = _sha256(git_bytes) if git_bytes is not None else ""
+        head_blob_oid = _git_blob_oid(f"HEAD:{repo_path}")
+        historical_commit: str | None = None
+        historical_blob_oid: str | None = None
+        searched_commit_count = 0
         if actual == expected:
             status = "EXACT_WORKTREE_MATCH"
+            relation = "RECORDED_SHA_MATCHES_CURRENT_WORKTREE_BYTES"
+            historical_commit = baseline_commit
+            historical_blob_oid = head_blob_oid
         elif git_digest == expected:
             status = "RECORDED_GIT_BLOB_MATCH"
+            relation = "RECORDED_SHA_MATCHES_CURRENT_BASELINE_HEAD_CONTENT"
+            historical_commit = baseline_commit
+            historical_blob_oid = head_blob_oid
         else:
+            historical_commit, historical_blob_oid, searched_commit_count = (
+                _historical_checksum_origin(repo_path, expected)
+            )
             status = "HISTORICAL_SHA_MISMATCH"
+            relation = (
+                "RECORDED_SHA_MATCHES_HISTORICAL_COMMIT_CONTENT_CURRENT_VERSION_CHANGED"
+                if historical_commit
+                else "RECORDED_SHA_UNVERIFIED_NO_MATCH_IN_LOCAL_PATH_HISTORY"
+            )
         entries.append(
             {
                 "path": repo_path,
                 "recorded_sha256": expected,
                 "worktree_sha256": actual,
                 "head_blob_sha256": git_digest,
+                "head_git_blob_oid": head_blob_oid or "",
+                "historical_source_commit": historical_commit or "",
+                "historical_git_blob_oid": historical_blob_oid or "",
+                "historical_path_commit_count_searched": str(searched_commit_count),
+                "current_version_relationship": relation,
                 "status": status,
             }
         )
@@ -388,6 +452,7 @@ def build_manifest() -> dict[str, object]:
         REPO_ROOT,
         scopes=(
             RESULTS_ROOT.relative_to(REPO_ROOT).as_posix(),
+            FINAL_FREEZE_ROOT.relative_to(REPO_ROOT).as_posix(),
             MANUAL_ROOT.relative_to(REPO_ROOT).as_posix(),
         ),
         explicit_paths=(
@@ -399,7 +464,7 @@ def build_manifest() -> dict[str, object]:
     links = _local_markdown_links(asset_paths)
     return {
         "schema_version": 1,
-        "scope": "Complete v1.1.0 research tree, the full Chinese textbook source/diagram/build tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator.",
+        "scope": "Complete v1.1.0 and final-freeze-2026-12-08 research trees, the full Chinese textbook source/diagram/build tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator.",
         "legacy_checksum_manifest": {
             "path": LEGACY_SUMS.relative_to(REPO_ROOT).as_posix(),
             "sha256": _sha256(LEGACY_SUMS.read_bytes()),
@@ -413,6 +478,10 @@ def build_manifest() -> dict[str, object]:
         "asset_count": len(entries),
         "research_asset_count": sum(
             str(entry["path"]).startswith("research/results/v1.1.0/") for entry in entries
+        ),
+        "final_freeze_asset_count": sum(
+            str(entry["path"]).startswith("research/results/final-freeze-2026-12-08/")
+            for entry in entries
         ),
         "textbook_asset_count": sum(str(entry["path"]).startswith("manual/") for entry in entries),
         "assets": entries,
