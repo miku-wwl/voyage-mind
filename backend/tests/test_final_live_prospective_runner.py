@@ -8,6 +8,7 @@ from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary
 from scripts.register_final_live_prospective import ROUTE_SOURCE_PATH, build_cases
 from scripts.run_final_live_prospective_eval import (
     _has_confirmed_usage,
+    _has_zero_unresolved_cost,
     _hybrid_candidate_ids,
     _route_matrix,
     _sha256_matches_text,
@@ -109,6 +110,21 @@ def test_usage_state_stops_when_reserved_unknown_or_multiple_attempts_exist() ->
     assert not _has_confirmed_usage({"attempt_statuses": ["USAGE_UNKNOWN"]})
     assert not _has_confirmed_usage({"attempt_statuses": ["ESTIMATED", "ESTIMATED"]})
     assert not _has_confirmed_usage({"attempt_statuses": ["SETTLED"]})
+
+
+def test_zero_unresolved_cost_accepts_numeric_zero_serializations_only() -> None:
+    assert _has_zero_unresolved_cost(
+        {"reserved_cost_usd": "0", "unknown_cost_usd": "0.000000"}
+    )
+    assert _has_zero_unresolved_cost(
+        {"reserved_cost_usd": "0.000000", "unknown_cost_usd": "0"}
+    )
+    assert not _has_zero_unresolved_cost(
+        {"reserved_cost_usd": "0", "unknown_cost_usd": "0.000001"}
+    )
+    assert not _has_zero_unresolved_cost(
+        {"reserved_cost_usd": "invalid", "unknown_cost_usd": "0"}
+    )
 
 
 def test_registered_json_sha256_matches_windows_line_endings(tmp_path) -> None:

@@ -25,14 +25,19 @@ from app.persistence.models import (
 from scripts import run_final_live_prospective_eval as runner
 
 PARTIAL_RESULT_PATH = runner.FREEZE_DIR / "LIVE_PROSPECTIVE_RESULTS_V1.json"
-CONTINUATION_AMENDMENT_PATH = (
+PREVIOUS_RESULT_PATH = runner.FREEZE_DIR / "LIVE_PROSPECTIVE_RESULTS_V1_COMPLETE.json"
+INITIAL_CONTINUATION_AMENDMENT_PATH = (
     runner.FREEZE_DIR / "LIVE_PROSPECTIVE_CONTINUATION_AMENDMENT_V1.json"
 )
-DEFAULT_OUTPUT_PATH = runner.FREEZE_DIR / "LIVE_PROSPECTIVE_RESULTS_V1_COMPLETE.json"
-PRIOR_BATCH_ESTIMATE = Decimal("0.000583")
-EXPECTED_CAMPAIGN_ESTIMATE = Decimal("0.315753")
-EXPECTED_LEDGER_EVENT_COUNT = 675
-EXPECTED_GATE_E_TOTAL = Decimal("0.090645")
+CONTINUATION_AMENDMENT_PATH = (
+    runner.FREEZE_DIR / "LIVE_PROSPECTIVE_CONTINUATION_AMENDMENT_V2.json"
+)
+DEFAULT_OUTPUT_PATH = runner.FREEZE_DIR / "LIVE_PROSPECTIVE_RESULTS_V1_FINAL.json"
+PRIOR_BATCH_ESTIMATE = Decimal("0.001315")
+EXPECTED_CAMPAIGN_ESTIMATE = Decimal("0.316485")
+EXPECTED_LEDGER_EVENT_COUNT = 677
+EXPECTED_GATE_E_TOTAL = Decimal("0.091377")
+EXPECTED_PRIOR_COMPLETED_CASES = 2
 
 
 def _require(condition: bool, message: str) -> None:
@@ -48,15 +53,14 @@ def _run_record_metadata(record: Mapping[str, Any]) -> bool:
         and isinstance(evidence, Mapping)
         and evidence.get("model_calls") == 1
         and runner._has_confirmed_usage(evidence)
+        and runner._has_zero_unresolved_cost(evidence)
         and evidence.get("provider_identifiers_recorded") is True
         and evidence.get("response_evidence_hashes_recorded") is True
-        and Decimal(str(evidence.get("unknown_cost_usd", "Infinity"))) == 0
-        and Decimal(str(evidence.get("reserved_cost_usd", "Infinity"))) == 0
         and evidence.get("hidden_reasoning_saved") is False
     )
 
 
-def _db_preflight(first_run_id: UUID) -> dict[str, Any]:
+def _db_preflight(prior_records: list[Mapping[str, Any]]) -> dict[str, Any]:
     with SessionLocal() as session:
         campaign = session.get(
             ModelBudgetCampaign, (CAMPAIGN_ID, "DEEPSEEK_API")
@@ -79,7 +83,13 @@ def _db_preflight(first_run_id: UUID) -> dict[str, Any]:
                 .order_by(ModelCallAttempt.created_at)
             )
         )
-        first_attempts = [item for item in batch_attempts if item.run_id == first_run_id]
+        expected_costs = {
+            UUID(str(record["run_id"])): Decimal(
+                str(record["model_evidence"]["estimated_cost_usd"])
+            )
+            for record in prior_records
+        }
+        attempts_by_run = {item.run_id: item for item in batch_attempts}
         _require(campaign is not None, "The existing DeepSeek campaign is missing.")
         _require(batch is not None, "The preregistered live-pilot batch is missing.")
         _require(campaign.reconciliation_status == "READY", "Campaign is not READY.")
@@ -89,24 +99,28 @@ def _db_preflight(first_run_id: UUID) -> dict[str, Any]:
             "Unexpected usage-ledger event count; continuation is stopped.",
         )
         _require(
-            len(batch_attempts) == 1 and len(first_attempts) == 1,
+            len(batch_attempts) == EXPECTED_PRIOR_COMPLETED_CASES
+            and set(attempts_by_run) == set(expected_costs),
             "The batch contains an unexpected prior model attempt.",
         )
-        first_attempt = first_attempts[0]
-        _require(first_attempt.status == "ESTIMATED", "The first attempt is not fully estimated.")
-        _require(
-            first_attempt.provider_request_id is not None
-            and first_attempt.provider_response_id is not None
-            and first_attempt.response_evidence_sha256 is not None,
-            "The first request lacks provider or response evidence identifiers.",
-        )
-        _require(
-            Decimal(first_attempt.estimated_cost_usd or 0) == PRIOR_BATCH_ESTIMATE,
-            "The recorded first-attempt cost differs from the partial result.",
-        )
+        for run_id, attempt in attempts_by_run.items():
+            _require(attempt.status == "ESTIMATED", "A prior attempt is not fully estimated.")
+            _require(
+                attempt.provider_request_id is not None
+                and attempt.provider_response_id is not None
+                and attempt.response_evidence_sha256 is not None,
+                "A prior request lacks provider or response evidence identifiers.",
+            )
+            _require(
+                Decimal(attempt.estimated_cost_usd or 0) == expected_costs[run_id],
+                "A prior-attempt cost differs from its preserved result.",
+            )
+        prior_total = sum(expected_costs.values(), start=Decimal("0"))
+        _require(prior_total == PRIOR_BATCH_ESTIMATE,
+                 "Preserved result costs differ from the registered batch subtotal.")
         _require(
             Decimal(batch.estimated_cost_usd or 0) == PRIOR_BATCH_ESTIMATE,
-            "Batch cost is not the exact first-attempt estimate.",
+            "Batch cost is not the exact prior-attempt subtotal.",
         )
         _require(
             Decimal(batch.reserved_cost_usd or 0) == 0
@@ -136,7 +150,7 @@ def _db_preflight(first_run_id: UUID) -> dict[str, Any]:
             "ledger_event_count": len(events),
             "usage_chain_valid": True,
             "batch_attempt_count": len(batch_attempts),
-            "first_attempt_status": first_attempt.status,
+            "prior_attempt_statuses": sorted({item.status for item in batch_attempts}),
             "batch_cap_usd": str(batch.cap_usd),
             "batch_estimated_cost_usd": str(batch.estimated_cost_usd),
             "batch_reserved_cost_usd": str(batch.reserved_cost_usd),
@@ -145,12 +159,15 @@ def _db_preflight(first_run_id: UUID) -> dict[str, Any]:
         }
 
 
-def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
+def _preflight() -> tuple[
+    dict[str, Any], list[dict[str, Any]], dict[str, dict[str, Any]], list[Mapping[str, Any]]
+]:
     _require(not runner._git("status", "--porcelain"), "Continuation requires a clean committed worktree.")
     protocol = runner._json(runner.PROTOCOL_PATH)
     dataset = runner._json(runner.DATASET_PATH)
     answer_key = runner._json(runner.ANSWER_KEY_PATH)
-    partial = runner._json(PARTIAL_RESULT_PATH)
+    original_partial = runner._json(PARTIAL_RESULT_PATH)
+    previous_result = runner._json(PREVIOUS_RESULT_PATH)
     amendment = runner._json(CONTINUATION_AMENDMENT_PATH)
 
     head = runner._git("rev-parse", "HEAD")
@@ -196,6 +213,8 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
         runner.ANSWER_KEY_PATH.relative_to(runner.REPO_ROOT).as_posix(),
         runner.AMENDMENT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
         PARTIAL_RESULT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
+        PREVIOUS_RESULT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
+        INITIAL_CONTINUATION_AMENDMENT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
         CONTINUATION_AMENDMENT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
         (runner.REPO_ROOT / "backend" / "tests" / "test_final_live_prospective_runner.py")
         .relative_to(runner.REPO_ROOT)
@@ -219,11 +238,24 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
         ),
         "Continuation amendment does not bind the original protocol.",
     )
+    _require(amendment.get("previous_result_path") == PREVIOUS_RESULT_PATH.relative_to(
+        runner.REPO_ROOT
+    ).as_posix(), "The amendment names a different prior result.")
     _require(
         runner._sha256_matches_text(
-            PARTIAL_RESULT_PATH, str(amendment.get("partial_result_sha256", ""))
+            PREVIOUS_RESULT_PATH, str(amendment.get("previous_result_sha256", ""))
         ),
-        "The preserved partial result differs from the amendment.",
+        "The prior continuation result differs from the amendment.",
+    )
+    _require(amendment.get("original_partial_result_path") == PARTIAL_RESULT_PATH.relative_to(
+        runner.REPO_ROOT
+    ).as_posix(), "The amendment names a different original partial result.")
+    _require(
+        runner._sha256_matches_text(
+            PARTIAL_RESULT_PATH,
+            str(amendment.get("original_partial_result_sha256", "")),
+        ),
+        "The original partial result differs from the amendment.",
     )
     _require(amendment.get("original_partial_result_preserved") is True,
              "The amendment does not preserve the original partial result.")
@@ -233,8 +265,8 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
              "The continuation amendment changes the prompt or evaluator.")
     _require(amendment.get("tasks_or_answer_key_changed") is False,
              "The continuation amendment changes the tasks or answer key.")
-    _require(amendment.get("previous_case_retried") is False,
-             "The amendment requests a retry of the completed case.")
+    _require(amendment.get("any_completed_case_retried") is False,
+             "The amendment requests a retry of a completed case.")
     correction_commit = str(amendment.get("runner_status_fix_commit", ""))
     _require(bool(correction_commit), "The status-mapping correction commit is not recorded.")
     runner._git("merge-base", "--is-ancestor", correction_commit, head)
@@ -251,29 +283,62 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
     _require(set(expected_by_id) == {str(item["id"]) for item in cases},
              "Task IDs and independent answer-key IDs differ.")
 
-    records = partial.get("case_records")
-    _require(partial.get("study_id") == runner.STUDY_ID,
-             "The partial output belongs to another study.")
-    _require(partial.get("study_status") == "PARTIAL_STOPPED",
-             "The saved partial output has an unexpected status.")
-    _require(isinstance(records, list) and len(records) == 6,
-             "The partial output does not retain the six registered task slots.")
-    first_id = str(cases[0]["id"])
-    _require(str(records[0].get("case_id")) == first_id and _run_record_metadata(records[0]),
-             "The original first task does not have one complete, auditable request.")
-    _require(records[0].get("direct_evaluation", {}).get("task_success") is True
-             and records[0].get("hybrid_evaluation", {}).get("task_success") is True,
-             "The first task's paired evaluations are incomplete.")
-    _require(all(item.get("run_status") == "blocked" for item in records[1:]),
-             "A remaining task appears to have been attempted already.")
-    _require(amendment.get("previous_case_id") == first_id,
-             "The amendment's first completed task ID does not match.")
-    _require(amendment.get("previous_run_id") == records[0].get("run_id"),
-             "The amendment's preserved run ID does not match.")
-    _require(amendment.get("previous_estimated_cost_usd") == str(PRIOR_BATCH_ESTIMATE),
-             "The amendment's first-call cost does not match the result.")
+    original_records = original_partial.get("case_records")
+    records = previous_result.get("case_records")
+    _require(original_partial.get("study_id") == runner.STUDY_ID
+             and previous_result.get("study_id") == runner.STUDY_ID,
+             "A saved result belongs to another study.")
+    _require(original_partial.get("study_status") == "PARTIAL_STOPPED"
+             and previous_result.get("study_status") == "PARTIAL_STOPPED",
+             "A saved partial result has an unexpected status.")
+    _require(isinstance(original_records, list) and len(original_records) == runner.MAX_CASES,
+             "The original partial result does not retain all six task slots.")
+    _require(isinstance(records, list) and len(records) == runner.MAX_CASES,
+             "The previous continuation result does not retain all six task slots.")
+    _require(previous_result.get("original_partial_result_path")
+             == PARTIAL_RESULT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
+             "The previous result does not bind the original partial path.")
+    _require(previous_result.get("original_partial_result_sha256")
+             == amendment.get("original_partial_result_sha256"),
+             "The previous result and amendment disagree about the original partial hash.")
+    _require(records[0] == original_records[0],
+             "The first request was not preserved byte-for-byte in the continuation result.")
+    _require(all(item.get("run_status") == "blocked" for item in original_records[1:]),
+             "The original partial result contains an unexpected additional attempt.")
 
-    database = _db_preflight(UUID(str(records[0]["run_id"])))
+    completed_records: list[Mapping[str, Any]] = []
+    saw_blocked = False
+    for index, record in enumerate(records):
+        expected_id = str(cases[index]["id"])
+        _require(str(record.get("case_id")) == expected_id,
+                 "A saved result task is out of preregistered order.")
+        if record.get("run_status") == "blocked":
+            saw_blocked = True
+            continue
+        _require(not saw_blocked and record.get("run_status") == "completed",
+                 "A completed task appears after a blocked task or has an invalid status.")
+        _require(_run_record_metadata(record),
+                 "A prior completed task lacks complete provider and usage evidence.")
+        _require(record.get("direct_evaluation", {}).get("task_success") is True
+                 and record.get("hybrid_evaluation", {}).get("task_success") is True,
+                 "A prior task's paired evaluations are incomplete.")
+        completed_records.append(record)
+    _require(len(completed_records) == EXPECTED_PRIOR_COMPLETED_CASES,
+             "The prior result has an unexpected number of completed tasks.")
+    expected_completed_ids = [str(cases[i]["id"])
+                              for i in range(EXPECTED_PRIOR_COMPLETED_CASES)]
+    _require([str(item["case_id"]) for item in completed_records] == expected_completed_ids,
+             "The completed task prefix differs from the preregistered order.")
+    _require(amendment.get("completed_case_ids") == expected_completed_ids,
+             "The continuation amendment names different completed task IDs.")
+    _require(amendment.get("completed_run_ids")
+             == [str(item["run_id"]) for item in completed_records],
+             "The continuation amendment names different completed run IDs.")
+    _require(amendment.get("remaining_task_ids")
+             == [str(item["id"]) for item in cases[EXPECTED_PRIOR_COMPLETED_CASES:]],
+             "The continuation amendment names different remaining task IDs.")
+
+    database = _db_preflight(completed_records)
     runtime_settings = runner._runtime_settings()
     blockers = live_provider_configuration_blockers(runtime_settings)
     _require(not blockers, "The official DeepSeek API configuration is incomplete.")
@@ -297,20 +362,22 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
              and catalog.get("max_output_tokens", 0) >= runner.MAX_OUTPUT_TOKENS,
              "The registered model or output limit is unavailable in the official API catalog.")
 
-    remaining_cases = cases[1:]
+    remaining_cases = cases[len(completed_records):]
     reserved = [runner._direct_reservation_for_case(case, runtime_settings)
                 for case in remaining_cases]
     projected = sum(reserved, start=Decimal("0"))
     batch_remaining = runner.BATCH_CAP - PRIOR_BATCH_ESTIMATE
     phase_remaining = runner.PHASE_CAP - EXPECTED_GATE_E_TOTAL
     campaign_remaining = runner.CAMPAIGN_CAP - EXPECTED_CAMPAIGN_ESTIMATE
-    _require(len(remaining_cases) == 5, "Continuation must use exactly five untouched tasks.")
+    _require(len(remaining_cases) == runner.MAX_CASES - len(completed_records),
+             "Continuation must use every and only untouched registered task.")
     _require(all(value <= runner.RUN_CAP for value in reserved),
              "At least one remaining task exceeds the original per-run cap.")
     _require(projected <= batch_remaining and projected <= phase_remaining
              and projected <= campaign_remaining,
              "Conservative remaining reservation exceeds an original spending cap.")
-    _require(len(remaining_cases) + 1 <= int(protocol["budget"]["maximum_model_calls"]),
+    _require(len(remaining_cases) + len(completed_records)
+             <= int(protocol["budget"]["maximum_model_calls"]),
              "Continuation would exceed the registered model-call maximum.")
 
     preflight = {
@@ -318,13 +385,15 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
         "candidate_source_sha": candidate_sha,
         "preregistration_commit": prereg_commit,
         "continuation_amendment_sha256": runner._sha256(CONTINUATION_AMENDMENT_PATH),
-        "partial_result_sha256": amendment["partial_result_sha256"],
+        "original_partial_result_sha256": amendment["original_partial_result_sha256"],
+        "previous_result_sha256": amendment["previous_result_sha256"],
         "protocol_sha256": amendment["protocol_sha256"],
         "dataset_sha256": protocol["task_dataset_sha256"],
         "answer_key_sha256": protocol["answer_key_sha256"],
         "fixed_route_evidence_sha256": protocol["route_source_sha256"],
         "remaining_task_ids": [str(item["id"]) for item in remaining_cases],
-        "remaining_model_call_limit": 5,
+        "completed_case_ids": expected_completed_ids,
+        "remaining_model_call_limit": len(remaining_cases),
         "maximum_output_tokens": runner.MAX_OUTPUT_TOKENS,
         "projected_remaining_reservation_usd": str(projected),
         "batch_remaining_before_continuation_usd": str(batch_remaining),
@@ -338,7 +407,7 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
         "workbench_accessed": False,
         "top_up_or_payment_setting_changed": False,
     }
-    return preflight, remaining_cases, expected_by_id
+    return preflight, remaining_cases, expected_by_id, completed_records
 
 
 def _postflight(bundle: dict[str, Any]) -> dict[str, Any]:
@@ -431,7 +500,7 @@ def main() -> int:
     output_path = args.output.resolve()
     _require(not output_path.exists(), "Refusing to overwrite an existing prospective result.")
     try:
-        preflight, remaining_cases, expected_by_id = _preflight()
+        preflight, remaining_cases, expected_by_id, previous_records = _preflight()
     except Exception as exc:
         raise SystemExit(
             f"Live prospective continuation blocked before model calls: {exc.__class__.__name__}: {exc}"
@@ -441,6 +510,7 @@ def main() -> int:
             "study_id": runner.STUDY_ID,
             "preflight_status": "PASSED_NO_MODEL_CALLS",
             "remaining_task_ids": preflight["remaining_task_ids"],
+            "completed_case_ids": preflight["completed_case_ids"],
             "projected_remaining_reservation_usd": preflight[
                 "projected_remaining_reservation_usd"
             ],
@@ -465,7 +535,6 @@ def main() -> int:
         }, ensure_ascii=False, indent=2))
         return 0
 
-    partial = runner._json(PARTIAL_RESULT_PATH)
     bundle: dict[str, Any] = {
         "record_type": "preregistered_live_prospective_paired_result_continuation",
         "study_id": runner.STUDY_ID,
@@ -473,7 +542,11 @@ def main() -> int:
         "original_partial_result_path": PARTIAL_RESULT_PATH.relative_to(
             runner.REPO_ROOT
         ).as_posix(),
-        "original_partial_result_sha256": preflight["partial_result_sha256"],
+        "original_partial_result_sha256": preflight["original_partial_result_sha256"],
+        "previous_result_path": PREVIOUS_RESULT_PATH.relative_to(
+            runner.REPO_ROOT
+        ).as_posix(),
+        "previous_result_sha256": preflight["previous_result_sha256"],
         "continuation_amendment_sha256": preflight["continuation_amendment_sha256"],
         "candidate_source_sha": preflight["candidate_source_sha"],
         "preregistration_commit": preflight["preregistration_commit"],
@@ -492,7 +565,7 @@ def main() -> int:
         "per_run_budget_cap_usd": str(runner.RUN_CAP),
         "continuation_preflight": preflight,
         "started_at": datetime.now(timezone.utc).isoformat(),
-        "case_records": [partial["case_records"][0]],
+        "case_records": list(previous_records),
         "continuation_stopping_reason": None,
     }
     runner._atomic_json(output_path, bundle)

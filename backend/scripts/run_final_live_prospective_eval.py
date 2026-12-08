@@ -749,8 +749,7 @@ def _run_case(
     evidence = result["model_evidence"]
     stop = (
         status != "completed"
-        or evidence["unknown_cost_usd"] != "0.000000"
-        or evidence["reserved_cost_usd"] != "0.000000"
+        or not _has_zero_unresolved_cost(evidence)
         or evidence["model_calls"] != 1
         or not _has_confirmed_usage(evidence)
         or not evidence["provider_identifiers_recorded"]
@@ -762,6 +761,17 @@ def _run_case(
 def _has_confirmed_usage(evidence: Mapping[str, Any]) -> bool:
     """Known token usage is stored as ESTIMATED on attempts and SETTLED in the ledger."""
     return evidence.get("attempt_statuses") == ["ESTIMATED"]
+
+
+def _has_zero_unresolved_cost(evidence: Mapping[str, Any]) -> bool:
+    """Treat numerically equal zero values the same across DB serializers."""
+    try:
+        return (
+            Decimal(str(evidence.get("reserved_cost_usd", "Infinity"))) == 0
+            and Decimal(str(evidence.get("unknown_cost_usd", "Infinity"))) == 0
+        )
+    except Exception:
+        return False
 
 
 def _run_model_evidence(run_id: UUID) -> dict[str, Any]:
@@ -940,8 +950,7 @@ def main() -> int:
         and _has_confirmed_usage(item.get("model_evidence", {}))
         and item.get("model_evidence", {}).get("provider_identifiers_recorded") is True
         and item.get("model_evidence", {}).get("response_evidence_hashes_recorded") is True
-        and item.get("model_evidence", {}).get("unknown_cost_usd") == "0.000000"
-        and item.get("model_evidence", {}).get("reserved_cost_usd") == "0.000000"
+        and _has_zero_unresolved_cost(item.get("model_evidence", {}))
         for item in bundle["case_records"]
     )
     successful = successful and bool(
