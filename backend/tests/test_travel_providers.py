@@ -117,7 +117,7 @@ def test_nominatim_provenance_request_parameters_and_cache_are_preserved() -> No
     cached = registry.geocode("Auckland, New Zealand", max_results=3)
 
     assert len(requests) == 1
-    assert requests[0].headers["user-agent"].startswith("VoyageMind/1.0.0")
+    assert requests[0].headers["user-agent"].startswith("VoyageMind/2.0.0")
     assert requests[0].url.params["format"] == "jsonv2"
     assert requests[0].url.params["limit"] == "3"
     assert first.data_mode == "LIVE_READ_ONLY_DATA"
