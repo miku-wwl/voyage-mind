@@ -450,11 +450,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "3d293baa692c0dc81c0831af1122328ac99609ad",
-      "baseline_head_sha256": "c2af1b6c809734bbf4574cc44f40e208bbacf41d305dcde28899664749f48168",
+      "baseline_head_git_blob_oid": "9b5a82356978c96090fa5a243ae6e4640e6f2a76",
+      "baseline_head_sha256": "72151f161fb0fc46bbeae60219ee5e73d645fd5cc95ede1591c141fbf99a5e00",
       "path": "research/results/final-freeze-2026-12-08/CONTAINER_PUBLICATION.json",
-      "sha256": "c2af1b6c809734bbf4574cc44f40e208bbacf41d305dcde28899664749f48168",
-      "size_bytes": 1500,
+      "sha256": "72151f161fb0fc46bbeae60219ee5e73d645fd5cc95ede1591c141fbf99a5e00",
+      "size_bytes": 2530,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -474,11 +474,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "833f92ac4e7253e24d1a8545df4d5903066caffe",
-      "baseline_head_sha256": "9c6149b4d4b3d81ce59d1353ba1df3e85911ec651fbfd14cfc4efd24e2f9ed24",
+      "baseline_head_git_blob_oid": "cbb5362d02f56fe547a7b9e80a55692fa4cb65f7",
+      "baseline_head_sha256": "7d3775c182308eee7cb94fb459cda58331d965c4757a09d29f417dacfa55727f",
       "path": "research/results/final-freeze-2026-12-08/FINAL_ACCEPTANCE.json",
-      "sha256": "9c6149b4d4b3d81ce59d1353ba1df3e85911ec651fbfd14cfc4efd24e2f9ed24",
-      "size_bytes": 5688,
+      "sha256": "7d3775c182308eee7cb94fb459cda58331d965c4757a09d29f417dacfa55727f",
+      "size_bytes": 7408,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -490,11 +490,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "5efa6bcab8ab1cb2d0e07f03c6d180235eac3f4b",
-      "baseline_head_sha256": "575f70265e8b6a868ff20d0ac19f20fd884b71ce36a5a06ae75c2baa0ff52e2c",
+      "baseline_head_git_blob_oid": "b5c4a3cb9e9827ac45987989bd47b11b493efee2",
+      "baseline_head_sha256": "bd528a2c38d0d8b011b0b1dd1a430b7beedd03d273b3aa05ca4b3d16d35fed66",
       "path": "research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md",
-      "sha256": "575f70265e8b6a868ff20d0ac19f20fd884b71ce36a5a06ae75c2baa0ff52e2c",
-      "size_bytes": 11483,
+      "sha256": "bd528a2c38d0d8b011b0b1dd1a430b7beedd03d273b3aa05ca4b3d16d35fed66",
+      "size_bytes": 12485,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -570,27 +570,27 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "eb40e10e2d329b39239eb738782e9a1c281be2c4",
-      "baseline_head_sha256": "8671e49b90199ed3d799f9b3e722d6f072eec535c6ce15cd05bae201be85fd24",
+      "baseline_head_git_blob_oid": "e4c500f42101cd11536e1cbdd882533a69ced14c",
+      "baseline_head_sha256": "e57b20685e4b0aaf8020916807d1a3b339cd96ec9664e8a20ada007b782b02ad",
       "path": "research/results/final-freeze-2026-12-08/OWNER_ACTIONS.md",
-      "sha256": "8671e49b90199ed3d799f9b3e722d6f072eec535c6ce15cd05bae201be85fd24",
-      "size_bytes": 4246,
+      "sha256": "e57b20685e4b0aaf8020916807d1a3b339cd96ec9664e8a20ada007b782b02ad",
+      "size_bytes": 4566,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "399bf738b81048dce7e2b8be91e9a8522ffa98fc",
-      "baseline_head_sha256": "139fac8d465b4a0570ee8e448738f2e6a5d70e0e1fb27193d02b5df7a77735b7",
+      "baseline_head_git_blob_oid": "cb22aac2168a16ad77fd727321c0aa45925e87e2",
+      "baseline_head_sha256": "1dbe0ca7b1d665d3ce4135d3c365afbe5f43896436b4d7bb7c994aa053b5dee0",
       "path": "research/results/final-freeze-2026-12-08/POST_MERGE_PUBLICATION_RECORD.json",
-      "sha256": "139fac8d465b4a0570ee8e448738f2e6a5d70e0e1fb27193d02b5df7a77735b7",
-      "size_bytes": 2154,
+      "sha256": "1dbe0ca7b1d665d3ce4135d3c365afbe5f43896436b4d7bb7c994aa053b5dee0",
+      "size_bytes": 3172,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "4da19ec6f159dae7aa8d489eb0d3ee7ef6a524c3",
-      "baseline_head_sha256": "eabbc9f0676f641a37823ce7a2f82f532d346e62ed07509ebfacf89e110d773d",
+      "baseline_head_git_blob_oid": "2cbb80858b2b8de213094ed9e4786354b9f040a0",
+      "baseline_head_sha256": "9f0de340eea696a7e1a0167399cba422e89c5d677ba74a63c89a1c36a02ce35b",
       "path": "research/results/final-freeze-2026-12-08/REPRODUCIBILITY.md",
-      "sha256": "eabbc9f0676f641a37823ce7a2f82f532d346e62ed07509ebfacf89e110d773d",
-      "size_bytes": 3734,
+      "sha256": "9f0de340eea696a7e1a0167399cba422e89c5d677ba74a63c89a1c36a02ce35b",
+      "size_bytes": 4843,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -2588,7 +2588,7 @@
   "recorded_source_and_dataset_hashes": [
     {
       "field": "$.prior_local_candidate_build_evidence.source_sha",
-      "recorded_hash": "171208bb70b0943ab5b25ad2304579e013cfb6c9",
+      "recorded_hash": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
       "source_file": "research/results/final-freeze-2026-12-08/CONTAINER_PUBLICATION.json",
       "verification_status": "SOURCE_COMMIT_EXISTS"
     },
