@@ -1,3 +1,4 @@
+import hashlib
 import json
 from datetime import date
 
@@ -9,7 +10,7 @@ from scripts.run_final_live_prospective_eval import (
     _has_confirmed_usage,
     _hybrid_candidate_ids,
     _route_matrix,
-    _sha256,
+    _sha256_matches_text,
 )
 
 
@@ -110,13 +111,18 @@ def test_usage_state_stops_when_reserved_unknown_or_multiple_attempts_exist() ->
     assert not _has_confirmed_usage({"attempt_statuses": ["SETTLED"]})
 
 
-def test_json_sha256_is_stable_across_windows_line_endings(tmp_path) -> None:
+def test_registered_json_sha256_matches_windows_line_endings(tmp_path) -> None:
     lf = tmp_path / "evidence.json"
     crlf = tmp_path / "evidence-crlf.json"
     lf.write_bytes(b'{\n  "status": "ok"\n}\n')
     crlf.write_bytes(b'{\r\n  "status": "ok"\r\n}\r\n')
 
-    assert _sha256(lf) == _sha256(crlf)
+    lf_digest = hashlib.sha256(lf.read_bytes()).hexdigest()
+    crlf_digest = hashlib.sha256(crlf.read_bytes()).hexdigest()
+    assert _sha256_matches_text(lf, lf_digest)
+    assert _sha256_matches_text(lf, crlf_digest)
+    assert _sha256_matches_text(crlf, lf_digest)
+    assert _sha256_matches_text(crlf, crlf_digest)
 
 
 def test_preregistered_answer_key_matches_independent_solver_outcomes() -> None:

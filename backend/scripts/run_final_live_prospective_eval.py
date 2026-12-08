@@ -94,10 +94,22 @@ DIRECT_INSTRUCTIONS = (
 
 
 def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _sha256_matches_text(path: Path, expected: str) -> bool:
+    """Match the registered JSON content hash across LF and Windows CRLF checkouts."""
     data = path.read_bytes()
-    if path.suffix.lower() == ".json":
-        data = data.replace(b"\r\n", b"\n")
-    return hashlib.sha256(data).hexdigest()
+    if hashlib.sha256(data).hexdigest() == expected:
+        return True
+    if path.suffix.lower() != ".json":
+        return False
+    lf_data = data.replace(b"\r\n", b"\n")
+    crlf_data = lf_data.replace(b"\n", b"\r\n")
+    return expected in {
+        hashlib.sha256(lf_data).hexdigest(),
+        hashlib.sha256(crlf_data).hexdigest(),
+    }
 
 
 def _git(*args: str) -> str:
@@ -304,7 +316,7 @@ def _protocol_preflight(
         raise RuntimeError("The pre-run amendment names a different frozen candidate source.")
     if amendment.get("preregistration_commit") != preregistration_commit:
         raise RuntimeError("The pre-run amendment names a different preregistration commit.")
-    if amendment.get("protocol_sha256") != _sha256(PROTOCOL_PATH):
+    if not _sha256_matches_text(PROTOCOL_PATH, str(amendment.get("protocol_sha256", ""))):
         raise RuntimeError("The pre-run amendment does not bind the original protocol hash.")
     if amendment.get("model_requests_started") is not False:
         raise RuntimeError("The pre-run amendment indicates a model request already started.")
@@ -314,11 +326,11 @@ def _protocol_preflight(
     if not correction_commit:
         raise RuntimeError("The harness correction commit is not recorded.")
     _git("merge-base", "--is-ancestor", correction_commit, head)
-    if _sha256(DATASET_PATH) != protocol.get("task_dataset_sha256"):
+    if not _sha256_matches_text(DATASET_PATH, str(protocol.get("task_dataset_sha256", ""))):
         raise RuntimeError("The held-out task dataset changed after preregistration.")
-    if _sha256(ANSWER_KEY_PATH) != protocol.get("answer_key_sha256"):
+    if not _sha256_matches_text(ANSWER_KEY_PATH, str(protocol.get("answer_key_sha256", ""))):
         raise RuntimeError("The independent answer key changed after preregistration.")
-    if _sha256(ROUTE_SOURCE_PATH) != protocol.get("route_source_sha256"):
+    if not _sha256_matches_text(ROUTE_SOURCE_PATH, str(protocol.get("route_source_sha256", ""))):
         raise RuntimeError("The fixed route evidence changed after preregistration.")
     cases = dataset.get("cases")
     expected = answer_key.get("cases")

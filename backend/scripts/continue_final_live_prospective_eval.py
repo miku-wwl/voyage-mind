@@ -165,14 +165,30 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
     runner._git("merge-base", "--is-ancestor", prereg_commit, head)
     _require(protocol.get("status") == "PREREGISTERED", "Protocol is not preregistered.")
     _require(protocol.get("study_id") == runner.STUDY_ID, "Study ID differs from protocol.")
-    _require(runner._sha256(runner.PROTOCOL_PATH) == amendment.get("protocol_sha256"),
-             "The original protocol hash changed.")
-    _require(runner._sha256(runner.DATASET_PATH) == protocol.get("task_dataset_sha256"),
-             "The registered task dataset changed.")
-    _require(runner._sha256(runner.ANSWER_KEY_PATH) == protocol.get("answer_key_sha256"),
-             "The independent answer key changed.")
-    _require(runner._sha256(runner.ROUTE_SOURCE_PATH) == protocol.get("route_source_sha256"),
-             "The fixed route evidence changed.")
+    _require(
+        runner._sha256_matches_text(
+            runner.PROTOCOL_PATH, str(amendment.get("protocol_sha256", ""))
+        ),
+        "The original protocol hash changed.",
+    )
+    _require(
+        runner._sha256_matches_text(
+            runner.DATASET_PATH, str(protocol.get("task_dataset_sha256", ""))
+        ),
+        "The registered task dataset changed.",
+    )
+    _require(
+        runner._sha256_matches_text(
+            runner.ANSWER_KEY_PATH, str(protocol.get("answer_key_sha256", ""))
+        ),
+        "The independent answer key changed.",
+    )
+    _require(
+        runner._sha256_matches_text(
+            runner.ROUTE_SOURCE_PATH, str(protocol.get("route_source_sha256", ""))
+        ),
+        "The fixed route evidence changed.",
+    )
 
     allowed_post_freeze_files = {
         runner.PROTOCOL_PATH.relative_to(runner.REPO_ROOT).as_posix(),
@@ -194,10 +210,18 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
              "Continuation amendment names a different candidate source.")
     _require(amendment.get("preregistration_commit") == prereg_commit,
              "Continuation amendment names a different preregistration commit.")
-    _require(amendment.get("protocol_sha256") == runner._sha256(runner.PROTOCOL_PATH),
-             "Continuation amendment does not bind the original protocol.")
-    _require(amendment.get("partial_result_sha256") == runner._sha256(PARTIAL_RESULT_PATH),
-             "The preserved partial result differs from the amendment.")
+    _require(
+        runner._sha256_matches_text(
+            runner.PROTOCOL_PATH, str(amendment.get("protocol_sha256", ""))
+        ),
+        "Continuation amendment does not bind the original protocol.",
+    )
+    _require(
+        runner._sha256_matches_text(
+            PARTIAL_RESULT_PATH, str(amendment.get("partial_result_sha256", ""))
+        ),
+        "The preserved partial result differs from the amendment.",
+    )
     _require(amendment.get("original_partial_result_preserved") is True,
              "The amendment does not preserve the original partial result.")
     _require(amendment.get("scientific_protocol_changed") is False,
@@ -291,11 +315,11 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
         "candidate_source_sha": candidate_sha,
         "preregistration_commit": prereg_commit,
         "continuation_amendment_sha256": runner._sha256(CONTINUATION_AMENDMENT_PATH),
-        "partial_result_sha256": runner._sha256(PARTIAL_RESULT_PATH),
-        "protocol_sha256": runner._sha256(runner.PROTOCOL_PATH),
-        "dataset_sha256": runner._sha256(runner.DATASET_PATH),
-        "answer_key_sha256": runner._sha256(runner.ANSWER_KEY_PATH),
-        "fixed_route_evidence_sha256": runner._sha256(runner.ROUTE_SOURCE_PATH),
+        "partial_result_sha256": amendment["partial_result_sha256"],
+        "protocol_sha256": amendment["protocol_sha256"],
+        "dataset_sha256": protocol["task_dataset_sha256"],
+        "answer_key_sha256": protocol["answer_key_sha256"],
+        "fixed_route_evidence_sha256": protocol["route_source_sha256"],
         "remaining_task_ids": [str(item["id"]) for item in remaining_cases],
         "remaining_model_call_limit": 5,
         "maximum_output_tokens": runner.MAX_OUTPUT_TOKENS,
