@@ -184,6 +184,7 @@ def generate_challenge(protocol: dict[str, Any]) -> tuple[dict[str, Any], dict[s
     feasible: list[tuple[str, str, int]] = []
     budget_infeasible: list[tuple[str, str, int, dict[str, int]]] = []
     route_infeasible: list[tuple[str, str, int, int]] = []
+    excluded_infeasible: list[tuple[str, str, int]] = []
     for origin, destination in pairs:
         days = rng.choice([2, 3, 4])
         route = route_options(CITY_POINTS[origin]["name"], CITY_POINTS[destination]["name"], "driving")
@@ -196,9 +197,21 @@ def generate_challenge(protocol: dict[str, Any]) -> tuple[dict[str, Any], dict[s
             proof = _minimum_budget_bound(origin, destination, days, travellers=1)
             if proof["minimum_required_budget_minor"] > 100:
                 budget_infeasible.append((origin, destination, days, proof))
-        if len(feasible) == 12 and len(route_infeasible) == 4 and len(budget_infeasible) == 4:
+        if len(excluded_infeasible) < 4:
+            excluded_infeasible.append((origin, destination, days))
+        if (
+            len(feasible) == 12
+            and len(route_infeasible) == 4
+            and len(budget_infeasible) == 4
+            and len(excluded_infeasible) == 4
+        ):
             break
-    if (len(feasible), len(budget_infeasible), len(route_infeasible)) != (12, 4, 4):
+    if (len(feasible), len(budget_infeasible), len(route_infeasible), len(excluded_infeasible)) != (
+        12,
+        4,
+        4,
+        4,
+    ):
         raise RuntimeError("The registered task constructor could not form its fixed sample.")
 
     cases: list[dict[str, Any]] = []
@@ -257,6 +270,26 @@ def generate_challenge(protocol: dict[str, Any]) -> tuple[dict[str, Any], dict[s
             "reason": "REQUIRED_FIRST_TRANSFER_EXCEEDS_DAILY_LIMIT",
             "direct_transfer_minutes": int(direct["duration_minutes"]),
             "max_daily_driving_minutes": max_drive,
+        }
+        cases.append(_public_case(case_id, request))
+        answer_rows.append(_answer_case(case_id, "INFEASIBLE", infeasibility_proof=proof))
+        case_number += 1
+
+    for origin, destination, days in excluded_infeasible:
+        case_id = f"challenge-{case_number:02d}"
+        request = _request(
+            rng=rng,
+            case_index=case_number,
+            origin=origin,
+            destination=destination,
+            expected_days=days,
+            budget_total_minor=1_000_000,
+            max_daily_driving_minutes=600,
+            excluded=destination,
+        )
+        proof = {
+            "reason": "REQUESTED_DESTINATION_IS_EXCLUDED",
+            "destination_city_id": destination,
         }
         cases.append(_public_case(case_id, request))
         answer_rows.append(_answer_case(case_id, "INFEASIBLE", infeasibility_proof=proof))
