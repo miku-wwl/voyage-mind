@@ -197,6 +197,9 @@ def _preflight() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
         runner.AMENDMENT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
         PARTIAL_RESULT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
         CONTINUATION_AMENDMENT_PATH.relative_to(runner.REPO_ROOT).as_posix(),
+        (runner.REPO_ROOT / "backend" / "tests" / "test_final_live_prospective_runner.py")
+        .relative_to(runner.REPO_ROOT)
+        .as_posix(),
         Path(runner.__file__).resolve().relative_to(runner.REPO_ROOT).as_posix(),
         Path(__file__).resolve().relative_to(runner.REPO_ROOT).as_posix(),
     }
