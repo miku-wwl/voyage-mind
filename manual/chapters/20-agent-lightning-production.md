@@ -22,6 +22,4 @@ Agent Lightning 将既有 Agent 的可观察 rollout 转成训练框架可消费
 
 ## 证据、失败与适用范围
 
-单次 live rollout 的 token 估算为 USD 0.000852（1,845 输入、248 输出），不是交易账单。协议没有执行 optimizer step；没有权重、checkpoint 或语言模型能力发生训练性变化。固定版本 Agent Lightning 1.0.3 在本机暴露的 trainable path 依赖 VERL/GPU，当前无授权 GPU/云训练环境，故 native optimization 被准确记为未执行。CPU LinUCB 是另一类策略统计更新，不能改称 Agent Lightning optimizer。适用于已有训练轨迹与可训练模型的条件未满足时，应只报告 rollout 集成。
-
-**参考**：[Agent Lightning 论文](https://arxiv.org/abs/2508.03680)、[Agent Lightning 官方仓库](https://github.com/microsoft/agent-lightning)、[LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)。
+单次 live rollout 的 token 估算为 USD 0.000852（1,845 输入、248 输出），不是交易账单。协议没有执行 optimizer step；没有权重、checkpoint 或语言模型能力发生训练性变化。固定版本 Agent Lightning 1.0.3 在本机暴露的 trainable path 依赖 VERL/GPU，当前无授权 GPU/云训练环境，故 native optimization 被准确记为未执行。CPU LinUCB 是另一类策略统计更新，不能改称 Agent Lightning optimizer。适用于已有训练轨迹与可训练模型的条件未满足时，应只报告 rollout 集成。**参考**：[Agent Lightning 论文](https://arxiv.org/abs/2508.03680)、[Agent Lightning 官方仓库](https://github.com/microsoft/agent-lightning)、[LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)。
