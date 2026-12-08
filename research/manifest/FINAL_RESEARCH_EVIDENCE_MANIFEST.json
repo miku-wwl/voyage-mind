@@ -506,27 +506,27 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "bb8bed121d367ef13482e3a51738c7ce7a936266",
-      "baseline_head_sha256": "e7cfeed277821cee2ef046a1c68bed98aca72c5b4835338ca9995f1684bb6489",
+      "baseline_head_git_blob_oid": "ed29bc7a574fa3096d22febff727e5f49528fa97",
+      "baseline_head_sha256": "94c9c1a46c47ce09207e4f18c6984cf34eda2ca9ca2999fb47c9304b2b7a5afd",
       "path": "research/results/final-freeze-2026-12-08/FINAL_ACCEPTANCE.json",
-      "sha256": "e7cfeed277821cee2ef046a1c68bed98aca72c5b4835338ca9995f1684bb6489",
-      "size_bytes": 9506,
+      "sha256": "94c9c1a46c47ce09207e4f18c6984cf34eda2ca9ca2999fb47c9304b2b7a5afd",
+      "size_bytes": 9617,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "9dd65dc7ea8fdb0c046d627b6bdc74dccb237eef",
-      "baseline_head_sha256": "1ba5712946d06df85d0d7120a998f9bc8e8511824503cbfd25fbf4f11bba0194",
+      "baseline_head_git_blob_oid": "10ff805a9d973375bab4087d8ee3d83db528bc3b",
+      "baseline_head_sha256": "594dda6f304f41e5c01437213463000f4eeb6d413c9d4bb1ed243b346e832cde",
       "path": "research/results/final-freeze-2026-12-08/FINAL_IMPLEMENTATION_MATRIX.json",
-      "sha256": "1ba5712946d06df85d0d7120a998f9bc8e8511824503cbfd25fbf4f11bba0194",
-      "size_bytes": 5631,
+      "sha256": "594dda6f304f41e5c01437213463000f4eeb6d413c9d4bb1ed243b346e832cde",
+      "size_bytes": 5725,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "5ccfde8038eaf0ee436861d861a190e57dccb884",
-      "baseline_head_sha256": "73d30c6b6d3bf66d38af9cf55f8c61164420084b5302a07bb93086c0c05f4995",
+      "baseline_head_git_blob_oid": "830b445e719e98f19987489d80e396a77b38e822",
+      "baseline_head_sha256": "fe3bd3961c81a93dda7ea2527fb72b3d3cac4bae081d2510ae8b9f3350fb3c8f",
       "path": "research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md",
-      "sha256": "73d30c6b6d3bf66d38af9cf55f8c61164420084b5302a07bb93086c0c05f4995",
-      "size_bytes": 13470,
+      "sha256": "fe3bd3961c81a93dda7ea2527fb72b3d3cac4bae081d2510ae8b9f3350fb3c8f",
+      "size_bytes": 13469,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -610,11 +610,11 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
-      "baseline_head_git_blob_oid": "514337ab666fcd68154f437edc8fc7438b9ceae8",
-      "baseline_head_sha256": "982f848eb91f58112a9002939e020539fe4803cd0b0d5f01db8b3a7e4b3eb730",
+      "baseline_head_git_blob_oid": "d86353fcefbc04b2fee594ea6f76e10a5e1e4521",
+      "baseline_head_sha256": "ac374bc125e620f7c9ea9de32e13d19765ee5e18ae51b71ee93fd5b4609e6dcc",
       "path": "research/results/final-freeze-2026-12-08/POST_MERGE_PUBLICATION_RECORD.json",
-      "sha256": "982f848eb91f58112a9002939e020539fe4803cd0b0d5f01db8b3a7e4b3eb730",
-      "size_bytes": 3635,
+      "sha256": "ac374bc125e620f7c9ea9de32e13d19765ee5e18ae51b71ee93fd5b4609e6dcc",
+      "size_bytes": 3808,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
