@@ -3,14 +3,16 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Literal
+from typing import Any, Literal, Mapping
 
 from ortools.sat.python import cp_model
 
 from app.domain.schemas import (
     AccommodationEstimate,
+    ConstraintAssessment,
     ConstraintCheck,
     DailyItinerary,
+    DataMode,
     ItineraryActivity,
     SolverOutcome,
     SourceReference,
@@ -26,6 +28,9 @@ from app.tools.simulated_environment import (
 )
 
 ACTIVITY_COST_MINOR = 2_500
+LIVE_DRIVING_TIME_OBJECTIVE_WEIGHT = 100
+HIGH_PRECIPITATION_RISK_THRESHOLD = 60
+HIGH_WEATHER_RISK_OBJECTIVE_PENALTY = 50_000
 
 
 @dataclass(frozen=True)
@@ -65,6 +70,8 @@ class Route:
     cost_minor: int
     geometry: dict
     availability_status: Literal["CONFIRMED", "UNVERIFIED", "UNAVAILABLE", "NOT_APPLICABLE"]
+    data_mode: DataMode = "SIMULATED_DATA"
+    source: SourceReference | None = None
 
 
 def _route(origin: str, destination: str, transportation: str) -> Route:
@@ -95,6 +102,61 @@ def _route(origin: str, destination: str, transportation: str) -> Route:
         cost_minor=raw["estimated_cost_minor"],
         geometry=raw["geometry"],
         availability_status=raw["availability_status"],
+    )
+
+
+def _route_with_live_matrix(
+    origin: str,
+    destination: str,
+    transportation: str,
+    live_route_matrix: Mapping[tuple[str, str], Mapping[str, Any]],
+) -> Route:
+    simulated = _route(origin, destination, transportation)
+    evidence = live_route_matrix.get((origin, destination))
+    if not evidence:
+        return simulated
+    status = evidence.get("availability_status")
+    if status == "UNAVAILABLE":
+        return Route(
+            origin=simulated.origin,
+            destination=simulated.destination,
+            distance_m=simulated.distance_m,
+            travel_minutes=simulated.travel_minutes,
+            driving_minutes=simulated.driving_minutes,
+            cost_minor=simulated.cost_minor,
+            geometry=simulated.geometry,
+            availability_status="UNAVAILABLE",
+            data_mode="LIVE_READ_ONLY_DATA",
+            source=SourceReference.model_validate(evidence["source"]) if evidence.get("source") else None,
+        )
+    seconds = evidence.get("duration_seconds")
+    distance_m = evidence.get("distance_m")
+    if (
+        status != "CONFIRMED"
+        or not isinstance(seconds, int)
+        or seconds < 0
+        or not isinstance(distance_m, int)
+        or distance_m < 0
+    ):
+        return simulated
+    travel_minutes = (seconds + 59) // 60
+    return Route(
+        origin=simulated.origin,
+        destination=simulated.destination,
+        distance_m=distance_m,
+        travel_minutes=travel_minutes,
+        driving_minutes=(
+            travel_minutes
+            if transportation == "driving"
+            else int(travel_minutes * 0.6)
+            if transportation == "mixed"
+            else 0
+        ),
+        cost_minor=simulated.cost_minor,
+        geometry=simulated.geometry,
+        availability_status="CONFIRMED",
+        data_mode="LIVE_READ_ONLY_DATA",
+        source=SourceReference.model_validate(evidence["source"]) if evidence.get("source") else None,
     )
 
 
@@ -132,6 +194,8 @@ def optimize_itinerary(
     accommodation_nightly_minor: int | None = None,
     *,
     solver_configuration: SolverConfiguration | None = None,
+    live_route_matrix: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
+    weather_forecasts: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
 ) -> TripItinerary:
     """Choose a deterministic day-by-day route using OR-Tools CP-SAT."""
     days = request.days
@@ -220,24 +284,39 @@ def optimize_itinerary(
 
     transitions: dict[tuple[int, str, str], cp_model.IntVar] = {}
     route_cache: dict[tuple[str, str], Route] = {}
+    live_routes = live_route_matrix or {}
+    forecasts = weather_forecasts or {}
 
     def get_route(origin: str, destination: str) -> Route:
         key = (origin, destination)
         if key not in route_cache:
-            route_cache[key] = _route(origin, destination, request.transportation)
+            route_cache[key] = _route_with_live_matrix(
+                origin, destination, request.transportation, live_routes
+            )
         return route_cache[key]
 
     if origin_key:
         if target_city:
-            direct_route = _route(origin_key, target_city, request.transportation)
+            direct_route = get_route(origin_key, target_city)
+            if direct_route.availability_status == "UNAVAILABLE":
+                raise NoFeasiblePlan(
+                    "The live route matrix reports no driving route for the required first transfer.",
+                    [ConstraintCheck(name="route_feasibility", passed=False, detail="The selected provider route matrix has no path for the required first transfer.")],
+                    outcome="INFEASIBLE",
+                )
             if (
                 request.transportation in {"driving", "mixed"}
                 and request.max_daily_driving_minutes is not None
                 and direct_route.driving_minutes > request.max_daily_driving_minutes
             ):
+                route_measurement = (
+                    "live road-network"
+                    if direct_route.data_mode == "LIVE_READ_ONLY_DATA"
+                    else "simulated"
+                )
                 raise NoFeasiblePlan(
                     "The first transfer exceeds the requested daily driving limit.",
-                    [ConstraintCheck(name="route_feasibility", passed=False, detail=f"First transfer requires {direct_route.driving_minutes} simulated driving minutes; limit is {request.max_daily_driving_minutes}.")],
+                    [ConstraintCheck(name="route_feasibility", passed=False, detail=f"First transfer requires {direct_route.driving_minutes} {route_measurement} driving minutes; limit is {request.max_daily_driving_minutes}.")],
                     outcome="INFEASIBLE",
                 )
             minimum_nightly = min(nightly_stay_costs.values()) if nightly_stay_costs else 0
@@ -250,6 +329,8 @@ def optimize_itinerary(
                 )
         for city in keys:
             route = get_route(origin_key, city)
+            if route.availability_status == "UNAVAILABLE":
+                model.add(visit[(0, city)] == 0)
             if request.transportation in {"driving", "mixed"} and request.max_daily_driving_minutes is not None:
                 if route.driving_minutes > request.max_daily_driving_minutes:
                     model.add(visit[(0, city)] == 0)
@@ -264,6 +345,8 @@ def optimize_itinerary(
                 model.add(arc <= visit[(day, current)])
                 route = get_route(previous, current)
                 if (
+                    route.availability_status == "UNAVAILABLE"
+                    or
                     request.transportation in {"driving", "mixed"}
                     and request.max_daily_driving_minutes is not None
                     and route.driving_minutes > request.max_daily_driving_minutes
@@ -330,7 +413,50 @@ def optimize_itinerary(
         if city != target_city
     )
     preference_reward = sum(80_000 * unique_city[city] for city in preferred_cities)
-    model.minimize(sum(route_cost_terms) - variety_reward - preference_reward)
+    weather_penalty_terms = []
+    live_time_terms = []
+    if forecasts:
+        for day in range(days):
+            trip_date = (
+                (request.start_date + timedelta(days=day)).isoformat()
+                if request.start_date
+                else None
+            )
+            for city in keys:
+                forecast = forecasts.get((city, trip_date)) if trip_date else None
+                precipitation = (
+                    forecast.get("precipitation_probability_percent")
+                    if isinstance(forecast, Mapping)
+                    else None
+                )
+                if not isinstance(precipitation, int) or precipitation >= HIGH_PRECIPITATION_RISK_THRESHOLD:
+                    # In partial forecasts, UNKNOWN is not scored as safer than HIGH risk.
+                    weather_penalty_terms.append(
+                        HIGH_WEATHER_RISK_OBJECTIVE_PENALTY * visit[(day, city)]
+                    )
+    if live_routes:
+        if origin_key:
+            for city in keys:
+                route = get_route(origin_key, city)
+                if route.data_mode == "LIVE_READ_ONLY_DATA":
+                    live_time_terms.append(
+                        LIVE_DRIVING_TIME_OBJECTIVE_WEIGHT
+                        * route.driving_minutes
+                        * visit[(0, city)]
+                    )
+        for (day, previous, current), arc in transitions.items():
+            route = get_route(previous, current)
+            if route.data_mode == "LIVE_READ_ONLY_DATA":
+                live_time_terms.append(
+                    LIVE_DRIVING_TIME_OBJECTIVE_WEIGHT * route.driving_minutes * arc
+                )
+    model.minimize(
+        sum(route_cost_terms)
+        + sum(live_time_terms)
+        + sum(weather_penalty_terms)
+        - variety_reward
+        - preference_reward
+    )
 
     config = solver_configuration or SolverConfiguration()
     solver = cp_model.CpSolver()
@@ -388,6 +514,12 @@ def optimize_itinerary(
     for index, (city_key, route) in enumerate(zip(selected, routes, strict=True)):
         city_record = CITY_POINTS[city_key]
         date_value = request.start_date + timedelta(days=index) if request.start_date else None
+        forecast = forecasts.get((city_key, date_value.isoformat())) if date_value is not None else None
+        precipitation = (
+            int(forecast["precipitation_probability_percent"])
+            if isinstance(forecast, Mapping)
+            else None
+        )
         activity = ItineraryActivity(
             title=f"Explore {city_record['name']} at your own pace",
             description=(
@@ -425,6 +557,21 @@ def optimize_itinerary(
                 driving_minutes=route.driving_minutes,
                 driving_distance_m=route.distance_m,
                 route_availability_status=route.availability_status,
+                route_data_mode=route.data_mode,
+                route_source=route.source,
+                weather_risk_status=(
+                    "UNKNOWN"
+                    if precipitation is None
+                    else "HIGH"
+                    if precipitation >= HIGH_PRECIPITATION_RISK_THRESHOLD
+                    else "LOW"
+                ),
+                precipitation_probability_percent=precipitation,
+                weather_timezone=(
+                    str(forecast["timezone"])
+                    if isinstance(forecast, Mapping) and forecast.get("timezone")
+                    else None
+                ),
                 estimated_budget_minor=route.cost_minor + ACTIVITY_COST_MINOR + nightly_cost,
             )
         )
@@ -459,11 +606,32 @@ def optimize_itinerary(
     computed_total = sum(day.estimated_budget_minor for day in daily)
     checks = validate_itinerary(request, daily, computed_total)
     assessments = assess_request_constraints(request, daily, checks, solver_outcome)
+    selected_weather = [day for day in daily if day.weather_risk_status != "UNKNOWN"]
+    unknown_weather = [day for day in daily if day.weather_risk_status == "UNKNOWN"]
+    assessments.append(
+        ConstraintAssessment(
+            name="weather_forecast_coverage",
+            status="UNVERIFIED" if unknown_weather else "SATISFIED",
+            hard=False,
+            detail=(
+                "Weather forecast is UNKNOWN for "
+                + ", ".join(f"{day.city} on {day.date}" for day in unknown_weather)
+                + "; missing, stale, and out-of-window data remain UNKNOWN. In a partial forecast matrix, UNKNOWN candidate dates receive the same conservative penalty as high-risk dates; without any usable forecast, no weather penalty is applied."
+                if unknown_weather
+                else "Each planned city-day had a fresh location-specific local-date forecast; the forecast remains an estimate, not a guarantee."
+            ),
+            evidence=[
+                f"forecast:{day.city}:{day.date}:{day.weather_risk_status.lower()}"
+                for day in selected_weather
+            ]
+            + [f"forecast:{day.city}:{day.date}:unknown" for day in unknown_weather],
+        )
+    )
     solver_status, model_feasibility_status, real_world_feasibility_status = (
         derive_feasibility_statuses(solver_outcome, checks, assessments)
     )
     return TripItinerary(
-        summary=f"{days}-day simulated plan with {len(set(selected))} reference city stop(s).",
+        summary=f"{days}-day plan with {len(set(selected))} reference city stop(s).",
         days=daily,
         total_budget_minor=computed_total,
         currency=request.currency,
@@ -477,11 +645,13 @@ def optimize_itinerary(
             "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
             "Only city reference coordinates are provided; confirm specific venues independently.",
             *(["Active confirmed destination preferences were considered as soft optimization rewards."] if preferred_cities else []),
+            *(["Fresh routed driving times informed hard travel limits and a route-time tie-breaker; budget prices remain simulated."] if live_routes else []),
+            *([f"Fresh local-date precipitation forecasts at or above {HIGH_PRECIPITATION_RISK_THRESHOLD}% received a non-budget planning penalty; weather is not guaranteed."] if selected_weather else []),
         ],
         limitations=[
-            "Travel times use a deterministic distance multiplier and are not road-route data.",
+            *(["Selected routes use provider road-network distance and duration; OSRM demo data do not include live traffic, closures, or access guarantees."] if any(day.route_data_mode == "LIVE_READ_ONLY_DATA" for day in daily) else ["Travel times use a deterministic distance multiplier and are not road-route data."]),
             "The map line is a straight-line illustration, not a routed road geometry.",
-            "Weather, flight schedules, inventory, accessibility, and opening hours are not queried.",
+            *(["Weather is a short-lived forecast; missing, stale, and out-of-window city-days are UNKNOWN."] if selected_weather or unknown_weather else ["Weather, flight schedules, inventory, accessibility, and opening hours are not queried."]),
         ],
         sources=[
             # Each displayed city marker carries its individual entity source in GeoJSON.
@@ -533,7 +703,7 @@ def validate_itinerary(
             name="daily_driving_limit",
             passed=route_ok,
             detail=(
-                f"All simulated daily driving estimates are at most {max_drive} minutes."
+                f"All daily driving estimates are at most {max_drive} minutes."
                 if route_ok
                 else f"At least one day exceeds the {max_drive}-minute driving limit."
             ),

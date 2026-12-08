@@ -1,0 +1,241 @@
+{
+  "answers": [
+    {
+      "case_id": "challenge-01",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "te-anau",
+        "te-anau"
+      ]
+    },
+    {
+      "case_id": "challenge-02",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "milford-sound",
+        "milford-sound",
+        "milford-sound",
+        "milford-sound"
+      ]
+    },
+    {
+      "case_id": "challenge-03",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "queenstown",
+        "queenstown",
+        "queenstown"
+      ]
+    },
+    {
+      "case_id": "challenge-04",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "wellington",
+        "wellington"
+      ]
+    },
+    {
+      "case_id": "challenge-05",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "wanaka",
+        "wanaka"
+      ]
+    },
+    {
+      "case_id": "challenge-06",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "milford-sound",
+        "milford-sound",
+        "milford-sound",
+        "milford-sound"
+      ]
+    },
+    {
+      "case_id": "challenge-07",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "dunedin",
+        "dunedin",
+        "dunedin"
+      ]
+    },
+    {
+      "case_id": "challenge-08",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "taupo",
+        "taupo",
+        "taupo",
+        "taupo"
+      ]
+    },
+    {
+      "case_id": "challenge-09",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "wellington",
+        "wellington",
+        "wellington"
+      ]
+    },
+    {
+      "case_id": "challenge-10",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "dunedin",
+        "dunedin",
+        "dunedin",
+        "dunedin"
+      ]
+    },
+    {
+      "case_id": "challenge-11",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "lake-tekapo",
+        "lake-tekapo",
+        "lake-tekapo",
+        "lake-tekapo"
+      ]
+    },
+    {
+      "case_id": "challenge-12",
+      "expected_outcome": "FEASIBLE",
+      "independent_feasible_witness_city_ids": [
+        "rotorua",
+        "rotorua",
+        "rotorua"
+      ]
+    },
+    {
+      "case_id": "challenge-13",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "activity_cost_minor_per_day": 2500,
+        "budget_total_minor": 24006,
+        "days": 2,
+        "direct_transfer_cost_minor": 4007,
+        "minimum_nightly_accommodation_cost_minor": 15000,
+        "minimum_required_budget_minor": 24007,
+        "nights": 1,
+        "reason": "HARD_BUDGET_BELOW_PROVEN_LOWER_BOUND"
+      }
+    },
+    {
+      "case_id": "challenge-14",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "activity_cost_minor_per_day": 2500,
+        "budget_total_minor": 58305,
+        "days": 4,
+        "direct_transfer_cost_minor": 3306,
+        "minimum_nightly_accommodation_cost_minor": 15000,
+        "minimum_required_budget_minor": 58306,
+        "nights": 3,
+        "reason": "HARD_BUDGET_BELOW_PROVEN_LOWER_BOUND"
+      }
+    },
+    {
+      "case_id": "challenge-15",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "activity_cost_minor_per_day": 2500,
+        "budget_total_minor": 46604,
+        "days": 3,
+        "direct_transfer_cost_minor": 9105,
+        "minimum_nightly_accommodation_cost_minor": 15000,
+        "minimum_required_budget_minor": 46605,
+        "nights": 2,
+        "reason": "HARD_BUDGET_BELOW_PROVEN_LOWER_BOUND"
+      }
+    },
+    {
+      "case_id": "challenge-16",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "activity_cost_minor_per_day": 2500,
+        "budget_total_minor": 34311,
+        "days": 2,
+        "direct_transfer_cost_minor": 14312,
+        "minimum_nightly_accommodation_cost_minor": 15000,
+        "minimum_required_budget_minor": 34312,
+        "nights": 1,
+        "reason": "HARD_BUDGET_BELOW_PROVEN_LOWER_BOUND"
+      }
+    },
+    {
+      "case_id": "challenge-17",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "direct_transfer_minutes": 98,
+        "max_daily_driving_minutes": 97,
+        "reason": "REQUIRED_FIRST_TRANSFER_EXCEEDS_DAILY_LIMIT"
+      }
+    },
+    {
+      "case_id": "challenge-18",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "direct_transfer_minutes": 81,
+        "max_daily_driving_minutes": 80,
+        "reason": "REQUIRED_FIRST_TRANSFER_EXCEEDS_DAILY_LIMIT"
+      }
+    },
+    {
+      "case_id": "challenge-19",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "direct_transfer_minutes": 223,
+        "max_daily_driving_minutes": 222,
+        "reason": "REQUIRED_FIRST_TRANSFER_EXCEEDS_DAILY_LIMIT"
+      }
+    },
+    {
+      "case_id": "challenge-20",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "direct_transfer_minutes": 350,
+        "max_daily_driving_minutes": 349,
+        "reason": "REQUIRED_FIRST_TRANSFER_EXCEEDS_DAILY_LIMIT"
+      }
+    },
+    {
+      "case_id": "challenge-21",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "destination_city_id": "milford-sound",
+        "reason": "REQUESTED_DESTINATION_IS_EXCLUDED"
+      }
+    },
+    {
+      "case_id": "challenge-22",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "destination_city_id": "wellington",
+        "reason": "REQUESTED_DESTINATION_IS_EXCLUDED"
+      }
+    },
+    {
+      "case_id": "challenge-23",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "destination_city_id": "te-anau",
+        "reason": "REQUESTED_DESTINATION_IS_EXCLUDED"
+      }
+    },
+    {
+      "case_id": "challenge-24",
+      "expected_outcome": "INFEASIBLE",
+      "independent_infeasibility_proof": {
+        "destination_city_id": "milford-sound",
+        "reason": "REQUESTED_DESTINATION_IS_EXCLUDED"
+      }
+    }
+  ],
+  "challenge_sha256": "d721ab284a9835b6de6a5f859440d57ea3d6b438bae98ec9af600a2a47e3a367",
+  "dataset_id": "PROSPECTIVE_CHALLENGE_SET_V1_1_ANSWER_KEY",
+  "protocol_sha256": "d06fc2bda3a504a35fb092f2d66603bc1b32826eb95b06c6a7c3ae8f49aa2c5d"
+}

@@ -1,0 +1,106 @@
+{
+  "artifact_type": "additive_offline_development_requalification",
+  "artifact_version": 2,
+  "created_at_utc": "2026-12-07T23:29:30.220867+00:00",
+  "campaign": "VoyageMind Final Research Breakthrough & Project Freeze",
+  "protocol_id": "GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT",
+  "protocol_version": 8,
+  "status": "OFFLINE_REQUALIFIED_AFTER_V7_BUDGET_ENFORCEMENT",
+  "qualification_scope": "Fresh synthetic memory and multi-agent pilot qualification after adding protocol-wide per-arm model-call clamping and strict worker-output validation. This artifact supplements the immutable V6 and V7 records; it is not live-model or confirmatory evidence.",
+  "source_git_sha_before_requalification": "9a2f53937a93c1b85416088be6fc86427922d6bd",
+  "source_protocol_id": "GATE_E_V6_DEVELOPMENT",
+  "source_protocol_sha256": "6b1c2b1123aeacef6f122a380cc8cee63ef441f6b5943acf6169f9ca88b900bb",
+  "source_result_path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V6_DEVELOPMENT.json",
+  "source_result_sha256_normalized": "f40482fc84ad6f59373d3a5f3b6f79e8a6e195e1df16909ecea66bf517152b62",
+  "prior_v6_qualification_path": "research/results/v1.1.0/GATE_E_V6_SUPERVISOR_REPAIR_QUALIFICATION.json",
+  "prior_v6_qualification_sha256_normalized": "370d511939d557fd90129239683a632c298cb232a553981962931681f3765fc9",
+  "v6_supervisor_failure_diagnosis": {
+    "status": "CONFIRMED_FROM_PERSISTED_RESPONSE_EVIDENCE",
+    "exception_type": "RuntimeError",
+    "required_key": "worker_role",
+    "observed_instead": "role",
+    "response_evidence": [
+      {
+        "scenario_id": "gate-e-v6-dev-queenstown-wanaka-01",
+        "call_kind": "multiagent_supervisor_dispatch",
+        "status": "ESTIMATED",
+        "required_key": "worker_role",
+        "observed_response_keys": [
+          "action",
+          "reason",
+          "role",
+          "type"
+        ],
+        "observed_role_value": "destination_research",
+        "response_evidence_sha256": "f7a4cebafc32b8ed19f2faa51b245e79c12a5b01df4c683c3001598e61d5aa2d",
+        "provider_request_id_recorded": true,
+        "provider_response_id_recorded": true
+      },
+      {
+        "scenario_id": "gate-e-v6-dev-christchurch-dunedin-02",
+        "call_kind": "multiagent_supervisor_dispatch",
+        "status": "ESTIMATED",
+        "required_key": "worker_role",
+        "observed_response_keys": [
+          "action",
+          "role"
+        ],
+        "observed_role_value": "destination_research",
+        "response_evidence_sha256": "6bbaeb895d1fa4cee8ceeb034505e300e22c761752ce5ea8f9f18ea280319110",
+        "provider_request_id_recorded": true,
+        "provider_response_id_recorded": true
+      }
+    ],
+    "causal_summary": "Both live dispatch responses used role rather than worker_role. The permissive Pydantic model ignored the extra role key, leaving worker_role unset; the dispatcher then raised RuntimeError before a specialist ran. Each failure was fully metered at two provider calls, with zero tool calls.",
+    "v6_result_replayed_or_rewritten": false
+  },
+  "repair": {
+    "supervisor_plan_schema": "Non-empty allowlisted roles; duplicate roles rejected at schema boundary; unknown roles and unexpected keys rejected.",
+    "supervisor_dispatch": "A role not present in the pending worker set raises a bounded runtime failure before worker dispatch.",
+    "worker_output": "Strict schema and role validation at sequential, supervisor and parallel worker boundaries; malformed output becomes typed failure evidence.",
+    "protocol_budget": "Each arm receives no more than the registered protocol-wide remaining model-call budget; new arms are skipped if their safe minimum cannot fit.",
+    "historical_results": "V6 and V7 results remain immutable and are not reclassified or replayed."
+  },
+  "implementation_sha256_normalized": {
+    "backend/app/agent/multi_agent.py": "9e5b25b8bf49f122c0056523bbf07bac32901227c23238a18450c913ef72c4fb",
+    "backend/scripts/run_live_memory_multiagent.py": "21a59426dfdec6b100dd23c33f5c80abb904de43816c175be1306fb3e39f55f1",
+    "backend/tests/test_multi_agent.py": "3ddfbb45c82426069c9788ffacf14c0b01150c5b9f8cbbed163a73d713956e7d",
+    "backend/tests/test_gate_e_protocols.py": "6246c4ffb0eb464ee4913379d8ca679910789eebb4c06b3cfa1c307d0fe6afc7"
+  },
+  "tests": {
+    "status": "PASS",
+    "test_command": "python -m pytest tests/test_multi_agent.py tests/test_live_memory_multiagent_gate_e.py tests/test_gate_e_protocols.py -q",
+    "passed": 52,
+    "test_ids": [
+      "test_supervisor_live_contract_rejects_legacy_role_alias_and_extra_fields",
+      "test_live_supervisor_graph_completes_with_worker_role_schema",
+      "test_tracked_node_emits_failure_type_before_propagating",
+      "test_registered_model_call_limit_is_shared_across_individual_arms",
+      "test_invalid_worker_output_is_converted_to_a_typed_failure",
+      "test_invalid_supervisor_json_is_preserved_as_known_output_failure",
+      "test_supervisor_cannot_dispatch_a_worker_that_is_not_pending",
+      "test_supervisor_failure_does_not_discard_successful_independent_worker",
+      "test_solver_resolves_worker_conflict_in_favor_of_explicit_request_constraints",
+      "test_v8_fresh_multiagent_tasks_have_offline_feasibility_witnesses",
+      "test_v8_offline_requalification_is_bound_to_current_code_and_tests"
+    ],
+    "ruff": "PASS",
+    "compileall": "PASS",
+    "new_external_model_requests": 0,
+    "new_external_provider_calls": 0,
+    "database_writes": 0
+  },
+  "v8_protocol": {
+    "dataset_sha256": "b66825557a5a3e4a10cb80c2ed5686643ad1156339875a36b5c87a83d66e64b6",
+    "fresh_scenario_ids": [
+      "gate-e-v8-dev-wanaka-waterbird-memory-01",
+      "gate-e-v8-dev-dunedin-wanaka-04",
+      "gate-e-v8-dev-wellington-taupo-05"
+    ],
+    "planned_arms": 8,
+    "batch_cap_usd": "0.025000",
+    "maximum_model_calls": 28,
+    "offline_multiagent_witnesses": "2/2 OPTIMAL; zero hard-constraint violations"
+  },
+  "live_execution": "NOT_YET_EXECUTED"
+}

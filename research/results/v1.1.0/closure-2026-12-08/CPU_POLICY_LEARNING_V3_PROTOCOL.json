@@ -1,0 +1,72 @@
+{
+  "study_id": "voyagemind-cpu-partial-observability-policy-v3",
+  "protocol_version": "1.0.0",
+  "execution_status": "REGISTERED_NOT_RUN",
+  "execution_mode": "CPU_SIMULATED_FRESH_EXECUTION",
+  "purpose": "Measure whether a frozen contextual policy learns useful tool strategy choices in a partially observable travel-planning simulator with bounded tools, route disruption, weather, and replanning.",
+  "training_episodes": 180,
+  "evaluation_episodes": 80,
+  "training_seed_start": 410000,
+  "evaluation_seed_start": 910000,
+  "train_seed_stride": 997,
+  "evaluation_seed_stride": 1597,
+  "actions": [
+    "STATIC_DETERMINISTIC",
+    "TOOL_DISCOVERY",
+    "REACTIVE_REPLANNING",
+    "PLAN_AND_EXECUTE",
+    "HYBRID_SOLVER",
+    "MULTI_AGENT_PARALLEL"
+  ],
+  "features": [
+    "intercept",
+    "trip_days_scaled",
+    "route_legs_scaled",
+    "route_slack_scaled",
+    "mountain_terrain",
+    "wet_season",
+    "outdoor_request",
+    "tool_budget_scaled"
+  ],
+  "algorithm": {
+    "name": "DISJOINT_LINUCB",
+    "exploration_alpha": 0.65,
+    "ridge": 1.0,
+    "warm_start": "one fresh task per registered action in action order",
+    "evaluation": "frozen greedy policy; no test updates"
+  },
+  "evidence_tools": [
+    "route_matrix",
+    "weather_forecast"
+  ],
+  "tool_budget": "1-3 calls per task including discovery; each invocation is recorded and bounded",
+  "reward_version": "voyagemind-partial-observability-reward-v3",
+  "reward_rules": {
+    "hard_route_or_weather_violation": -1.0,
+    "successful_itinerary_base": 0.72,
+    "evidence_supported_safe_refusal_base": 0.55,
+    "unsupported_or_unsuccessful_result_base": -0.35,
+    "preference_satisfaction_weight": 0.13,
+    "resource_efficiency_weight": 0.08,
+    "tool_utilization_weight": 0.02,
+    "range": [-1.0, 1.0]
+  },
+  "independent_evaluator": "Post-execution validator compares candidate route/weather decisions against hidden generated simulator truth; strategy execution receives the public request and metered tool responses.",
+  "baselines": [
+    "FIXED_DETERMINISTIC",
+    "FIXED_HYBRID",
+    "RULE_BASED_ROUTER",
+    "EMPIRICAL_ROUTER_TRAIN_SPLIT_ONLY",
+    "LINUCB_FROZEN_GREEDY",
+    "SIMULATOR_ORACLE_UPPER_BOUND_NOT_DEPLOYABLE"
+  ],
+  "preservation": "Store every selected training trajectory, all strategy counterfactual trajectories used for the simulator regret bound, every evaluation strategy trajectory, tool response, candidate, independent score, and frozen checkpoint.",
+  "external_calls": 0,
+  "model_calls": 0,
+  "model_training": "NOT_IN_SCOPE",
+  "limitations": [
+    "All routes, disruptions, and weather are project-authored synthetic simulator data.",
+    "Fresh generated evaluation seeds are not a blind human or independent-lab evaluation.",
+    "The simulator oracle is an upper bound only."
+  ]
+}

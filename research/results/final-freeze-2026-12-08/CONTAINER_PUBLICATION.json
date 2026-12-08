@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "as_of_client_date": "2026-12-08",
+  "registry": "Docker Hub",
+  "namespace": "minglai",
+  "docker_cli_engine": "RUNNING",
+  "docker_cli_authenticated": false,
+  "docker_cli_context": "desktop-linux",
+  "push_permission": "NOT_VERIFIED",
+  "stable_product_scope_authorized": true,
+  "release_version_decision": "2.0.0_STABLE; PENDING_SECURITY_MAIN_AND_PUBLICATION_GATES",
+  "target_backend_tag": "docker.io/minglai/voyagemind-backend:2.0.0",
+  "target_frontend_tag": "docker.io/minglai/voyagemind-frontend:2.0.0",
+  "existing_v1_0_0_backend_manifest_readable": true,
+  "existing_v1_0_0_frontend_manifest_readable": true,
+  "candidate_source_branch": "research/final-critical-path",
+  "candidate_image_build": "LOCAL_ONLY_BUILD_COMPLETED; CANDIDATE_CI_IMAGE_SCANS_PASSED",
+  "candidate_images": [
+    {
+      "component": "backend",
+      "tag": "voyagemind-backend:2.0.0-rc.1",
+      "platform": "linux/amd64",
+      "local_manifest_digest": "sha256:20aabb3ede16bc620ab1869a2695801fb069d664a91104e1ff15af1eaa726c1b",
+      "is_registry_digest": false
+    },
+    {
+      "component": "frontend",
+      "tag": "voyagemind-frontend:2.0.0-rc.1",
+      "platform": "linux/amd64",
+      "local_manifest_digest": "sha256:58d5027351e1757720f2365b345f554c6ce7ab83de2945574b28f7e14de7a786",
+      "is_registry_digest": false
+    }
+  ],
+  "candidate_digest": null,
+  "push_attempted": false,
+  "published": false,
+  "pull_by_digest": "NOT_RUN_NO_REGISTRY_DIGEST",
+  "compose_deployment": "LOCAL_ISOLATED_FIXTURE_MODE_COMPOSE_PASSED_ON_127.0.0.1_PORT_4195",
+  "runtime_health_and_browser_smoke": "LOCAL_API_HEALTH_AND_CHROMIUM_JOURNEY_PASSED; API_RESTART_PERSISTENCE_VERIFIED; EXACT_CANDIDATE_CI_ALSO_PASSED",
+  "published_compose_file": "compose.release.yml continues to pin only the already-published v1.0.0 backend/frontend OCI manifests",
+  "prior_local_candidate_build_evidence": {
+    "source_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
+    "local_manifest_digests": {
+      "backend": "sha256:20aabb3ede16bc620ab1869a2695801fb069d664a91104e1ff15af1eaa726c1b",
+      "frontend": "sha256:58d5027351e1757720f2365b345f554c6ce7ab83de2945574b28f7e14de7a786"
+    },
+    "ci_run_id": "48020638131",
+    "ci_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131",
+    "ci_scan_result": "SUCCESS",
+    "interpretation": "Digests above are local Docker image manifest digests, not registry-published digests."
+  },
+  "decision": "NO_REGISTRY_CHANGE_YET; owner CLI login and push permission are required after security and main gates pass",
+  "authorization_boundaries": {
+    "registry_visibility_changed": false,
+    "other_registry_used": false,
+    "persistent_cloud_resource_created": false,
+    "credential_printed_or_exported": false
+  },
+  "candidate_source_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1"
+}

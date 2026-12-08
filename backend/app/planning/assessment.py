@@ -109,6 +109,10 @@ def assess_request_constraints(
     lowered = request_text.casefold()
 
     route_availability_statuses = {day.route_availability_status for day in days}
+    route_days = [day for day in days if day.driving_distance_m > 0]
+    live_route_days = [
+        day for day in route_days if day.route_data_mode == "LIVE_READ_ONLY_DATA"
+    ]
     transport_availability_required = transport_availability_requested(request)
     if not transport_availability_required:
         transport_assessment_status: Literal["SATISFIED", "VIOLATED", "UNVERIFIED", "NOT_APPLICABLE"] = "NOT_APPLICABLE"
@@ -116,16 +120,10 @@ def assess_request_constraints(
     elif "UNAVAILABLE" in route_availability_statuses:
         transport_assessment_status = "VIOLATED"
         transport_detail = "At least one selected route candidate is explicitly marked unavailable."
-    elif (
-        "CONFIRMED" in route_availability_statuses
-        and route_availability_statuses.issubset({"CONFIRMED", "NOT_APPLICABLE"})
-    ):
-        transport_assessment_status = "SATISFIED"
-        transport_detail = "Each selected route with a transport leg has provider-confirmed availability."
     else:
         transport_assessment_status = "UNVERIFIED"
         transport_detail = (
-            "The request requires transport availability evidence for its travel dates, but the selected route candidates have no timetable or provider confirmation."
+            "The request requires date-specific transport availability, but route-network data do not confirm schedules, closures, or service operation."
         )
 
     result.extend(
@@ -216,13 +214,46 @@ def assess_request_constraints(
             ),
             ConstraintAssessment(
                 name="route_data_quality",
-                status="UNVERIFIED" if days else "NOT_APPLICABLE",
+                status=(
+                    "NOT_APPLICABLE"
+                    if not route_days
+                    else "SATISFIED"
+                    if len(live_route_days) == len(route_days)
+                    else "UNVERIFIED"
+                ),
                 hard=False,
                 detail=(
-                    "Route feasibility is checked against deterministic simulated estimates, not live routed geometry or conditions."
-                    if days
+                    "Selected road segments use provider-routed distance and duration; the result does not include live traffic, closures, or a detailed road polyline."
+                    if route_days and len(live_route_days) == len(route_days)
+                    else (
+                        f"Fresh provider-routed distance and duration informed {len(live_route_days)} of {len(route_days)} selected driving segments; the remaining segments use deterministic simulated estimates, so route feasibility is unverified for those segments. Live route evidence does not include traffic, closures, or a detailed road polyline."
+                        if live_route_days
+                        else "No selected driving segment had fresh route-matrix evidence; route feasibility relies on deterministic simulated estimates."
+                    )
+                    if route_days
                     else f"No candidate route is available to assess ({solver_outcome})."
                 ),
+                evidence=[
+                    f"route_data_mode:{day.route_data_mode.casefold()}"
+                    for day in route_days
+                ],
+            ),
+            ConstraintAssessment(
+                name="route_operational_conditions",
+                status=(
+                    "UNVERIFIED"
+                    if live_route_days
+                    else "NOT_APPLICABLE"
+                ),
+                hard=False,
+                detail=(
+                    "Live route-network distances and durations do not provide traffic, road-closure, or access-condition confirmation."
+                    if live_route_days
+                    else "No live road-route matrix was used."
+                ),
+                evidence=["live_route_matrix_excludes_conditions"]
+                if live_route_days
+                else [],
             ),
         ]
     )

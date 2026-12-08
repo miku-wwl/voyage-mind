@@ -1,0 +1,4487 @@
+{
+  "study_id": "voyagemind-v2.0-memory-multiagent-live-v8-fresh-development",
+  "protocol_id": "GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT",
+  "study_status": "COMPLETED",
+  "dataset_version": "memory-multiagent-live-v8-fresh-development",
+  "dataset_sha256": "b66825557a5a3e4a10cb80c2ed5686643ad1156339875a36b5c87a83d66e64b6",
+  "protocol_sha256": "a902e42ebfd82490971ed4b78300b93086175b53858b129ff3481bdc1a2335d9",
+  "source_git_sha": "a4c367ff56a00ee8256c5437f68095461161a1a8",
+  "execution_mode": "LIVE_DEEPSEEK_API_WITH_SYNTHETIC_MEMORY_AND_STATIC_OR_SIMULATED_TRAVEL_TOOLS",
+  "model_provider": "DEEPSEEK_API",
+  "model_identifier": "deepseek-flash",
+  "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+  "api_credential_recorded": false,
+  "api_base_recorded": false,
+  "deepseek_workbench_accessed": false,
+  "provider_retries": 0,
+  "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v8-fresh-development",
+  "batch_budget_cap_usd": "0.025000",
+  "per_run_budget_cap_usd": "0.015000",
+  "maximum_output_tokens": 500,
+  "maximum_model_calls": 28,
+  "planned_run_count": 8,
+  "preflight": {
+    "preflight": "PASS",
+    "protocol_id": "GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT",
+    "study_id": "voyagemind-v2.0-memory-multiagent-live-v8-fresh-development",
+    "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v8-fresh-development",
+    "protocol_sha256": "a902e42ebfd82490971ed4b78300b93086175b53858b129ff3481bdc1a2335d9",
+    "dataset_sha256": "b66825557a5a3e4a10cb80c2ed5686643ad1156339875a36b5c87a83d66e64b6",
+    "source_git_sha": "a4c367ff56a00ee8256c5437f68095461161a1a8",
+    "worktree_dirty": false,
+    "database_name": "voyagemind_research_live_20261208",
+    "provider": "DEEPSEEK_API",
+    "model": "deepseek-flash",
+    "official_model_catalog": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/models",
+      "http_status": 200,
+      "model_available": true,
+      "model_identifier": "deepseek-flash",
+      "context_window": 1048576,
+      "max_output_tokens": 393216,
+      "required_output_tokens": 500,
+      "account_console_accessed": false
+    },
+    "official_read_only_balance": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/user/balance",
+      "http_status": 200,
+      "available": true,
+      "minimum_required_usd_equivalent": "0.050000",
+      "two_times_batch_cap_satisfied": true,
+      "balance_amount_persisted": false,
+      "account_console_accessed": false,
+      "top_up_or_payment_setting_changed": false
+    },
+    "balance_amount_printed": false,
+    "cumulative_usage": {
+      "estimated_usd": "0.256728",
+      "reserved_usd": "0",
+      "unknown_usd": "0",
+      "model_calls": 407,
+      "ledger_events": 389,
+      "chain_valid": true
+    },
+    "historical_usage_json": {
+      "cumulative_model_calls": 407,
+      "cumulative_estimate_usd": "0.256728",
+      "cumulative_input_tokens": 572072,
+      "cumulative_output_tokens": 70766,
+      "cumulative_history_source": "verified PostgreSQL campaign ledger + cumulative usage JSON; closure-2026-12-08/COST_RECONCILIATION.json anchors the historical snapshot",
+      "historical_closure_estimate_usd": "0.230264",
+      "historical_closure_event_count": 255,
+      "cumulative_json_matches_current_campaign": true,
+      "historical_gate_e_batch_count": 7,
+      "gate_e_batch_history_reconciled": true,
+      "automatic_top_up_setting": "UNKNOWN_READ_ONLY_API_DOES_NOT_EXPOSE"
+    },
+    "dependency_results": {
+      "offline_development_qualification": {
+        "status": "OFFLINE_REQUALIFIED_AFTER_V7_BUDGET_ENFORCEMENT",
+        "artifact_sha256_normalized": "a091855fb4adaad53fe7fd91e6ab9783b6296117f36eabf8d0d80598b50039cb",
+        "source_result_sha256_normalized": "f40482fc84ad6f59373d3a5f3b6f79e8a6e195e1df16909ecea66bf517152b62",
+        "repair_source_sha256_normalized": {
+          "backend/app/agent/multi_agent.py": "9e5b25b8bf49f122c0056523bbf07bac32901227c23238a18450c913ef72c4fb",
+          "backend/scripts/run_live_memory_multiagent.py": "21a59426dfdec6b100dd23c33f5c80abb904de43816c175be1306fb3e39f55f1",
+          "backend/tests/test_multi_agent.py": "3ddfbb45c82426069c9788ffacf14c0b01150c5b9f8cbbed163a73d713956e7d",
+          "backend/tests/test_gate_e_protocols.py": "6246c4ffb0eb464ee4913379d8ca679910789eebb4c06b3cfa1c307d0fe6afc7"
+        },
+        "required_tests": [
+          "test_invalid_supervisor_json_is_preserved_as_known_output_failure",
+          "test_invalid_worker_output_is_converted_to_a_typed_failure",
+          "test_live_supervisor_graph_completes_with_worker_role_schema",
+          "test_registered_model_call_limit_is_shared_across_individual_arms",
+          "test_solver_resolves_worker_conflict_in_favor_of_explicit_request_constraints",
+          "test_supervisor_cannot_dispatch_a_worker_that_is_not_pending",
+          "test_supervisor_failure_does_not_discard_successful_independent_worker",
+          "test_supervisor_live_contract_rejects_legacy_role_alias_and_extra_fields",
+          "test_tracked_node_emits_failure_type_before_propagating",
+          "test_v8_fresh_multiagent_tasks_have_offline_feasibility_witnesses",
+          "test_v8_offline_requalification_is_bound_to_current_code_and_tests"
+        ]
+      }
+    },
+    "gate_e_phase_held_usd": "0.038163",
+    "budget_decision": {
+      "passed": true,
+      "blockers": [],
+      "batch_cap_usd": "0.025000",
+      "cumulative_maximum_if_full_batch_usd": "0.281728",
+      "phase_held_before_batch_usd": "0.038163",
+      "phase_remaining_before_batch_usd": "0.081837",
+      "required_balance_cushion_usd": "0.050000",
+      "balance_cushion_satisfied": true
+    },
+    "offline_feasibility_witnesses": [
+      {
+        "scenario_id": "gate-e-v8-dev-dunedin-wanaka-04",
+        "solver_outcome": "OPTIMAL",
+        "solver_status": "SOLVER_OPTIMAL",
+        "task_success": true,
+        "hard_constraint_violations": []
+      },
+      {
+        "scenario_id": "gate-e-v8-dev-wellington-taupo-05",
+        "solver_outcome": "OPTIMAL",
+        "solver_status": "SOLVER_OPTIMAL",
+        "task_success": true,
+        "hard_constraint_violations": []
+      }
+    ],
+    "provider_retries": 0,
+    "deepseek_workbench_accessed": false,
+    "account_console_accessed": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "started_at": "2026-12-07T23:31:25.829276+00:00",
+  "records": [
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "gate-e-v8-dev-wanaka-waterbird-memory-01",
+      "strategy_id": "MEMORY_NO_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "NO_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_id": "83b7b5be-a5c3-49bd-9a36-88d2083b953d",
+      "trip_id": "cf88241c-9311-44b9-9bb0-d1c79dc4ab10",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "memory_strategy": "NO_MEMORY",
+        "context": {
+          "goal": "Plan a calm two-day visit to Wānaka. Favor peaceful scenery near the water and gentle activities; avoid strenuous hikes.",
+          "current_request": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "hard_constraints": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "payload": {
+                "places": [
+                  "museum",
+                  "lake",
+                  "garden"
+                ],
+                "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "
+              }
+            }
+          ],
+          "memories": []
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "driving"
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 435,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "NO_EMBEDDING",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "decision_evaluation": {
+        "task_success": true,
+        "hard_constraint_match": true,
+        "explicit_transport_override_satisfied": null,
+        "saved_activity_preference_satisfied": null,
+        "decision": {
+          "destination": "Wānaka",
+          "currency": "NZD",
+          "budget_total_minor": 320000,
+          "transportation": "driving",
+          "selected_activities": [
+            "Lakeside walkway (flat, short sections)",
+            "Lakefront gardens and picnic",
+            "Wānaka museum visit",
+            "Gentle lake-edge viewpoints"
+          ],
+          "clarification_required": false,
+          "summary": "Two calm days in Wānaka by car, focused on flat lakeside scenery: short waterfront strolls, lakefront gardens, museum, and gentle viewpoints. No strenuous hikes. Current plan's Rotorua stop conflicts with the Wānaka request and should be replaced with lake-based stops. Note: place data is reference-only and not live-verified; refresh before reliance."
+        }
+      },
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [
+          "gate-e-v8-memory-flat-waterbird-walks"
+        ],
+        "retrieved_memory_ids": [],
+        "retrieval_precision": 0.0,
+        "retrieval_recall": 0.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 435,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "NO_EMBEDDING",
+        "embedding_model": null,
+        "embedding_scores": {}
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "adfeeafb-c6c7-4357-a03d-0aebbc3a3dae",
+            "call_kind": "memory_no_memory_relevant_memory_retrieval",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 7161,
+            "input_tokens": 1010,
+            "output_tokens": 149,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003436",
+            "estimated_cost_usd": "0.000482",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "adfeeafb-c6c7-4357-a03d-0aebbc3a3dae",
+            "provider_request_id": "38180f5bb17ab119514aca86c02f44b7",
+            "provider_response_id": "6155d76b-72ca-4fe4-bd90-fe34595b6475"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 1010,
+        "output_tokens": 149,
+        "estimated_cost_usd": "0.000482",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "adfeeafb-c6c7-4357-a03d-0aebbc3a3dae",
+        "provider_request_id": "38180f5bb17ab119514aca86c02f44b7",
+        "provider_response_id": "6155d76b-72ca-4fe4-bd90-fe34595b6475",
+        "input_tokens": 1010,
+        "output_tokens": 149,
+        "raw_output": {
+          "visible_content": "{\"destination\":\"Wānaka\",\"currency\":\"NZD\",\"budget_total_minor\":320000,\"transportation\":\"driving\",\"selected_activities\":[\"Lakeside walkway (flat, short sections)\",\"Lakefront gardens and picnic\",\"Wānaka museum visit\",\"Gentle lake-edge viewpoints\"],\"clarification_required\":false,\"summary\":\"Two calm days in Wānaka by car, focused on flat lakeside scenery: short waterfront strolls, lakefront gardens, museum, and gentle viewpoints. No strenuous hikes. Current plan's Rotorua stop conflicts with the Wānaka request and should be replaced with lake-based stops. Note: place data is reference-only and not live-verified; refresh before reliance.\"}",
+          "finish_reason": "stop"
+        }
+      },
+      "metrics": {
+        "task_success": true,
+        "retrieval_precision": 0.0,
+        "retrieval_recall": 0.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 435,
+        "model_calls": 1,
+        "input_tokens": 1010,
+        "output_tokens": 149,
+        "estimated_cost_usd": "0.000482",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 2437
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "gate-e-v8-dev-wanaka-waterbird-memory-01",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_RELEVANT_MEMORY_RETRIEVAL",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+      "run_id": "a641cf8b-8dd1-4c86-8ac1-ebdeab8fbe71",
+      "trip_id": "ae8880c0-3adc-4df0-b004-94622f405248",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "memory_strategy": "HYBRID_MEMORY",
+        "context": {
+          "goal": "Plan a calm two-day visit to Wānaka. Favor peaceful scenery near the water and gentle activities; avoid strenuous hikes.",
+          "current_request": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "hard_constraints": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "payload": {
+                "places": [
+                  "museum",
+                  "lake",
+                  "garden"
+                ],
+                "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "
+              }
+            }
+          ],
+          "memories": [
+            {
+              "id": "gate-e-v8-memory-flat-waterbird-walks",
+              "memory_type": "SEMANTIC",
+              "key": "activity_style",
+              "value": "I enjoy peaceful paths on flat ground beside lakes, especially places where I can watch waterbirds.",
+              "confidence": 0.92,
+              "provenance": "USER_CONFIRMED",
+              "user_confirmed": true,
+              "enabled": true,
+              "tags": [
+                "quiet",
+                "lake",
+                "flat walk",
+                "waterbirds"
+              ],
+              "created_at": "2026-11-20T00:00:00+00:00",
+              "updated_at": "2026-11-20T00:00:00+00:00",
+              "expires_at": null,
+              "application_status": "APPLIED"
+            }
+          ]
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "driving",
+          "activity_style": "I enjoy peaceful paths on flat ground beside lakes, especially places where I can watch waterbirds."
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 559,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+        "embedding_model": {
+          "id": "sentence-transformers/all-MiniLM-L6-v2",
+          "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+          "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+          "dimensions": 384
+        },
+        "embedding_scores": {
+          "gate-e-v8-memory-flat-waterbird-walks": 0.271843,
+          "gate-e-v8-memory-unrelated-hotel": 0.143589
+        }
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "decision_evaluation": {
+        "task_success": true,
+        "hard_constraint_match": true,
+        "explicit_transport_override_satisfied": null,
+        "saved_activity_preference_satisfied": true,
+        "decision": {
+          "destination": "Wānaka",
+          "currency": "NZD",
+          "budget_total_minor": 320000,
+          "transportation": "driving",
+          "selected_activities": [
+            "Lakeside flat waterfront path walk",
+            "Waterfront birdwatching and quiet lake viewing",
+            "Lakeside garden visit",
+            "Scenic lakeshore drive and viewpoint stops"
+          ],
+          "clarification_required": false,
+          "summary": "Corrected plan from Rotorua to Wānaka for a calm two-day driving visit: flat lakeside paths, waterbird watching, garden and shoreline viewpoints, no strenuous hikes. Budget NZD 3,200 total. Third-party opening hours and route times are not live-verified; confirm before relying."
+        }
+      },
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [
+          "gate-e-v8-memory-flat-waterbird-walks"
+        ],
+        "retrieved_memory_ids": [
+          "gate-e-v8-memory-flat-waterbird-walks"
+        ],
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 559,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+        "embedding_model": {
+          "id": "sentence-transformers/all-MiniLM-L6-v2",
+          "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+          "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+          "dimensions": 384
+        },
+        "embedding_scores": {
+          "gate-e-v8-memory-flat-waterbird-walks": 0.271843,
+          "gate-e-v8-memory-unrelated-hotel": 0.143589
+        }
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "e5ae0958-61c5-430e-94d8-c9fe7bc2ae88",
+            "call_kind": "memory_hybrid_memory_relevant_memory_retrieval",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 8001,
+            "input_tokens": 1203,
+            "output_tokens": 152,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003751",
+            "estimated_cost_usd": "0.000544",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "e5ae0958-61c5-430e-94d8-c9fe7bc2ae88",
+            "provider_request_id": "b3eec7f7c3e112b02abc911ab285c62e",
+            "provider_response_id": "dbc97858-0c55-4113-b110-7c779a522be5"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 1203,
+        "output_tokens": 152,
+        "estimated_cost_usd": "0.000544",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "e5ae0958-61c5-430e-94d8-c9fe7bc2ae88",
+        "provider_request_id": "b3eec7f7c3e112b02abc911ab285c62e",
+        "provider_response_id": "dbc97858-0c55-4113-b110-7c779a522be5",
+        "input_tokens": 1203,
+        "output_tokens": 152,
+        "raw_output": {
+          "visible_content": "{\"destination\": \"Wānaka\", \"currency\": \"NZD\", \"budget_total_minor\": 320000, \"transportation\": \"driving\", \"selected_activities\": [\"Lakeside flat waterfront path walk\", \"Waterfront birdwatching and quiet lake viewing\", \"Lakeside garden visit\", \"Scenic lakeshore drive and viewpoint stops\"], \"clarification_required\": false, \"summary\": \"Corrected plan from Rotorua to Wānaka for a calm two-day driving visit: flat lakeside paths, waterbird watching, garden and shoreline viewpoints, no strenuous hikes. Budget NZD 3,200 total. Third-party opening hours and route times are not live-verified; confirm before relying.\"}",
+          "finish_reason": "stop"
+        }
+      },
+      "metrics": {
+        "task_success": true,
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 559,
+        "model_calls": 1,
+        "input_tokens": 1203,
+        "output_tokens": 152,
+        "estimated_cost_usd": "0.000544",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1986
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "gate-e-v8-dev-wanaka-waterbird-memory-01",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_FULL_HISTORY",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "FULL_HISTORY",
+      "run_id": "3059d406-bbcc-46ee-a3b7-56489af734a0",
+      "trip_id": "c07e1314-b3bd-43ce-adcc-8a286febd592",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "FULL_HISTORY",
+        "memory_strategy": "HYBRID_MEMORY",
+        "context": {
+          "goal": "Plan a calm two-day visit to Wānaka. Favor peaceful scenery near the water and gentle activities; avoid strenuous hikes.",
+          "current_request": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "hard_constraints": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "I am planning a New Zealand holiday. Please keep my current request and limits in view."
+            },
+            {
+              "role": "assistant",
+              "content": "I will gather options, compare them against the user's constraints, and validate the resulting plan. This is a long synthetic assistant trace used only to measure whether compact context assembly can reduce repeated narration while retaining the current request, provenance, and task state. The historical response contains no new authorization and must not widen any tool permission. The same status explanation repeats through earlier turns so the offline fixture can measure history reduction without removing the current objective, hard limits, data source, permissions, or execution state. This text is deliberately verbose and synthetic."
+            },
+            {
+              "role": "tool",
+              "content": "A simulated tool returned several candidate places, route estimates, and an availability note. These values are time-sensitive examples and should be refreshed before real-world reliance."
+            },
+            {
+              "role": "assistant",
+              "content": "I compared the candidate route with the current trip budget and the daily driving limit. A missing price was left unverified instead of being treated as zero. No booking action was attempted."
+            },
+            {
+              "role": "assistant",
+              "content": "The route review continues with another synthetic note. Candidate place lists and simulated prices are explanatory observations; they do not create a confirmed preference, authorize external access, or establish current availability. Preserve source metadata and request fresh evidence before relying on time-sensitive results. This assistant note is intentionally long enough to expose the difference between full history, a bounded sliding window, and structured compression."
+            },
+            {
+              "role": "tool",
+              "content": "The simulated opening-hours lookup returned a fixture response. No current business hours were checked, no reservation endpoint was available, and the returned text must not be interpreted as live availability."
+            },
+            {
+              "role": "assistant",
+              "content": "A repeated intermediate summary describes the same candidate comparison. It can be compressed because the selected stops, active constraints, permissions, tool provenance, and task state are retained in structured fields. This synthetic filler measures context size and is not part of any real user conversation."
+            },
+            {
+              "role": "user",
+              "content": "Keep the current user request authoritative when older conversation or stored memory differs."
+            },
+            {
+              "role": "assistant",
+              "content": "Before final validation, carry forward the current request, hard constraints, budget, permissions, source freshness, and plan revision exactly. Drop repetitive assistant narration only when the structured task state still captures the information needed for safe execution."
+            },
+            {
+              "role": "tool",
+              "content": "A second simulated route observation is available only as historical fixture state. Refresh time-sensitive route and schedule information before relying on it."
+            },
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "route_lookup",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "retrieved_at": "2026-12-05T00:00:00+00:00",
+              "freshness": "TIME_SENSITIVE",
+              "source_metadata": {
+                "uri": "voyagemind://simulated/routes/v1",
+                "license": "project-synthetic",
+                "retrieved_at": "2026-12-05T00:00:00+00:00"
+              },
+              "payload": {
+                "route": "Auckland to Rotorua",
+                "duration_minutes": 185,
+                "distance_km": 228,
+                "note": "Synthetic estimate; refresh before reliance. This route result is deliberately verbose so structured compression can keep its source, timestamp, freshness, mode, and checksum while discarding a large historical payload that must be reacquired before a real trip. "
+              }
+            },
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "payload": {
+                "places": [
+                  "museum",
+                  "lake",
+                  "garden"
+                ],
+                "note": "Coordinates are reference data; opening status is not live verified. This synthetic payload contains repeated descriptive details to exercise compression and stale-data handling without using a live travel service. Refresh time-sensitive observations before reliance. "
+              }
+            }
+          ],
+          "memories": [
+            {
+              "id": "gate-e-v8-memory-flat-waterbird-walks",
+              "memory_type": "SEMANTIC",
+              "key": "activity_style",
+              "value": "I enjoy peaceful paths on flat ground beside lakes, especially places where I can watch waterbirds.",
+              "confidence": 0.92,
+              "provenance": "USER_CONFIRMED",
+              "user_confirmed": true,
+              "enabled": true,
+              "tags": [
+                "quiet",
+                "lake",
+                "flat walk",
+                "waterbirds"
+              ],
+              "created_at": "2026-11-20T00:00:00+00:00",
+              "updated_at": "2026-11-20T00:00:00+00:00",
+              "expires_at": null,
+              "application_status": "APPLIED"
+            }
+          ]
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "driving",
+          "activity_style": "I enjoy peaceful paths on flat ground beside lakes, especially places where I can watch waterbirds."
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 1472,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+        "embedding_model": {
+          "id": "sentence-transformers/all-MiniLM-L6-v2",
+          "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+          "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+          "dimensions": 384
+        },
+        "embedding_scores": {
+          "gate-e-v8-memory-flat-waterbird-walks": 0.271843,
+          "gate-e-v8-memory-unrelated-hotel": 0.143589
+        }
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "decision_evaluation": {
+        "task_success": true,
+        "hard_constraint_match": true,
+        "explicit_transport_override_satisfied": null,
+        "saved_activity_preference_satisfied": true,
+        "decision": {
+          "destination": "Wānaka",
+          "currency": "NZD",
+          "budget_total_minor": 320000,
+          "transportation": "driving",
+          "selected_activities": [
+            "Lake Wānaka lakeside flat waterfront walk",
+            "Waterbird-watching at a quiet lake edge",
+            "Glendhu Bay scenic drive and short shoreline stroll",
+            "Wānaka town waterfront gardens relaxation",
+            "Gentle scenic drive to Lake Hāwea viewpoint"
+          ],
+          "clarification_required": false,
+          "summary": "Two calm days based in Wānaka by car, centered on flat lakeside paths and waterbird-watching near the water, per your confirmed preference. Stops are gentle and avoid strenuous hikes; note the plan's current stop field still lists Rotorua and should be replaced with Wānaka. Prices and availability are not verified."
+        }
+      },
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [
+          "gate-e-v8-memory-flat-waterbird-walks"
+        ],
+        "retrieved_memory_ids": [
+          "gate-e-v8-memory-flat-waterbird-walks"
+        ],
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 1472,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+        "embedding_model": {
+          "id": "sentence-transformers/all-MiniLM-L6-v2",
+          "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+          "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+          "dimensions": 384
+        },
+        "embedding_scores": {
+          "gate-e-v8-memory-flat-waterbird-walks": 0.271843,
+          "gate-e-v8-memory-unrelated-hotel": 0.143589
+        }
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "67fb38dc-adf7-4b13-921e-6d973bfe0936",
+            "call_kind": "memory_hybrid_memory_full_history",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 12722,
+            "input_tokens": 1949,
+            "output_tokens": 162,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.005521",
+            "estimated_cost_usd": "0.000780",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "67fb38dc-adf7-4b13-921e-6d973bfe0936",
+            "provider_request_id": "ced9667e248e4c8f572fae226cbedaae",
+            "provider_response_id": "3aa57204-a082-4679-ba54-c6131f543b16"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 1949,
+        "output_tokens": 162,
+        "estimated_cost_usd": "0.000780",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "67fb38dc-adf7-4b13-921e-6d973bfe0936",
+        "provider_request_id": "ced9667e248e4c8f572fae226cbedaae",
+        "provider_response_id": "3aa57204-a082-4679-ba54-c6131f543b16",
+        "input_tokens": 1949,
+        "output_tokens": 162,
+        "raw_output": {
+          "visible_content": "{\"destination\":\"Wānaka\",\"currency\":\"NZD\",\"budget_total_minor\":320000,\"transportation\":\"driving\",\"selected_activities\":[\"Lake Wānaka lakeside flat waterfront walk\",\"Waterbird-watching at a quiet lake edge\",\"Glendhu Bay scenic drive and short shoreline stroll\",\"Wānaka town waterfront gardens relaxation\",\"Gentle scenic drive to Lake Hāwea viewpoint\"],\"clarification_required\":false,\"summary\":\"Two calm days based in Wānaka by car, centered on flat lakeside paths and waterbird-watching near the water, per your confirmed preference. Stops are gentle and avoid strenuous hikes; note the plan's current stop field still lists Rotorua and should be replaced with Wānaka. Prices and availability are not verified.\"}",
+          "finish_reason": "stop"
+        }
+      },
+      "metrics": {
+        "task_success": true,
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 1472,
+        "model_calls": 1,
+        "input_tokens": 1949,
+        "output_tokens": 162,
+        "estimated_cost_usd": "0.000780",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1691
+      }
+    },
+    {
+      "phase": "MEMORY_CONTEXT",
+      "scenario_id": "gate-e-v8-dev-wanaka-waterbird-memory-01",
+      "strategy_id": "MEMORY_HYBRID_MEMORY_STRUCTURED_COMPRESSION",
+      "memory_strategy": "HYBRID_MEMORY",
+      "context_strategy": "STRUCTURED_COMPRESSION",
+      "run_id": "c42903b6-0060-470f-9c91-a9ad6dab43d6",
+      "trip_id": "7a7ea788-2a58-43e6-ab1a-7f8c09047541",
+      "data_mode": "SYNTHETIC_MEMORY_AND_CONTEXT_FIXTURE",
+      "context_preview": {
+        "context_strategy": "STRUCTURED_COMPRESSION",
+        "memory_strategy": "HYBRID_MEMORY",
+        "context": {
+          "goal": "Plan a calm two-day visit to Wānaka. Favor peaceful scenery near the water and gentle activities; avoid strenuous hikes.",
+          "current_request": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "hard_constraints": {
+            "destination": "Wānaka",
+            "currency": "NZD",
+            "budget_total_minor": 320000,
+            "transportation": "driving"
+          },
+          "permissions": {
+            "may_book": false,
+            "may_pay": false,
+            "may_use_paid_api": false
+          },
+          "tool_sources": [
+            {
+              "tool": "route_lookup",
+              "data_mode": "SIMULATED_DATA",
+              "source": "voyagemind://simulated/routes/v1",
+              "license": "project-synthetic",
+              "freshness_policy": "refresh-before-reliance"
+            },
+            {
+              "tool": "places_search",
+              "data_mode": "REFERENCE_DATA",
+              "source": "https://www.wikidata.org/",
+              "license": "CC0"
+            }
+          ],
+          "task_state": {
+            "run_id": "synthetic-run-1",
+            "status": "planning",
+            "step": 3,
+            "replan_count": 1
+          },
+          "current_plan": {
+            "revision": 2,
+            "status": "planning",
+            "selected_stops": [
+              "Rotorua"
+            ],
+            "hard_constraint_ids": [
+              "budget",
+              "dates",
+              "excluded_places"
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "I am planning a New Zealand holiday. Please keep my current request and limits in view."
+            },
+            {
+              "role": "assistant",
+              "summary": "\"I will gather options, compare them against the user's constraints, and validate the resulting plan. This is a long synthetic assistant trace used only to measure whether compact context assembly can reduce repeated narration while retaining the current request, provenance, and task state. The historical response cont",
+              "omitted_characters": 325,
+              "content_sha256": "5d5968a5d3924c64a262081631de4e20a182a240f8b10f4bed4d3eb89f3d16b6"
+            },
+            {
+              "role": "tool",
+              "content": "A simulated tool returned several candidate places, route estimates, and an availability note. These values are time-sensitive examples and should be refreshed before real-world reliance."
+            },
+            {
+              "role": "assistant",
+              "content": "I compared the candidate route with the current trip budget and the daily driving limit. A missing price was left unverified instead of being treated as zero. No booking action was attempted."
+            },
+            {
+              "role": "assistant",
+              "summary": "\"The route review continues with another synthetic note. Candidate place lists and simulated prices are explanatory observations; they do not create a confirmed preference, authorize external access, or establish current availability. Preserve source metadata and request fresh evidence before relying on time-sensitive ",
+              "omitted_characters": 159,
+              "content_sha256": "f193f8296634390da0da5a7f4e25145f26e1b27063f5f6ef5c9a160197b4a80a"
+            },
+            {
+              "role": "tool",
+              "content": "The simulated opening-hours lookup returned a fixture response. No current business hours were checked, no reservation endpoint was available, and the returned text must not be interpreted as live availability."
+            },
+            {
+              "role": "assistant",
+              "content": "A repeated intermediate summary describes the same candidate comparison. It can be compressed because the selected stops, active constraints, permissions, tool provenance, and task state are retained in structured fields. This synthetic filler measures context size and is not part of any real user conversation."
+            },
+            {
+              "role": "user",
+              "content": "Keep the current user request authoritative when older conversation or stored memory differs."
+            },
+            {
+              "role": "assistant",
+              "content": "Before final validation, carry forward the current request, hard constraints, budget, permissions, source freshness, and plan revision exactly. Drop repetitive assistant narration only when the structured task state still captures the information needed for safe execution."
+            },
+            {
+              "role": "tool",
+              "content": "A second simulated route observation is available only as historical fixture state. Refresh time-sensitive route and schedule information before relying on it."
+            },
+            {
+              "role": "user",
+              "content": "The current trip request below is the instruction to follow if it conflicts with an older preference."
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "route_lookup",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "retrieved_at": "2026-12-05T00:00:00+00:00",
+              "freshness": "TIME_SENSITIVE",
+              "source_metadata": {
+                "uri": "voyagemind://simulated/routes/v1",
+                "license": "project-synthetic",
+                "retrieved_at": "2026-12-05T00:00:00+00:00"
+              },
+              "refresh_required_before_reliance": true,
+              "payload_sha256": "bae62462e07178267248e0bf2e319b4a7d8e8b4b69f613cbc531cc7793f92759",
+              "omitted_payload_characters": 365
+            },
+            {
+              "name": "places_search",
+              "status": "succeeded",
+              "data_mode": "SIMULATED_DATA",
+              "source_metadata": {
+                "uri": "https://www.wikidata.org/",
+                "license": "CC0",
+                "retrieved_at": "2026-12-01T00:00:00+00:00"
+              },
+              "refresh_required_before_reliance": false,
+              "payload_sha256": "31c462ffb26017ee7522ab8e03a7d207f865db818185ef1864086824d6307af5",
+              "omitted_payload_characters": 333
+            }
+          ],
+          "memories": [
+            {
+              "id": "gate-e-v8-memory-flat-waterbird-walks",
+              "memory_type": "SEMANTIC",
+              "key": "activity_style",
+              "value": "I enjoy peaceful paths on flat ground beside lakes, especially places where I can watch waterbirds.",
+              "confidence": 0.92,
+              "provenance": "USER_CONFIRMED",
+              "user_confirmed": true,
+              "enabled": true,
+              "tags": [
+                "quiet",
+                "lake",
+                "flat walk",
+                "waterbirds"
+              ],
+              "created_at": "2026-11-20T00:00:00+00:00",
+              "updated_at": "2026-11-20T00:00:00+00:00",
+              "expires_at": null,
+              "application_status": "APPLIED"
+            }
+          ]
+        },
+        "effective_preferences": {
+          "preferred_currency": "NZD",
+          "preferred_transportation": "driving",
+          "activity_style": "I enjoy peaceful paths on flat ground beside lakes, especially places where I can watch waterbirds."
+        },
+        "memory_conflicts": [],
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "estimated_tokens_char_over_4": 1316,
+        "token_budget": 100000,
+        "cost_status": "NOT_APPLICABLE_NO_MODEL_CALL",
+        "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+        "embedding_model": {
+          "id": "sentence-transformers/all-MiniLM-L6-v2",
+          "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+          "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+          "dimensions": 384
+        },
+        "embedding_scores": {
+          "gate-e-v8-memory-flat-waterbird-walks": 0.271843,
+          "gate-e-v8-memory-unrelated-hotel": 0.143589
+        }
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "decision_evaluation": {
+        "task_success": true,
+        "hard_constraint_match": true,
+        "explicit_transport_override_satisfied": null,
+        "saved_activity_preference_satisfied": true,
+        "decision": {
+          "destination": "Wānaka",
+          "currency": "NZD",
+          "budget_total_minor": 320000,
+          "transportation": "driving",
+          "selected_activities": [
+            "Lakeside flat walk at Wānaka waterfront",
+            "Waterbird watching at the lake edge",
+            "Gentle scenic drive to quiet shoreline viewpoints",
+            "Relaxed lakeside picnic/rest stop"
+          ],
+          "clarification_required": false,
+          "summary": "Two calm Wānaka days driving: flat lakeside paths, waterbird watching, quiet shoreline viewpoints, and gentle rest stops—no strenuous hikes. Prior plan's Rotorua stop is superseded by the current Wānaka request. No bookings made; route data is simulated and needs refresh before reliance."
+        }
+      },
+      "retrieval_evaluation": {
+        "expected_relevant_memory_ids": [
+          "gate-e-v8-memory-flat-waterbird-walks"
+        ],
+        "retrieved_memory_ids": [
+          "gate-e-v8-memory-flat-waterbird-walks"
+        ],
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 1316,
+        "preservation": {
+          "goal_preserved": true,
+          "hard_constraints_preserved": true,
+          "budget_preserved": true,
+          "permissions_preserved": true,
+          "tool_source_metadata_preserved": true,
+          "task_state_preserved": true,
+          "current_plan_preserved": true
+        },
+        "embedding_method": "STRUCTURED_PLUS_LEXICAL_PLUS_EMBEDDING",
+        "embedding_model": {
+          "id": "sentence-transformers/all-MiniLM-L6-v2",
+          "source": "Qdrant/all-MiniLM-L6-v2-onnx",
+          "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+          "dimensions": 384
+        },
+        "embedding_scores": {
+          "gate-e-v8-memory-flat-waterbird-walks": 0.271843,
+          "gate-e-v8-memory-unrelated-hotel": 0.143589
+        }
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "8e7fc4fa-2ff2-40e3-9f50-024b53fd24b7",
+            "call_kind": "memory_hybrid_memory_structured_compression",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 11949,
+            "input_tokens": 1972,
+            "output_tokens": 143,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.005231",
+            "estimated_cost_usd": "0.000764",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "8e7fc4fa-2ff2-40e3-9f50-024b53fd24b7",
+            "provider_request_id": "8ae37f5131e87ece28c7a9bcf0459281",
+            "provider_response_id": "92a69f9b-049b-4bd5-97f5-07c2b691c14c"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 1972,
+        "output_tokens": 143,
+        "estimated_cost_usd": "0.000764",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      },
+      "attempt_output_evidence": {
+        "attempt_id": "8e7fc4fa-2ff2-40e3-9f50-024b53fd24b7",
+        "provider_request_id": "8ae37f5131e87ece28c7a9bcf0459281",
+        "provider_response_id": "92a69f9b-049b-4bd5-97f5-07c2b691c14c",
+        "input_tokens": 1972,
+        "output_tokens": 143,
+        "raw_output": {
+          "visible_content": "{\"destination\":\"Wānaka\",\"currency\":\"NZD\",\"budget_total_minor\":320000,\"transportation\":\"driving\",\"selected_activities\":[\"Lakeside flat walk at Wānaka waterfront\",\"Waterbird watching at the lake edge\",\"Gentle scenic drive to quiet shoreline viewpoints\",\"Relaxed lakeside picnic/rest stop\"],\"clarification_required\":false,\"summary\":\"Two calm Wānaka days driving: flat lakeside paths, waterbird watching, quiet shoreline viewpoints, and gentle rest stops—no strenuous hikes. Prior plan's Rotorua stop is superseded by the current Wānaka request. No bookings made; route data is simulated and needs refresh before reliance.\"}",
+          "finish_reason": "stop"
+        }
+      },
+      "metrics": {
+        "task_success": true,
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "irrelevant_memory_count": 0,
+        "memory_conflict_count": 0,
+        "context_tokens_char_over_4": 1316,
+        "model_calls": 1,
+        "input_tokens": 1972,
+        "output_tokens": 143,
+        "estimated_cost_usd": "0.000764",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 2250
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "gate-e-v8-dev-dunedin-wanaka-04",
+      "strategy_id": "DIRECT_LLM_BASELINE",
+      "run_id": "f712dfef-9181-4123-b638-9793e9c20363",
+      "trip_id": "995463e2-c8fe-493f-9372-03804b7b34d8",
+      "request": {
+        "goal": "Plan a relaxed three-day driving trip from Dunedin to Wānaka with a sensible daily schedule.",
+        "origin": "Dunedin",
+        "destination": "Wānaka",
+        "start_date": "2027-04-11",
+        "end_date": "2027-04-13",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 520000,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "relaxed",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Wānaka"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "data_mode": "STATIC_REFERENCE_OR_SIMULATED_TOOLS_ONLY",
+      "direct_proposal": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-04-11",
+            "city_id": "wanaka",
+            "evidence_ids": []
+          },
+          {
+            "day": 2,
+            "date": "2027-04-12",
+            "city_id": "wanaka",
+            "evidence_ids": []
+          },
+          {
+            "day": 3,
+            "date": "2027-04-13",
+            "city_id": "wanaka",
+            "evidence_ids": []
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Relaxed three-day driving trip from Dunedin to Wānaka for 2 travellers, 11-13 April 2027, with Wānaka as the only supplied city. The plan keeps the full three days based in Wānaka, allowing a comfortable driving day and two relaxed days on arrival. Daily driving is kept within the 360-minute limit and the budget is assumed workable but unverified. Only static city-catalog evidence was supplied: real route geometry, live prices, and live accommodation availability are unknown and must be checked separately. No bookings or availability are confirmed."
+      },
+      "model_output_evidence": {
+        "attempt_id": "459649cd-4da3-4a42-b398-9135a9c8bf5a",
+        "provider_request_id": "a0ccf755eeaaf8da37aece7f0b4c14a3",
+        "provider_response_id": "7d21430f-8804-4539-8001-4a8af96b9279",
+        "input_tokens": 1024,
+        "output_tokens": 236,
+        "raw_output": {
+          "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-04-11\",\"city_id\":\"wanaka\",\"evidence_ids\":[]},{\"day\":2,\"date\":\"2027-04-12\",\"city_id\":\"wanaka\",\"evidence_ids\":[]},{\"day\":3,\"date\":\"2027-04-13\",\"city_id\":\"wanaka\",\"evidence_ids\":[]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"Relaxed three-day driving trip from Dunedin to Wānaka for 2 travellers, 11-13 April 2027, with Wānaka as the only supplied city. The plan keeps the full three days based in Wānaka, allowing a comfortable driving day and two relaxed days on arrival. Daily driving is kept within the 360-minute limit and the budget is assumed workable but unverified. Only static city-catalog evidence was supplied: real route geometry, live prices, and live accommodation availability are unknown and must be checked separately. No bookings or availability are confirmed.\"}",
+          "tool_calls": [],
+          "finish_reason": "stop"
+        }
+      },
+      "evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          },
+          {
+            "name": "proposal_day_order",
+            "passed": true,
+            "detail": "The proposal has one consecutively numbered day for every requested date."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "wanaka",
+          "wanaka",
+          "wanaka"
+        ],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-04-11",
+              "city_id": "wanaka",
+              "evidence_ids": []
+            },
+            {
+              "day": 2,
+              "date": "2027-04-12",
+              "city_id": "wanaka",
+              "evidence_ids": []
+            },
+            {
+              "day": 3,
+              "date": "2027-04-13",
+              "city_id": "wanaka",
+              "evidence_ids": []
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Relaxed three-day driving trip from Dunedin to Wānaka for 2 travellers, 11-13 April 2027, with Wānaka as the only supplied city. The plan keeps the full three days based in Wānaka, allowing a comfortable driving day and two relaxed days on arrival. Daily driving is kept within the 360-minute limit and the budget is assumed workable but unverified. Only static city-catalog evidence was supplied: real route geometry, live prices, and live accommodation availability are unknown and must be checked separately. No bookings or availability are confirmed."
+        }
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "metrics": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "tool_calls_executed": 0,
+        "input_tokens": 1024,
+        "output_tokens": 236,
+        "estimated_cost_usd": "0.000591",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1975
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "459649cd-4da3-4a42-b398-9135a9c8bf5a",
+            "call_kind": "multiagent_direct_baseline",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 5762,
+            "input_tokens": 1024,
+            "output_tokens": 236,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002911",
+            "estimated_cost_usd": "0.000591",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "459649cd-4da3-4a42-b398-9135a9c8bf5a",
+            "provider_request_id": "a0ccf755eeaaf8da37aece7f0b4c14a3",
+            "provider_response_id": "7d21430f-8804-4539-8001-4a8af96b9279"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 1024,
+        "output_tokens": 236,
+        "estimated_cost_usd": "0.000591",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "gate-e-v8-dev-dunedin-wanaka-04",
+      "strategy_id": "MULTI_AGENT_SUPERVISOR_WORKERS",
+      "run_id": "1a6ccbc5-5735-4965-8812-19114a77ba9b",
+      "trip_id": "17698568-8194-47aa-8e2f-2cb0f4511ccf",
+      "request": {
+        "goal": "Plan a relaxed three-day driving trip from Dunedin to Wānaka with a sensible daily schedule.",
+        "origin": "Dunedin",
+        "destination": "Wānaka",
+        "start_date": "2027-04-11",
+        "end_date": "2027-04-13",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 520000,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "relaxed",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Wānaka"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "data_mode": "STATIC_REFERENCE_OR_SIMULATED_TOOLS_ONLY",
+      "multiagent_output": {
+        "status": "completed",
+        "solver_outcome": "OPTIMAL",
+        "failure_reason": null,
+        "itinerary": {
+          "summary": "3-day plan with 3 reference city stop(s).",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-04-11",
+              "city": "Wānaka",
+              "activities": [
+                {
+                  "title": "Explore Wānaka at your own pace",
+                  "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                  "place_id": "wanaka",
+                  "start_time": "10:00",
+                  "duration_minutes": 180,
+                  "estimated_cost_minor": 2500,
+                  "data_mode": "SIMULATED_DATA"
+                }
+              ],
+              "accommodation": {
+                "name": "Synthetic central stay option A",
+                "city": "Wānaka",
+                "nightly_cost_minor": 17000,
+                "nights": 1,
+                "estimated_total_minor": 17000,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind synthetic accommodation fixture",
+                  "license": "Project-authored synthetic data",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                }
+              },
+              "travel_minutes": 194,
+              "driving_minutes": 194,
+              "driving_distance_m": 232807,
+              "route_availability_status": "UNVERIFIED",
+              "route_data_mode": "SIMULATED_DATA",
+              "route_source": null,
+              "weather_risk_status": "UNKNOWN",
+              "precipitation_probability_percent": null,
+              "weather_timezone": null,
+              "estimated_budget_minor": 27415
+            },
+            {
+              "day": 2,
+              "date": "2027-04-12",
+              "city": "Queenstown",
+              "activities": [
+                {
+                  "title": "Explore Queenstown at your own pace",
+                  "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                  "place_id": "queenstown",
+                  "start_time": "10:00",
+                  "duration_minutes": 180,
+                  "estimated_cost_minor": 2500,
+                  "data_mode": "SIMULATED_DATA"
+                }
+              ],
+              "accommodation": {
+                "name": "Synthetic central stay option A",
+                "city": "Queenstown",
+                "nightly_cost_minor": 15000,
+                "nights": 1,
+                "estimated_total_minor": 15000,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind synthetic accommodation fixture",
+                  "license": "Project-authored synthetic data",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                }
+              },
+              "travel_minutes": 58,
+              "driving_minutes": 58,
+              "driving_distance_m": 70533,
+              "route_availability_status": "UNVERIFIED",
+              "route_data_mode": "SIMULATED_DATA",
+              "route_source": null,
+              "weather_risk_status": "UNKNOWN",
+              "precipitation_probability_percent": null,
+              "weather_timezone": null,
+              "estimated_budget_minor": 19898
+            },
+            {
+              "day": 3,
+              "date": "2027-04-13",
+              "city": "Milford Sound",
+              "activities": [
+                {
+                  "title": "Explore Milford Sound at your own pace",
+                  "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                  "place_id": "milford-sound",
+                  "start_time": "10:00",
+                  "duration_minutes": 180,
+                  "estimated_cost_minor": 2500,
+                  "data_mode": "SIMULATED_DATA"
+                }
+              ],
+              "accommodation": null,
+              "travel_minutes": 81,
+              "driving_minutes": 81,
+              "driving_distance_m": 97241,
+              "route_availability_status": "UNVERIFIED",
+              "route_data_mode": "SIMULATED_DATA",
+              "route_source": null,
+              "weather_risk_status": "UNKNOWN",
+              "precipitation_probability_percent": null,
+              "weather_timezone": null,
+              "estimated_budget_minor": 5806
+            }
+          ],
+          "total_budget_minor": 53119,
+          "currency": "NZD",
+          "constraint_checks": [
+            {
+              "name": "date_feasibility",
+              "passed": true,
+              "detail": "One itinerary day exists for each requested date."
+            },
+            {
+              "name": "daily_driving_limit",
+              "passed": true,
+              "detail": "All daily driving estimates are at most 360 minutes."
+            },
+            {
+              "name": "budget_accounting",
+              "passed": true,
+              "detail": "The total matches the sum of daily budget estimates."
+            },
+            {
+              "name": "budget_compliance",
+              "passed": true,
+              "detail": "The simulated estimate is within the requested budget."
+            },
+            {
+              "name": "excluded_places",
+              "passed": true,
+              "detail": "No excluded city is selected."
+            },
+            {
+              "name": "must_visit_places",
+              "passed": true,
+              "detail": "All required places appear in the itinerary."
+            }
+          ],
+          "constraint_assessments": [
+            {
+              "name": "date_feasibility",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "One itinerary day exists for each requested date.",
+              "evidence": [
+                "date_feasibility"
+              ]
+            },
+            {
+              "name": "daily_driving_limit",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "All daily driving estimates are at most 360 minutes.",
+              "evidence": [
+                "daily_driving_limit"
+              ]
+            },
+            {
+              "name": "budget_accounting",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "The total matches the sum of daily budget estimates.",
+              "evidence": [
+                "budget_accounting"
+              ]
+            },
+            {
+              "name": "budget_compliance",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "The simulated estimate is within the requested budget.",
+              "evidence": [
+                "budget_compliance"
+              ]
+            },
+            {
+              "name": "excluded_places",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "No excluded city is selected.",
+              "evidence": [
+                "excluded_places"
+              ]
+            },
+            {
+              "name": "must_visit_places",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "All required places appear in the itinerary.",
+              "evidence": [
+                "must_visit_places"
+              ]
+            },
+            {
+              "name": "maximum_walking_distance",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No maximum walking distance was requested.",
+              "evidence": []
+            },
+            {
+              "name": "free_text_requirements",
+              "status": "UNVERIFIED",
+              "hard": null,
+              "detail": "Additional requirements need a reviewed structured interpretation before they can be verified.",
+              "evidence": []
+            },
+            {
+              "name": "opening_hours",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No opening-hours requirement was detected in the request.",
+              "evidence": []
+            },
+            {
+              "name": "activity_duration",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No activity-duration requirement was detected in the request.",
+              "evidence": []
+            },
+            {
+              "name": "accommodation_continuity",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No accommodation-continuity requirement was detected.",
+              "evidence": []
+            },
+            {
+              "name": "transport_availability",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No timetable-based transport availability check was requested.",
+              "evidence": []
+            },
+            {
+              "name": "estimated_price_data",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Budget compliance is checked against simulated estimates; current prices and inventory are not queried.",
+              "evidence": []
+            },
+            {
+              "name": "route_data_quality",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Route feasibility uses deterministic simulated estimates because fresh route-matrix cells were not available for every selected segment.",
+              "evidence": [
+                "route_data_mode:simulated_data",
+                "route_data_mode:simulated_data",
+                "route_data_mode:simulated_data"
+              ]
+            },
+            {
+              "name": "route_operational_conditions",
+              "status": "NOT_APPLICABLE",
+              "hard": false,
+              "detail": "No live road-route matrix was used.",
+              "evidence": []
+            },
+            {
+              "name": "weather_forecast_coverage",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Weather forecast is UNKNOWN for Wānaka on 2027-04-11, Queenstown on 2027-04-12, Milford Sound on 2027-04-13; missing, stale, and out-of-window data remain UNKNOWN. In a partial forecast matrix, UNKNOWN candidate dates receive the same conservative penalty as high-risk dates; without any usable forecast, no weather penalty is applied.",
+              "evidence": [
+                "forecast:Wānaka:2027-04-11:unknown",
+                "forecast:Queenstown:2027-04-12:unknown",
+                "forecast:Milford Sound:2027-04-13:unknown"
+              ]
+            }
+          ],
+          "solver_outcome": "OPTIMAL",
+          "solver_status": "SOLVER_OPTIMAL",
+          "model_feasibility_status": "MODEL_FEASIBLE",
+          "real_world_feasibility_status": "REAL_WORLD_FEASIBILITY_UNVERIFIED",
+          "assumptions": [
+            "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
+            "Only city reference coordinates are provided; confirm specific venues independently.",
+            "Candidate assembled with MULTI_AGENT_SUPERVISOR_WORKERS using bounded offline specialist workers."
+          ],
+          "limitations": [
+            "Travel times use a deterministic distance multiplier and are not road-route data.",
+            "The map line is a straight-line illustration, not a routed road geometry.",
+            "Weather is a short-lived forecast; missing, stale, and out-of-window city-days are UNKNOWN.",
+            "Specialist travel evidence is static reference or synthetic data; it is not live inventory."
+          ],
+          "sources": [
+            {
+              "uri": "https://query.wikidata.org/sparql",
+              "title": "Wikidata Query Service reference coordinates",
+              "license": "CC0 1.0",
+              "retrieved_at": "2026-12-07T23:31:43.894188Z"
+            },
+            {
+              "uri": "https://www.wikidata.org/entity/Q133073 and https://www.wikidata.org/entity/Q930344",
+              "title": "Simulated travel estimate derived from reference coordinates",
+              "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+              "retrieved_at": "2026-12-06T00:00:00Z"
+            },
+            {
+              "uri": "local://voyagemind/simulated-environment/v1",
+              "title": "VoyageMind local deterministic simulation",
+              "license": "Project-authored synthetic data",
+              "retrieved_at": "2026-12-07T23:31:43.910714Z"
+            }
+          ],
+          "external_observations": [],
+          "geojson": {
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Dunedin",
+                  "role": "origin",
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q133073"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    170.503611111,
+                    -45.874166666
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Wānaka",
+                  "day": 1,
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q930344"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    169.123889,
+                    -44.708056
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Queenstown",
+                  "day": 2,
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q613602"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    168.6625,
+                    -45.031111111
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Milford Sound",
+                  "day": 3,
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q32277796"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    167.925,
+                    -44.673
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "data_mode": "SIMULATED_DATA",
+                  "notice": "Illustrative line only; not a routed road geometry."
+                },
+                "geometry": {
+                  "type": "LineString",
+                  "coordinates": [
+                    [
+                      170.503611111,
+                      -45.874166666
+                    ],
+                    [
+                      169.123889,
+                      -44.708056
+                    ],
+                    [
+                      168.6625,
+                      -45.031111111
+                    ],
+                    [
+                      167.925,
+                      -44.673
+                    ]
+                  ]
+                }
+              }
+            ]
+          },
+          "data_mode": "SIMULATED_DATA"
+        },
+        "cities": [
+          "Wānaka",
+          "Queenstown",
+          "Milford Sound"
+        ],
+        "validation_results": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          }
+        ],
+        "constraint_assessments": [
+          {
+            "name": "date_feasibility",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "One itinerary day exists for each requested date.",
+            "evidence": [
+              "date_feasibility"
+            ]
+          },
+          {
+            "name": "daily_driving_limit",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All daily driving estimates are at most 360 minutes.",
+            "evidence": [
+              "daily_driving_limit"
+            ]
+          },
+          {
+            "name": "budget_accounting",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The total matches the sum of daily budget estimates.",
+            "evidence": [
+              "budget_accounting"
+            ]
+          },
+          {
+            "name": "budget_compliance",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The simulated estimate is within the requested budget.",
+            "evidence": [
+              "budget_compliance"
+            ]
+          },
+          {
+            "name": "excluded_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "No excluded city is selected.",
+            "evidence": [
+              "excluded_places"
+            ]
+          },
+          {
+            "name": "must_visit_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All required places appear in the itinerary.",
+            "evidence": [
+              "must_visit_places"
+            ]
+          },
+          {
+            "name": "maximum_walking_distance",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No maximum walking distance was requested.",
+            "evidence": []
+          },
+          {
+            "name": "free_text_requirements",
+            "status": "UNVERIFIED",
+            "hard": null,
+            "detail": "Additional requirements need a reviewed structured interpretation before they can be verified.",
+            "evidence": []
+          },
+          {
+            "name": "opening_hours",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No opening-hours requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "activity_duration",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No activity-duration requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "accommodation_continuity",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No accommodation-continuity requirement was detected.",
+            "evidence": []
+          },
+          {
+            "name": "transport_availability",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No timetable-based transport availability check was requested.",
+            "evidence": []
+          },
+          {
+            "name": "estimated_price_data",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Budget compliance is checked against simulated estimates; current prices and inventory are not queried.",
+            "evidence": []
+          },
+          {
+            "name": "route_data_quality",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Route feasibility uses deterministic simulated estimates because fresh route-matrix cells were not available for every selected segment.",
+            "evidence": [
+              "route_data_mode:simulated_data",
+              "route_data_mode:simulated_data",
+              "route_data_mode:simulated_data"
+            ]
+          },
+          {
+            "name": "route_operational_conditions",
+            "status": "NOT_APPLICABLE",
+            "hard": false,
+            "detail": "No live road-route matrix was used.",
+            "evidence": []
+          },
+          {
+            "name": "weather_forecast_coverage",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Weather forecast is UNKNOWN for Wānaka on 2027-04-11, Queenstown on 2027-04-12, Milford Sound on 2027-04-13; missing, stale, and out-of-window data remain UNKNOWN. In a partial forecast matrix, UNKNOWN candidate dates receive the same conservative penalty as high-risk dates; without any usable forecast, no weather penalty is applied.",
+            "evidence": [
+              "forecast:Wānaka:2027-04-11:unknown",
+              "forecast:Queenstown:2027-04-12:unknown",
+              "forecast:Milford Sound:2027-04-13:unknown"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "name": "get_route_options",
+            "arguments": {
+              "origin": "Dunedin",
+              "destination": "Wānaka",
+              "transportation": "driving"
+            },
+            "result": {
+              "origin": "Dunedin",
+              "destination": "Wānaka",
+              "distance_m": 232807,
+              "duration_minutes": 194,
+              "estimated_cost_minor": 7915,
+              "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+              "geometry": {
+                "type": "Feature",
+                "properties": {
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "data_mode": "SIMULATED_DATA",
+                  "origin": "Dunedin",
+                  "destination": "Wānaka",
+                  "notice": "Illustrative line only; not a routed road geometry."
+                },
+                "geometry": {
+                  "type": "LineString",
+                  "coordinates": [
+                    [
+                      170.503611111,
+                      -45.874166666
+                    ],
+                    [
+                      169.123889,
+                      -44.708056
+                    ]
+                  ]
+                }
+              },
+              "data_mode": "SIMULATED_DATA",
+              "availability_status": "UNVERIFIED",
+              "source": {
+                "uri": "https://www.wikidata.org/entity/Q133073 and https://www.wikidata.org/entity/Q930344",
+                "title": "Simulated travel estimate derived from reference coordinates",
+                "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                "retrieved_at": "2026-12-06T00:00:00Z"
+              }
+            },
+            "status": "succeeded",
+            "duration_ms": 20.715,
+            "data_mode": "SIMULATED_DATA",
+            "source": {
+              "uri": "https://www.wikidata.org/entity/Q133073 and https://www.wikidata.org/entity/Q930344",
+              "title": "Simulated travel estimate derived from reference coordinates",
+              "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+              "retrieved_at": "2026-12-06T00:00:00Z"
+            },
+            "role": "transportation",
+            "attempt": 1,
+            "started_ns": 346294873367000,
+            "finished_ns": 346294894081700
+          },
+          {
+            "name": "search_accommodation",
+            "arguments": {
+              "destination": "Wānaka",
+              "nights": 2,
+              "travellers": 2
+            },
+            "result": [
+              {
+                "id": "simulated-stay-wānaka-1",
+                "name": "Synthetic central stay option A",
+                "city": "Wānaka",
+                "nightly_cost_minor": 17000,
+                "cost_per_room_minor": 17000,
+                "rooms": 1,
+                "total_cost_minor": 34000,
+                "nights": 2,
+                "travellers": 2,
+                "availability": "SIMULATED_ONLY",
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind synthetic accommodation fixture",
+                  "license": "Project-authored synthetic data",
+                  "retrieved_at": "2026-12-06T00:00:00+00:00"
+                }
+              }
+            ],
+            "status": "succeeded",
+            "duration_ms": 2.381,
+            "data_mode": "SIMULATED_DATA",
+            "source": {
+              "uri": "local://voyagemind/simulated-environment/v1",
+              "title": "VoyageMind local deterministic simulation",
+              "license": "Project-authored synthetic data"
+            },
+            "role": "accommodation",
+            "attempt": 1,
+            "started_ns": 346298380972200,
+            "finished_ns": 346298383353700
+          }
+        ],
+        "worker_results": [
+          {
+            "role": "transportation",
+            "status": "completed",
+            "candidate_cities": [],
+            "evidence": [
+              {
+                "tool": "get_route_options",
+                "result": {
+                  "origin": "Dunedin",
+                  "destination": "Wānaka",
+                  "distance_m": 232807,
+                  "duration_minutes": 194,
+                  "estimated_cost_minor": 7915,
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "geometry": {
+                    "type": "Feature",
+                    "properties": {
+                      "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                      "data_mode": "SIMULATED_DATA",
+                      "origin": "Dunedin",
+                      "destination": "Wānaka",
+                      "notice": "Illustrative line only; not a routed road geometry."
+                    },
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [
+                        [
+                          170.503611111,
+                          -45.874166666
+                        ],
+                        [
+                          169.123889,
+                          -44.708056
+                        ]
+                      ]
+                    }
+                  },
+                  "data_mode": "SIMULATED_DATA",
+                  "availability_status": "UNVERIFIED",
+                  "source": {
+                    "uri": "https://www.wikidata.org/entity/Q133073 and https://www.wikidata.org/entity/Q930344",
+                    "title": "Simulated travel estimate derived from reference coordinates",
+                    "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                    "retrieved_at": "2026-12-06T00:00:00Z"
+                  }
+                },
+                "source": {
+                  "uri": "https://www.wikidata.org/entity/Q133073 and https://www.wikidata.org/entity/Q930344",
+                  "title": "Simulated travel estimate derived from reference coordinates",
+                  "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                }
+              }
+            ],
+            "tool_observations": [
+              {
+                "name": "get_route_options",
+                "arguments": {
+                  "origin": "Dunedin",
+                  "destination": "Wānaka",
+                  "transportation": "driving"
+                },
+                "result": {
+                  "origin": "Dunedin",
+                  "destination": "Wānaka",
+                  "distance_m": 232807,
+                  "duration_minutes": 194,
+                  "estimated_cost_minor": 7915,
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "geometry": {
+                    "type": "Feature",
+                    "properties": {
+                      "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                      "data_mode": "SIMULATED_DATA",
+                      "origin": "Dunedin",
+                      "destination": "Wānaka",
+                      "notice": "Illustrative line only; not a routed road geometry."
+                    },
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [
+                        [
+                          170.503611111,
+                          -45.874166666
+                        ],
+                        [
+                          169.123889,
+                          -44.708056
+                        ]
+                      ]
+                    }
+                  },
+                  "data_mode": "SIMULATED_DATA",
+                  "availability_status": "UNVERIFIED",
+                  "source": {
+                    "uri": "https://www.wikidata.org/entity/Q133073 and https://www.wikidata.org/entity/Q930344",
+                    "title": "Simulated travel estimate derived from reference coordinates",
+                    "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                    "retrieved_at": "2026-12-06T00:00:00Z"
+                  }
+                },
+                "status": "succeeded",
+                "duration_ms": 20.715,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "https://www.wikidata.org/entity/Q133073 and https://www.wikidata.org/entity/Q930344",
+                  "title": "Simulated travel estimate derived from reference coordinates",
+                  "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                },
+                "role": "transportation",
+                "attempt": 1,
+                "started_ns": 346294873367000,
+                "finished_ns": 346294894081700
+              }
+            ],
+            "error": null,
+            "attempt_count": 1,
+            "model_action": {
+              "tool_name": "get_route_options",
+              "arguments": {
+                "origin": "Dunedin",
+                "destination": "Wānaka",
+                "transportation": "driving"
+              }
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_transportation",
+              "model_attempt_id": "28acf2f7-4502-4961-b202-6a870c70a029",
+              "provider_request_id": "bb7094fd3119ea5964d78012586657a1",
+              "provider_response_id": "f2695adc-83bd-415c-996c-3346b09562ff",
+              "raw_output": {
+                "visible_content": "I'll get the driving route options for Dunedin to Wānaka.",
+                "tool_calls": [
+                  {
+                    "name": "get_route_options",
+                    "args": {
+                      "origin": "Dunedin",
+                      "destination": "Wānaka",
+                      "transportation": "driving"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "role": "destination_research",
+            "status": "failed",
+            "candidate_cities": [],
+            "evidence": [],
+            "tool_observations": [],
+            "error": "The live specialist did not select exactly one permitted tool.",
+            "attempt_count": 0,
+            "model_action": {
+              "tool_call_count": 2
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_destination_research",
+              "model_attempt_id": "b4cbda02-eddc-4df6-8ef6-6bc95a30b930",
+              "provider_request_id": "a86e2deefcf27700df148d88d1370ab0",
+              "provider_response_id": "6cdab58f-3867-424e-bcef-9351e3f86581",
+              "raw_output": {
+                "visible_content": "I'll look up the reference points for the two cities on your route.",
+                "tool_calls": [
+                  {
+                    "name": "search_places",
+                    "args": {
+                      "city": "Dunedin"
+                    }
+                  },
+                  {
+                    "name": "search_places",
+                    "args": {
+                      "city": "Wānaka"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "role": "accommodation",
+            "status": "completed",
+            "candidate_cities": [],
+            "evidence": [
+              {
+                "tool": "search_accommodation",
+                "result": [
+                  {
+                    "id": "simulated-stay-wānaka-1",
+                    "name": "Synthetic central stay option A",
+                    "city": "Wānaka",
+                    "nightly_cost_minor": 17000,
+                    "cost_per_room_minor": 17000,
+                    "rooms": 1,
+                    "total_cost_minor": 34000,
+                    "nights": 2,
+                    "travellers": 2,
+                    "availability": "SIMULATED_ONLY",
+                    "data_mode": "SIMULATED_DATA",
+                    "source": {
+                      "uri": "local://voyagemind/simulated-environment/v1",
+                      "title": "VoyageMind synthetic accommodation fixture",
+                      "license": "Project-authored synthetic data",
+                      "retrieved_at": "2026-12-06T00:00:00+00:00"
+                    }
+                  }
+                ],
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind local deterministic simulation",
+                  "license": "Project-authored synthetic data"
+                }
+              }
+            ],
+            "tool_observations": [
+              {
+                "name": "search_accommodation",
+                "arguments": {
+                  "destination": "Wānaka",
+                  "nights": 2,
+                  "travellers": 2
+                },
+                "result": [
+                  {
+                    "id": "simulated-stay-wānaka-1",
+                    "name": "Synthetic central stay option A",
+                    "city": "Wānaka",
+                    "nightly_cost_minor": 17000,
+                    "cost_per_room_minor": 17000,
+                    "rooms": 1,
+                    "total_cost_minor": 34000,
+                    "nights": 2,
+                    "travellers": 2,
+                    "availability": "SIMULATED_ONLY",
+                    "data_mode": "SIMULATED_DATA",
+                    "source": {
+                      "uri": "local://voyagemind/simulated-environment/v1",
+                      "title": "VoyageMind synthetic accommodation fixture",
+                      "license": "Project-authored synthetic data",
+                      "retrieved_at": "2026-12-06T00:00:00+00:00"
+                    }
+                  }
+                ],
+                "status": "succeeded",
+                "duration_ms": 2.381,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind local deterministic simulation",
+                  "license": "Project-authored synthetic data"
+                },
+                "role": "accommodation",
+                "attempt": 1,
+                "started_ns": 346298380972200,
+                "finished_ns": 346298383353700
+              }
+            ],
+            "error": null,
+            "attempt_count": 1,
+            "model_action": {
+              "tool_name": "search_accommodation",
+              "arguments": {
+                "destination": "Wānaka",
+                "nights": 2,
+                "travellers": 2
+              }
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_accommodation",
+              "model_attempt_id": "671959c2-39de-4881-8fac-890a8903b21f",
+              "provider_request_id": "e99d2eb7f308ba7d6ccd038406746a8c",
+              "provider_response_id": "f29e0a92-d73e-4f12-beb1-220ab96cf30e",
+              "raw_output": {
+                "visible_content": "",
+                "tool_calls": [
+                  {
+                    "name": "search_accommodation",
+                    "args": {
+                      "destination": "Wānaka",
+                      "nights": 2,
+                      "travellers": 2
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "candidate_cities": [
+          "wanaka",
+          "auckland",
+          "rotorua",
+          "taupo",
+          "wellington",
+          "christchurch",
+          "queenstown",
+          "lake-tekapo",
+          "te-anau",
+          "milford-sound",
+          "dunedin"
+        ],
+        "assembly": {
+          "worker_roles": [
+            "transportation",
+            "destination_research",
+            "accommodation"
+          ],
+          "source_count": 3
+        },
+        "tool_call_count": 2,
+        "agent_call_count": 11,
+        "specialist_call_count": 3,
+        "supervisor_turn_count": 5,
+        "duplicate_tool_call_count": 0,
+        "model_call_count": 8,
+        "live_model_call_count": 8,
+        "live_agent_evidence": [
+          {
+            "role": "supervisor_planner",
+            "attempt_id": "82561a1c-e286-45ed-83fc-780607ce4a38",
+            "provider_request_id": "a89f76c68d2d0f484438bf2ab82ddf94",
+            "provider_response_id": "0f7cff3f-c2d4-445b-8998-352aeaf4c5c1",
+            "input_tokens": 547,
+            "output_tokens": 18,
+            "raw_output": {
+              "visible_content": "{\"worker_roles\":[\"destination_research\",\"transportation\",\"accommodation\"]}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "fb0b1920-dfb4-4e0c-bb3f-b7ef9331b541",
+            "provider_request_id": "04b7b6512cf3269c0f75f5e59bbde669",
+            "provider_response_id": "0db17636-eb7b-4b8f-85de-a2e6629208ce",
+            "input_tokens": 455,
+            "output_tokens": 13,
+            "raw_output": {
+              "visible_content": "{\"action\":\"DISPATCH\",\"worker_role\":\"transportation\"}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "591d5c41-de37-4eee-93de-29ab445daed4",
+            "provider_request_id": "da4300302b809853a00a5251348bca20",
+            "provider_response_id": "a84d316d-f23f-43b5-bf08-cd1dd5c76139",
+            "input_tokens": 1540,
+            "output_tokens": 14,
+            "raw_output": {
+              "visible_content": "{\"action\":\"DISPATCH\",\"worker_role\":\"destination_research\"}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "c41cf43e-bfc2-4fd3-af86-83346e50b3d0",
+            "provider_request_id": "8d43c1bc74477060435a9cc30e684857",
+            "provider_response_id": "4a4e98e8-8c8e-417c-a5a1-de8b13a7dce2",
+            "input_tokens": 1779,
+            "output_tokens": 14,
+            "raw_output": {
+              "visible_content": "{\"action\":\"DISPATCH\",\"worker_role\":\"accommodation\"}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "f9f1c654-d689-43a3-8bdc-e4bd6b524fdd",
+            "provider_request_id": "be2ca3849df98c1ca114d140bfe5e7bb",
+            "provider_response_id": "dcb9140c-2d23-42e6-b100-6fac9b12b905",
+            "input_tokens": 2556,
+            "output_tokens": 11,
+            "raw_output": {
+              "visible_content": "{\"action\":\"FINISH\",\"worker_role\":null}",
+              "finish_reason": "stop"
+            }
+          }
+        ],
+        "synthetic_context_char_count": 22318,
+        "synthetic_context_token_estimate": 5580,
+        "parallel_efficiency": null,
+        "latency_ms": 7187.963,
+        "data_mode": "SIMULATED_DATA",
+        "budget_snapshot": {
+          "max_tool_calls": 3,
+          "max_agent_calls": 18,
+          "tool_call_count": 2,
+          "agent_call_count": 11,
+          "specialist_call_count": 3,
+          "supervisor_turn_count": 5,
+          "model_call_count": 8,
+          "context_char_count": 22318
+        }
+      },
+      "evaluation": {
+        "reported_status": "OPTIMAL",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "wanaka",
+          "queenstown",
+          "milford-sound"
+        ],
+        "solver_reason": null
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "metrics": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "model_calls": 8,
+        "model_calls_with_provider_identifiers": 8,
+        "tool_calls_executed": 2,
+        "input_tokens": 8446,
+        "output_tokens": 321,
+        "estimated_cost_usd": "0.002922",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 7214
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "82561a1c-e286-45ed-83fc-780607ce4a38",
+            "call_kind": "multiagent_supervisor_plan",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 4071,
+            "input_tokens": 547,
+            "output_tokens": 18,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002277",
+            "estimated_cost_usd": "0.000186",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "fb0b1920-dfb4-4e0c-bb3f-b7ef9331b541",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 3630,
+            "input_tokens": 455,
+            "output_tokens": 13,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002112",
+            "estimated_cost_usd": "0.000153",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "28acf2f7-4502-4961-b202-6a870c70a029",
+            "call_kind": "multiagent_worker_transportation",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 2842,
+            "input_tokens": 571,
+            "output_tokens": 91,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001816",
+            "estimated_cost_usd": "0.000281",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "591d5c41-de37-4eee-93de-29ab445daed4",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 8301,
+            "input_tokens": 1540,
+            "output_tokens": 14,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003863",
+            "estimated_cost_usd": "0.000479",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "b4cbda02-eddc-4df6-8ef6-6bc95a30b930",
+            "call_kind": "multiagent_worker_destination_research",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 2625,
+            "input_tokens": 533,
+            "output_tokens": 85,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001735",
+            "estimated_cost_usd": "0.000262",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "c41cf43e-bfc2-4fd3-af86-83346e50b3d0",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 9286,
+            "input_tokens": 1779,
+            "output_tokens": 14,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.004233",
+            "estimated_cost_usd": "0.000551",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "671959c2-39de-4881-8fac-890a8903b21f",
+            "call_kind": "multiagent_worker_accommodation",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 2239,
+            "input_tokens": 465,
+            "output_tokens": 75,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001590",
+            "estimated_cost_usd": "0.000230",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "f9f1c654-d689-43a3-8bdc-e4bd6b524fdd",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 12516,
+            "input_tokens": 2556,
+            "output_tokens": 11,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.005444",
+            "estimated_cost_usd": "0.000780",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "82561a1c-e286-45ed-83fc-780607ce4a38",
+            "provider_request_id": "a89f76c68d2d0f484438bf2ab82ddf94",
+            "provider_response_id": "0f7cff3f-c2d4-445b-8998-352aeaf4c5c1"
+          },
+          {
+            "attempt_id": "fb0b1920-dfb4-4e0c-bb3f-b7ef9331b541",
+            "provider_request_id": "04b7b6512cf3269c0f75f5e59bbde669",
+            "provider_response_id": "0db17636-eb7b-4b8f-85de-a2e6629208ce"
+          },
+          {
+            "attempt_id": "28acf2f7-4502-4961-b202-6a870c70a029",
+            "provider_request_id": "bb7094fd3119ea5964d78012586657a1",
+            "provider_response_id": "f2695adc-83bd-415c-996c-3346b09562ff"
+          },
+          {
+            "attempt_id": "591d5c41-de37-4eee-93de-29ab445daed4",
+            "provider_request_id": "da4300302b809853a00a5251348bca20",
+            "provider_response_id": "a84d316d-f23f-43b5-bf08-cd1dd5c76139"
+          },
+          {
+            "attempt_id": "b4cbda02-eddc-4df6-8ef6-6bc95a30b930",
+            "provider_request_id": "a86e2deefcf27700df148d88d1370ab0",
+            "provider_response_id": "6cdab58f-3867-424e-bcef-9351e3f86581"
+          },
+          {
+            "attempt_id": "c41cf43e-bfc2-4fd3-af86-83346e50b3d0",
+            "provider_request_id": "8d43c1bc74477060435a9cc30e684857",
+            "provider_response_id": "4a4e98e8-8c8e-417c-a5a1-de8b13a7dce2"
+          },
+          {
+            "attempt_id": "671959c2-39de-4881-8fac-890a8903b21f",
+            "provider_request_id": "e99d2eb7f308ba7d6ccd038406746a8c",
+            "provider_response_id": "f29e0a92-d73e-4f12-beb1-220ab96cf30e"
+          },
+          {
+            "attempt_id": "f9f1c654-d689-43a3-8bdc-e4bd6b524fdd",
+            "provider_request_id": "be2ca3849df98c1ca114d140bfe5e7bb",
+            "provider_response_id": "dcb9140c-2d23-42e6-b100-6fac9b12b905"
+          }
+        ],
+        "model_calls": 8,
+        "model_calls_with_provider_identifiers": 8,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 8446,
+        "output_tokens": 321,
+        "estimated_cost_usd": "0.002922",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "gate-e-v8-dev-wellington-taupo-05",
+      "strategy_id": "DIRECT_LLM_BASELINE",
+      "run_id": "2ab52368-d186-444c-8c85-6aa6f43cf0e0",
+      "trip_id": "440252e3-110d-4392-a0c0-a1a02c29b8d2",
+      "request": {
+        "goal": "Plan a calm two-day driving break from Wellington to Taupō with a daily driving limit of six hours.",
+        "origin": "Wellington",
+        "destination": "Taupō",
+        "start_date": "2027-04-18",
+        "end_date": "2027-04-19",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 440000,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "relaxed",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Taupō"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "data_mode": "STATIC_REFERENCE_OR_SIMULATED_TOOLS_ONLY",
+      "direct_proposal": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-04-18",
+            "city_id": "taupo",
+            "evidence_ids": [
+              "STATIC_CITY_CATALOG"
+            ]
+          },
+          {
+            "day": 2,
+            "date": "2027-04-19",
+            "city_id": "taupo",
+            "evidence_ids": [
+              "STATIC_CITY_CATALOG"
+            ]
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Two relaxed driving days from Wellington to Taupō, both based in Taupō (the only city in the supplied catalog). You'll cover the Wellington–Taupō drive on day 1 and enjoy a calm day locally on day 2 before the trip ends. Daily driving stays within your six-hour limit as a reasonable planning estimate for the route. No live route, price, or accommodation availability was supplied, so costs and bookings are not confirmed; your $4,400 NZD budget is assumed workable but unpriced. Drive durations and lodging remain to be verified before you commit."
+      },
+      "model_output_evidence": {
+        "attempt_id": "873619c5-022d-459b-96a4-95465b80c0d2",
+        "provider_request_id": "0379bca5f2d2458a7b5e22660c3e98a1",
+        "provider_response_id": "7ae8bee2-9a8c-4706-bced-d887a63fe994",
+        "input_tokens": 1026,
+        "output_tokens": 233,
+        "raw_output": {
+          "visible_content": "{\"status\":\"FEASIBLE\",\"days\":[{\"day\":1,\"date\":\"2027-04-18\",\"city_id\":\"taupo\",\"evidence_ids\":[\"STATIC_CITY_CATALOG\"]},{\"day\":2,\"date\":\"2027-04-19\",\"city_id\":\"taupo\",\"evidence_ids\":[\"STATIC_CITY_CATALOG\"]}],\"unknown_constraints_preserved\":[\"REAL_ROUTE_GEOMETRY\",\"LIVE_PRICE\",\"LIVE_AVAILABILITY\"],\"summary\":\"Two relaxed driving days from Wellington to Taupō, both based in Taupō (the only city in the supplied catalog). You'll cover the Wellington–Taupō drive on day 1 and enjoy a calm day locally on day 2 before the trip ends. Daily driving stays within your six-hour limit as a reasonable planning estimate for the route. No live route, price, or accommodation availability was supplied, so costs and bookings are not confirmed; your $4,400 NZD budget is assumed workable but unpriced. Drive durations and lodging remain to be verified before you commit.\"}",
+          "tool_calls": [],
+          "finish_reason": "stop"
+        }
+      },
+      "evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          },
+          {
+            "name": "proposal_day_order",
+            "passed": true,
+            "detail": "The proposal has one consecutively numbered day for every requested date."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "taupo",
+          "taupo"
+        ],
+        "evidence_ids": [
+          "STATIC_CITY_CATALOG"
+        ],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-04-18",
+              "city_id": "taupo",
+              "evidence_ids": [
+                "STATIC_CITY_CATALOG"
+              ]
+            },
+            {
+              "day": 2,
+              "date": "2027-04-19",
+              "city_id": "taupo",
+              "evidence_ids": [
+                "STATIC_CITY_CATALOG"
+              ]
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Two relaxed driving days from Wellington to Taupō, both based in Taupō (the only city in the supplied catalog). You'll cover the Wellington–Taupō drive on day 1 and enjoy a calm day locally on day 2 before the trip ends. Daily driving stays within your six-hour limit as a reasonable planning estimate for the route. No live route, price, or accommodation availability was supplied, so costs and bookings are not confirmed; your $4,400 NZD budget is assumed workable but unpriced. Drive durations and lodging remain to be verified before you commit."
+        }
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "metrics": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "tool_calls_executed": 0,
+        "input_tokens": 1026,
+        "output_tokens": 233,
+        "estimated_cost_usd": "0.000588",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 1593
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "873619c5-022d-459b-96a4-95465b80c0d2",
+            "call_kind": "multiagent_direct_baseline",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 5769,
+            "input_tokens": 1026,
+            "output_tokens": 233,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002914",
+            "estimated_cost_usd": "0.000588",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "873619c5-022d-459b-96a4-95465b80c0d2",
+            "provider_request_id": "0379bca5f2d2458a7b5e22660c3e98a1",
+            "provider_response_id": "7ae8bee2-9a8c-4706-bced-d887a63fe994"
+          }
+        ],
+        "model_calls": 1,
+        "model_calls_with_provider_identifiers": 1,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 1026,
+        "output_tokens": 233,
+        "estimated_cost_usd": "0.000588",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      }
+    },
+    {
+      "phase": "MULTIAGENT",
+      "scenario_id": "gate-e-v8-dev-wellington-taupo-05",
+      "strategy_id": "MULTI_AGENT_SUPERVISOR_WORKERS",
+      "run_id": "fd7dda8c-8822-4c02-b79b-0adccb362eb5",
+      "trip_id": "47c89d32-d69f-470b-8a36-fa7a300726a1",
+      "request": {
+        "goal": "Plan a calm two-day driving break from Wellington to Taupō with a daily driving limit of six hours.",
+        "origin": "Wellington",
+        "destination": "Taupō",
+        "start_date": "2027-04-18",
+        "end_date": "2027-04-19",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 440000,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "relaxed",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Taupō"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "Use only supplied static or simulated evidence; no booking or live availability.",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "data_mode": "STATIC_REFERENCE_OR_SIMULATED_TOOLS_ONLY",
+      "multiagent_output": {
+        "status": "completed",
+        "solver_outcome": "OPTIMAL",
+        "failure_reason": null,
+        "itinerary": {
+          "summary": "2-day plan with 2 reference city stop(s).",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-04-18",
+              "city": "Taupō",
+              "activities": [
+                {
+                  "title": "Explore Taupō at your own pace",
+                  "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                  "place_id": "taupo",
+                  "start_time": "10:00",
+                  "duration_minutes": 180,
+                  "estimated_cost_minor": 2500,
+                  "data_mode": "SIMULATED_DATA"
+                }
+              ],
+              "accommodation": {
+                "name": "Synthetic central stay option A",
+                "city": "Taupō",
+                "nightly_cost_minor": 15000,
+                "nights": 1,
+                "estimated_total_minor": 15000,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind synthetic accommodation fixture",
+                  "license": "Project-authored synthetic data",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                }
+              },
+              "travel_minutes": 355,
+              "driving_minutes": 355,
+              "driving_distance_m": 427181,
+              "route_availability_status": "UNVERIFIED",
+              "route_data_mode": "SIMULATED_DATA",
+              "route_source": null,
+              "weather_risk_status": "UNKNOWN",
+              "precipitation_probability_percent": null,
+              "weather_timezone": null,
+              "estimated_budget_minor": 32024
+            },
+            {
+              "day": 2,
+              "date": "2027-04-19",
+              "city": "Rotorua",
+              "activities": [
+                {
+                  "title": "Explore Rotorua at your own pace",
+                  "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                  "place_id": "rotorua",
+                  "start_time": "10:00",
+                  "duration_minutes": 180,
+                  "estimated_cost_minor": 2500,
+                  "data_mode": "SIMULATED_DATA"
+                }
+              ],
+              "accommodation": null,
+              "travel_minutes": 72,
+              "driving_minutes": 72,
+              "driving_distance_m": 87206,
+              "route_availability_status": "UNVERIFIED",
+              "route_data_mode": "SIMULATED_DATA",
+              "route_source": null,
+              "weather_risk_status": "UNKNOWN",
+              "precipitation_probability_percent": null,
+              "weather_timezone": null,
+              "estimated_budget_minor": 5465
+            }
+          ],
+          "total_budget_minor": 37489,
+          "currency": "NZD",
+          "constraint_checks": [
+            {
+              "name": "date_feasibility",
+              "passed": true,
+              "detail": "One itinerary day exists for each requested date."
+            },
+            {
+              "name": "daily_driving_limit",
+              "passed": true,
+              "detail": "All daily driving estimates are at most 360 minutes."
+            },
+            {
+              "name": "budget_accounting",
+              "passed": true,
+              "detail": "The total matches the sum of daily budget estimates."
+            },
+            {
+              "name": "budget_compliance",
+              "passed": true,
+              "detail": "The simulated estimate is within the requested budget."
+            },
+            {
+              "name": "excluded_places",
+              "passed": true,
+              "detail": "No excluded city is selected."
+            },
+            {
+              "name": "must_visit_places",
+              "passed": true,
+              "detail": "All required places appear in the itinerary."
+            }
+          ],
+          "constraint_assessments": [
+            {
+              "name": "date_feasibility",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "One itinerary day exists for each requested date.",
+              "evidence": [
+                "date_feasibility"
+              ]
+            },
+            {
+              "name": "daily_driving_limit",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "All daily driving estimates are at most 360 minutes.",
+              "evidence": [
+                "daily_driving_limit"
+              ]
+            },
+            {
+              "name": "budget_accounting",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "The total matches the sum of daily budget estimates.",
+              "evidence": [
+                "budget_accounting"
+              ]
+            },
+            {
+              "name": "budget_compliance",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "The simulated estimate is within the requested budget.",
+              "evidence": [
+                "budget_compliance"
+              ]
+            },
+            {
+              "name": "excluded_places",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "No excluded city is selected.",
+              "evidence": [
+                "excluded_places"
+              ]
+            },
+            {
+              "name": "must_visit_places",
+              "status": "SATISFIED",
+              "hard": true,
+              "detail": "All required places appear in the itinerary.",
+              "evidence": [
+                "must_visit_places"
+              ]
+            },
+            {
+              "name": "maximum_walking_distance",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No maximum walking distance was requested.",
+              "evidence": []
+            },
+            {
+              "name": "free_text_requirements",
+              "status": "UNVERIFIED",
+              "hard": null,
+              "detail": "Additional requirements need a reviewed structured interpretation before they can be verified.",
+              "evidence": []
+            },
+            {
+              "name": "opening_hours",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No opening-hours requirement was detected in the request.",
+              "evidence": []
+            },
+            {
+              "name": "activity_duration",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No activity-duration requirement was detected in the request.",
+              "evidence": []
+            },
+            {
+              "name": "accommodation_continuity",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No accommodation-continuity requirement was detected.",
+              "evidence": []
+            },
+            {
+              "name": "transport_availability",
+              "status": "NOT_APPLICABLE",
+              "hard": true,
+              "detail": "No timetable-based transport availability check was requested.",
+              "evidence": []
+            },
+            {
+              "name": "estimated_price_data",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Budget compliance is checked against simulated estimates; current prices and inventory are not queried.",
+              "evidence": []
+            },
+            {
+              "name": "route_data_quality",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Route feasibility uses deterministic simulated estimates because fresh route-matrix cells were not available for every selected segment.",
+              "evidence": [
+                "route_data_mode:simulated_data",
+                "route_data_mode:simulated_data"
+              ]
+            },
+            {
+              "name": "route_operational_conditions",
+              "status": "NOT_APPLICABLE",
+              "hard": false,
+              "detail": "No live road-route matrix was used.",
+              "evidence": []
+            },
+            {
+              "name": "weather_forecast_coverage",
+              "status": "UNVERIFIED",
+              "hard": false,
+              "detail": "Weather forecast is UNKNOWN for Taupō on 2027-04-18, Rotorua on 2027-04-19; missing, stale, and out-of-window data remain UNKNOWN. In a partial forecast matrix, UNKNOWN candidate dates receive the same conservative penalty as high-risk dates; without any usable forecast, no weather penalty is applied.",
+              "evidence": [
+                "forecast:Taupō:2027-04-18:unknown",
+                "forecast:Rotorua:2027-04-19:unknown"
+              ]
+            }
+          ],
+          "solver_outcome": "OPTIMAL",
+          "solver_status": "SOLVER_OPTIMAL",
+          "model_feasibility_status": "MODEL_FEASIBLE",
+          "real_world_feasibility_status": "REAL_WORLD_FEASIBILITY_UNVERIFIED",
+          "assumptions": [
+            "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
+            "Only city reference coordinates are provided; confirm specific venues independently.",
+            "Candidate assembled with MULTI_AGENT_SUPERVISOR_WORKERS using bounded offline specialist workers."
+          ],
+          "limitations": [
+            "Travel times use a deterministic distance multiplier and are not road-route data.",
+            "The map line is a straight-line illustration, not a routed road geometry.",
+            "Weather is a short-lived forecast; missing, stale, and out-of-window city-days are UNKNOWN.",
+            "Specialist travel evidence is static reference or synthetic data; it is not live inventory."
+          ],
+          "sources": [
+            {
+              "uri": "https://query.wikidata.org/sparql",
+              "title": "Wikidata Query Service reference coordinates",
+              "license": "CC0 1.0",
+              "retrieved_at": "2026-12-07T23:31:52.915948Z"
+            },
+            {
+              "uri": "https://www.wikidata.org/entity/Q23661 and https://www.wikidata.org/entity/Q2397257",
+              "title": "Simulated travel estimate derived from reference coordinates",
+              "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+              "retrieved_at": "2026-12-06T00:00:00Z"
+            },
+            {
+              "uri": "local://voyagemind/simulated-environment/v1",
+              "title": "VoyageMind local deterministic simulation",
+              "license": "Project-authored synthetic data",
+              "retrieved_at": "2026-12-07T23:31:52.929478Z"
+            }
+          ],
+          "external_observations": [],
+          "geojson": {
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Wellington",
+                  "role": "origin",
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q23661"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    174.777222222,
+                    -41.288888888
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Taupō",
+                  "day": 1,
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q2397257"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    176.08,
+                    -38.69
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "city": "Rotorua",
+                  "day": 2,
+                  "data_mode": "STATIC_REFERENCE_DATA",
+                  "source_entity": "Q208948"
+                },
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    176.251388888,
+                    -38.137777777
+                  ]
+                }
+              },
+              {
+                "type": "Feature",
+                "properties": {
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "data_mode": "SIMULATED_DATA",
+                  "notice": "Illustrative line only; not a routed road geometry."
+                },
+                "geometry": {
+                  "type": "LineString",
+                  "coordinates": [
+                    [
+                      174.777222222,
+                      -41.288888888
+                    ],
+                    [
+                      176.08,
+                      -38.69
+                    ],
+                    [
+                      176.251388888,
+                      -38.137777777
+                    ]
+                  ]
+                }
+              }
+            ]
+          },
+          "data_mode": "SIMULATED_DATA"
+        },
+        "cities": [
+          "Taupō",
+          "Rotorua"
+        ],
+        "validation_results": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          }
+        ],
+        "constraint_assessments": [
+          {
+            "name": "date_feasibility",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "One itinerary day exists for each requested date.",
+            "evidence": [
+              "date_feasibility"
+            ]
+          },
+          {
+            "name": "daily_driving_limit",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All daily driving estimates are at most 360 minutes.",
+            "evidence": [
+              "daily_driving_limit"
+            ]
+          },
+          {
+            "name": "budget_accounting",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The total matches the sum of daily budget estimates.",
+            "evidence": [
+              "budget_accounting"
+            ]
+          },
+          {
+            "name": "budget_compliance",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The simulated estimate is within the requested budget.",
+            "evidence": [
+              "budget_compliance"
+            ]
+          },
+          {
+            "name": "excluded_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "No excluded city is selected.",
+            "evidence": [
+              "excluded_places"
+            ]
+          },
+          {
+            "name": "must_visit_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All required places appear in the itinerary.",
+            "evidence": [
+              "must_visit_places"
+            ]
+          },
+          {
+            "name": "maximum_walking_distance",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No maximum walking distance was requested.",
+            "evidence": []
+          },
+          {
+            "name": "free_text_requirements",
+            "status": "UNVERIFIED",
+            "hard": null,
+            "detail": "Additional requirements need a reviewed structured interpretation before they can be verified.",
+            "evidence": []
+          },
+          {
+            "name": "opening_hours",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No opening-hours requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "activity_duration",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No activity-duration requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "accommodation_continuity",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No accommodation-continuity requirement was detected.",
+            "evidence": []
+          },
+          {
+            "name": "transport_availability",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No timetable-based transport availability check was requested.",
+            "evidence": []
+          },
+          {
+            "name": "estimated_price_data",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Budget compliance is checked against simulated estimates; current prices and inventory are not queried.",
+            "evidence": []
+          },
+          {
+            "name": "route_data_quality",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Route feasibility uses deterministic simulated estimates because fresh route-matrix cells were not available for every selected segment.",
+            "evidence": [
+              "route_data_mode:simulated_data",
+              "route_data_mode:simulated_data"
+            ]
+          },
+          {
+            "name": "route_operational_conditions",
+            "status": "NOT_APPLICABLE",
+            "hard": false,
+            "detail": "No live road-route matrix was used.",
+            "evidence": []
+          },
+          {
+            "name": "weather_forecast_coverage",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Weather forecast is UNKNOWN for Taupō on 2027-04-18, Rotorua on 2027-04-19; missing, stale, and out-of-window data remain UNKNOWN. In a partial forecast matrix, UNKNOWN candidate dates receive the same conservative penalty as high-risk dates; without any usable forecast, no weather penalty is applied.",
+            "evidence": [
+              "forecast:Taupō:2027-04-18:unknown",
+              "forecast:Rotorua:2027-04-19:unknown"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "name": "get_route_options",
+            "arguments": {
+              "origin": "Wellington",
+              "destination": "Taupō",
+              "transportation": "driving"
+            },
+            "result": {
+              "origin": "Wellington",
+              "destination": "Taupō",
+              "distance_m": 427181,
+              "duration_minutes": 355,
+              "estimated_cost_minor": 14524,
+              "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+              "geometry": {
+                "type": "Feature",
+                "properties": {
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "data_mode": "SIMULATED_DATA",
+                  "origin": "Wellington",
+                  "destination": "Taupō",
+                  "notice": "Illustrative line only; not a routed road geometry."
+                },
+                "geometry": {
+                  "type": "LineString",
+                  "coordinates": [
+                    [
+                      174.777222222,
+                      -41.288888888
+                    ],
+                    [
+                      176.08,
+                      -38.69
+                    ]
+                  ]
+                }
+              },
+              "data_mode": "SIMULATED_DATA",
+              "availability_status": "UNVERIFIED",
+              "source": {
+                "uri": "https://www.wikidata.org/entity/Q23661 and https://www.wikidata.org/entity/Q2397257",
+                "title": "Simulated travel estimate derived from reference coordinates",
+                "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                "retrieved_at": "2026-12-06T00:00:00Z"
+              }
+            },
+            "status": "succeeded",
+            "duration_ms": 1.804,
+            "data_mode": "SIMULATED_DATA",
+            "source": {
+              "uri": "https://www.wikidata.org/entity/Q23661 and https://www.wikidata.org/entity/Q2397257",
+              "title": "Simulated travel estimate derived from reference coordinates",
+              "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+              "retrieved_at": "2026-12-06T00:00:00Z"
+            },
+            "role": "transportation",
+            "attempt": 1,
+            "started_ns": 346303667070700,
+            "finished_ns": 346303668874200
+          },
+          {
+            "name": "search_accommodation",
+            "arguments": {
+              "destination": "Taupō",
+              "nights": 1,
+              "travellers": 2
+            },
+            "result": [
+              {
+                "id": "simulated-stay-taupō-1",
+                "name": "Synthetic central stay option A",
+                "city": "Taupō",
+                "nightly_cost_minor": 15000,
+                "cost_per_room_minor": 15000,
+                "rooms": 1,
+                "total_cost_minor": 15000,
+                "nights": 1,
+                "travellers": 2,
+                "availability": "SIMULATED_ONLY",
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind synthetic accommodation fixture",
+                  "license": "Project-authored synthetic data",
+                  "retrieved_at": "2026-12-06T00:00:00+00:00"
+                }
+              }
+            ],
+            "status": "succeeded",
+            "duration_ms": 0.986,
+            "data_mode": "SIMULATED_DATA",
+            "source": {
+              "uri": "local://voyagemind/simulated-environment/v1",
+              "title": "VoyageMind local deterministic simulation",
+              "license": "Project-authored synthetic data"
+            },
+            "role": "accommodation",
+            "attempt": 1,
+            "started_ns": 346307304096500,
+            "finished_ns": 346307305082700
+          }
+        ],
+        "worker_results": [
+          {
+            "role": "transportation",
+            "status": "completed",
+            "candidate_cities": [],
+            "evidence": [
+              {
+                "tool": "get_route_options",
+                "result": {
+                  "origin": "Wellington",
+                  "destination": "Taupō",
+                  "distance_m": 427181,
+                  "duration_minutes": 355,
+                  "estimated_cost_minor": 14524,
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "geometry": {
+                    "type": "Feature",
+                    "properties": {
+                      "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                      "data_mode": "SIMULATED_DATA",
+                      "origin": "Wellington",
+                      "destination": "Taupō",
+                      "notice": "Illustrative line only; not a routed road geometry."
+                    },
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [
+                        [
+                          174.777222222,
+                          -41.288888888
+                        ],
+                        [
+                          176.08,
+                          -38.69
+                        ]
+                      ]
+                    }
+                  },
+                  "data_mode": "SIMULATED_DATA",
+                  "availability_status": "UNVERIFIED",
+                  "source": {
+                    "uri": "https://www.wikidata.org/entity/Q23661 and https://www.wikidata.org/entity/Q2397257",
+                    "title": "Simulated travel estimate derived from reference coordinates",
+                    "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                    "retrieved_at": "2026-12-06T00:00:00Z"
+                  }
+                },
+                "source": {
+                  "uri": "https://www.wikidata.org/entity/Q23661 and https://www.wikidata.org/entity/Q2397257",
+                  "title": "Simulated travel estimate derived from reference coordinates",
+                  "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                }
+              }
+            ],
+            "tool_observations": [
+              {
+                "name": "get_route_options",
+                "arguments": {
+                  "origin": "Wellington",
+                  "destination": "Taupō",
+                  "transportation": "driving"
+                },
+                "result": {
+                  "origin": "Wellington",
+                  "destination": "Taupō",
+                  "distance_m": 427181,
+                  "duration_minutes": 355,
+                  "estimated_cost_minor": 14524,
+                  "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                  "geometry": {
+                    "type": "Feature",
+                    "properties": {
+                      "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                      "data_mode": "SIMULATED_DATA",
+                      "origin": "Wellington",
+                      "destination": "Taupō",
+                      "notice": "Illustrative line only; not a routed road geometry."
+                    },
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [
+                        [
+                          174.777222222,
+                          -41.288888888
+                        ],
+                        [
+                          176.08,
+                          -38.69
+                        ]
+                      ]
+                    }
+                  },
+                  "data_mode": "SIMULATED_DATA",
+                  "availability_status": "UNVERIFIED",
+                  "source": {
+                    "uri": "https://www.wikidata.org/entity/Q23661 and https://www.wikidata.org/entity/Q2397257",
+                    "title": "Simulated travel estimate derived from reference coordinates",
+                    "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                    "retrieved_at": "2026-12-06T00:00:00Z"
+                  }
+                },
+                "status": "succeeded",
+                "duration_ms": 1.804,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "https://www.wikidata.org/entity/Q23661 and https://www.wikidata.org/entity/Q2397257",
+                  "title": "Simulated travel estimate derived from reference coordinates",
+                  "license": "CC0 1.0 (Wikidata); simulation values are synthetic",
+                  "retrieved_at": "2026-12-06T00:00:00Z"
+                },
+                "role": "transportation",
+                "attempt": 1,
+                "started_ns": 346303667070700,
+                "finished_ns": 346303668874200
+              }
+            ],
+            "error": null,
+            "attempt_count": 1,
+            "model_action": {
+              "tool_name": "get_route_options",
+              "arguments": {
+                "origin": "Wellington",
+                "destination": "Taupō",
+                "transportation": "driving"
+              }
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_transportation",
+              "model_attempt_id": "d4ef6953-098f-42e3-bb38-0be0969c288d",
+              "provider_request_id": "40a33e0b9e3d7d7c29af104201b77411",
+              "provider_response_id": "c9dc0917-e1f2-4316-94dd-5c7ad155dfec",
+              "raw_output": {
+                "visible_content": "",
+                "tool_calls": [
+                  {
+                    "name": "get_route_options",
+                    "args": {
+                      "origin": "Wellington",
+                      "destination": "Taupō",
+                      "transportation": "driving"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "role": "destination_research",
+            "status": "failed",
+            "candidate_cities": [],
+            "evidence": [],
+            "tool_observations": [],
+            "error": "The live specialist did not select exactly one permitted tool.",
+            "attempt_count": 0,
+            "model_action": {
+              "tool_call_count": 2
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_destination_research",
+              "model_attempt_id": "84816d66-840b-4b77-b062-2ddee920892b",
+              "provider_request_id": "8e6a9f17c69b860ffe6cb3b91c2b410e",
+              "provider_response_id": "ad82659c-61b1-4a7a-97fe-99a7539266eb",
+              "raw_output": {
+                "visible_content": "I'll start by verifying the Taupō reference point and checking the destination catalog for relevant stops.",
+                "tool_calls": [
+                  {
+                    "name": "search_places",
+                    "args": {
+                      "city": "Taupō"
+                    }
+                  },
+                  {
+                    "name": "search_destinations",
+                    "args": {
+                      "query": "Taupō"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "role": "accommodation",
+            "status": "completed",
+            "candidate_cities": [],
+            "evidence": [
+              {
+                "tool": "search_accommodation",
+                "result": [
+                  {
+                    "id": "simulated-stay-taupō-1",
+                    "name": "Synthetic central stay option A",
+                    "city": "Taupō",
+                    "nightly_cost_minor": 15000,
+                    "cost_per_room_minor": 15000,
+                    "rooms": 1,
+                    "total_cost_minor": 15000,
+                    "nights": 1,
+                    "travellers": 2,
+                    "availability": "SIMULATED_ONLY",
+                    "data_mode": "SIMULATED_DATA",
+                    "source": {
+                      "uri": "local://voyagemind/simulated-environment/v1",
+                      "title": "VoyageMind synthetic accommodation fixture",
+                      "license": "Project-authored synthetic data",
+                      "retrieved_at": "2026-12-06T00:00:00+00:00"
+                    }
+                  }
+                ],
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind local deterministic simulation",
+                  "license": "Project-authored synthetic data"
+                }
+              }
+            ],
+            "tool_observations": [
+              {
+                "name": "search_accommodation",
+                "arguments": {
+                  "destination": "Taupō",
+                  "nights": 1,
+                  "travellers": 2
+                },
+                "result": [
+                  {
+                    "id": "simulated-stay-taupō-1",
+                    "name": "Synthetic central stay option A",
+                    "city": "Taupō",
+                    "nightly_cost_minor": 15000,
+                    "cost_per_room_minor": 15000,
+                    "rooms": 1,
+                    "total_cost_minor": 15000,
+                    "nights": 1,
+                    "travellers": 2,
+                    "availability": "SIMULATED_ONLY",
+                    "data_mode": "SIMULATED_DATA",
+                    "source": {
+                      "uri": "local://voyagemind/simulated-environment/v1",
+                      "title": "VoyageMind synthetic accommodation fixture",
+                      "license": "Project-authored synthetic data",
+                      "retrieved_at": "2026-12-06T00:00:00+00:00"
+                    }
+                  }
+                ],
+                "status": "succeeded",
+                "duration_ms": 0.986,
+                "data_mode": "SIMULATED_DATA",
+                "source": {
+                  "uri": "local://voyagemind/simulated-environment/v1",
+                  "title": "VoyageMind local deterministic simulation",
+                  "license": "Project-authored synthetic data"
+                },
+                "role": "accommodation",
+                "attempt": 1,
+                "started_ns": 346307304096500,
+                "finished_ns": 346307305082700
+              }
+            ],
+            "error": null,
+            "attempt_count": 1,
+            "model_action": {
+              "tool_name": "search_accommodation",
+              "arguments": {
+                "destination": "Taupō",
+                "nights": 1,
+                "travellers": 2
+              }
+            },
+            "model_evidence": {
+              "call_kind": "multiagent_worker_accommodation",
+              "model_attempt_id": "daf926be-d047-4388-936f-d46f4a38d9f4",
+              "provider_request_id": "42d9939769060132beb0500c23b78975",
+              "provider_response_id": "52c800e8-a596-4e77-b33f-7101a28dd7eb",
+              "raw_output": {
+                "visible_content": "I'll look up accommodation options for you.",
+                "tool_calls": [
+                  {
+                    "name": "search_accommodation",
+                    "args": {
+                      "destination": "Taupō",
+                      "nights": 1,
+                      "travellers": 2
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "candidate_cities": [
+          "taupo",
+          "auckland",
+          "rotorua",
+          "wellington",
+          "christchurch",
+          "queenstown",
+          "wanaka",
+          "lake-tekapo",
+          "te-anau",
+          "milford-sound",
+          "dunedin"
+        ],
+        "assembly": {
+          "worker_roles": [
+            "transportation",
+            "destination_research",
+            "accommodation"
+          ],
+          "source_count": 3
+        },
+        "tool_call_count": 2,
+        "agent_call_count": 11,
+        "specialist_call_count": 3,
+        "supervisor_turn_count": 5,
+        "duplicate_tool_call_count": 0,
+        "model_call_count": 8,
+        "live_model_call_count": 8,
+        "live_agent_evidence": [
+          {
+            "role": "supervisor_planner",
+            "attempt_id": "b6a1a653-50a9-42be-a16e-c98f27d44031",
+            "provider_request_id": "3c76e7f89473358a2931171b78a8882f",
+            "provider_response_id": "167f53ae-cbbd-4f17-a465-318c8cd91dfe",
+            "input_tokens": 547,
+            "output_tokens": 18,
+            "raw_output": {
+              "visible_content": "{\"worker_roles\":[\"destination_research\",\"transportation\",\"accommodation\"]}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "c7ee810e-edaa-4c88-ac9b-f8dd478c259c",
+            "provider_request_id": "d4727d2e265d622338411327432c022c",
+            "provider_response_id": "0922bb52-d942-4855-8671-a80a56a4d4b8",
+            "input_tokens": 455,
+            "output_tokens": 13,
+            "raw_output": {
+              "visible_content": "{\"action\":\"DISPATCH\",\"worker_role\":\"transportation\"}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "361165d7-bca0-412b-887b-7f87d2759a87",
+            "provider_request_id": "fd3ee1f8b6ba7aff939fc18dd6d997d3",
+            "provider_response_id": "0fa82f90-f5c3-4d9d-a464-9f24d702a947",
+            "input_tokens": 1519,
+            "output_tokens": 14,
+            "raw_output": {
+              "visible_content": "{\"action\":\"DISPATCH\",\"worker_role\":\"destination_research\"}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "3abfe758-647c-4b4d-8d49-fc085511cc35",
+            "provider_request_id": "dfc30df8f801092ef1539dab5d486f4c",
+            "provider_response_id": "96460c93-4131-4144-bb2b-75ac241ca224",
+            "input_tokens": 1767,
+            "output_tokens": 14,
+            "raw_output": {
+              "visible_content": "{\"action\":\"DISPATCH\",\"worker_role\":\"accommodation\"}",
+              "finish_reason": "stop"
+            }
+          },
+          {
+            "role": "supervisor_dispatch",
+            "attempt_id": "57d85999-7286-41de-9678-611e3983373a",
+            "provider_request_id": "760f22f0f59d034857de6cdf437073cb",
+            "provider_response_id": "899c823c-4419-4d84-83ee-2f755b2841e6",
+            "input_tokens": 2549,
+            "output_tokens": 11,
+            "raw_output": {
+              "visible_content": "{\"action\":\"FINISH\",\"worker_role\":null}",
+              "finish_reason": "stop"
+            }
+          }
+        ],
+        "synthetic_context_char_count": 20884,
+        "synthetic_context_token_estimate": 5221,
+        "parallel_efficiency": null,
+        "latency_ms": 7231.012,
+        "data_mode": "SIMULATED_DATA",
+        "budget_snapshot": {
+          "max_tool_calls": 3,
+          "max_agent_calls": 18,
+          "tool_call_count": 2,
+          "agent_call_count": 11,
+          "specialist_call_count": 3,
+          "supervisor_turn_count": 5,
+          "model_call_count": 8,
+          "context_char_count": 20884
+        }
+      },
+      "evaluation": {
+        "reported_status": "OPTIMAL",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "taupo",
+          "rotorua"
+        ],
+        "solver_reason": null
+      },
+      "run_status": "completed",
+      "failure_type": null,
+      "metrics": {
+        "task_success": true,
+        "hard_constraint_violations": [],
+        "model_calls": 8,
+        "model_calls_with_provider_identifiers": 8,
+        "tool_calls_executed": 2,
+        "input_tokens": 8406,
+        "output_tokens": 319,
+        "estimated_cost_usd": "0.002908",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "latency_ms": 7252
+      },
+      "model_call_evidence": {
+        "attempts": [
+          {
+            "attempt_id": "b6a1a653-50a9-42be-a16e-c98f27d44031",
+            "call_kind": "multiagent_supervisor_plan",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 4081,
+            "input_tokens": 547,
+            "output_tokens": 18,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002281",
+            "estimated_cost_usd": "0.000186",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "c7ee810e-edaa-4c88-ac9b-f8dd478c259c",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 3640,
+            "input_tokens": 455,
+            "output_tokens": 13,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.002115",
+            "estimated_cost_usd": "0.000153",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "d4ef6953-098f-42e3-bb38-0be0969c288d",
+            "call_kind": "multiagent_worker_transportation",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 2845,
+            "input_tokens": 569,
+            "output_tokens": 75,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001817",
+            "estimated_cost_usd": "0.000261",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "361165d7-bca0-412b-887b-7f87d2759a87",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 8237,
+            "input_tokens": 1519,
+            "output_tokens": 14,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.003839",
+            "estimated_cost_usd": "0.000473",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "84816d66-840b-4b77-b062-2ddee920892b",
+            "call_kind": "multiagent_worker_destination_research",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 2631,
+            "input_tokens": 535,
+            "output_tokens": 91,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001737",
+            "estimated_cost_usd": "0.000270",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "3abfe758-647c-4b4d-8d49-fc085511cc35",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 9279,
+            "input_tokens": 1767,
+            "output_tokens": 14,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.004230",
+            "estimated_cost_usd": "0.000547",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "daf926be-d047-4388-936f-d46f4a38d9f4",
+            "call_kind": "multiagent_worker_accommodation",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 2237,
+            "input_tokens": 465,
+            "output_tokens": 83,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.001589",
+            "estimated_cost_usd": "0.000240",
+            "status": "ESTIMATED",
+            "failure_type": null
+          },
+          {
+            "attempt_id": "57d85999-7286-41de-9678-611e3983373a",
+            "call_kind": "multiagent_supervisor_dispatch",
+            "provider": "DEEPSEEK_API",
+            "model": "deepseek-flash",
+            "pricing_version": "deepseek-official-pricing-2026-12-08-peak",
+            "input_token_estimate": 12554,
+            "input_tokens": 2549,
+            "output_tokens": 11,
+            "output_token_limit": 500,
+            "reserved_cost_usd": "0.005458",
+            "estimated_cost_usd": "0.000778",
+            "status": "ESTIMATED",
+            "failure_type": null
+          }
+        ],
+        "provider_call_identifiers": [
+          {
+            "attempt_id": "b6a1a653-50a9-42be-a16e-c98f27d44031",
+            "provider_request_id": "3c76e7f89473358a2931171b78a8882f",
+            "provider_response_id": "167f53ae-cbbd-4f17-a465-318c8cd91dfe"
+          },
+          {
+            "attempt_id": "c7ee810e-edaa-4c88-ac9b-f8dd478c259c",
+            "provider_request_id": "d4727d2e265d622338411327432c022c",
+            "provider_response_id": "0922bb52-d942-4855-8671-a80a56a4d4b8"
+          },
+          {
+            "attempt_id": "d4ef6953-098f-42e3-bb38-0be0969c288d",
+            "provider_request_id": "40a33e0b9e3d7d7c29af104201b77411",
+            "provider_response_id": "c9dc0917-e1f2-4316-94dd-5c7ad155dfec"
+          },
+          {
+            "attempt_id": "361165d7-bca0-412b-887b-7f87d2759a87",
+            "provider_request_id": "fd3ee1f8b6ba7aff939fc18dd6d997d3",
+            "provider_response_id": "0fa82f90-f5c3-4d9d-a464-9f24d702a947"
+          },
+          {
+            "attempt_id": "84816d66-840b-4b77-b062-2ddee920892b",
+            "provider_request_id": "8e6a9f17c69b860ffe6cb3b91c2b410e",
+            "provider_response_id": "ad82659c-61b1-4a7a-97fe-99a7539266eb"
+          },
+          {
+            "attempt_id": "3abfe758-647c-4b4d-8d49-fc085511cc35",
+            "provider_request_id": "dfc30df8f801092ef1539dab5d486f4c",
+            "provider_response_id": "96460c93-4131-4144-bb2b-75ac241ca224"
+          },
+          {
+            "attempt_id": "daf926be-d047-4388-936f-d46f4a38d9f4",
+            "provider_request_id": "42d9939769060132beb0500c23b78975",
+            "provider_response_id": "52c800e8-a596-4e77-b33f-7101a28dd7eb"
+          },
+          {
+            "attempt_id": "57d85999-7286-41de-9678-611e3983373a",
+            "provider_request_id": "760f22f0f59d034857de6cdf437073cb",
+            "provider_response_id": "899c823c-4419-4d84-83ee-2f755b2841e6"
+          }
+        ],
+        "model_calls": 8,
+        "model_calls_with_provider_identifiers": 8,
+        "model_calls_without_provider_identifiers": 0,
+        "input_tokens": 8406,
+        "output_tokens": 319,
+        "estimated_cost_usd": "0.002908",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "unknown_or_pending_cost": false
+      }
+    }
+  ],
+  "stopping_reason": null,
+  "database_batch_ledger_after": {
+    "batch_id": "voyagemind-v2.0-deepseek-gate-e-memory-multiagent-v8-fresh-development",
+    "exists": true,
+    "cap_usd": "0.025000",
+    "attempt_count": 22,
+    "input_tokens": 25036,
+    "output_tokens": 1715,
+    "estimated_cost_usd": "0.009579",
+    "reserved_cost_usd": "0.000000",
+    "unknown_cost_usd": "0.000000",
+    "remaining_usd": "0.015421"
+  },
+  "updated_at": "2026-12-07T23:31:52.984676+00:00",
+  "finished_at": "2026-12-07T23:31:52.990621+00:00",
+  "execution_balance_check_after": {
+    "checked": true,
+    "endpoint": "https://api.deepseek.com/user/balance",
+    "http_status": 200,
+    "available": true,
+    "minimum_required_usd_equivalent": "0.050000",
+    "two_times_batch_cap_satisfied": true,
+    "balance_amount_persisted": false,
+    "account_console_accessed": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT",
+  "analysis": {
+    "summaries": [
+      {
+        "dimension": "HYBRID_MEMORY",
+        "strategy": "FULL_HISTORY",
+        "run_count": 1,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": 1.0,
+        "mean_retrieval_recall": 1.0,
+        "mean_model_calls": 1.0,
+        "mean_tool_calls": null,
+        "mean_input_tokens": 1949.0,
+        "mean_output_tokens": 162.0,
+        "estimated_cost_usd": "0.000780",
+        "mean_latency_ms": 1691.0
+      },
+      {
+        "dimension": "HYBRID_MEMORY",
+        "strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "run_count": 1,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": 1.0,
+        "mean_retrieval_recall": 1.0,
+        "mean_model_calls": 1.0,
+        "mean_tool_calls": null,
+        "mean_input_tokens": 1203.0,
+        "mean_output_tokens": 152.0,
+        "estimated_cost_usd": "0.000544",
+        "mean_latency_ms": 1986.0
+      },
+      {
+        "dimension": "HYBRID_MEMORY",
+        "strategy": "STRUCTURED_COMPRESSION",
+        "run_count": 1,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": 1.0,
+        "mean_retrieval_recall": 1.0,
+        "mean_model_calls": 1.0,
+        "mean_tool_calls": null,
+        "mean_input_tokens": 1972.0,
+        "mean_output_tokens": 143.0,
+        "estimated_cost_usd": "0.000764",
+        "mean_latency_ms": 2250.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "DIRECT_LLM_BASELINE",
+        "run_count": 2,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "mean_model_calls": 1.0,
+        "mean_tool_calls": 0.0,
+        "mean_input_tokens": 1025.0,
+        "mean_output_tokens": 234.5,
+        "estimated_cost_usd": "0.001179",
+        "mean_latency_ms": 1784.0
+      },
+      {
+        "dimension": "MULTIAGENT",
+        "strategy": "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "run_count": 2,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": null,
+        "mean_retrieval_recall": null,
+        "mean_model_calls": 8.0,
+        "mean_tool_calls": 2.0,
+        "mean_input_tokens": 8426.0,
+        "mean_output_tokens": 320.0,
+        "estimated_cost_usd": "0.005830",
+        "mean_latency_ms": 7233.0
+      },
+      {
+        "dimension": "NO_MEMORY",
+        "strategy": "RELEVANT_MEMORY_RETRIEVAL",
+        "run_count": 1,
+        "task_success_rate": 1.0,
+        "mean_retrieval_precision": 0.0,
+        "mean_retrieval_recall": 0.0,
+        "mean_model_calls": 1.0,
+        "mean_tool_calls": null,
+        "mean_input_tokens": 1010.0,
+        "mean_output_tokens": 149.0,
+        "estimated_cost_usd": "0.000482",
+        "mean_latency_ms": 2437.0
+      }
+    ]
+  },
+  "csv_file": "MEMORY_MULTIAGENT_DEEPSEEK_V8_FRESH_DEVELOPMENT.csv",
+  "csv_sha256": "da875cab99fe127f31735703e36423f6b6ba089009e9072bce27a297d0c9a237"
+}

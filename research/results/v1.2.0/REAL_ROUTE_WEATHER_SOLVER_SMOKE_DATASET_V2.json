@@ -1,0 +1,50 @@
+{
+  "dataset_id": "real-route-weather-solver-smoke-v2",
+  "version": "1.2.0",
+  "cases": [
+    {
+      "id": "queenstown-milford-live-weather-route-01-v2",
+      "purpose": "End-to-end API planning on a new local forecast date with fresh driving matrix, deterministic weather policy, persistence, and selected road geometry.",
+      "request": {
+        "goal": "Plan a two-day driving trip from Queenstown to Milford Sound. Use the road-network driving limit and, when the local-date forecast supports an alternative, avoid high rain-risk stops.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2026-12-10",
+        "end_date": "2026-12-11",
+        "travellers": 2,
+        "currency": "NZD",
+        "transportation": "driving",
+        "include_live_observations": true,
+        "max_daily_driving_minutes": 360,
+        "budget_total_minor": 1000000,
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH"
+      },
+      "candidate_city_ids": [
+        "queenstown",
+        "te-anau",
+        "milford-sound"
+      ]
+    },
+    {
+      "id": "queenstown-milford-120-minute-route-contract-02-v2",
+      "purpose": "Compare a fixed simulated route feasibility result with the same request solved using the live matrix already collected for Case 1; make no additional provider request.",
+      "request": {
+        "goal": "Plan a one-day road trip from Queenstown to Milford Sound with a strict 120-minute daily driving limit.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2026-12-10",
+        "end_date": "2026-12-10",
+        "travellers": 2,
+        "currency": "NZD",
+        "transportation": "driving",
+        "include_live_observations": true,
+        "max_daily_driving_minutes": 120,
+        "budget_total_minor": 1000000,
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH"
+      },
+      "candidate_city_ids": [
+        "milford-sound"
+      ]
+    }
+  ]
+}

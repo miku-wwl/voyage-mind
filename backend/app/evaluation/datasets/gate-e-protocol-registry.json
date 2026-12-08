@@ -1,0 +1,48 @@
+{
+  "registry_version": 1,
+  "historically_exposed_scenario_ids": [
+    "semantic-green-spaces-01",
+    "current-request-transport-override-02",
+    "confirmed-transport-conflict-03",
+    "multiagent-auckland-rotorua-01",
+    "multiagent-queenstown-te-anau-02"
+  ],
+  "protocols": {
+    "GATE_E_V6_DEVELOPMENT": {
+      "protocol_version": 6,
+      "path": "gate-e-v6-development.json",
+      "protocol_sha256": "6b1c2b1123aeacef6f122a380cc8cee63ef441f6b5943acf6169f9ca88b900bb",
+      "dataset_sha256": "b70382a4bbaa760c818d41d47b95d0f29e72db49aea20c6fa7aa2b6a97b9031f"
+    },
+    "GATE_E_V7_VALIDATION": {
+      "protocol_version": 7,
+      "path": "gate-e-v7-validation.json",
+      "protocol_sha256": "b461c3a202f42a1e3cfc90f67d406240fd22b9732bd6b95c2ce202c940cfd0d0",
+      "dataset_sha256": "48b07a022f9db47e854f42a3b7829b09ee6dae6d0144cf98ab19dbdb0dc2cb9e"
+    },
+    "GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT": {
+      "protocol_version": 8,
+      "path": "gate-e-v8-fresh-development.json",
+      "protocol_sha256": "a902e42ebfd82490971ed4b78300b93086175b53858b129ff3481bdc1a2335d9",
+      "dataset_sha256": "b66825557a5a3e4a10cb80c2ed5686643ad1156339875a36b5c87a83d66e64b6"
+    },
+    "GATE_E_V9_FRESH_MEMORY_MULTIAGENT_VALIDATION": {
+      "protocol_version": 9,
+      "path": "gate-e-v9-fresh-validation.json",
+      "protocol_sha256": "a8ef89a122efcf62c285d7b18efe19c90a33001e8d762d9c54a99a34a1a6a3df",
+      "dataset_sha256": "b3da53a4af0fe5653d5247ea2c678aca7c30da9c48d2942c19f607ebfda94852"
+    },
+    "GATE_E_V10_NO_CUE_MEMORY_MULTIAGENT_VALIDATION": {
+      "protocol_version": 10,
+      "path": "gate-e-v10-no-cue-validation.json",
+      "protocol_sha256": "e5bf1e4209a181ef8b0b2877c7ecc5c7d82f06ded9afa2d70afa74a4bb584371",
+      "dataset_sha256": "4bffd2e6424f5933e4f909d4ed220209fc3646b53740febc128365aef7cc8ab9"
+    },
+    "GATE_E_V11_FINAL_MULTIAGENT_VALIDATION": {
+      "protocol_version": 11,
+      "path": "gate-e-v11-final-validation.json",
+      "protocol_sha256": "c26139ee3ea2e5519fa45c58daa9174ff15d5d8b704ddcfd325365df2ea36cac",
+      "dataset_sha256": "f7dfaece699037ccbce5c7726c2f1afd6f75c54d452238b0a074f1c0fa7687bc"
+    }
+  }
+}

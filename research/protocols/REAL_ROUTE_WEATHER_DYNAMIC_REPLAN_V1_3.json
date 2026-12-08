@@ -1,0 +1,71 @@
+{
+  "protocol_id": "REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_V1_3",
+  "version": "1.3.0",
+  "status": "PREREGISTERED",
+  "implementation_source_sha": "aada09bd59ed0cf3888b2f8779582ec4f9be7c24",
+  "dataset_path": "research/results/v1.3.0/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_DATASET_V1.json",
+  "dataset_sha256": "38fa4bf3899c98d9d08a385694f9f0b38068128553526f8271b5d41aac6f9d36",
+  "primary_question": "When a persisted fixture itinerary is explicitly replanned with fresh read-only route and local-date weather observations enabled, are the observations used by the solver and the new revision persisted without altering the prior revision?",
+  "study_classification": "PRODUCT_ACCEPTANCE_DEVELOPMENT_NOT_BLIND",
+  "scenario_exposure": "The request was selected after offline development analysis of V1.2 saved provider observations. V1.3 obtains new observations and will not be presented as a blind or confirmatory generalization test.",
+  "provider_request_limits": {
+    "osrm_table_requests": 1,
+    "open_meteo_forecast_requests": 1,
+    "osrm_selected_route_geometry_requests": 1,
+    "retries": 0,
+    "paid_model_requests": 0,
+    "aws_runtime_requests": 0
+  },
+  "execution_contract": {
+    "baseline": "Create and plan the preregistered request with include_live_observations=false using FIXTURE_MODEL. This phase must make no external provider requests.",
+    "replan": "Call the product replan API once with only include_live_observations=true. Keep origin, destination, dates, transportation, budget, and limits identical.",
+    "provider_policy": "Use only one bounded OSRM Table request, one Open-Meteo forecast request, and at most one selected-route geometry request. No retries. If the geometry preconditions fail, record the skip and do not retry.",
+    "weather_policy": "Use only the fresh forecast rows matching each selected city’s local calendar date and timezone. Precipitation probability >=60% is HIGH; missing or uncovered values remain UNKNOWN.",
+    "counterfactual": "After the persisted replan completes, use the exact new candidate set and normalized route matrix to replay the same solver offline once without weather and once with the saved weather. Make no provider requests and do not tune after observing the result.",
+    "revision_integrity": "Revision 1 must retain its original request and itinerary. Revision 2 must persist the patched request, new itinerary, independent constraint checks, and external observation provenance."
+  },
+  "evaluation": {
+    "pass_conditions": [
+      "Fixture baseline completes as trip revision 1 with no live provider observation calls.",
+      "The one replan completes as revision 2 and revision 1 remains retrievable with its original itinerary.",
+      "Fresh route and weather observations enter the solver as SOLVER_INPUT, or a provider failure is preserved as an explicit partial result with no retry.",
+      "Local-date/timezone weather risk and route provenance are present in revision 2 where available.",
+      "All independent hard-constraint checks pass for a completed plan.",
+      "Actual route and forecast request counts stay within the registered maxima."
+    ],
+    "weather_counterfactual_policy": "Record whether the selected city sequence changes. An unchanged sequence is a valid outcome and must be explained by constraints or objective evidence; it is not a pass claim for weather-induced route change.",
+    "scope_limit": "One development acceptance run cannot establish forecast accuracy, route accuracy, or out-of-sample generalization."
+  },
+  "providers": {
+    "route": {
+      "endpoint": "https://router.project-osrm.org",
+      "policy": "Low-volume reasonable non-commercial demo use; stay below one request per second, retain ODbL attribution, and do not claim uptime.",
+      "sources": [
+        "https://project-osrm.org/docs/v5.24.0/api/",
+        "https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server"
+      ]
+    },
+    "weather": {
+      "endpoint": "https://api.open-meteo.com/v1/forecast",
+      "policy": "Free non-commercial research use with CC BY 4.0 attribution; provider rate limits and no uptime guarantee apply.",
+      "sources": [
+        "https://open-meteo.com/en/docs",
+        "https://open-meteo.com/en/terms",
+        "https://open-meteo.com/en/pricing"
+      ]
+    }
+  },
+  "safety": {
+    "deepseek_workbench_access": false,
+    "deepseek_api_calls": 0,
+    "aws_calls": 0,
+    "booking_or_payment_calls": 0,
+    "provider_retries": 0,
+    "new_trip_or_replan_api_writes": "One local baseline creation, one local baseline plan, one product replan. Only the replan opts into external observations."
+  },
+  "prior_evidence": {
+    "route_weather_v1_2_artifact": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+    "route_weather_v1_2_artifact_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+    "prior_v1_1_attempt_must_remain_unchanged": true
+  }
+}

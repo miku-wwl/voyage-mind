@@ -8,9 +8,9 @@ Policy Learning 学会根据上下文选择动作；不是把提示词改好，�
 
 ## VoyageMind 的执行流程
 
-`contextual_bandit.py` 的 LinUCB 使用特征向量和 ridge-regularized 线性估计为可用 offline action 打分；`reward.py` 从新鲜运行结果和独立检查计算 reward。Runner 先在 TRAIN 更新，随后冻结策略于公开 DEVELOPMENT 执行，且不会读取 Held-out。
+`contextual_bandit.py` 的 LinUCB 使用部分可观测特征为六类 offline action 评分；Runner 在 180 个 TRAIN 回合更新参数统计量，冻结 checkpoint 后才对新 seed 任务评价。另一个登记实验用训练任务经验做 Top-5 检索、指导 router，并只根据该 arm 自己的新鲜结果追加经验。二者都在 CPU 合成环境运行。
 
-源码：`backend/app/learning/contextual_bandit.py`、`backend/app/learning/reward.py`、`backend/scripts/run_cpu_policy_learning_replicates.py`、`backend/app/learning/policy.py`。
+源码：`backend/app/learning/contextual_bandit.py`、`backend/app/learning/reward.py`、`backend/scripts/run_cpu_policy_learning_v3.py`、`backend/scripts/run_cpu_experience_guided_v1.py`。
 
 ## 代码导读
 
@@ -18,10 +18,12 @@ Policy Learning 学会根据上下文选择动作；不是把提示词改好，�
 
 ## 零费用 Lab
 
-读取 `research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V2.json` 的 seed、action count 与 pseudo-regret。若要重跑完整 CPU replicates，按 protocol 先提交 clean source，再使用 `uv run python scripts/run_cpu_policy_learning_replicates.py --help` 查看参数；不打开 held-out。
+读取 `CPU_POLICY_LEARNING_V3.json` 与 `EXPERIENCE_GUIDED_EXECUTION_V1.json` 中的 checkpoint SHA、arm summary 和 paired delta。重跑前应先提交干净源码并核验协议/结果哈希；该 Lab 不打开盲测集。
 
 ## 证据、失败与适用范围
 
-三 seed 共 fresh TRAIN 78 次。三种公开 Development 比较器每组 78 行都选择 deterministic OR-Tools，成功率和平均 reward 为 1.0，平均 simulator pseudo-regret 为 0；没有观测到相对收益。动作只有两个离线路径，任务公开，且环境确定性高。这说明本设置下策略退化到固定解，不证明真实模型 routing。Policy Learning 适合动作可枚举且有可靠反馈的路由；不适合把一个小合成分数宣传为生产学习。
+V3 改用部分可观测的合成 route/weather tool-choice 环境：180 个训练回合实际更新 48 个策略参数后冻结 LinUCB，在 80 个新 seed 任务上获得 mean reward 0.749319、成功率 0.9625、硬约束违规率 0.0375；固定 deterministic 对照分别为 0.096875、0.5625 与 0.4375，固定 Hybrid 为 0.701261、0.925 与 0.075。LinUCB 的平均资源成本为 1.405 单位，高于 deterministic 的 0 和 Hybrid 的 0.86；该模拟没有模型调用、没有 LLM 权重训练，策略也未推广为线上默认。项目合成环境中的差异只支持描述性收益，不支持真实旅行或线上 LLM 的效果结论。
+
+随后把 180 条被选中的训练经验用于另一个登记的 80 任务实验。Top-5 可观察风险桶命中率 1.0，但经验引导路由的 mean reward 0.699111，低于无经验路由和 retrieval-only 的 0.728536，也低于冻结 V3 LinUCB 对照 0.752580；引导改变了 76/80 个路由动作，却没有带来收益。经验记忆新增到 260 条；没有检索测试答案，也没有模型调用或权重更新。检索命中不等于决策价值。
 
 **参考**：[LinUCB context bandits](https://arxiv.org/abs/1003.0146)、[Reward hacking survey](https://arxiv.org/abs/2209.13085)。

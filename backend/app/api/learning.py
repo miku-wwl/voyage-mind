@@ -150,7 +150,12 @@ def learning_summary() -> dict[str, Any]:
         "policy_algorithm": "TABULAR_CONTEXTUAL_EMPIRICAL_REWARD_ROUTER",
         "training_split": "TRAIN",
         "evaluation_split": "VALIDATION",
-        "held_out_test": "SEALED",
+        "held_out_test": "v2 SEALED; v1 OPENED",
+        "held_out_test_note": (
+            "planning-research-v2 held_out_test was not accessed. All 24 public "
+            "planning-research-v1 held_out_test rows were exercised in fixture/deterministic "
+            "product E2E after DSPy freeze; this was not blind or independent."
+        ),
         "model_weight_training": "NOT_EXECUTED",
         "live_model_calls": 0,
         "source_git_sha": os.environ.get("VOYAGEMIND_SOURCE_GIT_SHA", "NOT_RECORDED"),

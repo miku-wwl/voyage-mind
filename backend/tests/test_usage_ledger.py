@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -31,11 +32,14 @@ def test_manifest_digest_is_stable_across_checkout_line_endings() -> None:
 def test_response_evidence_redacts_credentials() -> None:
     github_token = "ghp" + "_" + "1" * 36
     aws_access_token = "AKIA" + "1" * 16
+    bearer_test_marker = "synthetic-test-bearer-placeholder"
+    api_key_test_marker = "synthetic-test-api-key-placeholder"
+    basic_test_marker = base64.b64encode(bearer_test_marker.encode()).decode("ascii")
     sanitized = _sanitize_response_value(
         {
             "visible_content": (
-                "Use sk-abcdefghijklmnopqrst and Bearer abcdef0123456789. "
-                "Also Basic YWJjZGVmZ2hpamtsbW5vcA==, "
+                "Use sk-" + api_key_test_marker + " and " + "Bearer " + bearer_test_marker + " "
+                "Also Basic " + basic_test_marker + ", "
                 f"{github_token}, {aws_access_token}, "
                 "and https://alice:secret-pass@example.test/path."
             ),
@@ -46,9 +50,10 @@ def test_response_evidence_redacts_credentials() -> None:
             "input_tokens": 123,
         }
     )
-    assert "sk-abcdefghijklmnopqrst" not in sanitized["visible_content"]
+    assert ("sk-" + api_key_test_marker) not in sanitized["visible_content"]
     assert "abcdef0123456789" not in sanitized["visible_content"]
-    assert "YWJjZGVmZ2hpamtsbW5vcA==" not in sanitized["visible_content"]
+    assert bearer_test_marker not in sanitized["visible_content"]
+    assert basic_test_marker not in sanitized["visible_content"]
     assert github_token not in sanitized["visible_content"]
     assert aws_access_token not in sanitized["visible_content"]
     assert "secret-pass" not in sanitized["visible_content"]

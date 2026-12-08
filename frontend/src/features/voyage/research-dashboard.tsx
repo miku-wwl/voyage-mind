@@ -239,7 +239,7 @@ export function ResearchDashboardPage() {
           <Metric label='Recorded runs' value={completedRuns.length} note='Completed offline evaluations' icon={Activity} />
           <Metric label='Comparable strategies' value={currentGroup ? `${currentGroup.runs.size}/5` : 'NOT_RUN'} note={currentGroup ? `${currentGroup.datasetVersion} · ${currentGroup.split}` : 'No complete same-hash set'} icon={FlaskConical} />
           <Metric label='Recorded model calls' value={modelCallsDisplay} note='Reported usage only; missing counts stay N/A' icon={BrainCircuit} />
-          <Metric label='Held-out test' value={learningQuery.data?.held_out_test ?? 'SEALED'} note='No held-out result is displayed' icon={ShieldCheck} />
+          <Metric label='Held-out data' value={learningQuery.data?.held_out_test ?? 'STATUS UNKNOWN'} note={learningQuery.data?.held_out_test_note ?? 'Dataset exposure status is not available.'} icon={ShieldCheck} />
         </div>
 
         <section className='grid grid-cols-1 gap-6 xl:grid-cols-2'>

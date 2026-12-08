@@ -2,9 +2,17 @@ from __future__ import annotations
 
 import pytest
 
+from app.api.learning import learning_summary
 from app.learning.agent_lightning import HANDOFF_SCHEMA, build_agent_lightning_handoff
 from app.learning.policy import FIXED_STRATEGY, STRATEGIES, train_category_router
 from app.learning.reward import REWARD_VERSION, compute_reward
+
+
+def test_learning_summary_distinguishes_open_v1_from_sealed_v2() -> None:
+    summary = learning_summary()
+
+    assert summary["held_out_test"] == "v2 SEALED; v1 OPENED"
+    assert "not blind or independent" in summary["held_out_test_note"]
 
 
 def test_hard_constraint_violation_is_a_non_compensable_reward_gate() -> None:

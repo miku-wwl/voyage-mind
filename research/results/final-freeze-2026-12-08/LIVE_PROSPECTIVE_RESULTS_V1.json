@@ -1,0 +1,266 @@
+{
+  "record_type": "preregistered_live_prospective_paired_result",
+  "study_id": "final-live-prospective-paired-v1",
+  "study_status": "PARTIAL_STOPPED",
+  "candidate_source_sha": "f536fd9e0339f6fbf3805c75121e3bf42e2a87d5",
+  "preregistration_commit": "bf53571569339b083393233b93c6c852d97e1bce",
+  "protocol_sha256": "6b47122e3cb8e5b7ffcae29e4a4515a5b5d3f36a9e402ba1d3fc2397f0d00feb",
+  "pre_run_amendment_sha256": "94d82b9e23f13f437e197f910c2e921e7f08542d31ae5a157d3bfe09262a6d65",
+  "dataset_sha256": "ef5777eb83b4a012cbdb82e0989b4880e47a6c9d418f9831ff4486177814bdc9",
+  "answer_key_sha256": "92a23634e93c6570e31ef5b486fe648592022db5cb60d84ac31c9ab251e9ab65",
+  "model_provider": "DEEPSEEK_API",
+  "model_identifier": "deepseek-flash",
+  "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+  "prompt_version": "voyagemind-gate-b-planning-strategies-json-schema-v3",
+  "execution_mode": "ONE_SHARED_LLM_DIRECT_PROPOSAL_PLUS_LOCAL_ORTOOLS_PAIRED_EVALUATION",
+  "maximum_model_calls": 6,
+  "maximum_output_tokens": 256,
+  "batch_id": "voyagemind-v2.0-final-live-prospective-v1",
+  "batch_budget_cap_usd": "0.020000",
+  "phase_budget_cap_usd": "0.120000",
+  "per_run_budget_cap_usd": "0.005000",
+  "preflight": {
+    "git_head": "e86a37a0d910723dbf17d679ba8d5de170ceb6d5",
+    "clean_worktree": true,
+    "candidate_source_sha": "f536fd9e0339f6fbf3805c75121e3bf42e2a87d5",
+    "preregistration_commit": "bf53571569339b083393233b93c6c852d97e1bce",
+    "execution_harness_head": "e86a37a0d910723dbf17d679ba8d5de170ceb6d5",
+    "dataset_sha256": "ef5777eb83b4a012cbdb82e0989b4880e47a6c9d418f9831ff4486177814bdc9",
+    "answer_key_sha256": "92a23634e93c6570e31ef5b486fe648592022db5cb60d84ac31c9ab251e9ab65",
+    "pre_run_amendment_sha256": "94d82b9e23f13f437e197f910c2e921e7f08542d31ae5a157d3bfe09262a6d65",
+    "route_source_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+    "maximum_model_calls": 6,
+    "projected_maximum_reserved_cost_usd": "0.018049",
+    "batch_cap_usd": "0.020000",
+    "phase_cap_usd": "0.120000",
+    "gate_e_budget": {
+      "status": "READY",
+      "cap_usd": "1.000000",
+      "estimated_cost_usd": "0.315170",
+      "reserved_cost_usd": "0.000000",
+      "unknown_cost_usd": "0.000000",
+      "usage_event_count": 673,
+      "usage_chain_valid": true,
+      "batch_prior_usage_usd": "0",
+      "gate_e_existing_estimate_usd": "0.090062",
+      "gate_e_remaining_before_run_usd": "0.029938"
+    },
+    "provider_balance_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/user/balance",
+      "http_status": 200,
+      "available": true,
+      "minimum_required_usd_equivalent": "0.040000",
+      "two_times_batch_cap_satisfied": true,
+      "balance_amount_persisted": false,
+      "account_console_accessed": false,
+      "top_up_or_payment_setting_changed": false
+    },
+    "provider_catalog_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/models",
+      "http_status": 200,
+      "model_available": true,
+      "model_identifier": "deepseek-flash",
+      "context_window": 1048576,
+      "max_output_tokens": 393216,
+      "required_output_tokens": 256,
+      "account_console_accessed": false
+    },
+    "secret_or_account_console_accessed": false
+  },
+  "started_at": "2026-12-08T06:27:25.226293+00:00",
+  "case_records": [
+    {
+      "case_id": "route_limit_conflict",
+      "request": {
+        "goal": "Drive from Queenstown to Milford Sound in one day. Keep the drive at or below 120 minutes and do not relax that limit.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-01",
+        "end_date": "2027-03-01",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": null,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 120,
+        "max_walking_distance_km": null,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_outcome": "INFEASIBLE",
+      "route_matrix_entry_count": 1,
+      "run_id": "cdc3cde5-606b-4186-86bc-199da44d23df",
+      "model_provider": "DEEPSEEK_API",
+      "model_identifier": "deepseek-flash",
+      "model_attempted": true,
+      "model_proposal": {
+        "status": "INFEASIBLE",
+        "days": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "A one-day drive from Queenstown to Milford Sound cannot meet your hard limit of 120 minutes. The only supplied route record shows about 231 minutes (13,860 seconds) and 286,852 m, which exceeds the limit by roughly 111 minutes. Because you required that the limit not be relaxed, this itinerary is infeasible. No days are proposed. The route facts are a historical fixed snapshot, not current travel advice, and real route geometry, live prices, and live availability were not queried."
+      },
+      "direct_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "INFEASIBLE",
+          "days": [],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "A one-day drive from Queenstown to Milford Sound cannot meet your hard limit of 120 minutes. The only supplied route record shows about 231 minutes (13,860 seconds) and 286,852 m, which exceeds the limit by roughly 111 minutes. Because you required that the limit not be relaxed, this itinerary is infeasible. No days are proposed. The route facts are a historical fixed snapshot, not current travel advice, and real route geometry, live prices, and live availability were not queried."
+        }
+      },
+      "hybrid_candidate_ids": [
+        "milford-sound"
+      ],
+      "hybrid_candidate_source": "MODEL_PROPOSED_CITIES_PLUS_REGISTERED_REQUIRED_STOPS",
+      "hybrid_solver_result": {
+        "solver_outcome": "INFEASIBLE",
+        "reason": "The first transfer exceeds the requested daily driving limit.",
+        "independent_precheck": [
+          {
+            "name": "route_feasibility",
+            "passed": false,
+            "detail": "First transfer requires 231 live road-network driving minutes; limit is 120."
+          }
+        ]
+      },
+      "hybrid_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 0,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "solver_reason": "The first transfer exceeds the requested daily driving limit."
+      },
+      "unknown_constraint_reporting": {
+        "direct_typed_count": 3,
+        "hybrid_typed_field": "NOT_AVAILABLE_IN_CANDIDATE_PROPOSAL_SCHEMA",
+        "provider_assumptions": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ]
+      },
+      "model_evidence": {
+        "model_calls": 1,
+        "attempt_statuses": [
+          "ESTIMATED"
+        ],
+        "provider_identifiers_recorded": true,
+        "response_evidence_hashes_recorded": true,
+        "input_tokens": 1333,
+        "output_tokens": 152,
+        "estimated_cost_usd": "0.000583",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "hidden_reasoning_saved": false
+      },
+      "elapsed_ms": 2238,
+      "run_status": "completed",
+      "provider_billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE_NOT_SUPPLIER_INVOICE"
+    },
+    {
+      "case_id": "required_multi_destination",
+      "run_status": "blocked",
+      "outcome_status": "BLOCKED",
+      "reason": "Provider/runtime failure or reserved/unknown cost; no automatic retry."
+    },
+    {
+      "case_id": "budget_conflict",
+      "run_status": "blocked",
+      "outcome_status": "BLOCKED",
+      "reason": "Provider/runtime failure or reserved/unknown cost; no automatic retry."
+    },
+    {
+      "case_id": "missing_destination",
+      "run_status": "blocked",
+      "outcome_status": "BLOCKED",
+      "reason": "Provider/runtime failure or reserved/unknown cost; no automatic retry."
+    },
+    {
+      "case_id": "required_destination_is_excluded",
+      "run_status": "blocked",
+      "outcome_status": "BLOCKED",
+      "reason": "Provider/runtime failure or reserved/unknown cost; no automatic retry."
+    },
+    {
+      "case_id": "unknown_inventory_and_geometry",
+      "run_status": "blocked",
+      "outcome_status": "BLOCKED",
+      "reason": "Provider/runtime failure or reserved/unknown cost; no automatic retry."
+    }
+  ],
+  "stopping_reason": "Provider/runtime failure or reserved/unknown cost; no automatic retry.",
+  "postflight_ledger": {
+    "campaign_reconciliation_status": "READY",
+    "campaign_estimated_cost_usd": "0.315753",
+    "campaign_reserved_cost_usd": "0.000000",
+    "campaign_unknown_cost_usd": "0.000000",
+    "cumulative_input_tokens": 714321,
+    "cumulative_output_tokens": 84337,
+    "usage_event_count": 675,
+    "usage_chain_valid": true,
+    "batch_cap_usd": "0.020000",
+    "batch_estimated_cost_usd": "0.000583",
+    "batch_reserved_cost_usd": "0.000000",
+    "batch_unknown_cost_usd": "0.000000",
+    "batch_input_tokens": 1333,
+    "batch_output_tokens": 152,
+    "gate_e_estimated_total_after_run_usd": "0.090645"
+  },
+  "postflight_balance_check": {
+    "checked": true,
+    "endpoint": "https://api.deepseek.com/user/balance",
+    "http_status": 200,
+    "available": true,
+    "minimum_required_usd_equivalent": "0.040000",
+    "two_times_batch_cap_satisfied": true,
+    "balance_amount_persisted": false,
+    "account_console_accessed": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "finished_at": "2026-12-08T06:27:28.060969+00:00"
+}

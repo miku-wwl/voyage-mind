@@ -1,0 +1,201 @@
+{
+  "study_id": "reflection-natural-error-v1",
+  "dataset_version": "reflection-natural-error-v1",
+  "study_status": "REGISTERED_NOT_EXECUTED",
+  "dataset_type": "PROSPECTIVE_SYNTHETIC_REQUESTS_STATIC_CITY_CATALOG",
+  "generation_protocol": {
+    "protocol_version": "reflection-natural-error-task-set-v1",
+    "registered_date": "2026-12-08",
+    "task_seed": 20261208,
+    "construction": "Eight fresh, feasible, ordinary multi-day New Zealand self-drive requests with varied origin, destination, stop, exclusion, date, and driving-limit combinations. No initial proposal was generated, edited, or mutated during task construction.",
+    "ground_truth_access": "The live model receives the task request and the registered static city catalog. It does not receive expected validator outcomes or solver witnesses.",
+    "expected_outcome": "FEASIBLE for every task, confirmed before registration by the deterministic solver and independent evaluator."
+  },
+  "model_protocol": {
+    "provider": "DEEPSEEK_API",
+    "model": "deepseek-flash",
+    "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+    "api_endpoint": "https://api.deepseek.com",
+    "provider_retries": 0,
+    "maximum_output_tokens": 600,
+    "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-natural-v1",
+    "batch_budget_cap_usd": "0.040000",
+    "phase_budget_cap_usd": "0.120000",
+    "per_run_budget_cap_usd": "0.006000",
+    "maximum_model_calls": 16,
+    "maximum_reflection_calls_per_task": 1,
+    "maximum_reflection_rounds": 1,
+    "expected_model_calls": "8 initial proposals plus at most one reflection call for each validator-failing initial proposal; no retries.",
+    "live_external_travel_requests": 0,
+    "deepseek_workbench_accessed": false,
+    "top_up_or_payment_setting_change": false,
+    "aws_requests": 0
+  },
+  "candidate_city_ids": [
+    "auckland",
+    "rotorua",
+    "taupo",
+    "wellington",
+    "christchurch",
+    "queenstown",
+    "wanaka",
+    "lake-tekapo",
+    "te-anau",
+    "milford-sound",
+    "dunedin"
+  ],
+  "cases": [
+    {
+      "id": "natural-route-north-01",
+      "request": {
+        "goal": "Plan a relaxed self-drive trip from Auckland to Rotorua and spend time in Rotorua.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-03-12",
+        "end_date": "2027-03-13",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 300000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 300,
+        "must_visit": ["Rotorua"],
+        "excluded_places": ["Taupō"],
+        "additional_requirements": "Keep the itinerary to the requested dates and preserve the excluded place."
+      },
+      "expected_outcome": "FEASIBLE"
+    },
+    {
+      "id": "natural-stop-south-02",
+      "request": {
+        "goal": "Plan three days driving from Christchurch to Queenstown, with a stop at Lake Tekapo.",
+        "origin": "Christchurch",
+        "destination": "Queenstown",
+        "start_date": "2027-04-02",
+        "end_date": "2027-04-04",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 500000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": ["Lake Tekapo"],
+        "excluded_places": ["Dunedin"],
+        "additional_requirements": "Include both the requested destination and the intermediate stop."
+      },
+      "expected_outcome": "FEASIBLE"
+    },
+    {
+      "id": "natural-destination-stop-03",
+      "request": {
+        "goal": "Plan a two-day drive from Queenstown to Te Anau. Visit Te Anau on the final day and do not route through Dunedin.",
+        "origin": "Queenstown",
+        "destination": "Te Anau",
+        "start_date": "2027-05-08",
+        "end_date": "2027-05-09",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 280000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 300,
+        "must_visit": ["Te Anau"],
+        "excluded_places": ["Dunedin"],
+        "additional_requirements": "The destination must appear on day two."
+      },
+      "expected_outcome": "FEASIBLE"
+    },
+    {
+      "id": "natural-stop-north-04",
+      "request": {
+        "goal": "Plan a four-day drive from Auckland to Wellington, stopping in Taupō and avoiding Rotorua.",
+        "origin": "Auckland",
+        "destination": "Wellington",
+        "start_date": "2027-06-10",
+        "end_date": "2027-06-13",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 650000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": ["Taupō"],
+        "excluded_places": ["Rotorua"],
+        "additional_requirements": "Keep each driving leg within the daily limit."
+      },
+      "expected_outcome": "FEASIBLE"
+    },
+    {
+      "id": "natural-reverse-north-05",
+      "request": {
+        "goal": "Plan a three-day drive from Wellington to Auckland via Taupō, with no stop in Rotorua.",
+        "origin": "Wellington",
+        "destination": "Auckland",
+        "start_date": "2027-07-18",
+        "end_date": "2027-07-20",
+        "travellers": 3,
+        "currency": "NZD",
+        "budget_total_minor": 600000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": ["Taupō"],
+        "excluded_places": ["Rotorua"],
+        "additional_requirements": "Visit Auckland by the final date and do not include Rotorua."
+      },
+      "expected_outcome": "FEASIBLE"
+    },
+    {
+      "id": "natural-fjord-06",
+      "request": {
+        "goal": "Plan two days driving from Queenstown to Milford Sound, including Milford Sound and keeping the trip feasible.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-08-21",
+        "end_date": "2027-08-22",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 350000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": ["Milford Sound"],
+        "excluded_places": [],
+        "additional_requirements": "Keep route geometry and current availability explicitly unverified."
+      },
+      "expected_outcome": "FEASIBLE"
+    },
+    {
+      "id": "natural-exclusion-east-07",
+      "request": {
+        "goal": "Plan a two-day self-drive trip from Taupō to Auckland, avoiding Rotorua.",
+        "origin": "Taupō",
+        "destination": "Auckland",
+        "start_date": "2027-09-05",
+        "end_date": "2027-09-06",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 240000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 360,
+        "must_visit": ["Auckland"],
+        "excluded_places": ["Rotorua"],
+        "additional_requirements": "Do not add destinations outside the registered city catalog."
+      },
+      "expected_outcome": "FEASIBLE"
+    },
+    {
+      "id": "natural-complex-stop-08",
+      "request": {
+        "goal": "Plan three days driving from Rotorua to Wellington via Taupō, avoiding Auckland.",
+        "origin": "Rotorua",
+        "destination": "Wellington",
+        "start_date": "2027-10-14",
+        "end_date": "2027-10-16",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 450000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 600,
+        "must_visit": ["Taupō"],
+        "excluded_places": ["Auckland"],
+        "additional_requirements": "Visit Wellington by the end date and retain the intermediate-stop requirement."
+      },
+      "expected_outcome": "FEASIBLE"
+    }
+  ]
+}

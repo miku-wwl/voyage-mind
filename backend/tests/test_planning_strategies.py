@@ -23,6 +23,7 @@ from app.evaluation.planning_execution import (
     validate_execution_plan,
 )
 from app.evaluation.planning_strategies import (
+    _daily_itineraries_from_proposal,
     evaluate_direct_proposal,
     evaluate_solver_itinerary,
     score_information_discovery,
@@ -204,6 +205,25 @@ def test_full_catalog_solver_baseline_respects_excluded_places() -> None:
     assert all(normalize_city(day.city)[0] != "taupo" for day in plan.days)
 
 
+def test_solver_evaluator_accepts_a_correct_insufficient_data_outcome() -> None:
+    request = TripRequest(
+        goal="Plan a weekend from Queenstown, but no destination or dates are known.",
+        origin="Queenstown",
+    )
+
+    result = evaluate_solver_itinerary(
+        request,
+        None,
+        "INSUFFICIENT_DATA",
+        solver_outcome="INSUFFICIENT_DATA",
+        solver_reason="A destination and dates are required.",
+    )
+
+    assert result["task_success"] is True
+    assert result["reported_status"] == "INSUFFICIENT_DATA"
+    assert result["correct_infeasibility_detection"] is False
+
+
 def test_direct_proposal_is_evaluated_without_solver_repair() -> None:
     case, request = _request("closed-balanced-north-01")
     proposal = DirectPlanProposal(
@@ -226,6 +246,55 @@ def test_direct_proposal_is_evaluated_without_solver_repair() -> None:
     assert result["selected_city_ids"] == ["auckland", "auckland"]
     assert result["unknown_constraint_preservation_count"] == 3
     assert "destination_scope" in {item["name"] for item in result["independent_constraint_checks"]}
+
+
+def test_direct_proposal_evaluator_uses_the_same_saved_live_route_matrix_as_solver() -> None:
+    request = TripRequest(
+        goal="Drive from Queenstown to Milford Sound within a two-hour daily limit.",
+        origin="Queenstown",
+        destination="Milford Sound",
+        start_date=date(2026, 12, 9),
+        end_date=date(2026, 12, 9),
+        max_daily_driving_minutes=120,
+    )
+    proposal = DirectPlanProposal(
+        status="FEASIBLE",
+        days=[PlanDayProposal(day=1, date=date(2026, 12, 9), city_id="milford-sound")],
+        unknown_constraints_preserved=[
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY",
+        ],
+        summary="A proposed route using the supplied road-time evidence.",
+    )
+    route_matrix = {
+        ("queenstown", "milford-sound"): {
+            "availability_status": "CONFIRMED",
+            "duration_seconds": 13_860,
+            "distance_m": 231_000,
+            "source": {
+                "uri": "https://router.project-osrm.org/table/v1/driving/",
+                "title": "OSRM route matrix captured for the bounded research study",
+                "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+                "retrieved_at": "2026-12-07T22:06:03.011123Z",
+            },
+        }
+    }
+
+    days, _ = _daily_itineraries_from_proposal(request, proposal, route_matrix)
+    result = evaluate_direct_proposal(
+        request,
+        proposal,
+        "INFEASIBLE",
+        live_route_matrix=route_matrix,
+    )
+
+    assert days[0].driving_minutes == 231
+    assert days[0].route_data_mode == "LIVE_READ_ONLY_DATA"
+    assert days[0].route_source is not None
+    assert days[0].route_source.title.startswith("OSRM route matrix")
+    assert result["task_success"] is False
+    assert "daily_driving_limit" in result["hard_constraint_violations"]
 
 
 def test_direct_proposal_summary_limit_fits_registered_output_budget() -> None:

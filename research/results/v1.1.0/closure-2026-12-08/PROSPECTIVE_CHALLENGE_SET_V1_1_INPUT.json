@@ -1,0 +1,593 @@
+{
+  "cases": [
+    {
+      "case_id": "challenge-08",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Taupō",
+        "end_date": "2027-05-28",
+        "excluded_places": [
+          "Queenstown"
+        ],
+        "goal": "Build a 4-day New Zealand driving itinerary from Rotorua to Taupō. Follow the structured limits.",
+        "max_daily_driving_minutes": 117,
+        "must_visit": [
+          "Taupō"
+        ],
+        "origin": "Rotorua",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-25",
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-02",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Milford Sound",
+        "end_date": "2027-05-12",
+        "excluded_places": [
+          "Te Anau"
+        ],
+        "goal": "Build a 4-day New Zealand driving itinerary from Queenstown to Milford Sound. Follow the structured limits.",
+        "max_daily_driving_minutes": 126,
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-09",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 2
+      }
+    },
+    {
+      "case_id": "challenge-21",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Milford Sound",
+        "end_date": "2027-07-08",
+        "excluded_places": [
+          "Milford Sound"
+        ],
+        "goal": "Build a 4-day New Zealand driving itinerary from Auckland to Milford Sound. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "origin": "Auckland",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-07-05",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-22",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Wellington",
+        "end_date": "2027-07-10",
+        "excluded_places": [
+          "Wellington"
+        ],
+        "goal": "Build a 3-day New Zealand driving itinerary from Te Anau to Wellington. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Wellington"
+        ],
+        "origin": "Te Anau",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-07-08",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 4
+      }
+    },
+    {
+      "case_id": "challenge-17",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Te Anau",
+        "end_date": "2027-06-23",
+        "excluded_places": [],
+        "goal": "Build a 2-day New Zealand driving itinerary from Queenstown to Te Anau. Follow the structured limits.",
+        "max_daily_driving_minutes": 97,
+        "must_visit": [
+          "Te Anau"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-22",
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-14",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 58305,
+        "currency": "NZD",
+        "destination": "Milford Sound",
+        "end_date": "2027-06-15",
+        "excluded_places": [],
+        "goal": "Build a 4-day New Zealand driving itinerary from Queenstown to Milford Sound. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-12",
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-01",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Te Anau",
+        "end_date": "2027-05-06",
+        "excluded_places": [
+          "Christchurch"
+        ],
+        "goal": "Build a 2-day New Zealand driving itinerary from Queenstown to Te Anau. Follow the structured limits.",
+        "max_daily_driving_minutes": 143,
+        "must_visit": [
+          "Te Anau"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-05",
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "travellers": 2
+      }
+    },
+    {
+      "case_id": "challenge-10",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Dunedin",
+        "end_date": "2027-06-05",
+        "excluded_places": [
+          "Queenstown"
+        ],
+        "goal": "Build a 4-day New Zealand driving itinerary from Te Anau to Dunedin. Follow the structured limits.",
+        "max_daily_driving_minutes": 300,
+        "must_visit": [
+          "Dunedin"
+        ],
+        "origin": "Te Anau",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-02",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 3
+      }
+    },
+    {
+      "case_id": "challenge-23",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Te Anau",
+        "end_date": "2027-07-12",
+        "excluded_places": [
+          "Te Anau"
+        ],
+        "goal": "Build a 2-day New Zealand driving itinerary from Queenstown to Te Anau. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Te Anau"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-07-11",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 2
+      }
+    },
+    {
+      "case_id": "challenge-09",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Wellington",
+        "end_date": "2027-05-30",
+        "excluded_places": [
+          "Queenstown"
+        ],
+        "goal": "Build a 3-day New Zealand driving itinerary from Lake Tekapo to Wellington. Follow the structured limits.",
+        "max_daily_driving_minutes": 566,
+        "must_visit": [
+          "Wellington"
+        ],
+        "origin": "Lake Tekapo",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-28",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-24",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Milford Sound",
+        "end_date": "2027-07-16",
+        "excluded_places": [
+          "Milford Sound"
+        ],
+        "goal": "Build a 4-day New Zealand driving itinerary from Queenstown to Milford Sound. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-07-13",
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "travellers": 3
+      }
+    },
+    {
+      "case_id": "challenge-15",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 46604,
+        "currency": "NZD",
+        "destination": "Queenstown",
+        "end_date": "2027-06-19",
+        "excluded_places": [],
+        "goal": "Build a 3-day New Zealand driving itinerary from Lake Tekapo to Queenstown. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Queenstown"
+        ],
+        "origin": "Lake Tekapo",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-17",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-07",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Dunedin",
+        "end_date": "2027-05-24",
+        "excluded_places": [
+          "Te Anau"
+        ],
+        "goal": "Build a 3-day New Zealand driving itinerary from Christchurch to Dunedin. Follow the structured limits.",
+        "max_daily_driving_minutes": 401,
+        "must_visit": [
+          "Dunedin"
+        ],
+        "origin": "Christchurch",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-22",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 2
+      }
+    },
+    {
+      "case_id": "challenge-12",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Rotorua",
+        "end_date": "2027-06-10",
+        "excluded_places": [
+          "Wānaka"
+        ],
+        "goal": "Build a 3-day New Zealand driving itinerary from Taupō to Rotorua. Follow the structured limits.",
+        "max_daily_driving_minutes": 117,
+        "must_visit": [
+          "Rotorua"
+        ],
+        "origin": "Taupō",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-08",
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "travellers": 2
+      }
+    },
+    {
+      "case_id": "challenge-13",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 24006,
+        "currency": "NZD",
+        "destination": "Te Anau",
+        "end_date": "2027-06-11",
+        "excluded_places": [],
+        "goal": "Build a 2-day New Zealand driving itinerary from Queenstown to Te Anau. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Te Anau"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-10",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-03",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Queenstown",
+        "end_date": "2027-05-14",
+        "excluded_places": [
+          "Dunedin"
+        ],
+        "goal": "Build a 3-day New Zealand driving itinerary from Lake Tekapo to Queenstown. Follow the structured limits.",
+        "max_daily_driving_minutes": 268,
+        "must_visit": [
+          "Queenstown"
+        ],
+        "origin": "Lake Tekapo",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-12",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 3
+      }
+    },
+    {
+      "case_id": "challenge-18",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Milford Sound",
+        "end_date": "2027-06-29",
+        "excluded_places": [],
+        "goal": "Build a 4-day New Zealand driving itinerary from Queenstown to Milford Sound. Follow the structured limits.",
+        "max_daily_driving_minutes": 80,
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "origin": "Queenstown",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-26",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 3
+      }
+    },
+    {
+      "case_id": "challenge-16",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 34311,
+        "currency": "NZD",
+        "destination": "Wellington",
+        "end_date": "2027-06-21",
+        "excluded_places": [],
+        "goal": "Build a 2-day New Zealand driving itinerary from Christchurch to Wellington. Follow the structured limits.",
+        "max_daily_driving_minutes": 600,
+        "must_visit": [
+          "Wellington"
+        ],
+        "origin": "Christchurch",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-20",
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "travellers": 1
+      }
+    },
+    {
+      "case_id": "challenge-05",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Wānaka",
+        "end_date": "2027-05-19",
+        "excluded_places": [
+          "Taupō"
+        ],
+        "goal": "Build a 2-day New Zealand driving itinerary from Lake Tekapo to Wānaka. Follow the structured limits.",
+        "max_daily_driving_minutes": 209,
+        "must_visit": [
+          "Wānaka"
+        ],
+        "origin": "Lake Tekapo",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-18",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 2
+      }
+    },
+    {
+      "case_id": "challenge-20",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Wellington",
+        "end_date": "2027-07-01",
+        "excluded_places": [],
+        "goal": "Build a 2-day New Zealand driving itinerary from Christchurch to Wellington. Follow the structured limits.",
+        "max_daily_driving_minutes": 349,
+        "must_visit": [
+          "Wellington"
+        ],
+        "origin": "Christchurch",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-30",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 4
+      }
+    },
+    {
+      "case_id": "challenge-19",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Queenstown",
+        "end_date": "2027-06-29",
+        "excluded_places": [],
+        "goal": "Build a 3-day New Zealand driving itinerary from Lake Tekapo to Queenstown. Follow the structured limits.",
+        "max_daily_driving_minutes": 222,
+        "must_visit": [
+          "Queenstown"
+        ],
+        "origin": "Lake Tekapo",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-27",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 2
+      }
+    },
+    {
+      "case_id": "challenge-11",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Lake Tekapo",
+        "end_date": "2027-06-08",
+        "excluded_places": [
+          "Milford Sound"
+        ],
+        "goal": "Build a 4-day New Zealand driving itinerary from Christchurch to Lake Tekapo. Follow the structured limits.",
+        "max_daily_driving_minutes": 245,
+        "must_visit": [
+          "Lake Tekapo"
+        ],
+        "origin": "Christchurch",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-06-05",
+        "transportation": "driving",
+        "travel_style": "scenic",
+        "travellers": 3
+      }
+    },
+    {
+      "case_id": "challenge-06",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Milford Sound",
+        "end_date": "2027-05-22",
+        "excluded_places": [
+          "Rotorua"
+        ],
+        "goal": "Build a 4-day New Zealand driving itinerary from Christchurch to Milford Sound. Follow the structured limits.",
+        "max_daily_driving_minutes": 501,
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "origin": "Christchurch",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-19",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 4
+      }
+    },
+    {
+      "case_id": "challenge-04",
+      "information_condition": "STATIC_REFERENCE_AND_SYNTHETIC_COST_FIXTURES",
+      "request": {
+        "accommodation_preference": "flexible",
+        "budget_total_minor": 1000000,
+        "currency": "NZD",
+        "destination": "Wellington",
+        "end_date": "2027-05-14",
+        "excluded_places": [
+          "Queenstown"
+        ],
+        "goal": "Build a 2-day New Zealand driving itinerary from Christchurch to Wellington. Follow the structured limits.",
+        "max_daily_driving_minutes": 395,
+        "must_visit": [
+          "Wellington"
+        ],
+        "origin": "Christchurch",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "start_date": "2027-05-13",
+        "transportation": "driving",
+        "travel_style": "relaxed",
+        "travellers": 3
+      }
+    }
+  ],
+  "challenge_count": 24,
+  "dataset_id": "PROSPECTIVE_CHALLENGE_SET_V1_1",
+  "ground_truth_included": false,
+  "protocol_sha256": "d06fc2bda3a504a35fb092f2d66603bc1b32826eb95b06c6a7c3ae8f49aa2c5d",
+  "source_sha": "975611e0f95b11892b5ea875449dc335b896e030"
+}

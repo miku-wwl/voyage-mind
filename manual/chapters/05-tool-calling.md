@@ -8,7 +8,7 @@
 
 ## VoyageMind 的执行流程
 
-工具 registry 当前包含新西兰静态地点查询与模拟路线、住宿、机票。每个工具参数使用 Pydantic schema。另一个只读观察服务可独立查询 OSRM 路线与 Open-Meteo 天气，并写入 `external_observations`；结果有提供方、时间、许可证、TTL 和 `ADVISORY_ONLY` 标签，不影响 fixture 求解器输入。
+工具 registry 当前包含新西兰静态地点查询与模拟路线、住宿、机票。每个工具参数使用 Pydantic schema。启用只读观察时，单独的 provider 返回有界 OSRM 路线矩阵与 Open-Meteo 预报；系统把来源、抓取时间、许可证、TTL、可达状态与数据模式写入观察记录。通过 freshness 和 schema 检查的路线/天气矩阵可成为 OR-Tools 输入；缺失或过期观测仍标为未知，不会伪装为零时长或晴天。
 
 源码：`backend/app/tools/providers.py`、`backend/app/tools/registry.py`、`backend/app/planning/live_observations.py`、`backend/app/api/services.py`。
 
@@ -22,6 +22,6 @@
 
 ## 证据、失败与适用范围
 
-此前一次真实只读 smoke 获取 Auckland–Rotorua 路线 226.712 km、约 10,370 秒，并覆盖 2026-12-10/11 两天预报；这是单次调用证明，不是路线可靠性基准。公共演示服务会限流且无 SLA；天气预报会变化。工具适合补充可追溯观察，不适合预订、付款或证明实际出行可行性。
+本轮新鲜路由矩阵实际进入 Solver：一个 120 分钟驾驶上限案例在模拟输入下为 81 分钟、可行；新 OSRM 输入为 231 分钟、不可行。另一次天气修订把 Open-Meteo 的 city-day 风险传入优化器并保存了新 revision。OSRM Demo Server 仅适合有界试用、要求 OSM/OSRM 署名且不保证服务；Open-Meteo 免费 API 限于非商业使用，数据依 CC BY 4.0 并需署名。预报和路线都是供应商观察/估计，不是正式封路、即时交通或实际驾驶保证。适用政策会变化，商用服务应采用有 SLA 与合适授权的数据源。
 
-**参考**：[OSRM API](https://project-osrm.org/docs/v5.24.0/api/)、[Open-Meteo API](https://open-meteo.com/en/docs)、[LangChain tools](https://docs.langchain.com/oss/python/langchain/tools)。
+**参考**：[OSRM API 使用政策](https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server)、[Open-Meteo 使用条款](https://open-meteo.com/en/terms)、[Open-Meteo 数据许可](https://open-meteo.com/en/license)、[LangChain tools](https://docs.langchain.com/oss/python/langchain/tools)。

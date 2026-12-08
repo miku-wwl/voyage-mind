@@ -8,13 +8,15 @@
 
 ## VoyageMind 的执行流程
 
-LangGraph 收集地点与偏好候选；`optimize_itinerary` 将预算单位转换为整数小额，构造每日地点、过夜与路线变量，加入预算、驾驶、必访和排除约束；CP-SAT 返回 `OPTIMAL`、`FEASIBLE` 或失败状态；独立函数检查最终 itinerary。
+LangGraph 收集地点与偏好候选。启用只读观察时，Provider 先返回有限路线矩阵和逐日天气；`solver_inputs_from_observations` 排除过期、缺失或格式不合法的数据。`optimize_itinerary` 将预算缩放为整数，构造地点、过夜和路线变量，再把路线时长、可达状态与 city-day 天气风险送入 CP-SAT。独立 Validator 检查已保存的结果；所选 OSRM geometry 只有在路线资格条件满足时才会额外查询。
 
-源码：`backend/app/planning/optimizer.py`、`backend/app/agent/runtime.py`、`backend/app/agent/strategies.py`。
+源码：`backend/app/planning/live_observations.py`、`backend/app/planning/optimizer.py`、`backend/app/planning/assessment.py`、`backend/app/api/services.py`。
 
 ## 代码导读
 
-阅读候选 city IDs 怎样进入 `optimize_itinerary`，再追踪 solver status 与 validation checks 如何被存储。CP-SAT 只接受整数约束；费率或距离缩放会影响模型，必须记录转换和单位。实时路线观察目前是 advisory，solver 仍使用模拟路程值。
+阅读 `solver_inputs_from_observations` 如何把来源、抓取时间、可达性、距离与时长转换为矩阵，再追踪 `_route_with_live_matrix` 怎样把该矩阵交给优化器。CP-SAT 仍是确定性求解器；实时 Provider 只替换输入事实，并不替代独立验证。单个 120 分钟驾驶上限案例中，模拟路线估算 81 分钟可行，新的 OSRM 路线为 231 分钟而不可行。V1.2 另有一条所选路线的对应 OSRM LineString 被保存；这证明矩阵值进入模型和几何与选路匹配，但不代表实时交通或实际驾驶时间保证。
+
+V1.3 单例修订用 Open-Meteo city-day 降雨风险改变了 OR-Tools 的候选：无天气的离线反事实选择 Rotorua → Taupō，带已保存预报的反事实与持久化 revision 2 选择 Rotorua → Auckland。原 revision 1 保留。该策略只按城市与日期筛选高降雨风险，不判断某一项活动是否应改为室内；这是一例研究级证据，不是通用天气决策器。
 
 ## 零费用 Lab
 
@@ -22,6 +24,6 @@ LangGraph 收集地点与偏好候选；`optimize_itinerary` 将预算单位转�
 
 ## 证据、失败与适用范围
 
-CP-SAT 与独立 Validator 的离线测试通过；Gate B 将 Direct 与 Hybrid 作为独立策略试验。模型候选不正确会缩小可行解空间；求解器也只能确保模型可行，不能确保坐标、开放时间或现实路况准确。混合方法适合数值硬约束明确的任务；不适用于缺少可靠数据却要求真实可行性的复杂跨国旅行。
+CP-SAT、矩阵注入和天气重规划合同测试通过，V1.2/V1.3 各有一次有限 live read-only 行程证据。OSRM demo 路由不是导航或实时交通；Open-Meteo 预报不是官方警报。住宿与活动仍是模拟估价，未验证库存或营业时间。混合方法适合输入来源和硬约束可描述的任务；缺少可靠数据时，系统应保留未知，而不是声称真实可行。
 
 **参考**：[OR-Tools CP-SAT](https://developers.google.com/optimization/cp/cp_solver)、[约束规划介绍](https://developers.google.com/optimization/cp)。
