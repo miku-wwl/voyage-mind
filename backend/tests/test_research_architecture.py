@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app.agent.strategies import strategy_catalog
 from app.api.services import _run_fixture_evaluation_scenario
 from app.config.settings import Settings
-from app.domain.schemas import TripRequest
+from app.domain.schemas import PlanningStrategy, TripRequest
 from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
 from app.evaluation.dspy_optimization import build_dspy_optimization_plan
 from app.main import app
@@ -803,7 +803,7 @@ def test_missing_trip_dates_are_not_reported_as_infeasible() -> None:
     assert error.value.outcome == "INSUFFICIENT_DATA"
 
 
-def test_strategy_inventory_does_not_claim_live_validation() -> None:
+def test_strategy_inventory_reports_runtime_and_validation_scope() -> None:
     catalog = strategy_catalog(Settings(model_provider="FIXTURE_MODEL"))
     by_id = {item["id"]: item for item in catalog}
 
@@ -816,7 +816,14 @@ def test_strategy_inventory_does_not_claim_live_validation() -> None:
         "PLAN_AND_EXECUTE",
         "REFLECTION",
         "HYBRID_LLM_OR_TOOLS",
+        "SINGLE_AGENT_LANGGRAPH",
+        "MULTI_AGENT_SEQUENTIAL_SPECIALISTS",
+        "MULTI_AGENT_SUPERVISOR_WORKERS",
+        "MULTI_AGENT_PARALLEL_RESEARCH",
     }
+    assert {
+        item["id"] for item in catalog if item["product_selectable"]
+    } == set(PlanningStrategy.__args__)
     assert by_id["DETERMINISTIC_SOLVER"]["readiness"] == "READY_OFFLINE"
     assert by_id["LLM_DIRECT"]["readiness"] == "READY_WITH_FIXTURE"
     assert by_id["LLM_TOOL_CALLING_NO_SOLVER"]["readiness"] == "READY_WITH_FIXTURE"
@@ -825,7 +832,16 @@ def test_strategy_inventory_does_not_claim_live_validation() -> None:
     assert by_id["PLAN_AND_EXECUTE"]["readiness"] == "READY_WITH_FIXTURE"
     assert "not an independent comparison arm" in by_id["LLM_TOOL_CALLING"]["execution_note"]
     assert "bounded incremental action-observation turns" in by_id["REACT"]["execution_note"]
-    assert all(item["live_model_validation"] == "NOT_TESTED" for item in catalog)
+    assert by_id["REFLECTION"]["uses_solver"] is True
+    assert by_id["REFLECTION"]["runtime_entrypoint"].startswith("agent.runtime.replan")
+    assert by_id["SINGLE_AGENT_LANGGRAPH"]["reflection_support"] is True
+    assert by_id["SINGLE_AGENT_LANGGRAPH"]["memory_support"] is False
+    assert by_id["MULTI_AGENT_SUPERVISOR_WORKERS"]["multi_agent_support"] is True
+    assert by_id["MULTI_AGENT_SUPERVISOR_WORKERS"]["uses_solver"] is True
+    assert by_id["LLM_DIRECT"]["product_selectable"] is False
+    assert by_id["LLM_DIRECT"]["uses_solver"] is False
+    assert by_id["DETERMINISTIC_SOLVER"]["live_model_validation"] == "NOT_APPLICABLE_NO_MODEL"
+    assert by_id["MULTI_AGENT_PARALLEL_RESEARCH"]["live_model_validation"].startswith("LIMITED_LIVE_GATE_E")
 
 
 def test_strategy_catalog_is_exposed_without_a_database_dependency() -> None:
@@ -837,6 +853,8 @@ def test_strategy_catalog_is_exposed_without_a_database_dependency() -> None:
     assert catalog["DETERMINISTIC_SOLVER"]["readiness"] == "READY_OFFLINE"
     assert catalog["LLM_DIRECT"]["readiness"] == "READY_WITH_FIXTURE"
     assert catalog["LLM_TOOL_CALLING_NO_SOLVER"]["readiness"] == "READY_WITH_FIXTURE"
+    assert catalog["SINGLE_AGENT_LANGGRAPH"]["product_selectable"] is True
+    assert catalog["MULTI_AGENT_SUPERVISOR_WORKERS"]["uses_solver"] is True
 
 
 def test_planning_research_dataset_can_be_started_through_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
