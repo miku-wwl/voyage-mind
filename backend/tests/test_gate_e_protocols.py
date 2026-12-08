@@ -171,7 +171,7 @@ def test_accounted_business_failure_keeps_independent_arms_eligible() -> None:
 
 
 def test_exception_evidence_scrubs_secret_values_and_keeps_trace_hash() -> None:
-    evidence = _exception_evidence(RuntimeError("authorization: Bearer abcdefghijklmnop"))
+    evidence = _exception_evidence(RuntimeError("authorization: Bearer example-test-bearer-token-not-real"))
 
     assert evidence["secret_scrubbed"] is True
     assert "abcdefghijklmnop" not in evidence["message"]
