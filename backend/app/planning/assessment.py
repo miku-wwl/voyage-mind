@@ -109,6 +109,10 @@ def assess_request_constraints(
     lowered = request_text.casefold()
 
     route_availability_statuses = {day.route_availability_status for day in days}
+    route_days = [day for day in days if day.driving_distance_m > 0]
+    live_route_days = [
+        day for day in route_days if day.route_data_mode == "LIVE_READ_ONLY_DATA"
+    ]
     transport_availability_required = transport_availability_requested(request)
     if not transport_availability_required:
         transport_assessment_status: Literal["SATISFIED", "VIOLATED", "UNVERIFIED", "NOT_APPLICABLE"] = "NOT_APPLICABLE"
@@ -212,48 +216,43 @@ def assess_request_constraints(
                 name="route_data_quality",
                 status=(
                     "NOT_APPLICABLE"
-                    if not days or not any(day.driving_distance_m > 0 for day in days)
+                    if not route_days
                     else "SATISFIED"
-                    if all(
-                        day.route_data_mode == "LIVE_READ_ONLY_DATA"
-                        for day in days
-                        if day.driving_distance_m > 0
-                    )
+                    if len(live_route_days) == len(route_days)
                     else "UNVERIFIED"
                 ),
                 hard=False,
                 detail=(
                     "Selected road segments use provider-routed distance and duration; the result does not include live traffic, closures, or a detailed road polyline."
-                    if days and all(
-                        day.route_data_mode == "LIVE_READ_ONLY_DATA"
-                        for day in days
-                        if day.driving_distance_m > 0
-                    ) and any(day.driving_distance_m > 0 for day in days)
-                    else "Route feasibility uses deterministic simulated estimates because fresh route-matrix cells were not available for every selected segment."
-                    if days and any(day.driving_distance_m > 0 for day in days)
+                    if route_days and len(live_route_days) == len(route_days)
+                    else (
+                        f"Fresh provider-routed distance and duration informed {len(live_route_days)} of {len(route_days)} selected driving segments; the remaining segments use deterministic simulated estimates, so route feasibility is unverified for those segments. Live route evidence does not include traffic, closures, or a detailed road polyline."
+                        if live_route_days
+                        else "No selected driving segment had fresh route-matrix evidence; route feasibility relies on deterministic simulated estimates."
+                    )
+                    if route_days
                     else f"No candidate route is available to assess ({solver_outcome})."
                 ),
                 evidence=[
                     f"route_data_mode:{day.route_data_mode.casefold()}"
-                    for day in days
-                    if day.driving_distance_m > 0
+                    for day in route_days
                 ],
             ),
             ConstraintAssessment(
                 name="route_operational_conditions",
                 status=(
                     "UNVERIFIED"
-                    if any(day.route_data_mode == "LIVE_READ_ONLY_DATA" for day in days)
+                    if live_route_days
                     else "NOT_APPLICABLE"
                 ),
                 hard=False,
                 detail=(
                     "Live route-network distances and durations do not provide traffic, road-closure, or access-condition confirmation."
-                    if any(day.route_data_mode == "LIVE_READ_ONLY_DATA" for day in days)
+                    if live_route_days
                     else "No live road-route matrix was used."
                 ),
                 evidence=["live_route_matrix_excludes_conditions"]
-                if any(day.route_data_mode == "LIVE_READ_ONLY_DATA" for day in days)
+                if live_route_days
                 else [],
             ),
         ]

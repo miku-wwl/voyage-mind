@@ -6,7 +6,8 @@ from typing import Any
 import httpx
 
 from app.config.settings import Settings
-from app.domain.schemas import TripRequest
+from app.domain.schemas import DailyItinerary, TripRequest
+from app.planning.assessment import assess_request_constraints
 from app.planning.live_observations import (
     apply_selected_route_geometry,
     as_agent_observations,
@@ -213,7 +214,13 @@ def test_selected_route_geometry_replaces_illustration_only_for_matching_live_pa
     retrieved_at = datetime.now(timezone.utc)
     request = _request(origin="Queenstown", destination="Milford Sound", end_date=date(2026, 12, 9))
     itinerary = {
-        "days": [{"city": "Milford Sound", "route_data_mode": "LIVE_READ_ONLY_DATA"}],
+        "days": [
+            {
+                "city": "Milford Sound",
+                "route_data_mode": "LIVE_READ_ONLY_DATA",
+                "driving_distance_m": 231_000,
+            }
+        ],
         "geojson": {
             "type": "FeatureCollection",
             "features": [
@@ -258,6 +265,63 @@ def test_selected_route_geometry_replaces_illustration_only_for_matching_live_pa
     assert route["properties"]["city_ids"] == ["queenstown", "milford-sound"]
     assert route["geometry"]["coordinates"][0] == [168.6625, -45.0311]
     assert itinerary["limitations"] == []
+
+
+def test_same_city_zero_distance_stop_does_not_block_live_road_geometry() -> None:
+    request = _request(origin="Queenstown", destination="Milford Sound")
+    itinerary = {
+        "days": [
+            {
+                "city": "Queenstown",
+                "route_data_mode": "SIMULATED_DATA",
+                "driving_distance_m": 0,
+            },
+            {
+                "city": "Milford Sound",
+                "route_data_mode": "LIVE_READ_ONLY_DATA",
+                "driving_distance_m": 231_000,
+            },
+        ]
+    }
+
+    locations, reason = selected_route_geometry_locations(request, itinerary)
+
+    assert reason == ""
+    assert locations is not None
+    assert [item[0] for item in locations] == ["queenstown", "milford-sound"]
+
+
+def test_mixed_route_assessment_does_not_label_live_segments_as_simulated() -> None:
+    request = _request()
+    days = [
+        DailyItinerary(
+            day=1,
+            city="Rotorua",
+            activities=[],
+            travel_minutes=231,
+            driving_minutes=231,
+            driving_distance_m=231_000,
+            route_data_mode="LIVE_READ_ONLY_DATA",
+            estimated_budget_minor=0,
+        ),
+        DailyItinerary(
+            day=2,
+            city="Taupō",
+            activities=[],
+            travel_minutes=81,
+            driving_minutes=81,
+            driving_distance_m=81_000,
+            route_data_mode="SIMULATED_DATA",
+            estimated_budget_minor=0,
+        ),
+    ]
+
+    result = assess_request_constraints(request, days, [], "INFEASIBLE")
+    route_quality = next(item for item in result if item.name == "route_data_quality")
+
+    assert route_quality.status == "UNVERIFIED"
+    assert "1 of 2 selected driving segments" in route_quality.detail
+    assert "remaining segments use deterministic simulated estimates" in route_quality.detail
 
 
 def test_selected_route_geometry_is_rejected_when_path_or_source_does_not_match() -> None:

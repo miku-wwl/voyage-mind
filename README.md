@@ -1,20 +1,32 @@
-# VoyageMind v1.0.0
+# VoyageMind — Research-Oriented Travel Planning Agent
 
-**Autonomous Travel Planning Agent — research-ready product foundation**
+**Latest formal release: v1.0.0 · Current engineering and research candidate: PR #13**
 
-VoyageMind is a local-first travel planning research application. A LangGraph agent selects registered tools, gathers bounded reference and synthetic data, and hands a candidate destination set to an OR-Tools CP-SAT planner. An independent validator checks the resulting itinerary before it is saved as a PostgreSQL trip revision.
+VoyageMind is a local-first travel-planning agent and an empirical agent-engineering project. Its LangGraph runtime can select registered tools, collect bounded evidence, and hand candidate destinations to an OR-Tools CP-SAT planner. An independent validator checks the resulting itinerary before it is saved as a PostgreSQL trip revision. The application is designed for inspection and reproducible research; it does not book or sell travel.
 
-## What this version does
+## What the current candidate provides
 
 - Create, search, revise, archive, and delete trips; persist trips, preferences, saved places, agent events, tool calls, and evaluations in PostgreSQL.
 - Stream persisted agent events over Server-Sent Events and checkpoint graph state with LangGraph's PostgreSQL saver.
 - Enforce the modeled date, budget, daily driving, must-visit, and excluded-place constraints, then independently validate a candidate plan.
 - Run a deterministic fixture agent and a separate OR-Tools baseline against a versioned 30-scenario New Zealand dataset.
+- Compare Direct, ReAct, Plan-and-Execute, Hybrid, Sequential, Supervisor, and Parallel agent strategies with persisted run, tool, evaluation, and budget records.
+- Keep live model calls disabled by default; when explicitly enabled, reserve estimated cost against per-run, batch, and project campaign limits before a request.
 - View itinerary budgets, source references, limitations, and a MapLibre illustration from the saved backend result.
-- Submit separate read-only geocoding, road-route, and weather lookups with source, license, freshness, cache, and attribution metadata.
+- Submit read-only route and weather observations with source, license, freshness, cache, and attribution metadata. Eligible road-matrix observations can inform OR-Tools, and selected route geometry can be stored as advisory map evidence.
 - Discover local stdio MCP tools and run a loopback-only browser workflow against explicitly allowlisted local sites.
 
 The frontend is an adapted migration of the real [satnaing/shadcn-admin](https://github.com/satnaing/shadcn-admin) source. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for commit provenance and license scope.
+
+## Research evidence
+
+The current PR #13 candidate contains bounded, versioned experiments rather than a general claim that one agent design is best. The six-task Gate E comparison recorded Direct at 4/6, while Sequential, Supervisor, and Parallel each recorded 6/6. Supervisor averaged more model calls and had higher cost and latency; the sample is too small to support a general ranking, and the strategies differ in more than agent count.
+
+Other retained findings include a no-cue memory counterexample where structured retrieval succeeded while embedding-only and lexical retrieval did not; a Reflection natural-error pilot with zero observed natural errors, so repair rate is not estimable; a DSPy/GEPA pilot with unchanged prompt and equal baseline/candidate metric; and separate CPU-only policy studies, where LinUCB improved reward in one synthetic simulator while experience-guided routing did not. An Agent Lightning 1.0.3 live rollout verified integration events and reward persistence, not optimization or model training.
+
+One bounded OSRM/Open-Meteo study passed real route-matrix values into OR-Tools and saved selected-route geometry. The captured route snapshot is historical; it is not current travel advice, real-time traffic, or a navigation guarantee. Prices, lodging inventory, and booking availability remain unverified. The 24-task deterministic prospective proof is not live-model generalization or human review. The current final-freeze report is indexed at [research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md](research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md).
+
+The current candidate remains a pull request. It is not the formal v2.0.0 release. Check the repository's [releases](https://github.com/miku-wwl/voyage-mind/releases) for published versions; only assets actually attached to a release are downloads.
 
 ## Run locally with Docker Compose
 
@@ -31,7 +43,7 @@ To stop the application, use `docker compose down`. This leaves the database vol
 
 ## Run the published images
 
-The v1.0.0 release Compose file runs the published backend and frontend images without local source, Python, or Node.js. It uses a separate named PostgreSQL volume and binds the UI to `127.0.0.1:4173`. Create a local secret file once, keep it for future restarts, then start the stack:
+The v1.0.0 release Compose file runs the published v1.0.0 backend and frontend images without local source, Python, or Node.js. No newer candidate image is published by this repository yet. It uses a separate named PostgreSQL volume and binds the UI to `127.0.0.1:4173`. Create a local secret file once, keep it for future restarts, then start the stack:
 
 ```powershell
 New-Item -ItemType Directory -Force secrets | Out-Null
@@ -47,13 +59,13 @@ The password file is ignored by Git and mounted read-only into PostgreSQL and th
 
 ## Runtime and data limits
 
-This is a research candidate, not a booking service. The itinerary planner still uses static Wikidata reference points and deterministic synthetic route, accommodation, flight, and activity estimates; its map draws an explicitly labeled straight-line illustration. The separate **Read-only Tools** page can submit selected public geocoding, routing, and weather requests, but those observations are not merged into itinerary estimates. Live places, flights, accommodation inventory, rental cars, schedules, and opening hours are not connected. Max walking distance and free-text requirements are captured but are not evaluated as hard constraints; inspect each plan's limitations.
+This is a research candidate, not a booking service. Fixture mode uses static reference points and deterministic synthetic route, accommodation, flight, and activity estimates; its map draws an explicitly labeled straight-line illustration. When the optional live observation path is enabled, a saved route matrix can enter the solver and selected road geometry can replace the illustration for an eligible, matching route. Such a result may mix live route evidence with simulated activities and stays. Route data exclude traffic, closures, access conditions, and navigation guarantees. Weather forecasts are estimates, not official warnings. Live places, flights, accommodation inventory, rental cars, schedules, and opening hours are not connected. Max walking distance and free-text requirements are captured but are not evaluated as hard constraints; inspect each plan's limitations.
 
-The fixture agent is not an LLM quality result. It makes deterministic tool calls through a real LangGraph graph, while OR-Tools performs the optimization. The OpenAI-compatible adapter is present but has not been validated with a live provider. Live calls remain disabled by default: both `VOYAGEMIND_MAX_COST_USD` and `VOYAGEMIND_MAX_BATCH_COST_USD` must be positive, and a versioned input/output token price card must be configured. Before each request, VoyageMind reserves a conservative estimate against both per-run and shared-batch caps. It records provider token usage when returned, holds the reservation as unknown when usage cannot be confirmed, and reports estimated cost separately from confirmed billing. The SDK performs no hidden retries. Do not treat the local estimate as a provider invoice.
+The fixture agent is not an LLM quality result. It makes deterministic tool calls through a real LangGraph graph, while OR-Tools performs the optimization. The project has retained bounded live DeepSeek API studies; this does not make a model provider the default. Live calls remain disabled by default: both `VOYAGEMIND_MAX_COST_USD` and `VOYAGEMIND_MAX_BATCH_COST_USD` must be positive, and a versioned input/output token price card must be configured. Before each request, VoyageMind reserves a conservative estimate against per-run, shared-batch, and project-campaign caps. It records provider token usage when returned, holds the reservation as unknown when usage cannot be confirmed, and reports estimated cost separately from confirmed billing. The SDK performs no hidden retries. Do not treat the local estimate as a provider invoice.
 
 Docker Compose passes model configuration only to the backend. Start from `.env.example` for local fixture use. To enable an external provider, configure the backend environment deliberately, use an up-to-date provider rate card and unique batch ID, and set both positive caps. This repository's default remains Fixture Model, simulated travel data, and USD 0.
 
-Travel data requests are disabled by default. Live public lookups require both `VOYAGEMIND_DATA_MODE=LIVE_READ_ONLY_DATA` and `VOYAGEMIND_LIVE_DATA_ENABLED=true`; they remain separate observations and are not persisted as trip data. The Nominatim public service has a strict one-request-per-second policy and must not receive personal or confidential locations. The OSRM demo is for light non-commercial use without an uptime guarantee. Open-Meteo's free endpoint is for non-commercial evaluation and prototyping; commercial use requires the appropriate license. Review each provider's current terms before changing how these tools are used. The browser tool is restricted to configured loopback HTTP origins, and the local MCP server uses stdio; neither is an unrestricted web agent or a booking interface.
+Travel data requests are disabled by default. Live public lookups require both `VOYAGEMIND_DATA_MODE=LIVE_READ_ONLY_DATA` and `VOYAGEMIND_LIVE_DATA_ENABLED=true`; results carry per-observation source and freshness metadata. Do not send personal or confidential locations to public endpoints. The Nominatim public service has a strict one-request-per-second policy. The OSRM demo is for light non-commercial use without an uptime guarantee. Open-Meteo's free endpoint is for non-commercial evaluation and prototyping; commercial use requires the appropriate license. Review each provider's current terms before changing how these tools are used. The browser tool is restricted to configured loopback HTTP origins, and the local MCP server uses stdio; neither is an unrestricted web agent or a booking interface.
 
 ## Development and validation
 

@@ -360,7 +360,11 @@ def selected_route_geometry_locations(
     request: TripRequest,
     itinerary: dict[str, Any],
 ) -> tuple[list[tuple[str, float, float]] | None, str]:
-    """Return bounded catalog waypoints only when every selected leg used live routing."""
+    """Return bounded catalog waypoints for fresh live road legs only.
+
+    Same-city, zero-distance itinerary days are valid stops rather than road legs;
+    they are omitted from the geometry waypoint sequence.
+    """
     if request.transportation not in {"driving", "mixed"}:
         return None, "Selected route geometry is only available for driving routes."
     if not request.origin:
@@ -372,20 +376,29 @@ def selected_route_geometry_locations(
     days = itinerary.get("days")
     if not isinstance(days, list) or not days:
         return None, "The planner did not return a selected daily route sequence."
-    if any(
-        not isinstance(day, dict) or day.get("route_data_mode") != "LIVE_READ_ONLY_DATA"
-        for day in days
-    ):
-        return None, "At least one selected leg used simulated or unavailable routing; no mixed-source road line was requested."
-
     city_ids = [origin_id]
     for day in days:
+        if not isinstance(day, dict):
+            return None, "The selected daily route sequence contains an invalid segment."
         try:
             city_id, _ = normalize_city(str(day.get("city", "")))
         except ValueError:
             return None, "A selected itinerary stop is outside the static city reference catalog."
-        if city_id != city_ids[-1]:
-            city_ids.append(city_id)
+        raw_distance = day.get("driving_distance_m")
+        distance_m = (
+            raw_distance
+            if isinstance(raw_distance, (int, float)) and not isinstance(raw_distance, bool)
+            else None
+        )
+        if city_id == city_ids[-1]:
+            if distance_m is not None and distance_m != 0:
+                return None, "A same-city stop has a nonzero driving distance; no geometry was requested."
+            continue
+        if distance_m is not None and distance_m <= 0:
+            return None, "A selected road leg has no positive driving distance."
+        if day.get("route_data_mode") != "LIVE_READ_ONLY_DATA":
+            return None, "A selected road leg used simulated or unavailable routing; no mixed-source road line was requested."
+        city_ids.append(city_id)
     if not 2 <= len(city_ids) <= 12:
         return None, "The selected path is outside the provider's bounded 2–12 waypoint geometry request."
     return [

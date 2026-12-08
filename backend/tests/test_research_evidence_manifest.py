@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from scripts import build_research_evidence_manifest as manifest
+
+SCOPES = ("manual", "research/results/v1.1.0")
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", *args],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+
+
+def _initialized_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "--quiet")
+    _git(repo, "config", "user.name", "Manifest Test")
+    _git(repo, "config", "user.email", "manifest-test@example.invalid")
+    (repo / "manual/chapters").mkdir(parents=True)
+    (repo / "manual/chapters/01.md").write_bytes(b"chapter one\n")
+    (repo / "research/results/v1.1.0").mkdir(parents=True)
+    (repo / "research/results/v1.1.0/experiment.csv").write_bytes(b"case,result\n1,pass\n")
+    _git(repo, "add", "manual", "research")
+    _git(repo, "commit", "--quiet", "-m", "manifest baseline")
+    return repo
+
+
+def _paths(repo: Path) -> list[Path]:
+    return manifest._tracked_asset_paths(repo, SCOPES)
+
+
+def test_manifest_uses_git_tracked_release_files_and_ignores_caches_and_untracked_files(
+    tmp_path: Path,
+) -> None:
+    repo = _initialized_repo(tmp_path)
+    original = {path.relative_to(repo).as_posix() for path in _paths(repo)}
+    assert original == {
+        "manual/chapters/01.md",
+        "research/results/v1.1.0/experiment.csv",
+    }
+
+    cache = repo / "manual/__pycache__/build_diagrams.cpython-313.pyc"
+    cache.parent.mkdir()
+    cache.write_bytes(b"bytecode")
+    (repo / "research/results/v1.1.0/untracked.tmp").write_bytes(b"temporary")
+    (repo / "research/results/v1.1.0/untracked-study.json").write_text(
+        '{"candidate": "not staged"}\n', encoding="utf-8"
+    )
+    assert {path.relative_to(repo).as_posix() for path in _paths(repo)} == original
+
+    _git(repo, "add", "manual/__pycache__/build_diagrams.cpython-313.pyc")
+    _git(repo, "add", "research/results/v1.1.0/untracked.tmp")
+    assert {path.relative_to(repo).as_posix() for path in _paths(repo)} == original
+
+
+def test_manifest_detects_real_research_file_changes_and_retains_git_blob_relation(
+    tmp_path: Path,
+) -> None:
+    repo = _initialized_repo(tmp_path)
+    paths = _paths(repo)
+    before = manifest._asset_entries(paths, repo)
+    relative = "research/results/v1.1.0/experiment.csv"
+    before_entry = next(item for item in before if item["path"] == relative)
+    assert before_entry["worktree_relation"] == "SAME_BYTES_AS_BASELINE_HEAD"
+
+    (repo / relative).write_bytes(b"case,result\n1,changed\n")
+    after = manifest._asset_entries(_paths(repo), repo)
+    after_entry = next(item for item in after if item["path"] == relative)
+    assert after_entry["sha256"] != before_entry["sha256"]
+    assert after_entry["baseline_head_sha256"] == before_entry["baseline_head_sha256"]
+    assert after_entry["worktree_relation"] == "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+
+
+def test_manifest_fails_when_a_tracked_research_file_is_missing_from_checkout(
+    tmp_path: Path,
+) -> None:
+    repo = _initialized_repo(tmp_path)
+    (repo / "research/results/v1.1.0/experiment.csv").unlink()
+
+    with pytest.raises(ValueError, match="Tracked evidence asset is missing"):
+        _paths(repo)
+
+
+def test_manifest_paths_exist_and_remain_inside_declared_release_scope(tmp_path: Path) -> None:
+    repo = _initialized_repo(tmp_path)
+    paths = _paths(repo)
+
+    assert paths
+    for path in paths:
+        relative = path.relative_to(repo).as_posix()
+        assert path.is_file()
+        assert relative.startswith(("manual/", "research/results/v1.1.0/"))
+
+
+def test_manifest_classifies_windows_crlf_against_the_exact_git_blob() -> None:
+    assert manifest._blob_relation(b"chapter\r\n", b"chapter\n") == (
+        "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    )
+    assert manifest._blob_relation(b"chapter\n", b"chapter\r\n") == (
+        "BASELINE_CRLF_NORMALIZES_TO_WORKTREE"
+    )
+    assert manifest._blob_relation(b"chapter\r\n", b"other\n") == (
+        "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+    )

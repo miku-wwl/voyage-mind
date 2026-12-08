@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from typing import Iterable
 from urllib.parse import unquote
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -17,20 +18,125 @@ SUMS_PATH = REPO_ROOT / "research/manifest/SHA256SUMS.txt"
 GENERATOR_PATH = Path(__file__).resolve()
 MARKDOWN_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 HASH_VALUE = re.compile(r"^[0-9a-fA-F]{7,64}$")
+CACHE_DIRECTORIES = {
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".mypy_cache",
+    ".cache",
+    ".tox",
+    ".venv",
+    "node_modules",
+    ".idea",
+    ".vscode",
+    "tmp",
+    "temp",
+    "build",
+    "dist",
+    "build-cache",
+    "dist-cache",
+}
+EXCLUDED_SUFFIXES = {
+    ".pyc",
+    ".pyo",
+    ".tmp",
+    ".temp",
+    ".swp",
+    ".swo",
+    ".db",
+    ".sqlite",
+    ".sqlite3",
+    ".duckdb",
+    ".log",
+    ".bak",
+    ".tar",
+    ".zip",
+    ".7z",
+}
+EXCLUDED_NAMES = {".ds_store", "thumbs.db"}
 
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _git_show(path: str) -> bytes | None:
+def _git_show(path: str, repo_root: Path = REPO_ROOT) -> bytes | None:
     result = subprocess.run(
         ["git", "show", f"HEAD:{path}"],
-        cwd=REPO_ROOT,
+        cwd=repo_root,
         check=False,
         capture_output=True,
     )
     return result.stdout if result.returncode == 0 else None
+
+
+def _is_allowed_asset_path(relative: str) -> bool:
+    parts = Path(relative).as_posix().split("/")
+    lowered = [part.lower() for part in parts]
+    if any(part in CACHE_DIRECTORIES for part in lowered):
+        return False
+    name = lowered[-1]
+    if name in EXCLUDED_NAMES or name == ".env" or name.startswith(".env."):
+        return False
+    if name.endswith("~") or Path(name).suffix.lower() in EXCLUDED_SUFFIXES:
+        return False
+    return True
+
+
+def _tracked_asset_paths(
+    repo_root: Path,
+    scopes: Iterable[str],
+    explicit_paths: Iterable[str] = (),
+) -> list[Path]:
+    """Return existing Git-index files in scope, excluding local/build artifacts.
+
+    `git ls-files --cached` deliberately ignores untracked files, so a local cache or
+    temporary file cannot silently enter the reproducibility manifest.
+    """
+    listing = subprocess.run(
+        ["git", "ls-files", "--cached", "-z"],
+        cwd=repo_root,
+        check=False,
+        capture_output=True,
+    )
+    if listing.returncode != 0:
+        raise RuntimeError("Unable to enumerate Git-index files for the evidence manifest.")
+    tracked = {
+        raw.decode("utf-8").replace("\\", "/")
+        for raw in listing.stdout.split(b"\0")
+        if raw
+    }
+    normalized_scopes = tuple(scope.strip("/") for scope in scopes)
+    candidates = {
+        path
+        for path in tracked
+        if any(path == scope or path.startswith(f"{scope}/") for scope in normalized_scopes)
+    }
+    candidates.update(Path(path).as_posix() for path in explicit_paths)
+
+    result: list[Path] = []
+    for relative in sorted(candidates):
+        if not _is_allowed_asset_path(relative):
+            continue
+        if relative not in tracked:
+            raise ValueError(f"Evidence asset is not tracked by Git: {relative}")
+        target = (repo_root / Path(relative)).resolve()
+        if repo_root.resolve() not in target.parents:
+            raise ValueError(f"Evidence asset resolves outside the repository: {relative}")
+        if not target.is_file():
+            raise ValueError(f"Tracked evidence asset is missing from the worktree: {relative}")
+        result.append(target)
+    return result
+
+
+def _blob_relation(raw: bytes, git_bytes: bytes) -> str:
+    if git_bytes == raw:
+        return "SAME_BYTES_AS_BASELINE_HEAD"
+    if raw.replace(b"\r\n", b"\n") == git_bytes:
+        return "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+    if git_bytes.replace(b"\r\n", b"\n") == raw:
+        return "BASELINE_CRLF_NORMALIZES_TO_WORKTREE"
+    return "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
 
 
 def _legacy_entries() -> list[dict[str, str]]:
@@ -69,32 +175,23 @@ def _legacy_entries() -> list[dict[str, str]]:
     return entries
 
 
-def _asset_entries(legacy: list[dict[str, str]]) -> list[dict[str, object]]:
-    paths = {path.resolve() for path in RESULTS_ROOT.rglob("*") if path.is_file()}
-    paths.update(path.resolve() for path in MANUAL_ROOT.rglob("*") if path.is_file())
-    paths.update(REPO_ROOT / item["path"] for item in legacy)
-    paths.add(GENERATOR_PATH.resolve())
+def _asset_entries(
+    paths: list[Path], repo_root: Path = REPO_ROOT
+) -> list[dict[str, object]]:
     manifest_output_paths = {MANIFEST_PATH.resolve(), SUMS_PATH.resolve()}
     entries = []
-    for path in sorted(paths, key=lambda item: item.relative_to(REPO_ROOT).as_posix()):
+    for path in sorted(paths, key=lambda item: item.relative_to(repo_root).as_posix()):
         if path in manifest_output_paths:
             continue
         raw = path.read_bytes()
-        relative = path.relative_to(REPO_ROOT).as_posix()
-        git_bytes = _git_show(relative)
+        relative = path.relative_to(repo_root).as_posix()
+        git_bytes = _git_show(relative, repo_root)
         if git_bytes is None:
             relation = "UNTRACKED_AT_BASELINE"
             git_digest = None
         else:
             git_digest = _sha256(git_bytes)
-            if git_bytes == raw:
-                relation = "SAME_BYTES_AS_BASELINE_HEAD"
-            elif raw.replace(b"\r\n", b"\n") == git_bytes:
-                relation = "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
-            elif git_bytes.replace(b"\r\n", b"\n") == raw:
-                relation = "BASELINE_CRLF_NORMALIZES_TO_WORKTREE"
-            else:
-                relation = "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+            relation = _blob_relation(raw, git_bytes)
         entries.append(
             {
                 "path": relative,
@@ -129,7 +226,9 @@ def _local_markdown_links(paths: list[Path]) -> list[dict[str, str]]:
     return checks
 
 
-def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
+def _provenance_hash_references(
+    json_paths: list[Path], asset_entries: list[dict[str, object]]
+) -> list[dict[str, str]]:
     wanted = {
         "source_sha",
         "source_sha256",
@@ -225,7 +324,7 @@ def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
         return dataset_tree_cache[commit]
 
     asset_hashes: dict[str, str] = {}
-    for entry in _asset_entries(_legacy_entries()):
+    for entry in asset_entries:
         for key in ("sha256", "baseline_head_sha256"):
             digest = entry.get(key)
             if isinstance(digest, str) and digest:
@@ -285,12 +384,18 @@ def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
 
 def build_manifest() -> dict[str, object]:
     legacy = _legacy_entries()
-    asset_paths = [path for path in RESULTS_ROOT.rglob("*") if path.is_file()]
-    asset_paths.extend(path for path in MANUAL_ROOT.rglob("*") if path.is_file())
-    asset_paths.extend(REPO_ROOT / item["path"] for item in legacy)
-    asset_paths.append(GENERATOR_PATH.resolve())
-    asset_paths = sorted(set(asset_paths), key=lambda item: item.relative_to(REPO_ROOT).as_posix())
-    entries = _asset_entries(legacy)
+    asset_paths = _tracked_asset_paths(
+        REPO_ROOT,
+        scopes=(
+            RESULTS_ROOT.relative_to(REPO_ROOT).as_posix(),
+            MANUAL_ROOT.relative_to(REPO_ROOT).as_posix(),
+        ),
+        explicit_paths=(
+            *(item["path"] for item in legacy),
+            GENERATOR_PATH.relative_to(REPO_ROOT).as_posix(),
+        ),
+    )
+    entries = _asset_entries(asset_paths, REPO_ROOT)
     links = _local_markdown_links(asset_paths)
     return {
         "schema_version": 1,
@@ -314,7 +419,7 @@ def build_manifest() -> dict[str, object]:
         "local_markdown_link_count": len(links),
         "missing_local_markdown_links": [item for item in links if item["status"] == "MISSING"],
         "recorded_source_and_dataset_hashes": _provenance_hash_references(
-            [path for path in asset_paths if path.suffix.lower() == ".json"]
+            [path for path in asset_paths if path.suffix.lower() == ".json"], entries
         ),
     }
 

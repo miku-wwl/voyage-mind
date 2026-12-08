@@ -12,7 +12,11 @@ from app.domain.schemas import (
     TripItinerary,
     TripRequest,
 )
-from app.planning.optimizer import ACTIVITY_COST_MINOR, _route, validate_itinerary
+from app.planning.optimizer import (
+    ACTIVITY_COST_MINOR,
+    _route_with_live_matrix,
+    validate_itinerary,
+)
 from app.tools.simulated_environment import CITY_POINTS, normalize_city, simulated_accommodation
 
 REQUIRED_UNKNOWN_CONSTRAINTS = (
@@ -79,6 +83,7 @@ def _destination_scope_check(
 def _daily_itineraries_from_proposal(
     request: TripRequest,
     proposal: DirectPlanProposal,
+    live_route_matrix: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
 ) -> tuple[list[DailyItinerary], list[dict[str, Any]]]:
     if not request.days or not request.start_date or not request.origin:
         return [], [_check("required_trip_fields", False, "The evaluator needs dates and an origin.")]
@@ -94,7 +99,13 @@ def _daily_itineraries_from_proposal(
             invalid_cities.append(proposed_day.city_id)
             continue
 
-        route = _route(previous, city_record["name"], request.transportation)
+        previous_key, _ = normalize_city(previous)
+        route = _route_with_live_matrix(
+            previous_key,
+            city_key,
+            request.transportation,
+            live_route_matrix or {},
+        )
         accommodation = None
         stay_minor = 0
         if index < nights:
@@ -128,6 +139,8 @@ def _daily_itineraries_from_proposal(
                 travel_minutes=route.travel_minutes,
                 driving_minutes=route.driving_minutes,
                 driving_distance_m=route.distance_m,
+                route_data_mode=route.data_mode,
+                route_source=route.source,
                 route_availability_status=route.availability_status,
                 estimated_budget_minor=route.cost_minor + ACTIVITY_COST_MINOR + stay_minor,
             )
@@ -171,13 +184,17 @@ def evaluate_direct_proposal(
     request: TripRequest,
     proposal: DirectPlanProposal,
     expected_outcome: str,
+    *,
+    live_route_matrix: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Score a raw direct proposal without changing its selected days or status."""
     unknowns = list(proposal.unknown_constraints_preserved)
     unknown_preserved = [name for name in REQUIRED_UNKNOWN_CONSTRAINTS if name in unknowns]
     checks: list[dict[str, Any]] = []
     if proposal.status == "FEASIBLE":
-        _days, checks = _daily_itineraries_from_proposal(request, proposal)
+        _days, checks = _daily_itineraries_from_proposal(
+            request, proposal, live_route_matrix
+        )
     elif proposal.days:
         checks.append(
             _check(
@@ -253,7 +270,10 @@ def evaluate_solver_itinerary(
             and not failed_checks
         )
     else:
-        task_success = reported == expected_outcome and expected_outcome == "INFEASIBLE"
+        task_success = (
+            reported == expected_outcome
+            and expected_outcome in {"INFEASIBLE", "INSUFFICIENT_DATA"}
+        )
     return {
         "reported_status": reported,
         "expected_status": expected_outcome,

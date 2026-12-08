@@ -1,5 +1,5 @@
 {
-  "asset_count": 222,
+  "asset_count": 221,
   "assets": [
     {
       "baseline_head_sha256": "7fdad80490c3063e9665f76c30b62a756aa5e4ce242f416c37807bfd3dbc8833",
@@ -39,9 +39,9 @@
     {
       "baseline_head_sha256": "8aaf0718a77d720c7fa79540fc2932936d073664c0927a1adfdeee6810332619",
       "path": "backend/scripts/build_research_evidence_manifest.py",
-      "sha256": "e73263a71a873fab3eb16a45f4f291e08166c10f9cc47b7e43fd112f5e6d0a60",
-      "size_bytes": 14909,
-      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
+      "sha256": "89613bfc3205f87470e061f2dcdbc4a5d73947fbe0742568424c35a03eac1a3c",
+      "size_bytes": 17605,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_sha256": "08572180a4c782e24cafa302f7ff3ea9d9c7eeab8fc540237126ca3bab8c43e3",
@@ -70,13 +70,6 @@
       "sha256": "3f18b5e0c827e0130ed30399e247df7d34196f40f23b13169727f7dc763a1328",
       "size_bytes": 4871,
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
-    },
-    {
-      "baseline_head_sha256": null,
-      "path": "manual/__pycache__/build_diagrams.cpython-313.pyc",
-      "sha256": "fc24fca55faf1b7e72f60d2df954131611116b7fe9089c5be5802459a2fd7068",
-      "size_bytes": 9611,
-      "worktree_relation": "UNTRACKED_AT_BASELINE"
     },
     {
       "baseline_head_sha256": "f5b752d82a70fcac719b3cf3d68055ac63ab619a0296caed18fcb40e4b3d1017",
@@ -3055,5 +3048,5 @@
   "research_asset_count": 165,
   "schema_version": 1,
   "scope": "Complete v1.1.0 research tree, the full Chinese textbook source/diagram/build tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator.",
-  "textbook_asset_count": 48
+  "textbook_asset_count": 47
 }
