@@ -386,29 +386,35 @@ def _run_one(episode: dict[str, Any], strategy: str) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run registered CPU policy learning V3.")
-    parser.add_argument("--output", type=Path, default=RESULT_PATH)
-    parser.add_argument("--checkpoint-output", type=Path, default=CHECKPOINT_PATH)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--checkpoint-output", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    if args.output.resolve() != (root / RESULT_PATH).resolve():
+    output_path = args.output or RESULT_PATH
+    checkpoint_path = args.checkpoint_output or CHECKPOINT_PATH
+    if not output_path.is_absolute():
+        output_path = root / output_path
+    if not checkpoint_path.is_absolute():
+        checkpoint_path = root / checkpoint_path
+    if output_path.resolve() != (root / RESULT_PATH).resolve():
         raise SystemExit("Output must use the single registered result path; study replay is disabled.")
-    if args.checkpoint_output.resolve() != (root / CHECKPOINT_PATH).resolve():
+    if checkpoint_path.resolve() != (root / CHECKPOINT_PATH).resolve():
         raise SystemExit("Checkpoint must use the single registered checkpoint path.")
     result = run_study(root)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
-    args.checkpoint_output.parent.mkdir(parents=True, exist_ok=True)
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
     checkpoint = result["policy_checkpoint"]
-    args.checkpoint_output.write_text(
+    checkpoint_path.write_text(
         json.dumps(checkpoint, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     print(
         json.dumps(
             {
-                "output": str(args.output),
-                "checkpoint_output": str(args.checkpoint_output),
+                "output": str(output_path),
+                "checkpoint_output": str(checkpoint_path),
                 "source_git_sha": result["source_git_sha"],
                 "protocol_sha256": result["protocol_sha256"],
                 "training_summary": result["training_summary"],
