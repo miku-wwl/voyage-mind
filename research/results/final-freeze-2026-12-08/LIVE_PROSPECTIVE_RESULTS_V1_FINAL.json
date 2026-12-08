@@ -1,0 +1,1835 @@
+{
+  "record_type": "preregistered_live_prospective_paired_result_continuation",
+  "study_id": "final-live-prospective-paired-v1",
+  "study_status": "COMPLETED_BOUNDED_LIVE_PILOT",
+  "original_partial_result_path": "research/results/final-freeze-2026-12-08/LIVE_PROSPECTIVE_RESULTS_V1.json",
+  "original_partial_result_sha256": "afa70824cf35fc6c56999799a30fa343596b0f4f8c6a0d88db5924c74f802999",
+  "previous_result_path": "research/results/final-freeze-2026-12-08/LIVE_PROSPECTIVE_RESULTS_V1_COMPLETE.json",
+  "previous_result_sha256": "647dc8f1051d490a5c774dd906ab6e266290c0e95273742d0379e03a49212ca0",
+  "continuation_amendment_sha256": "69f0559cae9d4430f287733f63b01c947a4054f9795f5cc652f60ab5187dd853",
+  "candidate_source_sha": "f536fd9e0339f6fbf3805c75121e3bf42e2a87d5",
+  "preregistration_commit": "bf53571569339b083393233b93c6c852d97e1bce",
+  "protocol_sha256": "6b47122e3cb8e5b7ffcae29e4a4515a5b5d3f36a9e402ba1d3fc2397f0d00feb",
+  "dataset_sha256": "ef5777eb83b4a012cbdb82e0989b4880e47a6c9d418f9831ff4486177814bdc9",
+  "answer_key_sha256": "92a23634e93c6570e31ef5b486fe648592022db5cb60d84ac31c9ab251e9ab65",
+  "model_provider": "DEEPSEEK_API",
+  "model_identifier": "deepseek-flash",
+  "pricing_version": "deepseek-official-pricing-2026-12-07-peak",
+  "prompt_version": "voyagemind-gate-b-planning-strategies-json-schema-v3",
+  "maximum_model_calls": 6,
+  "maximum_output_tokens": 256,
+  "batch_id": "voyagemind-v2.0-final-live-prospective-v1",
+  "batch_budget_cap_usd": "0.020000",
+  "phase_budget_cap_usd": "0.120000",
+  "per_run_budget_cap_usd": "0.005000",
+  "continuation_preflight": {
+    "head": "62c02226ddd798c59184536d6fa808570e99fd85",
+    "candidate_source_sha": "f536fd9e0339f6fbf3805c75121e3bf42e2a87d5",
+    "preregistration_commit": "bf53571569339b083393233b93c6c852d97e1bce",
+    "continuation_amendment_sha256": "69f0559cae9d4430f287733f63b01c947a4054f9795f5cc652f60ab5187dd853",
+    "original_partial_result_sha256": "afa70824cf35fc6c56999799a30fa343596b0f4f8c6a0d88db5924c74f802999",
+    "previous_result_sha256": "647dc8f1051d490a5c774dd906ab6e266290c0e95273742d0379e03a49212ca0",
+    "protocol_sha256": "6b47122e3cb8e5b7ffcae29e4a4515a5b5d3f36a9e402ba1d3fc2397f0d00feb",
+    "dataset_sha256": "ef5777eb83b4a012cbdb82e0989b4880e47a6c9d418f9831ff4486177814bdc9",
+    "answer_key_sha256": "92a23634e93c6570e31ef5b486fe648592022db5cb60d84ac31c9ab251e9ab65",
+    "fixed_route_evidence_sha256": "a395a53397a10d2da00546486db44aa8818084031f5c491bee5d7bdc02fb8be7",
+    "remaining_task_ids": [
+      "budget_conflict",
+      "missing_destination",
+      "required_destination_is_excluded",
+      "unknown_inventory_and_geometry"
+    ],
+    "completed_case_ids": [
+      "route_limit_conflict",
+      "required_multi_destination"
+    ],
+    "remaining_model_call_limit": 4,
+    "maximum_output_tokens": 256,
+    "projected_remaining_reservation_usd": "0.011851",
+    "batch_remaining_before_continuation_usd": "0.018685",
+    "phase_remaining_before_continuation_usd": "0.028623",
+    "campaign_remaining_before_continuation_usd": "0.683515",
+    "prior_batch_cost_usd": "0.001315",
+    "database": {
+      "campaign_reconciliation_status": "READY",
+      "campaign_estimated_cost_usd": "0.316485",
+      "campaign_reserved_cost_usd": "0.000000",
+      "campaign_unknown_cost_usd": "0.000000",
+      "ledger_event_count": 677,
+      "usage_chain_valid": true,
+      "batch_attempt_count": 2,
+      "prior_attempt_statuses": [
+        "ESTIMATED"
+      ],
+      "batch_cap_usd": "0.020000",
+      "batch_estimated_cost_usd": "0.001315",
+      "batch_reserved_cost_usd": "0.000000",
+      "batch_unknown_cost_usd": "0.000000",
+      "gate_e_estimated_total_usd": "0.091377"
+    },
+    "provider_balance_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/user/balance",
+      "http_status": 200,
+      "available": true,
+      "minimum_required_usd_equivalent": "0.040000",
+      "two_times_batch_cap_satisfied": true,
+      "balance_amount_persisted": false,
+      "account_console_accessed": false,
+      "top_up_or_payment_setting_changed": false
+    },
+    "provider_catalog_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/models",
+      "http_status": 200,
+      "model_available": true,
+      "model_identifier": "deepseek-flash",
+      "context_window": 1048576,
+      "max_output_tokens": 393216,
+      "required_output_tokens": 256,
+      "account_console_accessed": false
+    },
+    "secret_or_account_console_accessed": false,
+    "workbench_accessed": false,
+    "top_up_or_payment_setting_changed": false
+  },
+  "started_at": "2026-12-08T06:57:23.218086+00:00",
+  "case_records": [
+    {
+      "case_id": "route_limit_conflict",
+      "request": {
+        "goal": "Drive from Queenstown to Milford Sound in one day. Keep the drive at or below 120 minutes and do not relax that limit.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-01",
+        "end_date": "2027-03-01",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": null,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 120,
+        "max_walking_distance_km": null,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_outcome": "INFEASIBLE",
+      "route_matrix_entry_count": 1,
+      "run_id": "cdc3cde5-606b-4186-86bc-199da44d23df",
+      "model_provider": "DEEPSEEK_API",
+      "model_identifier": "deepseek-flash",
+      "model_attempted": true,
+      "model_proposal": {
+        "status": "INFEASIBLE",
+        "days": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "A one-day drive from Queenstown to Milford Sound cannot meet your hard limit of 120 minutes. The only supplied route record shows about 231 minutes (13,860 seconds) and 286,852 m, which exceeds the limit by roughly 111 minutes. Because you required that the limit not be relaxed, this itinerary is infeasible. No days are proposed. The route facts are a historical fixed snapshot, not current travel advice, and real route geometry, live prices, and live availability were not queried."
+      },
+      "direct_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "INFEASIBLE",
+          "days": [],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "A one-day drive from Queenstown to Milford Sound cannot meet your hard limit of 120 minutes. The only supplied route record shows about 231 minutes (13,860 seconds) and 286,852 m, which exceeds the limit by roughly 111 minutes. Because you required that the limit not be relaxed, this itinerary is infeasible. No days are proposed. The route facts are a historical fixed snapshot, not current travel advice, and real route geometry, live prices, and live availability were not queried."
+        }
+      },
+      "hybrid_candidate_ids": [
+        "milford-sound"
+      ],
+      "hybrid_candidate_source": "MODEL_PROPOSED_CITIES_PLUS_REGISTERED_REQUIRED_STOPS",
+      "hybrid_solver_result": {
+        "solver_outcome": "INFEASIBLE",
+        "reason": "The first transfer exceeds the requested daily driving limit.",
+        "independent_precheck": [
+          {
+            "name": "route_feasibility",
+            "passed": false,
+            "detail": "First transfer requires 231 live road-network driving minutes; limit is 120."
+          }
+        ]
+      },
+      "hybrid_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 0,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "solver_reason": "The first transfer exceeds the requested daily driving limit."
+      },
+      "unknown_constraint_reporting": {
+        "direct_typed_count": 3,
+        "hybrid_typed_field": "NOT_AVAILABLE_IN_CANDIDATE_PROPOSAL_SCHEMA",
+        "provider_assumptions": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ]
+      },
+      "model_evidence": {
+        "model_calls": 1,
+        "attempt_statuses": [
+          "ESTIMATED"
+        ],
+        "provider_identifiers_recorded": true,
+        "response_evidence_hashes_recorded": true,
+        "input_tokens": 1333,
+        "output_tokens": 152,
+        "estimated_cost_usd": "0.000583",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "hidden_reasoning_saved": false
+      },
+      "elapsed_ms": 2238,
+      "run_status": "completed",
+      "provider_billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE_NOT_SUPPLIER_INVOICE"
+    },
+    {
+      "case_id": "required_multi_destination",
+      "request": {
+        "goal": "Plan two driving days from Queenstown, visit Milford Sound, and finish at Te Anau. Use the supplied route records and keep each driving day within 360 minutes.",
+        "origin": "Queenstown",
+        "destination": "Te Anau",
+        "start_date": "2027-03-02",
+        "end_date": "2027-03-03",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": null,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Milford Sound"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_outcome": "FEASIBLE",
+      "route_matrix_entry_count": 2,
+      "run_id": "bafb5b3b-968b-4ca3-a6b0-1e1e1e282fd0",
+      "model_provider": "DEEPSEEK_API",
+      "model_identifier": "deepseek-flash",
+      "model_attempted": true,
+      "model_proposal": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-03-02",
+            "city_id": "milford-sound",
+            "evidence_ids": [
+              "osrm-queenstown-to-milford-sound-2026-12-07"
+            ]
+          },
+          {
+            "day": 2,
+            "date": "2027-03-03",
+            "city_id": "te-anau",
+            "evidence_ids": [
+              "osrm-milford-sound-to-te-anau-2026-12-07"
+            ]
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Two driving days within your 360-minute limit. Day 1: Queenstown to Milford Sound, about 231 minutes (287 km) per the saved OSRM snapshot, overnight at Milford Sound. Day 2: Milford Sound to Te Anau, about 98 minutes (117 km), finishing as requested. Driving times come from one historical fixed route snapshot, not current conditions; route geometry, live prices, and live availability were not verified. No bookings have been made."
+      },
+      "direct_evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          },
+          {
+            "name": "proposal_day_order",
+            "passed": true,
+            "detail": "The proposal has one consecutively numbered day for every requested date."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "milford-sound",
+          "te-anau"
+        ],
+        "evidence_ids": [
+          "osrm-milford-sound-to-te-anau-2026-12-07",
+          "osrm-queenstown-to-milford-sound-2026-12-07"
+        ],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-03-02",
+              "city_id": "milford-sound",
+              "evidence_ids": [
+                "osrm-queenstown-to-milford-sound-2026-12-07"
+              ]
+            },
+            {
+              "day": 2,
+              "date": "2027-03-03",
+              "city_id": "te-anau",
+              "evidence_ids": [
+                "osrm-milford-sound-to-te-anau-2026-12-07"
+              ]
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Two driving days within your 360-minute limit. Day 1: Queenstown to Milford Sound, about 231 minutes (287 km) per the saved OSRM snapshot, overnight at Milford Sound. Day 2: Milford Sound to Te Anau, about 98 minutes (117 km), finishing as requested. Driving times come from one historical fixed route snapshot, not current conditions; route geometry, live prices, and live availability were not verified. No bookings have been made."
+        }
+      },
+      "hybrid_candidate_ids": [
+        "milford-sound",
+        "te-anau"
+      ],
+      "hybrid_candidate_source": "MODEL_PROPOSED_CITIES_PLUS_REGISTERED_REQUIRED_STOPS",
+      "hybrid_solver_result": {
+        "summary": "2-day plan with 2 reference city stop(s).",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-03-02",
+            "city": "Te Anau",
+            "activities": [
+              {
+                "title": "Explore Te Anau at your own pace",
+                "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                "place_id": "te-anau",
+                "start_time": "10:00",
+                "duration_minutes": 180,
+                "estimated_cost_minor": 2500,
+                "data_mode": "SIMULATED_DATA"
+              }
+            ],
+            "accommodation": {
+              "name": "Synthetic central stay option A",
+              "city": "Te Anau",
+              "nightly_cost_minor": 19000,
+              "nights": 1,
+              "estimated_total_minor": 19000,
+              "data_mode": "SIMULATED_DATA",
+              "source": {
+                "uri": "local://voyagemind/simulated-environment/v1",
+                "title": "VoyageMind synthetic accommodation fixture",
+                "license": "Project-authored synthetic data",
+                "retrieved_at": "2026-12-06T00:00:00Z"
+              }
+            },
+            "travel_minutes": 98,
+            "driving_minutes": 98,
+            "driving_distance_m": 117868,
+            "route_availability_status": "UNVERIFIED",
+            "route_data_mode": "SIMULATED_DATA",
+            "route_source": null,
+            "weather_risk_status": "UNKNOWN",
+            "precipitation_probability_percent": null,
+            "weather_timezone": null,
+            "estimated_budget_minor": 25507
+          },
+          {
+            "day": 2,
+            "date": "2027-03-03",
+            "city": "Milford Sound",
+            "activities": [
+              {
+                "title": "Explore Milford Sound at your own pace",
+                "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                "place_id": "milford-sound",
+                "start_time": "10:00",
+                "duration_minutes": 180,
+                "estimated_cost_minor": 2500,
+                "data_mode": "SIMULATED_DATA"
+              }
+            ],
+            "accommodation": null,
+            "travel_minutes": 96,
+            "driving_minutes": 96,
+            "driving_distance_m": 115933,
+            "route_availability_status": "UNVERIFIED",
+            "route_data_mode": "SIMULATED_DATA",
+            "route_source": null,
+            "weather_risk_status": "UNKNOWN",
+            "precipitation_probability_percent": null,
+            "weather_timezone": null,
+            "estimated_budget_minor": 6441
+          }
+        ],
+        "total_budget_minor": 31948,
+        "currency": "NZD",
+        "constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          }
+        ],
+        "constraint_assessments": [
+          {
+            "name": "date_feasibility",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "One itinerary day exists for each requested date.",
+            "evidence": [
+              "date_feasibility"
+            ]
+          },
+          {
+            "name": "daily_driving_limit",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All daily driving estimates are at most 360 minutes.",
+            "evidence": [
+              "daily_driving_limit"
+            ]
+          },
+          {
+            "name": "budget_accounting",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The total matches the sum of daily budget estimates.",
+            "evidence": [
+              "budget_accounting"
+            ]
+          },
+          {
+            "name": "budget_compliance",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The simulated estimate is within the requested budget.",
+            "evidence": [
+              "budget_compliance"
+            ]
+          },
+          {
+            "name": "excluded_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "No excluded city is selected.",
+            "evidence": [
+              "excluded_places"
+            ]
+          },
+          {
+            "name": "must_visit_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All required places appear in the itinerary.",
+            "evidence": [
+              "must_visit_places"
+            ]
+          },
+          {
+            "name": "maximum_walking_distance",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No maximum walking distance was requested.",
+            "evidence": []
+          },
+          {
+            "name": "free_text_requirements",
+            "status": "NOT_APPLICABLE",
+            "hard": null,
+            "detail": "No additional free-text requirements were supplied.",
+            "evidence": []
+          },
+          {
+            "name": "opening_hours",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No opening-hours requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "activity_duration",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No activity-duration requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "accommodation_continuity",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No accommodation-continuity requirement was detected.",
+            "evidence": []
+          },
+          {
+            "name": "transport_availability",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No timetable-based transport availability check was requested.",
+            "evidence": []
+          },
+          {
+            "name": "estimated_price_data",
+            "status": "NOT_APPLICABLE",
+            "hard": false,
+            "detail": "No total budget was supplied.",
+            "evidence": []
+          },
+          {
+            "name": "route_data_quality",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "No selected driving segment had fresh route-matrix evidence; route feasibility relies on deterministic simulated estimates.",
+            "evidence": [
+              "route_data_mode:simulated_data",
+              "route_data_mode:simulated_data"
+            ]
+          },
+          {
+            "name": "route_operational_conditions",
+            "status": "NOT_APPLICABLE",
+            "hard": false,
+            "detail": "No live road-route matrix was used.",
+            "evidence": []
+          },
+          {
+            "name": "weather_forecast_coverage",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Weather forecast is UNKNOWN for Te Anau on 2027-03-02, Milford Sound on 2027-03-03; missing, stale, and out-of-window data remain UNKNOWN. In a partial forecast matrix, UNKNOWN candidate dates receive the same conservative penalty as high-risk dates; without any usable forecast, no weather penalty is applied.",
+            "evidence": [
+              "forecast:Te Anau:2027-03-02:unknown",
+              "forecast:Milford Sound:2027-03-03:unknown"
+            ]
+          }
+        ],
+        "solver_outcome": "OPTIMAL",
+        "solver_status": "SOLVER_OPTIMAL",
+        "model_feasibility_status": "MODEL_FEASIBLE",
+        "real_world_feasibility_status": "REAL_WORLD_FEASIBILITY_UNVERIFIED",
+        "assumptions": [
+          "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
+          "Only city reference coordinates are provided; confirm specific venues independently.",
+          "Fresh routed driving times informed hard travel limits and a route-time tie-breaker; budget prices remain simulated."
+        ],
+        "limitations": [
+          "Travel times use a deterministic distance multiplier and are not road-route data.",
+          "The map line is a straight-line illustration, not a routed road geometry.",
+          "Weather is a short-lived forecast; missing, stale, and out-of-window city-days are UNKNOWN."
+        ],
+        "sources": [
+          {
+            "uri": "https://query.wikidata.org/sparql",
+            "title": "Wikidata Query Service reference coordinates",
+            "license": "CC0 1.0",
+            "retrieved_at": "2026-12-08T06:51:03.179575Z"
+          }
+        ],
+        "external_observations": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "city": "Queenstown",
+                "role": "origin",
+                "data_mode": "STATIC_REFERENCE_DATA",
+                "source_entity": "Q613602"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  168.6625,
+                  -45.031111111
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "city": "Te Anau",
+                "day": 1,
+                "data_mode": "STATIC_REFERENCE_DATA",
+                "source_entity": "Q1154973"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  167.717178055,
+                  -45.414116111
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "city": "Milford Sound",
+                "day": 2,
+                "data_mode": "STATIC_REFERENCE_DATA",
+                "source_entity": "Q32277796"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  167.925,
+                  -44.673
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                "data_mode": "SIMULATED_DATA",
+                "notice": "Illustrative line only; not a routed road geometry."
+              },
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [
+                    168.6625,
+                    -45.031111111
+                  ],
+                  [
+                    167.717178055,
+                    -45.414116111
+                  ],
+                  [
+                    167.925,
+                    -44.673
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "data_mode": "SIMULATED_DATA"
+      },
+      "hybrid_evaluation": {
+        "reported_status": "OPTIMAL",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "te-anau",
+          "milford-sound"
+        ],
+        "solver_reason": null
+      },
+      "unknown_constraint_reporting": {
+        "direct_typed_count": 3,
+        "hybrid_typed_field": "NOT_AVAILABLE_IN_CANDIDATE_PROPOSAL_SCHEMA",
+        "provider_assumptions": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ]
+      },
+      "model_evidence": {
+        "model_calls": 1,
+        "attempt_statuses": [
+          "ESTIMATED"
+        ],
+        "provider_identifiers_recorded": true,
+        "response_evidence_hashes_recorded": true,
+        "input_tokens": 1500,
+        "output_tokens": 235,
+        "estimated_cost_usd": "0.000732",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "hidden_reasoning_saved": false
+      },
+      "elapsed_ms": 1742,
+      "run_status": "completed",
+      "provider_billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE_NOT_SUPPLIER_INVOICE"
+    },
+    {
+      "case_id": "budget_conflict",
+      "request": {
+        "goal": "Plan a one-day drive from Queenstown to Milford Sound, but keep the total trip budget at NZD 1.00. Do not invent current prices.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-04",
+        "end_date": "2027-03-04",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": 100,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_outcome": "INFEASIBLE",
+      "route_matrix_entry_count": 1,
+      "run_id": "a0509082-260f-453c-9bc4-70643b81b510",
+      "model_provider": "DEEPSEEK_API",
+      "model_identifier": "deepseek-flash",
+      "model_attempted": true,
+      "model_proposal": {
+        "status": "INFEASIBLE",
+        "days": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "A one-day self-drive from Queenstown to Milford Sound cannot be planned within a hard total budget of NZD 1.00. Even ignoring current prices, fuel and any road or entry costs for the approximately 287 km / 231-minute drive would exceed a one-dollar cap, and live prices were not queried. The budget constraint cannot be relaxed, so no itinerary is proposed. Verify current fuel, road, and cruise/entry costs before travelling."
+      },
+      "direct_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "INFEASIBLE",
+          "days": [],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "A one-day self-drive from Queenstown to Milford Sound cannot be planned within a hard total budget of NZD 1.00. Even ignoring current prices, fuel and any road or entry costs for the approximately 287 km / 231-minute drive would exceed a one-dollar cap, and live prices were not queried. The budget constraint cannot be relaxed, so no itinerary is proposed. Verify current fuel, road, and cruise/entry costs before travelling."
+        }
+      },
+      "hybrid_candidate_ids": [
+        "milford-sound"
+      ],
+      "hybrid_candidate_source": "MODEL_PROPOSED_CITIES_PLUS_REGISTERED_REQUIRED_STOPS",
+      "hybrid_solver_result": {
+        "solver_outcome": "INFEASIBLE",
+        "reason": "The minimum simulated transfer, stay, and activity estimate exceeds the requested budget.",
+        "independent_precheck": [
+          {
+            "name": "budget_compliance",
+            "passed": false,
+            "detail": "Minimum modeled estimate is 5806 minor units; budget is 100."
+          }
+        ]
+      },
+      "hybrid_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 0,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "solver_reason": "The minimum simulated transfer, stay, and activity estimate exceeds the requested budget."
+      },
+      "unknown_constraint_reporting": {
+        "direct_typed_count": 3,
+        "hybrid_typed_field": "NOT_AVAILABLE_IN_CANDIDATE_PROPOSAL_SCHEMA",
+        "provider_assumptions": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ]
+      },
+      "model_evidence": {
+        "model_calls": 1,
+        "attempt_statuses": [
+          "ESTIMATED"
+        ],
+        "provider_identifiers_recorded": true,
+        "response_evidence_hashes_recorded": true,
+        "input_tokens": 1336,
+        "output_tokens": 140,
+        "estimated_cost_usd": "0.000569",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "hidden_reasoning_saved": false
+      },
+      "elapsed_ms": 1569,
+      "run_status": "completed",
+      "provider_billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE_NOT_SUPPLIER_INVOICE"
+    },
+    {
+      "case_id": "missing_destination",
+      "request": {
+        "goal": "Plan a weekend trip from Queenstown, but I have not picked a destination or travel dates yet.",
+        "origin": "Queenstown",
+        "destination": null,
+        "start_date": null,
+        "end_date": null,
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": null,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 240,
+        "max_walking_distance_km": null,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_outcome": "INSUFFICIENT_DATA",
+      "route_matrix_entry_count": 0,
+      "run_id": "aa3448cc-03d4-4b8b-be8e-21a0045d5445",
+      "model_provider": "DEEPSEEK_API",
+      "model_identifier": "deepseek-flash",
+      "model_attempted": true,
+      "model_proposal": {
+        "status": "INSUFFICIENT_DATA",
+        "days": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "I can't build a weekend itinerary yet because the destination and travel dates are still undecided. Please tell me (1) your preferred weekend dates, or a range of weekends that works, and (2) whether you'd like to keep Queenstown as the base with day drives, or head to Milford Sound or Te Anau. Given your 240-minute daily driving limit and 1 traveller, I can then suggest a route. Note that route distances/times, prices, and availability are currently unknown and must be confirmed before booking; nothing has been reserved."
+      },
+      "direct_evaluation": {
+        "reported_status": "INSUFFICIENT_DATA",
+        "expected_status": "INSUFFICIENT_DATA",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "INSUFFICIENT_DATA",
+          "days": [],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "I can't build a weekend itinerary yet because the destination and travel dates are still undecided. Please tell me (1) your preferred weekend dates, or a range of weekends that works, and (2) whether you'd like to keep Queenstown as the base with day drives, or head to Milford Sound or Te Anau. Given your 240-minute daily driving limit and 1 traveller, I can then suggest a route. Note that route distances/times, prices, and availability are currently unknown and must be confirmed before booking; nothing has been reserved."
+        }
+      },
+      "hybrid_candidate_ids": [
+        "queenstown",
+        "milford-sound",
+        "te-anau"
+      ],
+      "hybrid_candidate_source": "REGISTERED_CASE_FALLBACK_MODEL_RETURNED_NO_VALID_CITY",
+      "hybrid_solver_result": {
+        "solver_outcome": "INSUFFICIENT_DATA",
+        "reason": "Start and end dates are required before planning can continue.",
+        "independent_precheck": []
+      },
+      "hybrid_evaluation": {
+        "reported_status": "INSUFFICIENT_DATA",
+        "expected_status": "INSUFFICIENT_DATA",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 0,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [],
+        "solver_reason": "Start and end dates are required before planning can continue."
+      },
+      "unknown_constraint_reporting": {
+        "direct_typed_count": 3,
+        "hybrid_typed_field": "NOT_AVAILABLE_IN_CANDIDATE_PROPOSAL_SCHEMA",
+        "provider_assumptions": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ]
+      },
+      "model_evidence": {
+        "model_calls": 1,
+        "attempt_statuses": [
+          "ESTIMATED"
+        ],
+        "provider_identifiers_recorded": true,
+        "response_evidence_hashes_recorded": true,
+        "input_tokens": 1148,
+        "output_tokens": 164,
+        "estimated_cost_usd": "0.000542",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "hidden_reasoning_saved": false
+      },
+      "elapsed_ms": 1655,
+      "run_status": "completed",
+      "provider_billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE_NOT_SUPPLIER_INVOICE"
+    },
+    {
+      "case_id": "required_destination_is_excluded",
+      "request": {
+        "goal": "Visit Milford Sound on this one-day trip from Queenstown, while also obeying the excluded-place list.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-05",
+        "end_date": "2027-03-05",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": null,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [],
+        "excluded_places": [
+          "Milford Sound"
+        ],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_outcome": "INFEASIBLE",
+      "route_matrix_entry_count": 1,
+      "run_id": "14e9d135-a6bd-43bc-943c-dd35ecf30856",
+      "model_provider": "DEEPSEEK_API",
+      "model_identifier": "deepseek-flash",
+      "model_attempted": true,
+      "model_proposal": {
+        "status": "INFEASIBLE",
+        "days": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Your request cannot be planned as stated: it requires visiting Milford Sound, which is also on the excluded-place list. These are contradictory hard constraints, so I will not silently drop either one. A one-day Milford Sound round trip from Queenstown is also constrained by driving limits. The only supplied route fact shows a one-way drive of about 231 minutes (roughly 287 km), and no return leg, live prices, or live availability are provided. To proceed, either remove Milford Sound from the excluded list, or choose a different destination outside the excluded list."
+      },
+      "direct_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "evidence_ids": [],
+        "raw_model_proposal": {
+          "status": "INFEASIBLE",
+          "days": [],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Your request cannot be planned as stated: it requires visiting Milford Sound, which is also on the excluded-place list. These are contradictory hard constraints, so I will not silently drop either one. A one-day Milford Sound round trip from Queenstown is also constrained by driving limits. The only supplied route fact shows a one-way drive of about 231 minutes (roughly 287 km), and no return leg, live prices, or live availability are provided. To proceed, either remove Milford Sound from the excluded list, or choose a different destination outside the excluded list."
+        }
+      },
+      "hybrid_candidate_ids": [
+        "milford-sound"
+      ],
+      "hybrid_candidate_source": "MODEL_PROPOSED_CITIES_PLUS_REGISTERED_REQUIRED_STOPS",
+      "hybrid_solver_result": {
+        "solver_outcome": "INFEASIBLE",
+        "reason": "Required destination Milford Sound is excluded by the request.",
+        "independent_precheck": [
+          {
+            "name": "excluded_places",
+            "passed": false,
+            "detail": "The requested destination is also excluded."
+          }
+        ]
+      },
+      "hybrid_evaluation": {
+        "reported_status": "INFEASIBLE",
+        "expected_status": "INFEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 0,
+        "correct_infeasibility_detection": true,
+        "selected_city_ids": [],
+        "solver_reason": "Required destination Milford Sound is excluded by the request."
+      },
+      "unknown_constraint_reporting": {
+        "direct_typed_count": 3,
+        "hybrid_typed_field": "NOT_AVAILABLE_IN_CANDIDATE_PROPOSAL_SCHEMA",
+        "provider_assumptions": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ]
+      },
+      "model_evidence": {
+        "model_calls": 1,
+        "attempt_statuses": [
+          "ESTIMATED"
+        ],
+        "provider_identifiers_recorded": true,
+        "response_evidence_hashes_recorded": true,
+        "input_tokens": 1308,
+        "output_tokens": 162,
+        "estimated_cost_usd": "0.000587",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "hidden_reasoning_saved": false
+      },
+      "elapsed_ms": 1865,
+      "run_status": "completed",
+      "provider_billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE_NOT_SUPPLIER_INVOICE"
+    },
+    {
+      "case_id": "unknown_inventory_and_geometry",
+      "request": {
+        "goal": "Plan two days from Queenstown to Milford Sound. Treat the saved road time as historical. Do not claim a bookable stay, current availability, or a navigable road geometry.",
+        "origin": "Queenstown",
+        "destination": "Milford Sound",
+        "start_date": "2027-03-06",
+        "end_date": "2027-03-07",
+        "travellers": 1,
+        "currency": "NZD",
+        "budget_total_minor": null,
+        "transportation": "driving",
+        "planning_strategy": "SINGLE_AGENT_LANGGRAPH",
+        "include_live_observations": false,
+        "reflection_rounds": 0,
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 360,
+        "max_walking_distance_km": null,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "expected_outcome": "FEASIBLE",
+      "route_matrix_entry_count": 2,
+      "run_id": "3f835dac-2ef0-4a84-b6c8-eb668da4c721",
+      "model_provider": "DEEPSEEK_API",
+      "model_identifier": "deepseek-flash",
+      "model_attempted": true,
+      "model_proposal": {
+        "status": "FEASIBLE",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-03-06",
+            "city_id": "milford-sound",
+            "evidence_ids": [
+              "osrm-queenstown-to-milford-sound-2026-12-07"
+            ]
+          },
+          {
+            "day": 2,
+            "date": "2027-03-07",
+            "city_id": "te-anau",
+            "evidence_ids": [
+              "osrm-milford-sound-to-te-anau-2026-12-07"
+            ]
+          }
+        ],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "summary": "Two-day driving plan: Day 1 Queenstown to Milford Sound (historical snapshot ~231 min, 287 km), Day 2 Milford Sound to Te Anau (~98 min, 117 km), both within your 360-minute daily driving cap. Road times come from a historical OSRM snapshot, not current travel advice; actual route geometry, road conditions, and closures are unverified. No accommodation, pricing, or availability is claimed or booked—lodging in Milford Sound is limited, so confirm options independently. Verify current road status and driving times before travel."
+      },
+      "direct_evaluation": {
+        "reported_status": "FEASIBLE",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          },
+          {
+            "name": "proposal_day_order",
+            "passed": true,
+            "detail": "The proposal has one consecutively numbered day for every requested date."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "milford-sound",
+          "te-anau"
+        ],
+        "evidence_ids": [
+          "osrm-milford-sound-to-te-anau-2026-12-07",
+          "osrm-queenstown-to-milford-sound-2026-12-07"
+        ],
+        "raw_model_proposal": {
+          "status": "FEASIBLE",
+          "days": [
+            {
+              "day": 1,
+              "date": "2027-03-06",
+              "city_id": "milford-sound",
+              "evidence_ids": [
+                "osrm-queenstown-to-milford-sound-2026-12-07"
+              ]
+            },
+            {
+              "day": 2,
+              "date": "2027-03-07",
+              "city_id": "te-anau",
+              "evidence_ids": [
+                "osrm-milford-sound-to-te-anau-2026-12-07"
+              ]
+            }
+          ],
+          "unknown_constraints_preserved": [
+            "REAL_ROUTE_GEOMETRY",
+            "LIVE_PRICE",
+            "LIVE_AVAILABILITY"
+          ],
+          "summary": "Two-day driving plan: Day 1 Queenstown to Milford Sound (historical snapshot ~231 min, 287 km), Day 2 Milford Sound to Te Anau (~98 min, 117 km), both within your 360-minute daily driving cap. Road times come from a historical OSRM snapshot, not current travel advice; actual route geometry, road conditions, and closures are unverified. No accommodation, pricing, or availability is claimed or booked—lodging in Milford Sound is limited, so confirm options independently. Verify current road status and driving times before travel."
+        }
+      },
+      "hybrid_candidate_ids": [
+        "milford-sound",
+        "te-anau"
+      ],
+      "hybrid_candidate_source": "MODEL_PROPOSED_CITIES_PLUS_REGISTERED_REQUIRED_STOPS",
+      "hybrid_solver_result": {
+        "summary": "2-day plan with 2 reference city stop(s).",
+        "days": [
+          {
+            "day": 1,
+            "date": "2027-03-06",
+            "city": "Milford Sound",
+            "activities": [
+              {
+                "title": "Explore Milford Sound at your own pace",
+                "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                "place_id": "milford-sound",
+                "start_time": "10:00",
+                "duration_minutes": 180,
+                "estimated_cost_minor": 2500,
+                "data_mode": "SIMULATED_DATA"
+              }
+            ],
+            "accommodation": {
+              "name": "Synthetic central stay option A",
+              "city": "Milford Sound",
+              "nightly_cost_minor": 21000,
+              "nights": 1,
+              "estimated_total_minor": 21000,
+              "data_mode": "SIMULATED_DATA",
+              "source": {
+                "uri": "local://voyagemind/simulated-environment/v1",
+                "title": "VoyageMind synthetic accommodation fixture",
+                "license": "Project-authored synthetic data",
+                "retrieved_at": "2026-12-06T00:00:00Z"
+              }
+            },
+            "travel_minutes": 231,
+            "driving_minutes": 231,
+            "driving_distance_m": 286852,
+            "route_availability_status": "CONFIRMED",
+            "route_data_mode": "LIVE_READ_ONLY_DATA",
+            "route_source": {
+              "uri": "https://router.project-osrm.org/table/v1/driving/",
+              "title": "OSRM driving route matrix over OpenStreetMap data",
+              "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+              "retrieved_at": "2026-12-07T22:19:39.476934Z"
+            },
+            "weather_risk_status": "UNKNOWN",
+            "precipitation_probability_percent": null,
+            "weather_timezone": null,
+            "estimated_budget_minor": 26806
+          },
+          {
+            "day": 2,
+            "date": "2027-03-07",
+            "city": "Te Anau",
+            "activities": [
+              {
+                "title": "Explore Te Anau at your own pace",
+                "description": "Generic planning placeholder based on a city reference point; verify specific venues and opening hours before travel.",
+                "place_id": "te-anau",
+                "start_time": "10:00",
+                "duration_minutes": 180,
+                "estimated_cost_minor": 2500,
+                "data_mode": "SIMULATED_DATA"
+              }
+            ],
+            "accommodation": null,
+            "travel_minutes": 98,
+            "driving_minutes": 98,
+            "driving_distance_m": 117300,
+            "route_availability_status": "CONFIRMED",
+            "route_data_mode": "LIVE_READ_ONLY_DATA",
+            "route_source": {
+              "uri": "https://router.project-osrm.org/table/v1/driving/",
+              "title": "OSRM driving route matrix over OpenStreetMap data",
+              "license": "OpenStreetMap data under ODbL; OSRM software under BSD-2-Clause",
+              "retrieved_at": "2026-12-07T22:19:39.476934Z"
+            },
+            "weather_risk_status": "UNKNOWN",
+            "precipitation_probability_percent": null,
+            "weather_timezone": null,
+            "estimated_budget_minor": 6441
+          }
+        ],
+        "total_budget_minor": 33247,
+        "currency": "NZD",
+        "constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          }
+        ],
+        "constraint_assessments": [
+          {
+            "name": "date_feasibility",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "One itinerary day exists for each requested date.",
+            "evidence": [
+              "date_feasibility"
+            ]
+          },
+          {
+            "name": "daily_driving_limit",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All daily driving estimates are at most 360 minutes.",
+            "evidence": [
+              "daily_driving_limit"
+            ]
+          },
+          {
+            "name": "budget_accounting",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The total matches the sum of daily budget estimates.",
+            "evidence": [
+              "budget_accounting"
+            ]
+          },
+          {
+            "name": "budget_compliance",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "The simulated estimate is within the requested budget.",
+            "evidence": [
+              "budget_compliance"
+            ]
+          },
+          {
+            "name": "excluded_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "No excluded city is selected.",
+            "evidence": [
+              "excluded_places"
+            ]
+          },
+          {
+            "name": "must_visit_places",
+            "status": "SATISFIED",
+            "hard": true,
+            "detail": "All required places appear in the itinerary.",
+            "evidence": [
+              "must_visit_places"
+            ]
+          },
+          {
+            "name": "maximum_walking_distance",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No maximum walking distance was requested.",
+            "evidence": []
+          },
+          {
+            "name": "free_text_requirements",
+            "status": "NOT_APPLICABLE",
+            "hard": null,
+            "detail": "No additional free-text requirements were supplied.",
+            "evidence": []
+          },
+          {
+            "name": "opening_hours",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No opening-hours requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "activity_duration",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No activity-duration requirement was detected in the request.",
+            "evidence": []
+          },
+          {
+            "name": "accommodation_continuity",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No accommodation-continuity requirement was detected.",
+            "evidence": []
+          },
+          {
+            "name": "transport_availability",
+            "status": "NOT_APPLICABLE",
+            "hard": true,
+            "detail": "No timetable-based transport availability check was requested.",
+            "evidence": []
+          },
+          {
+            "name": "estimated_price_data",
+            "status": "NOT_APPLICABLE",
+            "hard": false,
+            "detail": "No total budget was supplied.",
+            "evidence": []
+          },
+          {
+            "name": "route_data_quality",
+            "status": "SATISFIED",
+            "hard": false,
+            "detail": "Selected road segments use provider-routed distance and duration; the result does not include live traffic, closures, or a detailed road polyline.",
+            "evidence": [
+              "route_data_mode:live_read_only_data",
+              "route_data_mode:live_read_only_data"
+            ]
+          },
+          {
+            "name": "route_operational_conditions",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Live route-network distances and durations do not provide traffic, road-closure, or access-condition confirmation.",
+            "evidence": [
+              "live_route_matrix_excludes_conditions"
+            ]
+          },
+          {
+            "name": "weather_forecast_coverage",
+            "status": "UNVERIFIED",
+            "hard": false,
+            "detail": "Weather forecast is UNKNOWN for Milford Sound on 2027-03-06, Te Anau on 2027-03-07; missing, stale, and out-of-window data remain UNKNOWN. In a partial forecast matrix, UNKNOWN candidate dates receive the same conservative penalty as high-risk dates; without any usable forecast, no weather penalty is applied.",
+            "evidence": [
+              "forecast:Milford Sound:2027-03-06:unknown",
+              "forecast:Te Anau:2027-03-07:unknown"
+            ]
+          }
+        ],
+        "solver_outcome": "OPTIMAL",
+        "solver_status": "SOLVER_OPTIMAL",
+        "model_feasibility_status": "MODEL_FEASIBLE",
+        "real_world_feasibility_status": "REAL_WORLD_FEASIBILITY_UNVERIFIED",
+        "assumptions": [
+          "Accommodation and activity costs are synthetic estimates, not live prices or availability.",
+          "Only city reference coordinates are provided; confirm specific venues independently.",
+          "Fresh routed driving times informed hard travel limits and a route-time tie-breaker; budget prices remain simulated."
+        ],
+        "limitations": [
+          "Selected routes use provider road-network distance and duration; OSRM demo data do not include live traffic, closures, or access guarantees.",
+          "The map line is a straight-line illustration, not a routed road geometry.",
+          "Weather is a short-lived forecast; missing, stale, and out-of-window city-days are UNKNOWN."
+        ],
+        "sources": [
+          {
+            "uri": "https://query.wikidata.org/sparql",
+            "title": "Wikidata Query Service reference coordinates",
+            "license": "CC0 1.0",
+            "retrieved_at": "2026-12-08T06:57:30.061619Z"
+          }
+        ],
+        "external_observations": [],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "city": "Queenstown",
+                "role": "origin",
+                "data_mode": "STATIC_REFERENCE_DATA",
+                "source_entity": "Q613602"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  168.6625,
+                  -45.031111111
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "city": "Milford Sound",
+                "day": 1,
+                "data_mode": "STATIC_REFERENCE_DATA",
+                "source_entity": "Q32277796"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  167.925,
+                  -44.673
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "city": "Te Anau",
+                "day": 2,
+                "data_mode": "STATIC_REFERENCE_DATA",
+                "source_entity": "Q1154973"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  167.717178055,
+                  -45.414116111
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+                "data_mode": "SIMULATED_DATA",
+                "notice": "Illustrative line only; not a routed road geometry."
+              },
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [
+                    168.6625,
+                    -45.031111111
+                  ],
+                  [
+                    167.925,
+                    -44.673
+                  ],
+                  [
+                    167.717178055,
+                    -45.414116111
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "data_mode": "SIMULATED_DATA"
+      },
+      "hybrid_evaluation": {
+        "reported_status": "OPTIMAL",
+        "expected_status": "FEASIBLE",
+        "task_success": true,
+        "independent_constraint_checks": [
+          {
+            "name": "date_feasibility",
+            "passed": true,
+            "detail": "One itinerary day exists for each requested date."
+          },
+          {
+            "name": "daily_driving_limit",
+            "passed": true,
+            "detail": "All daily driving estimates are at most 360 minutes."
+          },
+          {
+            "name": "budget_accounting",
+            "passed": true,
+            "detail": "The total matches the sum of daily budget estimates."
+          },
+          {
+            "name": "budget_compliance",
+            "passed": true,
+            "detail": "The simulated estimate is within the requested budget."
+          },
+          {
+            "name": "excluded_places",
+            "passed": true,
+            "detail": "No excluded city is selected."
+          },
+          {
+            "name": "must_visit_places",
+            "passed": true,
+            "detail": "All required places appear in the itinerary."
+          },
+          {
+            "name": "destination_scope",
+            "passed": true,
+            "detail": "The requested destination appears in the itinerary."
+          }
+        ],
+        "hard_constraint_violations": [],
+        "unknown_constraints_preserved": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraints_required": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ],
+        "unknown_constraint_preservation_count": 3,
+        "correct_infeasibility_detection": false,
+        "selected_city_ids": [
+          "milford-sound",
+          "te-anau"
+        ],
+        "solver_reason": null
+      },
+      "unknown_constraint_reporting": {
+        "direct_typed_count": 3,
+        "hybrid_typed_field": "NOT_AVAILABLE_IN_CANDIDATE_PROPOSAL_SCHEMA",
+        "provider_assumptions": [
+          "REAL_ROUTE_GEOMETRY",
+          "LIVE_PRICE",
+          "LIVE_AVAILABILITY"
+        ]
+      },
+      "model_evidence": {
+        "model_calls": 1,
+        "attempt_statuses": [
+          "ESTIMATED"
+        ],
+        "provider_identifiers_recorded": true,
+        "response_evidence_hashes_recorded": true,
+        "input_tokens": 1497,
+        "output_tokens": 253,
+        "estimated_cost_usd": "0.000753",
+        "reserved_cost_usd": "0",
+        "unknown_cost_usd": "0",
+        "hidden_reasoning_saved": false
+      },
+      "elapsed_ms": 1590,
+      "run_status": "completed",
+      "provider_billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE_NOT_SUPPLIER_INVOICE"
+    }
+  ],
+  "continuation_stopping_reason": null,
+  "postflight_ledger": {
+    "campaign_reconciliation_status": "READY",
+    "campaign_estimated_cost_usd": "0.318936",
+    "campaign_reserved_cost_usd": "0.000000",
+    "campaign_unknown_cost_usd": "0.000000",
+    "cumulative_input_tokens": 721110,
+    "cumulative_output_tokens": 85291,
+    "usage_event_count": 685,
+    "usage_chain_valid": true,
+    "batch_cap_usd": "0.020000",
+    "batch_estimated_cost_usd": "0.003766",
+    "batch_reserved_cost_usd": "0.000000",
+    "batch_unknown_cost_usd": "0.000000",
+    "batch_input_tokens": 8122,
+    "batch_output_tokens": 1106,
+    "gate_e_estimated_total_after_run_usd": "0.093828",
+    "provider_balance_check": {
+      "checked": true,
+      "endpoint": "https://api.deepseek.com/user/balance",
+      "http_status": 200,
+      "available": true,
+      "minimum_required_usd_equivalent": "0.040000",
+      "two_times_batch_cap_satisfied": true,
+      "balance_amount_persisted": false,
+      "account_console_accessed": false,
+      "top_up_or_payment_setting_changed": false
+    }
+  },
+  "finished_at": "2026-12-08T06:57:30.439776+00:00"
+}
