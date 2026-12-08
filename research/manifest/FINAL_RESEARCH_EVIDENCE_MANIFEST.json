@@ -212,10 +212,10 @@
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "d9009310a096add1604e011ec8e507a34260f446dccf44df611cec55e9ee0ccd",
+      "baseline_head_sha256": "7a96e4deb6264c1a37041aa545f6ec069478663e269d9721002f577baf54a938",
       "path": "manual/chapters/18-dspy-optimization.md",
-      "sha256": "a37452f17fbb855962b0da2d5b365447bd72a4af50fe6b90192dc53d8db57000",
-      "size_bytes": 3095,
+      "sha256": "3ab88ad501b6d2351a3f23cbb97b777cb4fd722962e4a8158c5e89cc1b124223",
+      "size_bytes": 3091,
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
@@ -226,10 +226,10 @@
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "d2496dd02df19ffd305b689d3da0b3a4a7207be8d79770a28743d56fa2b6805d",
+      "baseline_head_sha256": "54f9ae3eaffdec7faf31a0a90512d049f2fdd3ef86320dcf5e8c6377ca71237c",
       "path": "manual/chapters/20-agent-lightning-production.md",
-      "sha256": "8f3414f635df1567f0bad9a0a6b68d40e6149c4793fb4a140205a8b73f7bf999",
-      "size_bytes": 2838,
+      "sha256": "cc2648ebe441f40d997a511092cccae0b31e831253ee8e49ff16fd3dc6542dc1",
+      "size_bytes": 2834,
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
