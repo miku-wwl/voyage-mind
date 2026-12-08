@@ -1,12 +1,16 @@
 {
   "protocol_id": "PROSPECTIVE_CHALLENGE_SET_V1",
-  "protocol_version": "1.0.0",
+  "protocol_version": "1.0.1",
   "status": "FROZEN_BEFORE_CHALLENGE_GENERATION",
-  "frozen_at_utc": "2026-12-08T02:37:24.844127+00:00",
-  "source_sha": "8d5c6e8ad62d1905a5ea2b8f14567b60c512129a",
+  "frozen_at_utc": "2026-12-08T02:39:22.700429+00:00",
+  "source_sha": "a5369241c5d41cbbf94eff37cad89ed91f8022ba",
+  "amendment": {
+    "supersedes_protocol_sha256": "d6add632b0df76e8a7f3d33b648acc4cb7ec2981e9e7bfa689578068c8d424a7",
+    "reason": "The first registration failed its pre-generation schema check because the sample-size fields were nested. No task was generated, no candidate was run, and no external request or cost occurred. This amended version corrects the registration and adds a regression test."
+  },
   "candidate": {
     "candidate_id": "voyagemind-deterministic-solver-frozen-2026-12-08",
-    "source_sha": "8d5c6e8ad62d1905a5ea2b8f14567b60c512129a",
+    "source_sha": "a5369241c5d41cbbf94eff37cad89ed91f8022ba",
     "strategy_id": "DETERMINISTIC_SOLVER",
     "provider": "NONE_LOCAL_DETERMINISTIC",
     "model": "NOT_USED",
@@ -23,11 +27,11 @@
       "backend/app/domain/schemas.py": "d852aeaf649afa306df89f17b124bc660f1e1ca8a6573e1038f233ee93c829c0",
       "backend/app/tools/simulated_environment.py": "571596fdc988006ba0f2f8757ea9b1d4788e97654bec9f134fd1005fb8080bd6",
       "backend/app/agent/strategies.py": "f8f01a61dceec17d34db4dc58af11c7db8977423d3396632e9e549652fc79509",
-      "backend/scripts/run_prospective_challenge_v1.py": "af30be3711e620ff872eac001a8dd12670977f91361e527594abad0bb0a04c50"
+      "backend/scripts/run_prospective_challenge_v1.py": "0d2f7f7133528fdfeeee549eb3b8ee8368825fbf5fe978e2f4541edb05d5bad0"
     }
   },
   "generation": {
-    "seed": 270931184572911305396090357726207091307,
+    "seed": 270631883483854810967399261258158444553,
     "generator": "backend/scripts/run_prospective_challenge_v1.py --mode generate",
     "sample_size": 24,
     "case_mix": {
