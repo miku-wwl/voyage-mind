@@ -38,6 +38,7 @@ The evaluator is VoyageMind's existing independent direct-proposal and solver ev
 - The batch cap is USD 0.040000; each trip run cap is USD 0.006000; output limit is 600 tokens per request.
 - Gate D's cumulative phase ceiling remains USD 0.120000; the preflight must include all prior Gate D v1–v3 and this entire new batch cap.
 - The existing cumulative DeepSeek ceiling remains USD 1.000000. The runner also requires a valid current PostgreSQL usage hash chain, reconciled cumulative JSON, zero pre-existing reserved/unknown usage, an official read-only catalog and balance preflight, and an isolated local research database.
+- The committed runner has separate `--prepare` and `--execute` modes. Preparation issues only official read-only catalog/balance requests and validates the isolated database and every registered cap. Execution repeats those checks immediately before the first model request.
 - Any provider/harness failure, unknown/reserved usage, identifier-integrity failure, cap breach, or accounting-chain failure stops the batch and preserves the partial result. No retries, Workbench, top-up, account-setting changes, AWS calls, paid travel service, or new persistent infrastructure are allowed.
 - Provider token prices produce an estimate, not a transaction-level billing statement.
 

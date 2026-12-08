@@ -80,7 +80,11 @@ def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run a registered low-N live natural-error reflection study."
     )
-    parser.add_argument("--mode", choices=("live",), required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--prepare", action="store_true", help="Run read-only preflight without model calls."
+    )
+    mode.add_argument("--execute", action="store_true", help="Run the registered live study once.")
     return parser.parse_args()
 
 
@@ -962,9 +966,34 @@ def _write_bundle(bundle: dict[str, Any]) -> None:
 
 
 def main() -> int:
-    _arguments()
+    arguments = _arguments()
     dataset, dataset_sha256 = _load_dataset()
     preflight, model_settings = _preflight(dataset, dataset_sha256)
+    if arguments.prepare:
+        print(
+            json.dumps(
+                {
+                    "study_id": STUDY_ID,
+                    "preflight": "PASS",
+                    "source_git_sha": preflight["source_git_sha"],
+                    "dataset_sha256": dataset_sha256,
+                    "database_accounting": preflight["database_accounting"],
+                    "batch_cap_usd": str(BATCH_CAP_USD),
+                    "phase_cap_usd": str(PHASE_CAP_USD),
+                    "maximum_cumulative_estimate_after_batch_cap_usd": preflight[
+                        "maximum_cumulative_estimate_after_batch_cap_usd"
+                    ],
+                    "api_catalog_checked": preflight["api_catalog"].get("checked"),
+                    "api_balance_checked": preflight["api_balance"].get("checked"),
+                    "workbench_accessed": False,
+                    "balance_amount_printed": False,
+                },
+                ensure_ascii=False,
+                indent=2,
+                default=str,
+            )
+        )
+        return 0
     database_before = gate_e._database_usage()
     source_sha, _branch, _dirty = _git_state()
     bundle: dict[str, Any] = {
