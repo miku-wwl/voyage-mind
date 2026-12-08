@@ -22,6 +22,6 @@ Multi-Agent 将任务拆给不同角色，但并行不自动产生独立判断�
 
 ## 证据、失败与适用范围
 
-此前 Gate E 的唯一新 Supervisor 案例在两个模型调用后发生 RuntimeError；原始输出未完整保留，之后按预注册停止规则未重放。新离线控制流有回归测试，但当前 live 多 Agent 结果仍是 PARTIAL。Multi-Agent 适合职责边界可验证的并行检索，不适合把多个同质模型答案直接投票当作独立证据。
+V5 唯一案例保留为 Direct、Sequential 通过，Supervisor 在两次请求后失败、Parallel 被阻止；历史批次已曝光，不重放。新协议 V9–V11 用 6 个新鲜、静态/合成旅行任务比较四个策略：Direct 任务成功 4/6，Sequential、Supervisor 与 Parallel 各 6/6，四组硬约束违规均为 0。Supervisor 平均每任务 8 次模型请求，Direct 为 1 次、Sequential/Parallel 各 3 次，且 Supervisor 延迟最高。这个低 N 样本没有证明多智能体普遍更好，展示的是任务成功、调用成本和时延之间的取舍；模型共享证据时也不等于独立投票。
 
 **参考**：[Multi-Agent debate](https://arxiv.org/abs/2305.14325)、[LangGraph subgraphs](https://docs.langchain.com/oss/python/langgraph/use-subgraphs)。

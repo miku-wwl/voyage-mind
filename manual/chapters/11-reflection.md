@@ -22,6 +22,6 @@ Reflection 在这里不是让模型自由复盘“思考过程”，而是将独
 
 ## 证据、失败与适用范围
 
-历史 Gate D 有 DeepSeek seeded repair 试验，并保留不同版本结果及修订审计；它只支持指定合成用例上的观察，不证明广泛可靠性。本轮代码回归已覆盖禁用语义；新增代码尚需最终分支完整验收。Reflection 适合 Validator 可解释且修正空间有限的任务，不适用于反馈不明确或会导致高成本无限迭代的工作。
+历史 Gate D seeded-repair 只说明指定合成错误可按协议修订。本轮另登记了 8 个新任务，每个首轮 DeepSeek 候选都通过独立 Validator，因此自然错误为 0/8；Reflection 与 reflection-plus-solver 调用按协议跳过。该真实 API 观察不能估计修复成功率，因为样本里没有修复机会。它支持“在此批次不应为没有错误的结果额外调用反思”，不支持“Reflection 没有效果”。轮数为 0、1、2 的控制流合同测试仍需与 live 模型效果分开理解。
 
 **参考**：[Self-Refine](https://arxiv.org/abs/2303.17651)、[GEPA 论文](https://arxiv.org/abs/2507.19457)。

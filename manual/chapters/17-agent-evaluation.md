@@ -22,6 +22,8 @@
 
 ## 证据、失败与适用范围
 
-项目已具备 evaluator 与 independent deterministic checks，但本轮没有独立人工盲测。当前分支的 Fixture/确定性产品 E2E 在 DSPy b2 冻结后处理了公开 `planning-research-v1` 的 24 个 `held_out_test` 行；该公开 split 已不再视为封存证据，也不能当成盲测或 live-model 结果。历史公开开发集上的 CPU router 数据只有描述性意义。评估基础设施适合重复执行已冻结协议；小样本不能证明总体优越，模型自身打分也不能替代外部人工或客观规则。
+冻结候选后，新 seed 前瞻挑战 V1.1 对 24 个静态/合成案例运行确定性求解器：12 个可行与 12 个不可行任务全部正确，24/24 通过独立约束和构造证明检查，模型调用为 0。这是求解器在受控输入上的 generated evaluation，不是 LLM 泛化评估。首个生成版本在 14 次本地求解后遇到超出 schema 的输入；预测未持久化、没有计分，失败被单独保留且未重放。V1.1 使用新 seed 和先验输入校验修正了流程。
+
+匿名评审包和评分表已经生成，但独立评审者尚未完成评分。当前分支 Fixture/确定性 E2E 还处理过公开 held-out 行，因此这些行不再是盲测证据。独立人工盲评、隐藏新任务集以及 live LLM 泛化仍未执行；不要把“24/24”外推到这些边界之外。
 
 **参考**：[AgentBench](https://arxiv.org/abs/2308.03688)、[WebArena](https://arxiv.org/abs/2307.13854)、[HELM](https://arxiv.org/abs/2211.09110)。

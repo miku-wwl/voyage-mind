@@ -18,7 +18,7 @@ DIAGRAMS = [
     ("Direct LLM", [("用户请求", "结构化约束"), ("模型", "完整候选"), ("Validator", "硬约束检查"), ("结果", "不做隐藏修复")]),
     ("ReAct", [("模型", "选择动作"), ("工具", "受限执行"), ("Observation", "返回事实"), ("条件边", "继续或结束")]),
     ("Plan-and-Execute", [("Planner", "列出步骤"), ("依赖检查", "拓扑顺序"), ("Executor", "逐项更新状态"), ("Revision", "有限重排")]),
-    ("Hybrid Planning", [("LLM", "提出候选"), ("CP-SAT", "整数约束搜索"), ("Validator", "独立再检查"), ("Itinerary", "保存与展示")]),
+    ("Live Route + Weather Planning", [("Providers", "OSRM / Open-Meteo"), ("Evidence", "来源 / 新鲜度 / 未知"), ("OR-Tools", "路线矩阵 + 天气风险"), ("Revision", "持久化 / 合格几何")]),
     ("Reflection", [("Validator", "记录失败项"), ("Revision", "反馈驱动候选"), ("Solver", "重新优化"), ("上限", "0 / 1 / 2 轮")]),
     ("Memory", [("写入", "类型 / 来源"), ("筛选", "启用 / 到期"), ("检索", "当前请求相关"), ("合并", "显式约束优先")]),
     ("Embedding Retrieval", [("文本", "本地向量"), ("相似度", "候选排序"), ("阈值", "Top-K 限制"), ("权限", "来源与时效")]),

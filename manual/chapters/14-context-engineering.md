@@ -22,6 +22,6 @@ Context Engineering 是选择、排序、压缩与标注模型当前任务上下
 
 ## 证据、失败与适用范围
 
-记忆/上下文离线诊断共 24 个条件结果，使用 3 个合成场景重复组合；不能据此宣称生成回答质量更好。结构化上下文适合约束和状态明确的任务；开放式文本摘要可能遗失否定词、单位和来源，未经过验证的摘要不能作为事实数据库。
+Gate E V9 的记忆任务有明显答案线索，不能据此作记忆因果结论。V10 用无提示线索任务做了更窄的 live 对照：Structured 与 Hybrid 检索把一条历史“平坦、不绕行”的偏好放进了压缩上下文；No-Memory 走了通用候选；Lexical 与 Embedding-only 没检出该偏好；Full-History 虽检索到相关记忆，却没有满足偏好。这说明“检索到”与“正确应用”是两个环节。样本仅一类任务，生成效果低 N；更重要的是，普通 trip runtime 当前不会自动消费 memory/context preview，所以不能把实验能力描述成所有产品行程默认启用。
 
 **参考**：[Lost in the Middle](https://arxiv.org/abs/2307.03172)、[RAG](https://arxiv.org/abs/2005.11401)。

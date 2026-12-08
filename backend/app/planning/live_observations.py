@@ -185,8 +185,10 @@ def solver_inputs_from_observations(
                 continue
             city_id = city_forecast.get("city_id")
             forecast = city_forecast.get("forecast")
-            daily = forecast.get("daily") if isinstance(forecast, dict) else None
-            if not isinstance(city_id, str) or not isinstance(daily, list):
+            if not isinstance(city_id, str) or not isinstance(forecast, dict):
+                continue
+            daily = forecast.get("daily")
+            if not isinstance(daily, list):
                 continue
             local_timezone = forecast.get("timezone")
             for row in daily:

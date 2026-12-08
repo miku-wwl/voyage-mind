@@ -119,6 +119,31 @@ def _normalized_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
+def _git_normalized_sha256(revision: str, repository_path: str) -> str:
+    result = subprocess.run(
+        ["git", "show", f"{revision}:{repository_path}"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return hashlib.sha256(result.stdout.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _artifact_introduction_commit(artifact_path: Path) -> str:
+    repository_path = artifact_path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    result = subprocess.run(
+        ["git", "log", "--all", "--diff-filter=A", "--format=%H", "--", repository_path],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    commits = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    if not commits:
+        raise RuntimeError("Gate E qualification evidence has no recorded Git introduction commit.")
+    return commits[-1]
+
+
 def _atomic_write(path: Path, value: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(path.suffix + ".tmp")
@@ -578,10 +603,15 @@ def _verify_development_qualification(protocol: Mapping[str, Any]) -> dict[str, 
     recorded_hashes = artifact.get("implementation_sha256_normalized", {})
     if set(recorded_hashes) != expected_paths:
         raise RuntimeError("Gate E qualification source path set differs from the protocol.")
+    source_snapshot_commit = _artifact_introduction_commit(artifact_path)
+    artifact_repository_path = artifact_path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    if _git_normalized_sha256(source_snapshot_commit, artifact_repository_path) != _normalized_sha256(
+        artifact_path
+    ):
+        raise RuntimeError("Gate E qualification evidence differs from its introduction commit.")
     for path, digest in recorded_hashes.items():
-        source = REPO_ROOT / path
-        if not source.is_file() or _normalized_sha256(source) != digest:
-            raise RuntimeError("Gate E qualification source checksum differs from the current tree.")
+        if _git_normalized_sha256(source_snapshot_commit, path) != digest:
+            raise RuntimeError("Gate E qualification source checksum differs from its frozen Git snapshot.")
     root_cause = artifact.get("v6_supervisor_failure_diagnosis", {})
     if (
         root_cause.get("status") != "CONFIRMED_FROM_PERSISTED_RESPONSE_EVIDENCE"
@@ -595,6 +625,7 @@ def _verify_development_qualification(protocol: Mapping[str, Any]) -> dict[str, 
         "artifact_sha256_normalized": _normalized_sha256(artifact_path),
         "source_result_sha256_normalized": _normalized_sha256(source_path),
         "repair_source_sha256_normalized": recorded_hashes,
+        "qualification_source_git_sha": source_snapshot_commit,
         "required_tests": sorted(required_tests),
     }
 

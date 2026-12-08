@@ -38,10 +38,10 @@
 
 ## 证据基线
 
-- 基线工程合并：PR #10 已正常合入，merge commit `8a8d18ced6f96445df1a832997555fc7fe633e2c`；精确主分支后续检查应另查，不把候选 CI 当作当前分支 CI。
-- 本轮增量实现提交：`0c67fbbf242c91c3a2e9290ac9677c4737139393`，包含产品 Reflection、多智能体控制流、路线/天气只读观察、DSPy GEPA 运行器与教材。后续修订及 Gate E 模型/余额预检修复位于 `99f1df02dbb0ef64bd0ed2c85a3bd629715a3139`；隔离 PostgreSQL 全量后端回归 237 项通过，Ruff、mypy（54 个源码文件）和 Alembic schema check 均通过。
-- 路线/天气：跟踪 runner 在干净 SHA `0c67fbbf242c91c3a2e9290ac9677c4737139393` 上各请求 OSRM 公共演示端点与 Open-Meteo 免费预报一次。最新结果为 FRESH、`ADVISORY_ONLY`，未进入求解器约束。
-- DSPy/GEPA：官方 API 模型目录和只读余额预检通过，具体余额未留存或披露。b2 在提交 `171208bb70b0943ab5b25ad2304579e013cfb6c9` 上，以隔离账本、每 run/batch USD 0.10 上限完成 62 次请求。修正标签的 26 例验证基线和候选均为 0.9201，候选提示未改变；结论为无测得收益。b1 因标签泄漏和优化预算触顶仅作无效探索记录。完整结果见 closure 实验 JSON/CSV。
-- 账本：旧研究数据库的累计费用值与历史 manifest 一致，但其中历史事件摘要无法通过当前 verifier；原库未被改写。新建隔离研究库从相同的校验过 manifest 导入后，DeepSeek/AWS 链均可验证；AWS 的 UNKNOWN 仍禁止 AWS 新调用。
-- 学习：LinUCB 的三种子离线模拟没有学到超越固定 OR-Tools 基线的路由策略；Agent Lightning 做过原生 CPU rollout/event integration，但没有执行优化器、更新模型权重或训练模型。
-- 外部研究硬门：人工盲测、真正 Held-out 独立评估、LLM 权重训练和 AWS 新调用仍未完成；AWS 既有未知用量需先由最终账单核清。
+- 本轮从 `main` 基线 `77bc958b34ab2f7d46343c7923b7137c2292b783` 开始，研究分支为 `research/final-critical-path`。最终源 SHA、PR、精确 GitHub CI 与候选发布链接以外部 `POST_MERGE_PUBLICATION_RECORD.json` 为准；PDF 首页的源码 revision 来自实际构建 commit。
+- Gate E 新协议 V8–V11 已产生新的低 N live evidence。四策略新鲜任务比较中 Direct 4/6，Sequential、Supervisor 与 Parallel 各 6/6；Supervisor 的调用数与延迟较高。V5 历史部分失败仍保留，未重放；V9 记忆任务含答案线索，不作因果解释。详细批次、成本与限制以 `closure-2026-12-08` 下协议和结果 JSON 为准。
+- Reflection 自然错误试点为 8/8 首轮通过、0/8 自然错误，因此不能估计修复收益。DSPy/GEPA 修正标签的真实 API 试点基线和候选均为 0.9201、候选未变；Agent Lightning 1.0.3 完成一条本地 native controller live rollout，但不满足训练条件。LinUCB V3 与新鲜经验引导都只是 CPU 合成策略实验；后者没有相对收益。
+- 新鲜 OSRM route matrix 被传入 OR-Tools，改变一例驾驶上限的可行性；一条合格 route geometry 被保存。Open-Meteo 的 city-day forecast 改变一次持久化重规划。二者都不是实时交通、正式天气警报、活动营业或全行程验证。
+- 前瞻 V1.1 生成评估为 24/24 确定性求解器正确并通过独立约束证明；不是 live LLM 泛化或人工盲评。公开 held-out split 曾被 fixture/确定性产品回归读取，不能再称为封存或盲测材料。
+- 历史 DeepSeek 导入文件继续按 `CUMULATIVE_USAGE_IMPORT_MANIFEST.json` 的原字节哈希保存。当前累计用量单独保存在 `DEEPSEEK_MODEL_USAGE_LEDGER_CURRENT.json` 并与隔离 PostgreSQL 账本对照，避免改写一次性历史导入来源。
+- 最终源与研究状态、路线天气证据、策略学习、AGL rollout、前瞻评估、账目和外部条件分列记录；`v2.0.0` 不因工程测试通过而自动发布。

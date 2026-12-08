@@ -10,6 +10,7 @@ from urllib.parse import unquote
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_ROOT = REPO_ROOT / "research/results/v1.1.0"
+MANUAL_ROOT = REPO_ROOT / "manual"
 LEGACY_SUMS = RESULTS_ROOT / "SHA256SUMS.txt"
 MANIFEST_PATH = REPO_ROOT / "research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json"
 SUMS_PATH = REPO_ROOT / "research/manifest/SHA256SUMS.txt"
@@ -70,6 +71,7 @@ def _legacy_entries() -> list[dict[str, str]]:
 
 def _asset_entries(legacy: list[dict[str, str]]) -> list[dict[str, object]]:
     paths = {path.resolve() for path in RESULTS_ROOT.rglob("*") if path.is_file()}
+    paths.update(path.resolve() for path in MANUAL_ROOT.rglob("*") if path.is_file())
     paths.update(REPO_ROOT / item["path"] for item in legacy)
     paths.add(GENERATOR_PATH.resolve())
     manifest_output_paths = {MANIFEST_PATH.resolve(), SUMS_PATH.resolve()}
@@ -284,6 +286,7 @@ def _provenance_hash_references(json_paths: list[Path]) -> list[dict[str, str]]:
 def build_manifest() -> dict[str, object]:
     legacy = _legacy_entries()
     asset_paths = [path for path in RESULTS_ROOT.rglob("*") if path.is_file()]
+    asset_paths.extend(path for path in MANUAL_ROOT.rglob("*") if path.is_file())
     asset_paths.extend(REPO_ROOT / item["path"] for item in legacy)
     asset_paths.append(GENERATOR_PATH.resolve())
     asset_paths = sorted(set(asset_paths), key=lambda item: item.relative_to(REPO_ROOT).as_posix())
@@ -291,7 +294,7 @@ def build_manifest() -> dict[str, object]:
     links = _local_markdown_links(asset_paths)
     return {
         "schema_version": 1,
-        "scope": "Complete v1.1.0 research tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator.",
+        "scope": "Complete v1.1.0 research tree, the full Chinese textbook source/diagram/build tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator.",
         "legacy_checksum_manifest": {
             "path": LEGACY_SUMS.relative_to(REPO_ROOT).as_posix(),
             "sha256": _sha256(LEGACY_SUMS.read_bytes()),
@@ -303,6 +306,10 @@ def build_manifest() -> dict[str, object]:
             "entries": legacy,
         },
         "asset_count": len(entries),
+        "research_asset_count": sum(
+            str(entry["path"]).startswith("research/results/v1.1.0/") for entry in entries
+        ),
+        "textbook_asset_count": sum(str(entry["path"]).startswith("manual/") for entry in entries),
         "assets": entries,
         "local_markdown_link_count": len(links),
         "missing_local_markdown_links": [item for item in links if item["status"] == "MISSING"],

@@ -514,6 +514,12 @@ def optimize_itinerary(
     for index, (city_key, route) in enumerate(zip(selected, routes, strict=True)):
         city_record = CITY_POINTS[city_key]
         date_value = request.start_date + timedelta(days=index) if request.start_date else None
+        forecast = forecasts.get((city_key, date_value.isoformat())) if date_value is not None else None
+        precipitation = (
+            int(forecast["precipitation_probability_percent"])
+            if isinstance(forecast, Mapping)
+            else None
+        )
         activity = ItineraryActivity(
             title=f"Explore {city_record['name']} at your own pace",
             description=(
@@ -555,23 +561,15 @@ def optimize_itinerary(
                 route_source=route.source,
                 weather_risk_status=(
                     "UNKNOWN"
-                    if not isinstance(forecasts.get((city_key, date_value.isoformat() if date_value else "")), Mapping)
+                    if precipitation is None
                     else "HIGH"
-                    if int(forecasts[(city_key, date_value.isoformat())]["precipitation_probability_percent"])
-                    >= HIGH_PRECIPITATION_RISK_THRESHOLD
+                    if precipitation >= HIGH_PRECIPITATION_RISK_THRESHOLD
                     else "LOW"
                 ),
-                precipitation_probability_percent=(
-                    int(forecasts[(city_key, date_value.isoformat())]["precipitation_probability_percent"])
-                    if date_value
-                    and isinstance(forecasts.get((city_key, date_value.isoformat())), Mapping)
-                    else None
-                ),
+                precipitation_probability_percent=precipitation,
                 weather_timezone=(
-                    str(forecasts[(city_key, date_value.isoformat())]["timezone"])
-                    if date_value
-                    and isinstance(forecasts.get((city_key, date_value.isoformat())), Mapping)
-                    and forecasts[(city_key, date_value.isoformat())].get("timezone")
+                    str(forecast["timezone"])
+                    if isinstance(forecast, Mapping) and forecast.get("timezone")
                     else None
                 ),
                 estimated_budget_minor=route.cost_minor + ACTIVITY_COST_MINOR + nightly_cost,

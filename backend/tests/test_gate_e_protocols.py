@@ -99,11 +99,12 @@ def test_v8_gate_e_budget_fits_the_verified_remaining_phase_cap() -> None:
     assert decision["phase_remaining_before_batch_usd"] == "0.081837"
 
 
-def test_v8_offline_requalification_is_bound_to_current_code_and_tests() -> None:
+def test_v8_offline_requalification_is_bound_to_its_frozen_source_commit_and_tests() -> None:
     protocol = load_registered_protocol("GATE_E_V8_FRESH_MEMORY_SUPERVISOR_DEVELOPMENT")
     result = _verify_development_qualification(protocol.protocol)
 
     assert result["status"] == "OFFLINE_REQUALIFIED_AFTER_V7_BUDGET_ENFORCEMENT"
+    assert result["qualification_source_git_sha"] == "a4c367ff56a00ee8256c5437f68095461161a1a8"
     assert result["required_tests"]
     assert result["repair_source_sha256_normalized"]
 

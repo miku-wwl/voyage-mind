@@ -8,20 +8,20 @@ Agent Lightning 将既有 Agent 的可观察 rollout 转成训练框架可消费
 
 ## VoyageMind 的执行流程
 
-项目曾在隔离 WSL Python 3.12 CPU 环境运行 Agent Lightning 1.0.3 LocalReconciler，调用真实 VoyageMind OR-Tools worker，收集 task/tool/observation/reward 事件，并得到 reward 0.8889。该 rollout 标记 `is_train=false`，没有 model request；后续清理重试只验证 shutdown，不是新增样本。
+本轮新增一次 Agent Lightning 1.0.3 本机 local-controller live rollout。Agent 接收一个 Queenstown 区域任务，经 VoyageMind 计费 Provider helper 发出 1 次 DeepSeek 请求，再完成 3 个工具调用；独立 OR-Tools/Validator 检查硬约束，生成并持久化 1 个 reward event。controller 正常关闭，trip/revision、脱敏事件和 Usage Ledger 均已持久化。`is_train=false`、`training_eligible=false`；这不是 AGL model proxy 训练轨迹，路线、住宿与活动价格仍来自静态/合成数据。
 
-源码：`backend/app/learning/agent_lightning.py`、`backend/scripts/run_agent_lightning_native_probe.py`、`backend/app/api/services.py`、Docker/CI 配置。
+源码：`backend/app/learning/agent_lightning.py`、`backend/scripts/run_agent_lightning_live_probe.py`、`backend/scripts/run_agent_lightning_live_model_action.py`、`backend/app/api/services.py`。
 
 ## 代码导读
 
-阅读 `VoyageMindNativeProbeAgent.run`：它调用求解器和独立校验，再以事件形式报告 reward。继续读结果 JSON 的 `native_optimization`、`model_weight_training` 与 model call 字段。数据库中的 Run、预算 ledger、事件和 checkpoint 分别承担业务、费用、观察和恢复职责。
+阅读本机 controller worker 与结果 JSON 的 `events`、`provider_usage_event_count`、`independent_reward_verified` 和 `training_eligible`。Agent Lightning store 是进程内 controller 的轨迹层；VoyageMind PostgreSQL 的 Run、用量账本、事件与 checkpoint 承担应用持久化。把一条 rollout 转成可观察事件是集成，不会自动训练参数。
 
 ## 零费用 Lab
 
-运行 `uv run pytest -q tests/test_research_architecture.py -k "agent_lightning or policy"`，再审查 `AGENT_LIGHTNING_RESULTS.json` 和原生 rollout 结果的 `is_train`/model request。不要重新启动 WSL AGL 或 GPU/cloud training。
+运行 `uv run pytest -q tests/test_agent_lightning_live_trace.py`，再阅读 `AGENT_LIGHTNING_LIVE_ROLLOUT_V1_RESULTS.json` 中的事件类别、成本与训练标记。Lab 只检查已保存的证据，不会再次调用 API，也不启动 GPU/cloud training。
 
 ## 证据、失败与适用范围
 
-Agent Lightning 原生 CPU rollout/event integration 有限通过；原生 optimizer 未执行，模型权重训练未执行。官方训练路径依赖 Linux GPU 栈；本机没有 NVIDIA GPU，且云训练不在授权内。生产工程本身有 API、PostgreSQL、预算治理、Compose 和 CI，但仍是单用户研究产品。AGL 适用于已有稳定 rollout 与可训练模型的研究；不应把记录了一条工具事件等同于强化学习。
+单次 live rollout 的 token 估算为 USD 0.000852（1,845 输入、248 输出），不是交易账单。协议没有执行 optimizer step；没有权重、checkpoint 或语言模型能力发生训练性变化。固定版本 Agent Lightning 1.0.3 在本机暴露的 trainable path 依赖 VERL/GPU，当前无授权 GPU/云训练环境，故 native optimization 被准确记为未执行。CPU LinUCB 是另一类策略统计更新，不能改称 Agent Lightning optimizer。适用于已有训练轨迹与可训练模型的条件未满足时，应只报告 rollout 集成。
 
 **参考**：[Agent Lightning 论文](https://arxiv.org/abs/2508.03680)、[Agent Lightning 官方仓库](https://github.com/microsoft/agent-lightning)、[LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)。
