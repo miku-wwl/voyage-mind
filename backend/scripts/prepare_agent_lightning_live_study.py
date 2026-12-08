@@ -450,6 +450,7 @@ def _claim_and_create(protocol: Mapping[str, Any], preflight: Mapping[str, Any])
                 started_at=now,
             )
         )
+        session.flush()
         session.add(
             AgentEvent(
                 run_id=run_id,
