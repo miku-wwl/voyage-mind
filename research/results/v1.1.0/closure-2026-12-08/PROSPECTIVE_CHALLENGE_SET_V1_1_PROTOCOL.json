@@ -1,0 +1,68 @@
+{
+  "protocol_id": "PROSPECTIVE_CHALLENGE_SET_V1_1",
+  "protocol_version": "1.0.0",
+  "status": "FROZEN_BEFORE_CHALLENGE_GENERATION",
+  "frozen_at_utc": "2026-12-08T02:46:28.728321+00:00",
+  "source_sha": "975611e0f95b11892b5ea875449dc335b896e030",
+  "supersedes": {
+    "protocol_id": "PROSPECTIVE_CHALLENGE_SET_V1",
+    "protocol_sha256": "11f3d51a1bc4cc7911b08ae3ca61107314eb3c47eba8e620fa0154d450d2fc19",
+    "failure_artifact": "PROSPECTIVE_CHALLENGE_SET_V1_FAILURE.json",
+    "reason": "Prior generated task set contained a max driving limit outside the request schema. Fourteen local solver runs had no persisted prediction rows; that set remains unscored and is not replayed."
+  },
+  "candidate": {
+    "candidate_id": "voyagemind-deterministic-solver-frozen-2026-12-08-v1-1",
+    "source_sha": "975611e0f95b11892b5ea875449dc335b896e030",
+    "strategy_id": "DETERMINISTIC_SOLVER",
+    "provider": "NONE_LOCAL_DETERMINISTIC",
+    "model": "NOT_USED",
+    "prompt": "NOT_USED",
+    "reward": "NOT_USED_PRIMARY_METRICS_ARE_TASK_SUCCESS_AND_INDEPENDENT_VALIDATION",
+    "evaluator": "validate_itinerary plus separately audited constructive witnesses and budget/daily-route/exclusion proofs",
+    "memory_configuration": "DISABLED_NOT_IN_CANDIDATE",
+    "dspy_candidate": "NOT_APPLIED; DSPy research results remain separately recorded",
+    "policy_checkpoint": "NOT_APPLIED; CPU_POLICY_LEARNING_V3 is a separate simulated study",
+    "agent_lightning": "NOT_APPLIED; native live rollout tracked separately",
+    "frozen_files_sha256": {
+      "backend/app/planning/optimizer.py": "20d2e106a35c4b9dbbe6d00a56c65b341a887e12ba0203e10d2e88e5beb7dd90",
+      "backend/app/planning/assessment.py": "c56673ae3630c4945d3aa2fd4f0b83eeb29ebcc40d3ba8f8bf0d34c7adfb8ba8",
+      "backend/app/domain/schemas.py": "d852aeaf649afa306df89f17b124bc660f1e1ca8a6573e1038f233ee93c829c0",
+      "backend/app/tools/simulated_environment.py": "571596fdc988006ba0f2f8757ea9b1d4788e97654bec9f134fd1005fb8080bd6",
+      "backend/app/agent/strategies.py": "f8f01a61dceec17d34db4dc58af11c7db8977423d3396632e9e549652fc79509",
+      "backend/scripts/run_prospective_challenge_v1.py": "6b62a093e3e9c90394568df78e288b627b00b31e0ff2b50a219cf4201237f523"
+    }
+  },
+  "generation": {
+    "seed": 299483561526080791553230442991194466747,
+    "generator": "backend/scripts/run_prospective_challenge_v1.py --mode generate",
+    "sample_size": 24,
+    "case_mix": {
+      "constructive_feasible": 12,
+      "budget_lower_bound_infeasible": 4,
+      "daily_driving_limit_infeasible": 4,
+      "required_destination_excluded_infeasible": 4
+    },
+    "schema_bounds": {
+      "max_daily_driving_minutes": 600
+    },
+    "information_condition": "Static New Zealand reference city records and deterministic synthetic route/accommodation costs; no live travel service.",
+    "input_output_separation": "Public request dataset excludes expected outcomes, witnesses, construction category labels, and infeasibility proofs. Answer key is stored separately and is not read by the candidate process.",
+    "candidate_visibility": "Candidate receives only validated TripRequest objects; no case label, answer key, witness, or proof is passed to optimize_itinerary.",
+    "construction_audit": "Generator independently checks each feasible witness and each infeasibility proof before task generation is accepted."
+  },
+  "evaluation": {
+    "sample_size": 24,
+    "stopping_rule": "Validate every TripRequest before any candidate invocation. Run every generated case exactly once. Persist predictions atomically after each case. Stop on source drift, malformed input, missing/hash-mismatched artifacts, or persistence failure. Do not rerun, tune, or replace cases after candidate execution starts.",
+    "metrics": [
+      "Outcome accuracy",
+      "Task success",
+      "Independent hard-constraint validation",
+      "Feasible witness and infeasibility-proof audit",
+      "Per-class counts"
+    ],
+    "model_calls": 0,
+    "model_weight_updates": 0,
+    "human_blind_review": "NOT_EXECUTED_REQUIRES_EXTERNAL_REVIEWER",
+    "known_scope": "This evaluates the frozen deterministic solver product path only; it does not evaluate live LLM strategy generalization or establish independent human-blind evidence."
+  }
+}
