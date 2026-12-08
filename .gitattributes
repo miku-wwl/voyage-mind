@@ -27,3 +27,5 @@ research/results/v1.1.0/DSPY_GATE_STATUS.json text eol=lf
 research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json text eol=lf
 research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json text eol=lf
 research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json text eol=lf
+research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json text eol=lf
+research/manifest/SHA256SUMS.txt text eol=lf
