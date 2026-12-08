@@ -13,10 +13,10 @@ Only the following external actions remain. Code, reports, local tests, and loca
 ## 2. Authenticate the authorized Docker Hub account
 
 - **Why:** Docker CLI is not logged in; push permission for `minglai` is unverified.
-- **Prepared evidence:** Existing public v1.0.0 manifests are readable. No new image was pushed, and no candidate digest exists.
+- **Prepared evidence:** Existing public v1.0.0 manifests are readable. The candidate backend and frontend were built locally from validated source `8b657a8ad8488fd61e427bc10c89c94ade448ed1`; the isolated fixture-mode Compose health check, Chromium journey, API restart/persistence check, and candidate CI image scans passed. No image was pushed and no registry digest exists.
 - **Action:** In a user-controlled terminal, run `docker login --username minglai` and complete the registry's normal authentication. Do not send credentials in chat.
 - **Unblocks when:** `docker info` reports the authenticated account and repository push permission is confirmed.
-- **Impact:** Required for the `v2.0.0-rc.1` candidate image build/push/pull-by-digest/Compose smoke after main and security gates pass.
+- **Impact:** Required for the `v2.0.0-rc.1` candidate image push, pull-by-digest, and public Compose smoke after main and security gates pass. Local candidate build and runtime evidence are already prepared.
 
 ## 3. Arrange independent blind human review
 

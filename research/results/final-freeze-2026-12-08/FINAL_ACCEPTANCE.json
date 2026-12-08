@@ -9,7 +9,10 @@
     "url": "https://github.com/miku-wwl/voyage-mind/pull/13",
     "state_at_campaign_start": "OPEN",
     "merge_state_at_campaign_start": "UNSTABLE_GITGUARDIAN_FAILURE",
-    "head_sha_at_campaign_start": "34f0869eaf81d90e1a29c2a38d296f880d46578c"
+    "head_sha_at_campaign_start": "34f0869eaf81d90e1a29c2a38d296f880d46578c",
+    "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
+    "validated_github_actions_run_id": "48020638131",
+    "validated_github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131"
   },
   "release_scope": {
     "latest_formal_release": "v1.0.0",
@@ -42,29 +45,31 @@
     "INDEPENDENT_HUMAN_BLIND_REVIEW": "NOT_EXECUTED; EXTERNAL_REVIEWER_AND_FRESH_SEALED_SET_REQUIRED"
   },
   "engineering_acceptance": {
-    "GITGUARDIAN_FINDING_33046154": "UNRESOLVED_IN_ACCOUNT; HISTORICAL_TEST_FIXTURE_ORIGIN_SUPPORTED; NOT_MARKED_FALSE_POSITIVE",
-    "ALL_REQUIRED_SECURITY_CHECKS": "BLOCKED_GITGUARDIAN_ON_CAMPAIGN_START_HEAD",
-    "CLEAN_CHECKOUT_MANIFEST": "PENDING_FINAL_CLEAN_CHECKOUT_VERIFICATION",
+    "GITGUARDIAN_FINDING_33046154": "UNRESOLVED_IN_ACCOUNT; HISTORICAL_SYNTHETIC_REDACTION_TEST_CONTEXT_SUPPORTED; DASHBOARD_NOT_AUTHENTICATED; NOT_MARKED_FALSE_POSITIVE",
+    "ALL_REQUIRED_SECURITY_CHECKS": "BLOCKED_GITGUARDIAN_FAILURE_ON_VALIDATED_SOURCE_HEAD",
+    "CLEAN_CHECKOUT_MANIFEST": "PASS; 240_ASSETS; SHA256_BA145E6A03DA7CD58B057852F9F6F811CF4AE6540D6A4C7C58390D17D76679FB",
     "BACKEND_ACCEPTANCE": {
-      "local_suite": "319_PASSED_0_SKIPPED_ISOLATED_POSTGRESQL_ENABLED",
+      "clean_checkout_full_suite": "321_PASSED_0_SKIPPED_AFTER_DEDICATED_POSTGRESQL_MIGRATIONS",
       "focused_optional_dspy_contract": "9_PASSED",
       "agent_lightning_trace": "3_PASSED",
       "browser_and_mcp": "4_PASSED",
-      "exact_candidate_ci_after_final_push": "PENDING"
+      "exact_validated_candidate_ci": "SUCCESS_RUN_48020638131",
+      "route_provenance_and_same_city_geometry_regressions": "PASSED_IN_FULL_SUITE"
     },
-    "FRONTEND_ACCEPTANCE": "PRIOR_CANDIDATE_CI_76_PASSED; EXACT_FINAL_HEAD_CI_PENDING",
-    "POSTGRESQL_ACCEPTANCE": "ISOLATED_DATABASE_MIGRATIONS_AND_FULL_BACKEND_319_PASSED; CLEAN_CHECKOUT_RECHECK_PENDING",
-    "CHROMIUM_ACCEPTANCE": "PRIOR_CANDIDATE_CI_PASSED; CLEAN_FINAL_HEAD_RECHECK_PENDING",
-    "CONTAINER_SECURITY": "NO_FINAL_SOURCE_IMAGE_BUILT_OR_PUSHED_PENDING_MERGE_GATES",
+    "FRONTEND_ACCEPTANCE": "CLEAN_CHECKOUT_LINT_76_TESTS_PRODUCTION_BUILD_PASSED; CI_SUCCESS_RUN_48020638131",
+    "POSTGRESQL_ACCEPTANCE": "DEDICATED_DB_MIGRATIONS_AND_FULL_BACKEND_321_PASSED; PRODUCT_DATABASE_NOT_USED",
+    "CHROMIUM_ACCEPTANCE": "CLEAN_CHECKOUT_REAL_PRODUCT_JOURNEY_PASSED; CI_PASSED; API_RESTART_PERSISTENCE_CONFIRMED",
+    "CONTAINER_SECURITY": "BACKEND_AND_FRONTEND_IMAGE_SCANS_PASSED_IN_CANDIDATE_CI; LOCAL_COMPOSE_BUILD_AND_HEALTH_PASSED; NO_REGISTRY_PUSH",
     "PR_13_MERGE": "NOT_MERGED_GITGUARDIAN_REVIEW_REQUIRED",
     "FINAL_MAIN_SHA": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "EXACT_MAIN_CI": "NOT_RUN_PR_NOT_MERGED",
     "DOCKER_REGISTRY_PUBLICATION": "NOT_PUBLISHED_DOCKER_CLI_UNAUTHENTICATED",
-    "REGISTRY_PULL_DEPLOYMENT": "NOT_RUN_NO_CANDIDATE_DIGEST",
-    "TEXTBOOK_PDF_PUBLICATION": "LOCAL_OUTPUT_PENDING_FINAL_RENDER_AND_REVIEW",
-    "RESEARCH_ZIP_PUBLICATION": "LOCAL_ARCHIVE_PENDING_FINAL_BUILD_AND_VERIFY",
+    "REGISTRY_PULL_DEPLOYMENT": "NOT_RUN_NO_REGISTRY_CANDIDATE_DIGEST",
+    "TEXTBOOK_PDF_PUBLICATION": "LOCAL_PDF_BUILT_AND_ALL_27_A4_PAGES_VISUALLY_REVIEWED; SHA256_0EAC78103B03D9AB527E8B269550539DDF7DCD3095D38B39ED9CE65F4B90D49D",
+    "RESEARCH_ZIP_PUBLICATION": "LOCAL_TRACKED_TREE_ARCHIVE_BUILT_AND_VERIFIED; NO_PUBLIC_RELEASE",
     "RELEASE_ASSET_DOWNLOAD_VERIFICATION": "NOT_RUN_NO_RELEASE_ASSETS",
-    "FINAL_RELEASE": "NOT_PUBLISHED"
+    "FINAL_RELEASE": "NOT_PUBLISHED",
+    "LOCAL_DOCKER_COMPOSE_ACCEPTANCE": "PASS_FIXTURE_MODE_LOOPBACK_HEALTH_BROWSER_FLOW_AND_POST_RESTART_PERSISTENCE"
   },
   "cost_reconciliation": {
     "DEEPSEEK_CUMULATIVE_MODEL_CALLS": 555,
@@ -86,17 +91,30 @@
   "verdicts": {
     "PRODUCT_ENGINEERING_COMPLETION": "PARTIAL_GO",
     "BOUNDED_AGENT_RESEARCH_COMPLETION": "GO",
-    "ADVANCED_MODEL_TRAINING": "BLOCKED",
+    "ADVANCED_MODEL_TRAINING": "NOT_EXECUTED",
     "INDEPENDENT_HUMAN_RESEARCH": "NOT_EXECUTED",
     "RESEARCH_ARCHIVE_PUBLICATION": "PARTIAL_GO",
     "TEXTBOOK_PUBLICATION": "PARTIAL_GO",
     "REGISTRY_DISTRIBUTION": "PARTIAL_GO",
     "ORIGINAL_FULL_V2_RESEARCH_SCOPE": "PARTIAL_GO",
-    "PROJECT_FREEZE": "BLOCKED_EXTERNAL"
+    "PROJECT_FREEZE": "COMPLETED"
   },
   "notes": [
-    "The PR head and check status must be refreshed after the final report/manifest commits are pushed.",
-    "Product and research results are candidate-branch evidence until normal merge and release gates pass.",
-    "The six final live-study requests are one request per task and are not additional independent tasks beyond the six-task study."
-  ]
+    "Implementation and local acceptance evidence are for validated source SHA 8b657a8ad8488fd61e427bc10c89c94ade448ed1. The report and manifest commits that follow are documentation-only; exact PR checks are shown on the live PR.",
+    "The source candidate is frozen on PR #13 pending the one account-level GitGuardian disposition and ordinary merge/main CI. No bypass or history rewrite was used.",
+    "The six final live-study requests are one request per task and are not additional independent tasks beyond the six-task study.",
+    "The bounded research project freeze is distinct from the incomplete original full v2.0.0 scope; native training, independent blind review, AWS billing, and public release gates remain open."
+  ],
+  "current_validation_snapshot": {
+    "as_of_client_date": "2026-12-08",
+    "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
+    "github_actions_run_id": "48020638131",
+    "github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131",
+    "secret_scan": "SUCCESS",
+    "backend_frontend_postgresql_chromium_container_scan": "SUCCESS",
+    "gitguardian": "FAILURE",
+    "latest_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
+    "pr_state": "OPEN",
+    "merge_state": "UNSTABLE"
+  }
 }

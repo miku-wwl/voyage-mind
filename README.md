@@ -30,7 +30,17 @@ One bounded OSRM/Open-Meteo study passed real route-matrix values into OR-Tools 
 
 The campaign ledger records 555 DeepSeek API requests and an estimated USD 0.318936 cumulative usage; these are request counts, not 555 independent evaluated tasks, and the estimate is not a provider invoice. The final six-task live pilot contributed 6 requests and USD 0.003766 of that total. AWS historical unknown usage remains USD 0.011583 pending final billing evidence.
 
-The current candidate remains PR #13 and is not the formal v2.0.0 release. At this report checkpoint the GitHub Secret scan passes, but GitGuardian finding 33046154 still fails; the PR has not merged. No v2.0.0-rc.1 release assets or new Docker Hub images have been published. Check the repository's [releases](https://github.com/miku-wwl/voyage-mind/releases) for published versions; only assets actually attached to a release are downloads.
+The current candidate remains PR #13 and is not the formal v2.0.0 release. The implementation source `8b657a8ad8488fd61e427bc10c89c94ade448ed1` passed [GitHub Actions run 48020638131](https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131), including the full-history Secret scan and backend/frontend/PostgreSQL/Chromium/container workflow. GitGuardian finding 33046154 still fails, so the PR is open and no merge is claimed. The final engineering run in an independent clean checkout passed 321 backend tests with zero skips, 76 frontend tests plus lint/build, the Chromium journey, and API-restart persistence. The 240-asset research manifest also passed a clean-checkout check. The current final-freeze report is indexed at [research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md](research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md). No v2.0.0-rc.1 release assets or new Docker Hub images have been published. Check the repository's [releases](https://github.com/miku-wwl/voyage-mind/releases) for published versions; only assets actually attached to a release are downloads.
+
+## Textbook and research archive
+
+The 20-chapter Chinese textbook and final research archive are prepared locally, but no candidate PDF or ZIP is attached to a public release yet. After installing the locked backend dependencies, build the textbook from the repository root:
+
+```powershell
+uv run --project backend python manual/build_textbook.py --output "VoyageMind_AI_Agent_Engineering_CN.pdf"
+```
+
+When a candidate prerelease is authorized, its PDF, research ZIP, SHA-256 sidecar, manifest, and final reports will be attached to the [GitHub Releases page](https://github.com/miku-wwl/voyage-mind/releases). Until those assets appear there, this repository does not claim a public download.
 
 ## Run locally with Docker Compose
 

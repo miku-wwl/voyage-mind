@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "record_type": "PUBLICATION_GATE_SNAPSHOT_NOT_POST_MERGE",
+  "record_type": "FINAL_CANDIDATE_PUBLICATION_GATE_SNAPSHOT_NOT_POST_MERGE",
   "as_of_client_date": "2026-12-08",
   "repository": "https://github.com/miku-wwl/voyage-mind",
   "main_sha_at_campaign_start": "77bc958b34ab2f7d46343c7923b7137c2292b783",
@@ -11,13 +11,51 @@
     "base_branch": "main",
     "head_branch": "research/final-critical-path",
     "head_sha_at_campaign_start": "34f0869eaf81d90e1a29c2a38d296f880d46578c",
-    "merge_status_at_campaign_start": "UNSTABLE_GITGUARDIAN_FAILURE"
+    "merge_status_at_campaign_start": "UNSTABLE_GITGUARDIAN_FAILURE",
+    "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
+    "latest_checked_head_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
+    "merge_status": "UNSTABLE_GITGUARDIAN_FAILURE"
   },
   "merge": {
     "status": "NOT_MERGED",
-    "reason": "GitGuardian finding 33046154 remains unresolved; no bypass or history rewrite was used",
+    "reason": "GitGuardian finding 33046154 remains unresolved in the account; the current PR security check fails. No bypass or history rewrite was used.",
     "final_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "exact_final_main_ci": "NOT_RUN_BECAUSE_PR_IS_NOT_MERGED"
+  },
+  "release_decision": {
+    "candidate_version": "v2.0.0-rc.1",
+    "candidate_release_name": "Agent Engineering Research Candidate",
+    "release_status": "NOT_CREATED_GITGUARDIAN_AND_MAIN_GATES_NOT_PASSED",
+    "formal_v2_0_0": "NOT_RELEASED"
+  },
+  "release_assets": {
+    "uploaded": false,
+    "download_verification": "NOT_RUN_NO_RELEASE",
+    "github_release_url": null,
+    "asset_names": []
+  },
+  "project_freeze": {
+    "status": "COMPLETED_WITH_EXTERNAL_GATES_RECORDED",
+    "bounded_research": "COMPLETE",
+    "candidate_source_branch": "FROZEN_ON_PR_13_PENDING_SECURITY_DISPOSITION",
+    "external_release_gates": [
+      "GitGuardian finding review and refreshed passing check",
+      "Normal PR merge and exact main CI",
+      "Docker Hub account login and candidate push permission",
+      "Independent blind human review on a fresh sealed set",
+      "AWS final bill and unknown usage review",
+      "Authorized compatible training resources if native optimization remains in scope"
+    ]
+  },
+  "main_sha_at_final_check": "77bc958b34ab2f7d46343c7923b7137c2292b783",
+  "checks_observed_on_validated_candidate_sha": {
+    "head_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
+    "github_actions_run_id": "48020638131",
+    "run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131",
+    "secret_scan": "SUCCESS",
+    "backend_frontend_postgresql_chromium_container_scan": "SUCCESS",
+    "gitguardian": "FAILURE",
+    "note": "Documentation/manifest finalization may advance the PR head; consult PR #13 for the latest exact-head checks. This run is candidate CI, not main CI."
   },
   "checks_observed_on_prior_pr_head": {
     "github_actions_run_id": "47986675936",
@@ -26,29 +64,5 @@
     "backend_frontend_postgresql_browser": "SUCCESS",
     "gitguardian": "FAILURE",
     "note": "This is the previously observed head; the final report commit requires fresh PR checks."
-  },
-  "release_decision": {
-    "candidate_version": "v2.0.0-rc.1",
-    "candidate_release_name": "Agent Engineering Research Candidate",
-    "release_status": "NOT_CREATED_PENDING_SECURITY_AND_MAIN_GATES",
-    "formal_v2_0_0": "NOT_RELEASED"
-  },
-  "release_assets": {
-    "uploaded": false,
-    "download_verification": "NOT_RUN",
-    "github_release_url": null,
-    "asset_names": []
-  },
-  "project_freeze": {
-    "local_bounded_research": "COMPLETE",
-    "candidate_source_branch": "FROZEN_AFTER_FINAL_CHECKS",
-    "external_release_gates": [
-      "GitGuardian incident review and passing PR check",
-      "Normal PR merge and exact main CI",
-      "Docker Hub authentication and candidate distribution",
-      "Independent blind human review",
-      "Final AWS billing reconciliation",
-      "Authorized training resources if native optimization remains in scope"
-    ]
   }
 }
