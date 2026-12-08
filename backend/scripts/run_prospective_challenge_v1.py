@@ -72,12 +72,19 @@ def _git_diff(source_sha: str) -> str:
     ).stdout.strip()
 
 
+def _validate_sample_size(protocol: dict[str, Any]) -> None:
+    if (
+        protocol.get("generation", {}).get("sample_size") != 24
+        or protocol.get("evaluation", {}).get("sample_size") != 24
+    ):
+        raise ValueError("The registered prospective sample size must remain 24.")
+
+
 def _load_protocol() -> dict[str, Any]:
     protocol = _read_json(PROTOCOL_PATH)
     if protocol.get("protocol_id") != "PROSPECTIVE_CHALLENGE_SET_V1":
         raise ValueError("Unexpected prospective challenge protocol.")
-    if protocol.get("sample_size") != 24:
-        raise ValueError("The registered prospective sample size must remain 24.")
+    _validate_sample_size(protocol)
     if protocol.get("source_sha") != protocol.get("candidate", {}).get("source_sha"):
         raise ValueError("The frozen candidate source SHA differs from the registered source SHA.")
     changed = _git_diff(str(protocol["source_sha"]))

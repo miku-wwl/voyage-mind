@@ -1,6 +1,20 @@
 from __future__ import annotations
 
-from scripts.run_prospective_challenge_v1 import _answer_case, _public_case, _score
+import pytest
+
+from scripts.run_prospective_challenge_v1 import (
+    _answer_case,
+    _public_case,
+    _score,
+    _validate_sample_size,
+)
+
+
+def test_frozen_sample_size_is_checked_before_generation() -> None:
+    _validate_sample_size({"generation": {"sample_size": 24}, "evaluation": {"sample_size": 24}})
+
+    with pytest.raises(ValueError):
+        _validate_sample_size({"generation": {"sample_size": 24}, "evaluation": {"sample_size": 20}})
 
 
 def test_public_challenge_case_does_not_expose_answer_key_fields() -> None:
