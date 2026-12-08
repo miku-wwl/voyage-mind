@@ -406,6 +406,7 @@ export type LearningSummary = {
   training_split: string
   evaluation_split: string
   held_out_test: string
+  held_out_test_note: string
   model_weight_training: string
   live_model_calls: number
   source_git_sha: string

@@ -97,7 +97,8 @@ export function LearningPage() {
             <Info label='Reward version' value={summary.data?.reward_version ?? 'Loading'} />
             <Info label='Policy algorithm' value={summary.data?.policy_algorithm ?? 'Loading'} />
             <Info label='Fit / evaluate' value={`${summary.data?.training_split ?? 'TRAIN'} / ${summary.data?.evaluation_split ?? 'VALIDATION'}`} />
-            <Info label='Held-out test' value={summary.data?.held_out_test ?? 'SEALED'} />
+            <Info label='Held-out data' value={summary.data?.held_out_test ?? 'STATUS UNKNOWN'} />
+            <Info label='Exposure note' value={summary.data?.held_out_test_note ?? 'Dataset exposure status is not available.'} />
             <Info label='Model-weight training' value={summary.data?.model_weight_training ?? 'NOT_EXECUTED'} />
             <Info label='Live model calls' value={String(summary.data?.live_model_calls ?? 0)} />
           </CardContent></Card>
