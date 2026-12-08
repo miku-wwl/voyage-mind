@@ -28,4 +28,4 @@ Agent Lightning 将既有 Agent 的可观察 rollout 转成训练框架可消费
 
 ## 研究候选的发布流程
 
-项目通过安全与工程门后才把候选分支正常合并至 main；候选研究发布需打 `v2.0.0-rc.1` prerelease 标签，并上传经过哈希、解压、PDF 页图与来源 SHA 复核的报告、教材和研究 ZIP。正式 v2.0.0 还需满足原始高级研究门槛。当前 PR #13 的 GitGuardian finding 33046154 尚未复核，因而没有合并、候选 Release、下载附件或新 Docker 镜像；本地可复现材料不等同于 GitHub 已发布材料。
+VoyageMind v2.0.0 稳定产品范围已经批准。发布流程要求安全检查通过、PR #13 正常合并、精确 main CI 验收，并对镜像、PDF、研究归档和公开下载进行独立核验。产品 Release 不表示原始完整研究全部完成：Agent Lightning 原生优化、GPU 级 LLM 权重训练与独立盲评属于后续研究，AWS 历史账单单独对账；原始完整研究范围仍为 PARTIAL_GO。请在 GitHub Release 的 `FINAL_PUBLICATION_RECORD.json` 中核对实际源 SHA、CI、镜像 Digest 和附件哈希。

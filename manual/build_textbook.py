@@ -65,13 +65,13 @@ def build(output: Path) -> None:
         "| Agent Lightning | AGL 1.0.3 原生本地控制器完成 1 次 DeepSeek tool rollout、3 次工具调用和 1 个独立 reward | rollout 非训练；没有 optimizer step、权重更新或 GPU 优化 |",
         "| Route/weather | OSRM 矩阵进入 OR-Tools 并改变 120 分钟案例可行性；Open-Meteo 预报改变一次天气重规划并保存新 revision | 一例接受研究；天气按 city-day 风险，路线不是实时交通保证；geometry 只在资格满足时请求 |",
         "| 前瞻评估 | 确定性求解器挑战 24/24 通过；冻结候选后的六任务 DeepSeek 试点中 Direct 与 Hybrid 均 6/6、0 项硬约束违规，并正确识别 3 项不可行 | live 试点只含 6 项固定协议任务；同一模型别名与保存路线快照，Hybrid 不单独评分不可行输出的 typed unknown 字段；不是广泛泛化或人工盲评 |",
-        "| 预算与发布门 | DeepSeek 累计 555 次 API 请求（请求数不是独立任务数），token 估算 USD 0.318936 / USD 1.00；最终 live 试点 USD 0.003766 | 估算非交易账单；AWS 历史 UNKNOWN USD 0.011583 待核实；GitGuardian 未通过，PR 未合并，Release 与新镜像未发布 |",
+        "| 预算与发布 | DeepSeek 累计 555 次 API 请求（请求数不是独立任务数），token 估算 USD 0.318936 / USD 1.00；最终 live 试点 USD 0.003766 | 估算不是交易账单；AWS 历史 UNKNOWN USD 0.011583 待核实。VoyageMind v2.0.0 稳定产品范围已批准；原始完整研究范围仍为 PARTIAL_GO |",
         "| MCP / Browser | 六工具只读 MCP Server 与 loopback 合成网站 Browser tool 已实现 | 没有通用 MCP Host/Client 或面向任意网站的自主 Browser Agent |",
         "| Blind evaluation / LLM training | 独立盲评和 Agent Lightning/LLM 训练未执行；官方 AGL 训练路径依赖 VERL/vLLM GPU 栈 | 需要独立评审者、未公开答案的新任务，以及经授权的 GPU/训练环境 |",
         "",
         "## 发布与冻结状态",
         "",
-        "本书描述的源码候选仍在 PR #13；当前 main 仍是 77bc958。历史 Secret scan 与工程 CI 通过，但 GitGuardian finding 33046154 仍失败，因此尚未合并。版本决策是保留 v2.0.0-rc.1 研究候选范围；在安全门和 main 合并满足前，不创建正式 tag 或 GitHub Release。若候选发布门通过，必须标为 prerelease，并同时说明未执行的原生训练、权重训练、独立盲评和 AWS 最终账单核实。",
+        "VoyageMind v2.0.0 稳定产品范围经所有者批准。正式发布源码、Tag、main CI、OCI 镜像 Digest 与公开附件 SHA-256 以 GitHub Release 中的 FINAL_PUBLICATION_RECORD.json 和 SHA256SUMS.txt 为准；PDF 首页记录其实际构建源码 revision。原始完整研究范围仍为 PARTIAL_GO：Agent Lightning 原生优化、GPU 级 LLM 权重训练和独立盲评尚未执行；AWS 历史账单仍待单独核对。",
         "",
     ]
     for chapter_path in CHAPTER_FILES:
