@@ -737,11 +737,16 @@ def _run_case(
         or evidence["unknown_cost_usd"] != "0.000000"
         or evidence["reserved_cost_usd"] != "0.000000"
         or evidence["model_calls"] != 1
-        or evidence["attempt_statuses"] != ["SETTLED"]
+        or not _has_confirmed_usage(evidence)
         or not evidence["provider_identifiers_recorded"]
         or not evidence["response_evidence_hashes_recorded"]
     )
     return result, stop
+
+
+def _has_confirmed_usage(evidence: Mapping[str, Any]) -> bool:
+    """Known token usage is stored as ESTIMATED on attempts and SETTLED in the ledger."""
+    return evidence.get("attempt_statuses") == ["ESTIMATED"]
 
 
 def _run_model_evidence(run_id: UUID) -> dict[str, Any]:
@@ -917,7 +922,7 @@ def main() -> int:
     ) and len(bundle["case_records"]) == MAX_CASES
     successful = successful and all(
         item.get("model_evidence", {}).get("model_calls") == 1
-        and item.get("model_evidence", {}).get("attempt_statuses") == ["SETTLED"]
+        and _has_confirmed_usage(item.get("model_evidence", {}))
         and item.get("model_evidence", {}).get("provider_identifiers_recorded") is True
         and item.get("model_evidence", {}).get("response_evidence_hashes_recorded") is True
         and item.get("model_evidence", {}).get("unknown_cost_usd") == "0.000000"

@@ -6,6 +6,7 @@ from app.domain.schemas import TripRequest
 from app.planning.optimizer import NoFeasiblePlan, optimize_itinerary
 from scripts.register_final_live_prospective import ROUTE_SOURCE_PATH, build_cases
 from scripts.run_final_live_prospective_eval import (
+    _has_confirmed_usage,
     _hybrid_candidate_ids,
     _route_matrix,
 )
@@ -95,6 +96,17 @@ def test_route_matrix_uses_fixed_saved_provider_evidence() -> None:
         matrix[("queenstown", "milford-sound")]["source"]["retrieved_at"]
         == "2026-12-07T22:19:39.476934Z"
     )
+
+
+def test_known_token_usage_attempt_uses_estimated_status_after_ledger_settlement() -> None:
+    assert _has_confirmed_usage({"attempt_statuses": ["ESTIMATED"]})
+
+
+def test_usage_state_stops_when_reserved_unknown_or_multiple_attempts_exist() -> None:
+    assert not _has_confirmed_usage({"attempt_statuses": ["RESERVED"]})
+    assert not _has_confirmed_usage({"attempt_statuses": ["USAGE_UNKNOWN"]})
+    assert not _has_confirmed_usage({"attempt_statuses": ["ESTIMATED", "ESTIMATED"]})
+    assert not _has_confirmed_usage({"attempt_statuses": ["SETTLED"]})
 
 
 def test_preregistered_answer_key_matches_independent_solver_outcomes() -> None:
