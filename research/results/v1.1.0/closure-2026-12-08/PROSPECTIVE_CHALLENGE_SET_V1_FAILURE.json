@@ -1,0 +1,29 @@
+{
+  "study_id": "PROSPECTIVE_CHALLENGE_SET_V1",
+  "status": "PARTIAL_ABORTED_INVALID_TASK_SCHEMA",
+  "protocol_version": "1.0.1",
+  "protocol_sha256": "11f3d51a1bc4cc7911b08ae3ca61107314eb3c47eba8e620fa0154d450d2fc19",
+  "source_sha": "a5369241c5d41cbbf94eff37cad89ed91f8022ba",
+  "challenge_file": "PROSPECTIVE_CHALLENGE_SET_V1_INPUT.json",
+  "challenge_sha256": "5e1644d508c2c9cf0cd0977e7d4fcca11ed569e20480807e4457c8e8cd6a0c3c",
+  "answer_key_file": "PROSPECTIVE_CHALLENGE_SET_V1_ANSWER_KEY.json",
+  "answer_key_sha256": "a810dce84bfd1a10fffc2cd212139ba1228acc353072d8566889ac040bdf8c9d",
+  "failure": {
+    "case_id": "challenge-18",
+    "field": "max_daily_driving_minutes",
+    "invalid_value": 1233,
+    "schema_maximum": 600,
+    "reason": "The generator did not constrain route-limit infeasible tasks to the TripRequest schema maximum."
+  },
+  "candidate_execution_started": true,
+  "candidate_solver_invocations_before_failure": 14,
+  "partial_predictions_persisted": false,
+  "scored_cases": 0,
+  "scoring_status": "NOT_SCORED; the 14 in-memory predictions were lost when request validation failed; do not reconstruct or rerun this set.",
+  "model_calls": 0,
+  "model_weight_updates": 0,
+  "external_travel_api_calls": 0,
+  "estimated_usd": "0.000000",
+  "replay_allowed": false,
+  "corrective_action": "Retain this protocol and dataset unchanged. Fix the task constructor and evaluate a newly registered prospective set with a new seed; validate every TripRequest before any candidate invocation and persist each prediction incrementally."
+}
