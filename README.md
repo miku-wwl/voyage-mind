@@ -1,8 +1,8 @@
 # VoyageMind — Research-Oriented Travel Planning Agent
 
-**Latest formal release: v1.0.0 · Current engineering and research candidate: PR #13**
+**Stable product scope approved: v2.0.0 · Publication is pending the GitGuardian review, normal PR merge, exact-main CI, and registry authentication.**
 
-VoyageMind is a local-first travel-planning agent and an empirical agent-engineering project. Its LangGraph runtime can select registered tools, collect bounded evidence, and hand candidate destinations to an OR-Tools CP-SAT planner. An independent validator checks the resulting itinerary before it is saved as a PostgreSQL trip revision. The application is designed for inspection and reproducible research; it does not book or sell travel.
+VoyageMind is an **Autonomous Constraint-aware Travel Planning and Agent Research Platform**. It combines a LangGraph agent runtime, provider and tool adapters, route/weather evidence, OR-Tools optimization, and an independent itinerary validator. This is an agent system with bounded tool use, persisted evidence, and constraint checks—not a thin LLM API wrapper. It is local-first and research-oriented; it does not book or sell travel.
 
 ## What the current candidate provides
 
@@ -30,7 +30,7 @@ One bounded OSRM/Open-Meteo study passed real route-matrix values into OR-Tools 
 
 The campaign ledger records 555 DeepSeek API requests and an estimated USD 0.318936 cumulative usage; these are request counts, not 555 independent evaluated tasks, and the estimate is not a provider invoice. The final six-task live pilot contributed 6 requests and USD 0.003766 of that total. AWS historical unknown usage remains USD 0.011583 pending final billing evidence.
 
-The current candidate remains PR #13 and is not the formal v2.0.0 release. The implementation source `8b657a8ad8488fd61e427bc10c89c94ade448ed1` passed [GitHub Actions run 48020638131](https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131), including the full-history Secret scan and backend/frontend/PostgreSQL/Chromium/container workflow. GitGuardian finding 33046154 still fails, so the PR is open and no merge is claimed. The final engineering run in an independent clean checkout passed 321 backend tests with zero skips, 76 frontend tests plus lint/build, the Chromium journey, and API-restart persistence. The 240-asset research manifest also passed a clean-checkout check. The current final-freeze report is indexed at [research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md](research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md). No v2.0.0-rc.1 release assets or new Docker Hub images have been published. Check the repository's [releases](https://github.com/miku-wwl/voyage-mind/releases) for published versions; only assets actually attached to a release are downloads.
+The approved stable product scope is v2.0.0; the original full research scope remains **PARTIAL_GO** because native Agent Lightning optimization, GPU-level LLM weight training, independent blind human review, and final AWS billing are not complete. The product release is not published yet. PR #13 is open at candidate `ca31d6356e94a4f0ea95f9451540437446ac79e8`; its exact candidate CI passed in [run 48029095499](https://github.com/miku-wwl/voyage-mind/actions/runs/48029095499), while the separate GitGuardian check failed on finding 33046154. No merge or v2.0.0 release is claimed. The final engineering run in an independent clean checkout passed 321 backend tests with zero skips, 76 frontend tests plus lint/build, the Chromium journey, and API-restart persistence. The expanded 269-asset research manifest covers every tracked research result, protocol, script, manual file, required historical reference, and manifest generator; its clean-checkout verification will run on the final candidate commit. The report is indexed at [research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md](research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md). The existing v1.0.0 Docker images remain available; v2.0.0 images and release assets are not published yet. Check the repository's [releases](https://github.com/miku-wwl/voyage-mind/releases) for current public assets.
 
 ## Textbook and research archive
 
@@ -40,7 +40,7 @@ The 20-chapter Chinese textbook and final research archive are prepared locally,
 uv run --project backend python manual/build_textbook.py --output "VoyageMind_AI_Agent_Engineering_CN.pdf"
 ```
 
-When a candidate prerelease is authorized, its PDF, research ZIP, SHA-256 sidecar, manifest, and final reports will be attached to the [GitHub Releases page](https://github.com/miku-wwl/voyage-mind/releases). Until those assets appear there, this repository does not claim a public download.
+The approved v2.0.0 release will include its verified PDF, complete research ZIP, SHA-256 sidecar, manifest, reports, and digest-pinned Compose file after all release gates pass. Until those assets appear on the [GitHub Releases page](https://github.com/miku-wwl/voyage-mind/releases), they are not public downloads.
 
 ## Run locally with Docker Compose
 
@@ -52,6 +52,8 @@ docker compose up --build
 ```
 
 Open <http://127.0.0.1:4173>. The default configuration uses the fixture model, synthetic travel estimates, and a USD 0 model budget. PostgreSQL data is kept in the named `voyagemind_postgres_data` volume. The backend applies Alembic migrations on startup.
+
+Quick learning path: create a trip in the browser, execute it with Fixture Model, inspect the proposed route and constraint results, review the persisted agent activity, then open the linked research results and manifest. The fixture workflow makes no paid model calls.
 
 To stop the application, use `docker compose down`. This leaves the database volume in place. Do not use `docker compose down -v` unless you intend to erase VoyageMind's local database.
 

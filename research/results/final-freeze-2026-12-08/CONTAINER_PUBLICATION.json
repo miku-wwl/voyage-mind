@@ -5,7 +5,12 @@
   "namespace": "minglai",
   "docker_cli_engine": "RUNNING",
   "docker_cli_authenticated": false,
+  "docker_cli_context": "desktop-linux",
   "push_permission": "NOT_VERIFIED",
+  "stable_product_scope_authorized": true,
+  "release_version_decision": "2.0.0_STABLE; PENDING_SECURITY_MAIN_AND_PUBLICATION_GATES",
+  "target_backend_tag": "docker.io/minglai/voyagemind-backend:2.0.0",
+  "target_frontend_tag": "docker.io/minglai/voyagemind-frontend:2.0.0",
   "existing_v1_0_0_backend_manifest_readable": true,
   "existing_v1_0_0_frontend_manifest_readable": true,
   "candidate_source_branch": "research/final-critical-path",
@@ -44,7 +49,7 @@
     "ci_scan_result": "SUCCESS",
     "interpretation": "Digests above are local Docker image manifest digests, not registry-published digests."
   },
-  "decision": "NO_REGISTRY_CHANGE; owner login and push permission are required after security and main gates pass",
+  "decision": "NO_REGISTRY_CHANGE_YET; owner CLI login and push permission are required after security and main gates pass",
   "authorization_boundaries": {
     "registry_visibility_changed": false,
     "other_registry_used": false,

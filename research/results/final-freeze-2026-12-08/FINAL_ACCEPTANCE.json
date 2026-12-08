@@ -9,16 +9,19 @@
     "url": "https://github.com/miku-wwl/voyage-mind/pull/13",
     "state_at_campaign_start": "OPEN",
     "merge_state_at_campaign_start": "UNSTABLE_GITGUARDIAN_FAILURE",
-    "head_sha_at_campaign_start": "34f0869eaf81d90e1a29c2a38d296f880d46578c",
+    "head_sha_at_campaign_start": "ca31d6356e94a4f0ea95f9451540437446ac79e8",
     "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
     "validated_github_actions_run_id": "48020638131",
-    "validated_github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131"
+    "validated_github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131",
+    "latest_remote_head_observed": "ca31d6356e94a4f0ea95f9451540437446ac79e8",
+    "latest_remote_ci_run_id": "48029095499",
+    "latest_remote_ci_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48029095499"
   },
   "release_scope": {
     "latest_formal_release": "v1.0.0",
-    "decision": "v2.0.0-rc.1 Agent Engineering Research Candidate",
-    "decision_status": "NOT_PUBLISHED_PENDING_SECURITY_AND_MAIN_GATES",
-    "formal_v2_0_0": "NOT_APPROVED_OR_PUBLISHED",
+    "decision": "v2.0.0 stable product release",
+    "decision_status": "OWNER_APPROVED_PENDING_SECURITY_MAIN_AND_PUBLICATION_GATES",
+    "formal_v2_0_0": "APPROVED_NOT_PUBLISHED",
     "main_sha_after_campaign": "77bc958b34ab2f7d46343c7923b7137c2292b783"
   },
   "research_acceptance": {
@@ -45,30 +48,31 @@
     "INDEPENDENT_HUMAN_BLIND_REVIEW": "NOT_EXECUTED; EXTERNAL_REVIEWER_AND_FRESH_SEALED_SET_REQUIRED"
   },
   "engineering_acceptance": {
-    "GITGUARDIAN_FINDING_33046154": "UNRESOLVED_IN_ACCOUNT; HISTORICAL_SYNTHETIC_REDACTION_TEST_CONTEXT_SUPPORTED; DASHBOARD_NOT_AUTHENTICATED; NOT_MARKED_FALSE_POSITIVE",
-    "ALL_REQUIRED_SECURITY_CHECKS": "BLOCKED_GITGUARDIAN_FAILURE_ON_VALIDATED_SOURCE_HEAD",
-    "CLEAN_CHECKOUT_MANIFEST": "PASS; 240_ASSETS; FINAL_MANIFEST_DIGEST_RECORDED_IN_RESEARCH_MANIFEST_SHA256SUMS",
+    "GITGUARDIAN_FINDING_33046154": "ACCOUNT_REVIEW_PENDING; TEST_REDACTION_CONTEXT_SUPPORTED_BUT_CREDENTIAL_PROVENANCE_AND_VALIDITY_UNVERIFIED; NOT_DISMISSED; NO_HISTORY_REWRITE",
+    "ALL_REQUIRED_SECURITY_CHECKS": "LATEST_REMOTE_CANDIDATE_CA31_SECRET_SCAN_SUCCESS_CORE_CI_SUCCESS_GITGUARDIAN_FAILURE; LOCAL_RELEASE_METADATA_CHANGES_NEED_EXACT_HEAD_CI",
+    "CLEAN_CHECKOUT_MANIFEST": "LOCAL_REGENERATION_PASS; 269_ASSETS; ALL_HASHES_AND_PATHS_MATCH; 27_OMITTED_PATHS_INCLUDED; 52_OF_54_LEGACY_ENTRIES_VERIFIED; 2_HISTORICAL_MISMATCHES_RETAINED; FINAL_CLEAN_CHECKOUT_PENDING",
     "BACKEND_ACCEPTANCE": {
       "clean_checkout_full_suite": "321_PASSED_0_SKIPPED_AFTER_DEDICATED_POSTGRESQL_MIGRATIONS",
       "focused_optional_dspy_contract": "9_PASSED",
       "agent_lightning_trace": "3_PASSED",
       "browser_and_mcp": "4_PASSED",
       "exact_validated_candidate_ci": "SUCCESS_RUN_48020638131",
-      "route_provenance_and_same_city_geometry_regressions": "PASSED_IN_FULL_SUITE"
+      "route_provenance_and_same_city_geometry_regressions": "PASSED_IN_FULL_SUITE",
+      "latest_remote_candidate_ci": "SUCCESS_RUN_48029095499_ON_CA31; CURRENT_LOCAL_CHANGES_PENDING_EXACT_HEAD_CI"
     },
-    "FRONTEND_ACCEPTANCE": "CLEAN_CHECKOUT_LINT_76_TESTS_PRODUCTION_BUILD_PASSED; CI_SUCCESS_RUN_48020638131",
+    "FRONTEND_ACCEPTANCE": "321_BACKEND_0_SKIPPED_AND_76_FRONTEND_TESTS_LINT_BUILD_CHROMIUM_RESTART_PERSISTENCE_PASSED_ON_CLEAN_8B_CHECKOUT; REMOTE_RUN_48029095499_CORE_CI_SUCCESS_ON_CA31; CURRENT_LOCAL_CHANGES_PENDING_EXACT_HEAD_CI",
     "POSTGRESQL_ACCEPTANCE": "DEDICATED_DB_MIGRATIONS_AND_FULL_BACKEND_321_PASSED; PRODUCT_DATABASE_NOT_USED",
     "CHROMIUM_ACCEPTANCE": "CLEAN_CHECKOUT_REAL_PRODUCT_JOURNEY_PASSED; CI_PASSED; API_RESTART_PERSISTENCE_CONFIRMED",
-    "CONTAINER_SECURITY": "BACKEND_AND_FRONTEND_IMAGE_SCANS_PASSED_IN_CANDIDATE_CI; LOCAL_COMPOSE_BUILD_AND_HEALTH_PASSED; NO_REGISTRY_PUSH",
-    "PR_13_MERGE": "NOT_MERGED_GITGUARDIAN_REVIEW_REQUIRED",
+    "CONTAINER_SECURITY": "RUN_48029095499_CANDIDATE_BUILDS_AND_TRIVY_SCANS_SUCCESS_ON_CA31; V2_RELEASE_SOURCE_BUILD_PENDING",
+    "PR_13_MERGE": "NOT_MERGED_GITGUARDIAN_FAILURE; NORMAL_MERGE_REQUIRES_SUPPORTED_SINGLE_FINDING_DISPOSITION AND_ALL_CHECKS_ON_LATEST_HEAD",
     "FINAL_MAIN_SHA": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "EXACT_MAIN_CI": "NOT_RUN_PR_NOT_MERGED",
-    "DOCKER_REGISTRY_PUBLICATION": "NOT_PUBLISHED_DOCKER_CLI_UNAUTHENTICATED",
+    "DOCKER_REGISTRY_PUBLICATION": "NOT_PUBLISHED_DOCKER_CLI_UNAUTHENTICATED; PUSH_PERMISSION_NOT_VERIFIED",
     "REGISTRY_PULL_DEPLOYMENT": "NOT_RUN_NO_REGISTRY_CANDIDATE_DIGEST",
     "TEXTBOOK_PDF_PUBLICATION": "LOCAL_PDF_BUILT_AND_ALL_27_A4_PAGES_VISUALLY_REVIEWED; SHA256_0EAC78103B03D9AB527E8B269550539DDF7DCD3095D38B39ED9CE65F4B90D49D",
     "RESEARCH_ZIP_PUBLICATION": "LOCAL_TRACKED_TREE_ARCHIVE_BUILT_AND_VERIFIED; NO_PUBLIC_RELEASE",
     "RELEASE_ASSET_DOWNLOAD_VERIFICATION": "NOT_RUN_NO_RELEASE_ASSETS",
-    "FINAL_RELEASE": "NOT_PUBLISHED",
+    "FINAL_RELEASE": "V2.0.0_APPROVED_NOT_PUBLISHED_PENDING_GATES",
     "LOCAL_DOCKER_COMPOSE_ACCEPTANCE": "PASS_FIXTURE_MODE_LOOPBACK_HEALTH_BROWSER_FLOW_AND_POST_RESTART_PERSISTENCE"
   },
   "cost_reconciliation": {
@@ -89,33 +93,45 @@
     "provider_invoice_available": false
   },
   "verdicts": {
-    "PRODUCT_ENGINEERING_COMPLETION": "PARTIAL_GO",
+    "PRODUCT_ENGINEERING_COMPLETION": "PARTIAL_GO_PENDING_SECURITY_MERGE_MAIN_CI_REGISTRY_AND_PUBLICATION",
     "BOUNDED_AGENT_RESEARCH_COMPLETION": "GO",
-    "ADVANCED_MODEL_TRAINING": "NOT_EXECUTED",
-    "INDEPENDENT_HUMAN_RESEARCH": "NOT_EXECUTED",
+    "ADVANCED_MODEL_TRAINING": "DEFERRED",
+    "INDEPENDENT_HUMAN_RESEARCH": "DEFERRED",
     "RESEARCH_ARCHIVE_PUBLICATION": "PARTIAL_GO",
     "TEXTBOOK_PUBLICATION": "PARTIAL_GO",
     "REGISTRY_DISTRIBUTION": "PARTIAL_GO",
     "ORIGINAL_FULL_V2_RESEARCH_SCOPE": "PARTIAL_GO",
-    "PROJECT_FREEZE": "COMPLETED"
+    "PROJECT_FREEZE": "BLOCKED_EXTERNAL",
+    "APPROVED_STABLE_PRODUCT_SCOPE": "APPROVED_PENDING_PUBLICATION"
   },
   "notes": [
-    "Local backend, frontend, PostgreSQL, Chromium, container, PDF, and image evidence was produced from implementation source 8b657a8ad8488fd61e427bc10c89c94ade448ed1. The later report and manifest commits are documentation/index changes; consult the live PR for checks on the latest exact head.",
-    "The source candidate is frozen on PR #13 pending the one account-level GitGuardian disposition and ordinary merge/main CI. No bypass or history rewrite was used.",
-    "The six final live-study requests are one request per task and are not additional independent tasks beyond the six-task study.",
-    "The bounded research project freeze is distinct from the incomplete original full v2.0.0 scope; native training, independent blind review, AWS billing, and public release gates remain open."
+    "The latest remotely observed PR head was ca31d6356e94a4f0ea95f9451540437446ac79e8 with CI run 48029095499: Secret scan and core product CI passed; GitGuardian failed. Subsequent local release-version, manifest, and documentation changes require fresh exact-head CI.",
+    "The owner explicitly approved stable product version v2.0.0 and moved native Agent Lightning optimization, GPU LLM weight training, and independent blind review to follow-up research. The original full research scope remains PARTIAL_GO.",
+    "The expanded 269-asset manifest includes the 27 newly covered historical result/protocol files. Two historical SHA mismatches remain visible and unmodified.",
+    "The GitGuardian test-fixture context is not sufficient by itself to prove the historical value invalid. No incident disposition, security bypass, or history rewrite has occurred.",
+    "Docker Hub CLI is unauthenticated. AWS read-only identity exists; the Cost Explorer API was not called because each request costs USD 0.01. No Bedrock inference or cloud resource was created.",
+    "DeepSeek cost remains an estimate from token usage, not a provider invoice. The cumulative 555 API requests are not 555 independent evaluated tasks."
   ],
   "implementation_validation_snapshot": {
     "as_of_client_date": "2026-12-08",
     "validated_implementation_sha": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
-    "github_actions_run_id": "48020638131",
-    "github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48020638131",
-    "secret_scan": "SUCCESS",
-    "backend_frontend_postgresql_chromium_container_scan": "SUCCESS",
-    "gitguardian": "FAILURE",
+    "github_actions_run_id": "48029095499",
+    "github_actions_run_url": "https://github.com/miku-wwl/voyage-mind/actions/runs/48029095499",
+    "secret_scan": "SUCCESS_ON_CA31",
+    "backend_frontend_postgresql_chromium_container_scan": "SUCCESS_ON_CA31",
+    "gitguardian": "FAILURE_ON_CA31",
     "latest_main_sha": "77bc958b34ab2f7d46343c7923b7137c2292b783",
     "pr_state": "OPEN",
-    "merge_state": "UNSTABLE",
-    "snapshot_type": "CODE_AND_PRODUCT_VALIDATION; SOURCE_IS_8B657A8"
+    "merge_state": "UNSTABLE_GITGUARDIAN_FAILURE",
+    "snapshot_type": "EXACT_REMOTE_PR_CANDIDATE_SNAPSHOT_CA31; LOCAL_CHANGES_AFTER_SNAPSHOT_PENDING_CI"
+  },
+  "owner_release_scope_authorization": {
+    "stable_product_version": "v2.0.0",
+    "status": "APPROVED_PENDING_SECURITY_MAIN_AND_PUBLICATION_GATES",
+    "advanced_agent_lightning_optimization": "FOLLOW_UP_RESEARCH_NOT_A_PRODUCT_RELEASE_GATE",
+    "gpu_llm_weight_training": "FOLLOW_UP_RESEARCH_NOT_A_PRODUCT_RELEASE_GATE",
+    "independent_human_blind_review": "FOLLOW_UP_RESEARCH_NOT_A_PRODUCT_RELEASE_GATE",
+    "aws_final_billing": "SEPARATE_ACCOUNTING_TASK_NOT_A_PRODUCT_RELEASE_GATE",
+    "original_full_research_scope": "PARTIAL_GO_RETAINED"
   }
 }

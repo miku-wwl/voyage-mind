@@ -12,11 +12,16 @@ from urllib.parse import unquote
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_ROOT = REPO_ROOT / "research/results/v1.1.0"
 FINAL_FREEZE_ROOT = REPO_ROOT / "research/results/final-freeze-2026-12-08"
+RESEARCH_ROOT = REPO_ROOT / "research"
 MANUAL_ROOT = REPO_ROOT / "manual"
 LEGACY_SUMS = RESULTS_ROOT / "SHA256SUMS.txt"
 MANIFEST_PATH = REPO_ROOT / "research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json"
 SUMS_PATH = REPO_ROOT / "research/manifest/SHA256SUMS.txt"
 GENERATOR_PATH = Path(__file__).resolve()
+GENERATED_MANIFEST_PATHS = {
+    "research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json",
+    "research/manifest/SHA256SUMS.txt",
+}
 MARKDOWN_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 HASH_VALUE = re.compile(r"^[0-9a-fA-F]{7,64}$")
 CACHE_DIRECTORIES = {
@@ -168,6 +173,7 @@ def _tracked_asset_paths(
         path
         for path in tracked
         if any(path == scope or path.startswith(f"{scope}/") for scope in normalized_scopes)
+        and path not in GENERATED_MANIFEST_PATHS
     }
     candidates.update(Path(path).as_posix() for path in explicit_paths)
 
@@ -273,7 +279,10 @@ def _legacy_entries() -> list[dict[str, str]]:
 def _asset_entries(
     paths: list[Path], repo_root: Path = REPO_ROOT
 ) -> list[dict[str, object]]:
-    manifest_output_paths = {MANIFEST_PATH.resolve(), SUMS_PATH.resolve()}
+    manifest_output_paths = {
+        (repo_root / "research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json").resolve(),
+        (repo_root / "research/manifest/SHA256SUMS.txt").resolve(),
+    }
     entries = []
     for path in sorted(paths, key=lambda item: item.relative_to(repo_root).as_posix()):
         if path in manifest_output_paths:
@@ -491,8 +500,7 @@ def build_manifest() -> dict[str, object]:
     asset_paths = _tracked_asset_paths(
         REPO_ROOT,
         scopes=(
-            RESULTS_ROOT.relative_to(REPO_ROOT).as_posix(),
-            FINAL_FREEZE_ROOT.relative_to(REPO_ROOT).as_posix(),
+            RESEARCH_ROOT.relative_to(REPO_ROOT).as_posix(),
             MANUAL_ROOT.relative_to(REPO_ROOT).as_posix(),
         ),
         explicit_paths=(
@@ -504,7 +512,7 @@ def build_manifest() -> dict[str, object]:
     links = _local_markdown_links(asset_paths)
     return {
         "schema_version": 1,
-        "scope": "Complete v1.1.0 and final-freeze-2026-12-08 research trees, the full Chinese textbook source/diagram/build tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator.",
+        "scope": "All Git-tracked research results, protocols, scripts, manifests, and related research artifacts; the full Chinese textbook source/diagram/build tree; all assets referenced by the preserved historical SHA256SUMS.txt; and this manifest generator. Generated manifest outputs and local/build artifacts are excluded.",
         "legacy_checksum_manifest": {
             "path": LEGACY_SUMS.relative_to(REPO_ROOT).as_posix(),
             "sha256": _sha256(LEGACY_SUMS.read_bytes()),
@@ -517,7 +525,7 @@ def build_manifest() -> dict[str, object]:
         },
         "asset_count": len(entries),
         "research_asset_count": sum(
-            str(entry["path"]).startswith("research/results/v1.1.0/") for entry in entries
+            str(entry["path"]).startswith("research/") for entry in entries
         ),
         "final_freeze_asset_count": sum(
             str(entry["path"]).startswith("research/results/final-freeze-2026-12-08/")

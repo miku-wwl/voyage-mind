@@ -34,26 +34,27 @@
     "INDEPENDENT_BLIND_REVIEW": "Not executed; requires an independent reviewer and a fresh sealed dataset/key."
   },
   "engineering_acceptance": {
-    "manifest": "Git-index tracked asset enumeration with cache/temp filtering and historical blob relationships; focused tests passed.",
+    "manifest": "269-asset Git-index tracked catalog now covers all research results, protocols, scripts, manual files, legacy references, and the generator; 27 omitted paths added, focused tests passed, clean-checkout verification pending.",
     "historical_hashes": "Two SHA256 records remain unresolved and explicit; no current hash was used as a substitute.",
-    "backend_local": "307 passed, 11 skipped; optional DSPy, Agent Lightning, browser/MCP, route, and manifest tests ran separately.",
-    "exact_candidate_github_ci": "Fresh CI required after final report/manifest push.",
-    "gitguardian": "Unresolved account-side finding 33046154; no dashboard disposition made.",
+    "backend_local": "321 passed, 0 skipped in the clean implementation checkout; focused optional paths ran separately. Current version/report/manifest changes still need exact-head CI.",
+    "exact_candidate_github_ci": "Run 48029095499 passed Secret scan and core CI on ca31d6356e94a4f0ea95f9451540437446ac79e8; GitGuardian failed. The later local closure changes need a new run.",
+    "gitguardian": "Finding 33046154 remains unresolved; test-redaction context is not enough to establish credential validity or provenance; no disposition made.",
     "merge": "PR #13 remains open; main has not changed.",
-    "container_distribution": "No candidate image push or digest; Docker CLI is unauthenticated.",
-    "github_release": "No release or release assets created.",
-    "textbook_pdf": "Final candidate PDF build and all-page visual review pending.",
-    "research_archive": "Final candidate ZIP build, safety review, and checksum verification pending."
+    "container_distribution": "No v2.0.0 image push or registry digest; Docker CLI is unauthenticated.",
+    "github_release": "Stable v2.0.0 product scope approved; no tag or release assets created yet.",
+    "textbook_pdf": "27-page A4 PDF with 20 diagrams was locally rendered and reviewed from the prior candidate; rebuild from final release source pending.",
+    "research_archive": "Prior candidate ZIP integrity passed; rebuild final archive from the expanded 269-asset manifest and final release source pending."
   },
   "completion_levels": {
     "PRODUCT_ENGINEERING_COMPLETION": "PARTIAL_GO",
     "BOUNDED_AGENT_RESEARCH_COMPLETION": "GO",
-    "ADVANCED_MODEL_TRAINING": "BLOCKED",
-    "INDEPENDENT_HUMAN_RESEARCH": "NOT_EXECUTED",
+    "ADVANCED_MODEL_TRAINING": "DEFERRED",
+    "INDEPENDENT_HUMAN_RESEARCH": "DEFERRED_NOT_EXECUTED",
     "RESEARCH_ARCHIVE_PUBLICATION": "PARTIAL_GO",
     "TEXTBOOK_PUBLICATION": "PARTIAL_GO",
     "REGISTRY_DISTRIBUTION": "PARTIAL_GO",
     "ORIGINAL_FULL_V2_RESEARCH_SCOPE": "PARTIAL_GO",
+    "APPROVED_STABLE_PRODUCT_SCOPE": "APPROVED_PENDING_PUBLICATION",
     "PROJECT_FREEZE": "BLOCKED_EXTERNAL"
   }
 }

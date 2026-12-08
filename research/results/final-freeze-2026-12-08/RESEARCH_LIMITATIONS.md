@@ -17,17 +17,22 @@
 - Static and simulated costs, activities, schedules, and availability remain estimates. VoyageMind does not book, pay, or verify hotel, flight, rental-car, or activity inventory.
 - The natural-error and final prospective tasks use static catalogs and/or saved route evidence. They do not establish end-to-end real-world itinerary reliability.
 - Current travel provider terms, attribution, caching, and use limits still apply. Public demo endpoints must not be used for load testing.
+- VoyageMind is a research-oriented planning product, not a commercial booking platform. Lodging prices, activity prices, live inventory, and bookings remain simulated or unknown.
 
 ## Security and release limits
 
-- GitGuardian finding 33046154 is still failed on the historical PR commit. Source inspection strongly supports a synthetic redaction-test origin, and the current test fixture has been replaced with an explicit synthetic marker, but the dashboard status and remote secret validity have not been checked. The event is not marked resolved.
-- PR #13 is not merged. Until the finding is reviewed and all required checks pass, there is no final main SHA, final-main CI run, candidate release tag, or new public container digest.
+- GitGuardian finding 33046154 is still failed on the historical PR commit. Source context supports a redaction-test fixture, but detector, credential provenance, validity, current occurrence, and potential account origin remain unverified. The account dashboard has not yet been authenticated; the finding is not marked ignored, resolved, or false positive.
+- PR #13 is not merged. Current local version and expanded-manifest changes still require exact-head CI. Until the finding is reviewed and all required checks pass, there is no final main SHA, final-main CI run, release tag, or new public container digest.
 - Docker Hub CLI is not authenticated. Push permission is unverified; no candidate image was pushed or pulled by digest.
-- The historical AWS estimate includes USD 0.011583 unknown usage. The final provider invoice has not been checked; no new Bedrock inference was performed.
+- The historical AWS estimate includes USD 0.011583 unknown usage. The final provider invoice has not been checked; no new Bedrock inference was performed. AWS read-only identity is available, but the Cost Explorer API was not called because each request costs USD 0.01; a free account-console review remains pending.
 - Historical SHA256 records for `research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json` and `research/results/v1.1.0/README.md` do not match current bytes and were not found in local path history. The mismatches remain visible in the unified manifest; no replacement historical hash is inferred.
 
 ## Advanced external work
 
-- Agent Lightning native optimization and LLM weight training require a compatible, authorized trainable model and compute path. The official path inspected uses VERL/vLLM and GPU infrastructure; no GPU or cloud training was authorized.
-- Independent blind human review requires an independent reviewer and a fresh sealed task/key package. Existing public answer maps are not eligible as blind material.
+- The user has moved Agent Lightning native optimization and GPU LLM weight training to follow-up research; they are not hard gates for the stable product release. No GPU or cloud training was authorized or created.
+- The user has moved independent blind human review to follow-up research; it remains NOT_EXECUTED. It will require an independent reviewer and a fresh sealed task/key package. Existing public answer maps are not eligible as blind material.
 - AWS billing closure requires account-owner review of the final bill and the previously unknown usage.
+
+## Release scope decision
+
+The owner approved stable product v2.0.0 after ordinary security, merge, main-CI, container, research-archive, textbook, and download-verification gates pass. The original full research scope remains PARTIAL_GO; this release does not claim that advanced training, independent blind evaluation, or AWS billing has been completed.

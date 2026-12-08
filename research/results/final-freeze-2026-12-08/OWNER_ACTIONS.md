@@ -2,42 +2,32 @@
 
 Only the following external actions remain. Code, reports, local tests, and local package preparation stay with the project team.
 
-## 1. Review GitGuardian finding 33046154
+## 1. Sign in so the authorized single-finding review can proceed
 
-- **Why:** PR #13's GitGuardian check fails on historical commit `ec8b080a3efdfd59dcc131d5a304a037d6693d49`, path `backend/tests/test_gate_e_protocols.py`.
-- **Prepared evidence:** The value is used by a unit test that feeds a synthetic authorization string to the redaction function and asserts the value is removed. The current test now constructs an explicit synthetic placeholder. The historical commit is unchanged. No provider/runtime use was found in the test context.
-- **Action:** Sign in to the [GitGuardian dashboard](https://dashboard.gitguardian.com/), open finding **33046154**, verify detector/provenance/current occurrence and decide whether it is a test credential. If confirmed synthetic, use the narrow test-credential/false-positive disposition with the evidence above. If validity cannot be ruled out, treat it as a real incident and follow the organization's revoke/rotate procedure. Do not test it against a service.
-- **Unblocks when:** The finding has an authorized disposition and the refreshed GitGuardian check on PR #13 passes.
-- **Impact:** Until then, keep PR #13 open and do not create a release tag or merge.
+- **Why:** PR #13's GitGuardian check fails on finding 33046154, pointing to historical commit `ec8b080a3efdfd59dcc131d5a304a037d6693d49`, path `backend/tests/test_gate_e_protocols.py`.
+- **Prepared evidence:** The source context is a redaction unit test and the current test constructs a clearly synthetic fixture. This does not establish the detector, provenance, current occurrence, validity, or whether the historical value came from a real account. No live service access was attempted and history remains unchanged.
+- **Action:** Sign in to the [GitGuardian dashboard](https://dashboard.gitguardian.com/) and return control. The incident will then be reviewed against the finding ID, detector, historical/current occurrence, credential provenance, validity, test context, and account-use indicators. No disposition will be chosen unless evidence supports the official single-incident reason. If the credential cannot be ruled out, it remains an incident requiring the account owner's revoke/rotation process.
+- **Unblocks when:** A supported official disposition is recorded for this finding and a refreshed GitGuardian check on the exact PR head succeeds.
+- **Impact:** PR #13 stays open; no merge or v2.0.0 publication occurs until the required security check passes.
 
 ## 2. Authenticate the authorized Docker Hub account
 
 - **Why:** Docker CLI is not logged in; push permission for `minglai` is unverified.
 - **Prepared evidence:** Existing public v1.0.0 manifests are readable. The candidate backend and frontend were built locally from validated source `8b657a8ad8488fd61e427bc10c89c94ade448ed1`; the isolated fixture-mode Compose health check, Chromium journey, API restart/persistence check, and candidate CI image scans passed. No image was pushed and no registry digest exists.
-- **Action:** In a user-controlled terminal, run `docker login --username minglai` and complete the registry's normal authentication. Do not send credentials in chat.
+- **Action:** In a user-controlled PowerShell, run `docker login --username minglai` and complete the registry's normal authentication. Do not send credentials in chat.
 - **Unblocks when:** `docker info` reports the authenticated account and repository push permission is confirmed.
-- **Impact:** Required for the `v2.0.0-rc.1` candidate image push, pull-by-digest, and public Compose smoke after main and security gates pass. Local candidate build and runtime evidence are already prepared.
+- **Impact:** Required for the approved `v2.0.0` image push, pull-by-digest, and public Compose smoke after main and security gates pass. Local candidate build and runtime evidence are already prepared.
 
-## 3. Arrange independent blind human review
+## 3. Close AWS historical billing separately
 
-- **Why:** No independent reviewer completed scoring, and the prior answer map is public.
-- **Prepared evidence:** Existing packet and score-sheet formats are retained; the final results and limitations are indexed.
-- **Action:** Assign an independent reviewer and provide a new challenge set with a sealed answer key and hidden strategy mapping. Do not use the already public V1.1 answer map as blind material.
-- **Unblocks when:** The reviewer returns a dated, independently completed score sheet tied to the new set's hashes.
-- **Impact:** Required for the original full v2.0.0 research scope; it does not invalidate the completed bounded pilot.
+- **Why:** The conservative historical estimate is USD 0.051583, including USD 0.011583 of unknown usage.
+- **Prepared evidence:** AWS read-only identity access is available. The Cost Explorer API was not queried because AWS charges USD 0.01 per request; no Bedrock inference or persistent cloud resource was created, and the USD 1 protected reserve was untouched.
+- **Action:** Review the historical period in the free AWS Billing/Cost Explorer console or provide an existing bill/export. Do not enable inference, change billing settings, or create resources.
+- **Unblocks when:** The final billed amount and remaining uncertainty are recorded from account billing evidence.
+- **Impact:** This is a separate accounting task and does not block the approved stable travel product release.
 
-## 4. Verify the AWS final bill
+## Follow-up research — outside the stable product gate
 
-- **Why:** Historical conservative AWS estimate is USD 0.051583, with USD 0.011583 unknown.
-- **Prepared evidence:** No new Bedrock inference, no persistent cloud resource, and the USD 1 protected reserve was not touched.
-- **Action:** Review the final account bill/Cost Explorer period for the historical usage and reconcile the unknown amount. Do not enable inference or alter billing controls as part of this review.
-- **Unblocks when:** The final billed amount and remaining uncertainty are documented by the account owner.
-- **Impact:** Closes cost reporting; does not change the DeepSeek token estimate.
-
-## 5. Authorize advanced training only if it remains in scope
-
-- **Why:** Native Agent Lightning optimization and LLM weight training were not executed; the inspected official path depends on VERL/vLLM and GPU infrastructure.
-- **Prepared evidence:** One real native local-controller rollout is recorded, with `training_eligible=false`, `is_train=false`, one reward event, and no optimizer step. CPU LinUCB is a separate synthetic policy experiment.
-- **Action:** If pursuing training, authorize a compatible model, dataset/trajectory release, GPU/WSL or other supported environment, and a bounded cost ceiling before provisioning anything.
-- **Unblocks when:** The required model/trajectory and compute approvals are explicit and the execution plan is frozen.
-- **Impact:** Required for the original advanced-training gate; no such environment is created under current authorization.
+- Native Agent Lightning optimization and GPU LLM weight training remain `DEFERRED_OR_BLOCKED`; no training environment or spend is authorized. A separate bounded plan accompanies the final delivery.
+- Independent human blind review remains `NOT_EXECUTED`; a fresh sealed challenge set and independent reviewer are required before claiming it.
+- These are required only for the original full research scope, which remains **PARTIAL_GO**. They do not block the user-approved v2.0.0 stable product release.

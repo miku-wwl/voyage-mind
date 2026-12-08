@@ -1,5 +1,5 @@
 {
-  "asset_count": 240,
+  "asset_count": 269,
   "assets": [
     {
       "baseline_head_git_blob_oid": "83f233d920cfe27ba510253e028ad0b628e9ca1c",
@@ -45,9 +45,9 @@
       "baseline_head_git_blob_oid": "0b1dd9972f8d8e9785aae65dd4af3114968d42e0",
       "baseline_head_sha256": "8e7d6ad50d8a586fae1187013b977e99d77bf469f4de60582927df896be32cf9",
       "path": "backend/scripts/build_research_evidence_manifest.py",
-      "sha256": "8e7d6ad50d8a586fae1187013b977e99d77bf469f4de60582927df896be32cf9",
-      "size_bytes": 21744,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "dff761afd45bfcd0ff37586e1c8ffc4a6228f42cf158879d01325cac28a18c7e",
+      "size_bytes": 22120,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "67cbc7bd6708329fb7cd472e4767c11fb423841e",
@@ -450,20 +450,52 @@
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
+      "baseline_head_git_blob_oid": "ecc7dbd2234e102b5b0ff50b796de507315077f1",
+      "baseline_head_sha256": "83e7887fb84b2eee6f92b4f339a804fa85ec1a04a7bdfccaa8cdaac2ef8d4684",
+      "path": "research/protocols/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_V1_3.json",
+      "sha256": "83e7887fb84b2eee6f92b4f339a804fa85ec1a04a7bdfccaa8cdaac2ef8d4684",
+      "size_bytes": 4950,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "725e47a6e45668467e3353910d01f9aa3d2b6952",
+      "baseline_head_sha256": "146505319c1dd4fc1afb8b08a22a2a99a5986f4d54ca50b7afc596bb49692345",
+      "path": "research/protocols/REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1.json",
+      "sha256": "146505319c1dd4fc1afb8b08a22a2a99a5986f4d54ca50b7afc596bb49692345",
+      "size_bytes": 2665,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "27282e5739b14b21a985ece4ef04f912b39afdd9",
+      "baseline_head_sha256": "0d222ad443ce2801f11f3a4c76d675302b17d51504457c5f51c7e2d1635b19f1",
+      "path": "research/protocols/REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1_1.json",
+      "sha256": "0d222ad443ce2801f11f3a4c76d675302b17d51504457c5f51c7e2d1635b19f1",
+      "size_bytes": 3542,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "5801593b49b98515332e6d8a2ecc3ede55ecb28d",
+      "baseline_head_sha256": "7162f730d664ed3c3556d69d48dc39570266066c88dfd71e11b7cb336947104e",
+      "path": "research/protocols/REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1_2.json",
+      "sha256": "7162f730d664ed3c3556d69d48dc39570266066c88dfd71e11b7cb336947104e",
+      "size_bytes": 4663,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
       "baseline_head_git_blob_oid": "9b5a82356978c96090fa5a243ae6e4640e6f2a76",
       "baseline_head_sha256": "72151f161fb0fc46bbeae60219ee5e73d645fd5cc95ede1591c141fbf99a5e00",
       "path": "research/results/final-freeze-2026-12-08/CONTAINER_PUBLICATION.json",
-      "sha256": "72151f161fb0fc46bbeae60219ee5e73d645fd5cc95ede1591c141fbf99a5e00",
-      "size_bytes": 2530,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "b21b801c97101af178553015aa0bf10bcb5812c6186aec4ccd5c20f15ff72571",
+      "size_bytes": 2855,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "db449e4604d1bb9364ab3eb4a171fb8ba0f454e4",
       "baseline_head_sha256": "b851af2eaf1fd2d6bf23bc0a7208a5fd3f6d9a3ecd3a9c6d017c236f6d98c075",
       "path": "research/results/final-freeze-2026-12-08/COST_RECONCILIATION.json",
-      "sha256": "b851af2eaf1fd2d6bf23bc0a7208a5fd3f6d9a3ecd3a9c6d017c236f6d98c075",
-      "size_bytes": 3264,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "aa06c2f613e3b8f40debc035e8990cc853d5ebd3e38ed3299bf231a256161d73",
+      "size_bytes": 3511,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "e5904301c4aef0751007796de95819a42ab064d2",
@@ -477,25 +509,25 @@
       "baseline_head_git_blob_oid": "2c188230c8738700ab988aaa4fc0ed0c76f5c92a",
       "baseline_head_sha256": "2258f7fd616232baee4dbf85ef665acec8d4746cb8884e5d85980022eb86283f",
       "path": "research/results/final-freeze-2026-12-08/FINAL_ACCEPTANCE.json",
-      "sha256": "2258f7fd616232baee4dbf85ef665acec8d4746cb8884e5d85980022eb86283f",
-      "size_bytes": 7543,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "e7cfeed277821cee2ef046a1c68bed98aca72c5b4835338ca9995f1684bb6489",
+      "size_bytes": 9506,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "2a99585b4e153fc57e4b5699d6a8cde67f425850",
       "baseline_head_sha256": "13ef5c18fc18410bfbdf22f44d1a76dee81fa4bf3844d06631d7358600647bee",
       "path": "research/results/final-freeze-2026-12-08/FINAL_IMPLEMENTATION_MATRIX.json",
-      "sha256": "13ef5c18fc18410bfbdf22f44d1a76dee81fa4bf3844d06631d7358600647bee",
-      "size_bytes": 5044,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "1ba5712946d06df85d0d7120a998f9bc8e8511824503cbfd25fbf4f11bba0194",
+      "size_bytes": 5631,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "8e16a738fcb3754ca4155f06c0afc47312888129",
       "baseline_head_sha256": "f854179235f9975c0fe845f040ef66cff2d014a127abcc15c0e3e7ad17abdc54",
       "path": "research/results/final-freeze-2026-12-08/FINAL_RESEARCH_REPORT.md",
-      "sha256": "f854179235f9975c0fe845f040ef66cff2d014a127abcc15c0e3e7ad17abdc54",
-      "size_bytes": 12508,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "73d30c6b6d3bf66d38af9cf55f8c61164420084b5302a07bb93086c0c05f4995",
+      "size_bytes": 13470,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "2a3e7a02724a96338f5f14330ecd76928ec58427",
@@ -573,32 +605,184 @@
       "baseline_head_git_blob_oid": "e4c500f42101cd11536e1cbdd882533a69ced14c",
       "baseline_head_sha256": "e57b20685e4b0aaf8020916807d1a3b339cd96ec9664e8a20ada007b782b02ad",
       "path": "research/results/final-freeze-2026-12-08/OWNER_ACTIONS.md",
-      "sha256": "e57b20685e4b0aaf8020916807d1a3b339cd96ec9664e8a20ada007b782b02ad",
-      "size_bytes": 4566,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "fcca011033a3383ed631bee23f6d907289b4010f10011f729a45b1d95bbe1239",
+      "size_bytes": 3895,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "cb22aac2168a16ad77fd727321c0aa45925e87e2",
       "baseline_head_sha256": "1dbe0ca7b1d665d3ce4135d3c365afbe5f43896436b4d7bb7c994aa053b5dee0",
       "path": "research/results/final-freeze-2026-12-08/POST_MERGE_PUBLICATION_RECORD.json",
-      "sha256": "1dbe0ca7b1d665d3ce4135d3c365afbe5f43896436b4d7bb7c994aa053b5dee0",
-      "size_bytes": 3172,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "982f848eb91f58112a9002939e020539fe4803cd0b0d5f01db8b3a7e4b3eb730",
+      "size_bytes": 3635,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "e546bf203caae57288699c088c499300266554de",
       "baseline_head_sha256": "c64c53c245a34cf18db85843d5f87bf212a3a42f2649340fc5246701bdba7740",
       "path": "research/results/final-freeze-2026-12-08/REPRODUCIBILITY.md",
-      "sha256": "c64c53c245a34cf18db85843d5f87bf212a3a42f2649340fc5246701bdba7740",
-      "size_bytes": 4833,
-      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+      "sha256": "36697bd02bce3d49534c69910eaa9a1b29f9d7c10af7e4b00685e1409b1c78ec",
+      "size_bytes": 5512,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
     },
     {
       "baseline_head_git_blob_oid": "0d2bd26abeb802b060dbdf2ba47757614769423a",
       "baseline_head_sha256": "2ff621db548c16ea58c17772a1cd5b175c7a3e6c0de489662e62ecf238249971",
       "path": "research/results/final-freeze-2026-12-08/RESEARCH_LIMITATIONS.md",
-      "sha256": "2ff621db548c16ea58c17772a1cd5b175c7a3e6c0de489662e62ecf238249971",
-      "size_bytes": 4104,
+      "sha256": "5db2107ecac3f2bdfc2f664e334a682644ce11bd4a62f655d414c7f03d1d52bf",
+      "size_bytes": 4948,
+      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+    },
+    {
+      "baseline_head_git_blob_oid": "488658065a2b9820d917f3e83059ba62dee2b01d",
+      "baseline_head_sha256": "c871890f3f6fa8687ea9ea3b42b6ec1554257618adacac8c33f8897226ebead8",
+      "path": "research/results/v1.0.0/DATASET_MANIFEST.json",
+      "sha256": "c871890f3f6fa8687ea9ea3b42b6ec1554257618adacac8c33f8897226ebead8",
+      "size_bytes": 2777,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "679c4ab149cd78d05831b6727efa04d612a24fc4",
+      "baseline_head_sha256": "c7e9ed41caf81cc011a4f6f8dd2ffb69c02aef88f0eeaafa270ef6e542475276",
+      "path": "research/results/v1.0.0/EXPERIMENT_RESULTS.csv",
+      "sha256": "c7e9ed41caf81cc011a4f6f8dd2ffb69c02aef88f0eeaafa270ef6e542475276",
+      "size_bytes": 113074,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "8f751685994dcd7012b038b87d5c7e4a90092bda",
+      "baseline_head_sha256": "f0e51ec71bab60c2ea5b582fa6f5a5aee7c243b4de7512755ef69fe913785a2c",
+      "path": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "sha256": "f0e51ec71bab60c2ea5b582fa6f5a5aee7c243b4de7512755ef69fe913785a2c",
+      "size_bytes": 10646,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "ea024145ce1368c6b7099f24ac5376f19dc2fe97",
+      "baseline_head_sha256": "7a2b88c4a96e270433ea46591a3ae46a938305ec12b80b42ecc586768f2c50a4",
+      "path": "research/results/v1.0.0/README.md",
+      "sha256": "7a2b88c4a96e270433ea46591a3ae46a938305ec12b80b42ecc586768f2c50a4",
+      "size_bytes": 1481,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "195c42b21f68106194a1ea7c07e3cb11cce805f1",
+      "baseline_head_sha256": "e7c56d9da33d2e5b6ef7631b80a013f7d700247c58cc36107c699fabd07be5f7",
+      "path": "research/results/v1.0.0/SHA256SUMS.txt",
+      "sha256": "e7c56d9da33d2e5b6ef7631b80a013f7d700247c58cc36107c699fabd07be5f7",
+      "size_bytes": 1900,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "46aa51e048d195ed8233d49ddcb3b74f542d9e19",
+      "baseline_head_sha256": "a34c8c0fb4cdd8ce5de7787fb8942e9d61f91323ee3fd8e6290ee59e13012776",
+      "path": "research/results/v1.0.0/raw/learning/experiences.json",
+      "sha256": "a34c8c0fb4cdd8ce5de7787fb8942e9d61f91323ee3fd8e6290ee59e13012776",
+      "size_bytes": 158489,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "66a9e66493764ec0b9841c12664b30bc4f88c2ae",
+      "baseline_head_sha256": "0f31a5e02298c30443d0630bdf8755639d213a2e450a5ea6381dc811ca666d5a",
+      "path": "research/results/v1.0.0/raw/learning/policies.json",
+      "sha256": "0f31a5e02298c30443d0630bdf8755639d213a2e450a5ea6381dc811ca666d5a",
+      "size_bytes": 10070,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "820aa0f4f083f7aeb2ba934941ab21c0110ff4f7",
+      "baseline_head_sha256": "840806826e0fa9aeecd4f242585e418aaa801be7afe14073878be9bed7ec1ff9",
+      "path": "research/results/v1.0.0/raw/learning/summary.json",
+      "sha256": "840806826e0fa9aeecd4f242585e418aaa801be7afe14073878be9bed7ec1ff9",
+      "size_bytes": 799,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "d1f69e2e109d7d9bc91eda0bc3d43845fc5d3e3a",
+      "baseline_head_sha256": "1b9b91144d90792e8a8943a0ed4844527379577e81eb40551c87a9dd3fe4ecc4",
+      "path": "research/results/v1.0.0/raw/runs/1e5fa4f5-9185-4020-b70e-284f9add9de5.json",
+      "sha256": "1b9b91144d90792e8a8943a0ed4844527379577e81eb40551c87a9dd3fe4ecc4",
+      "size_bytes": 501759,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "99208ac6fb41706eca6871b7640436f225c4bd8c",
+      "baseline_head_sha256": "79048598861714ca358175a2c3eeb84a35a3e495e6f6fffc11c73cddcef1a917",
+      "path": "research/results/v1.0.0/raw/runs/3abe0b05-2a4a-4dfc-a587-235231db6502.json",
+      "sha256": "79048598861714ca358175a2c3eeb84a35a3e495e6f6fffc11c73cddcef1a917",
+      "size_bytes": 349615,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "a988b4d8994b7e747ac9bad9a82068e213de5b2b",
+      "baseline_head_sha256": "67529c5f730200fc75af2f370ac41f69a45f615189a7abbaec88852e984ec46d",
+      "path": "research/results/v1.0.0/raw/runs/4d6f120b-ac4e-4f2c-b5b0-70219904853b.json",
+      "sha256": "67529c5f730200fc75af2f370ac41f69a45f615189a7abbaec88852e984ec46d",
+      "size_bytes": 355039,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "204af285465ef2994103b178a9ba3f2f0bd25ddd",
+      "baseline_head_sha256": "fbfb577d0e06f405fc127f7bc9eb1e5f5bcf7a70295068f01be35fd4f88a1f55",
+      "path": "research/results/v1.0.0/raw/runs/5107500b-7579-48b6-9853-af5ec60bd5bb.json",
+      "sha256": "fbfb577d0e06f405fc127f7bc9eb1e5f5bcf7a70295068f01be35fd4f88a1f55",
+      "size_bytes": 355152,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "3b317e37afde53ee36a7788c99586ddb7f0ffe2a",
+      "baseline_head_sha256": "7bd46ae0efef27027c3f13efde4245c789226c244f4d0d4139273bd1d28e5bab",
+      "path": "research/results/v1.0.0/raw/runs/52c22abb-0140-44ad-b771-a68817f5ca55.json",
+      "sha256": "7bd46ae0efef27027c3f13efde4245c789226c244f4d0d4139273bd1d28e5bab",
+      "size_bytes": 347148,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "daf9828352c3bc606101c280519e0876fb62948d",
+      "baseline_head_sha256": "e8d0c0e07ea0ee79ae918371e8781ec92d6914dba764306bd1b2c8d21b39a9f6",
+      "path": "research/results/v1.0.0/raw/runs/7e12018d-ba64-4039-92e1-52e81004881c.json",
+      "sha256": "e8d0c0e07ea0ee79ae918371e8781ec92d6914dba764306bd1b2c8d21b39a9f6",
+      "size_bytes": 348013,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "a020fca0f8796699388d45be9ac4ad286fb034e9",
+      "baseline_head_sha256": "c7f86cd518746749de889815448c8ee5e2f69b8d1576d35f478266d0e339765e",
+      "path": "research/results/v1.0.0/raw/runs/b413b808-1637-44ee-9b77-0e9068c7707a.json",
+      "sha256": "c7f86cd518746749de889815448c8ee5e2f69b8d1576d35f478266d0e339765e",
+      "size_bytes": 502685,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "ff2015238c13913e37453749142ebb2f0791f174",
+      "baseline_head_sha256": "b71b05ea83057b0b3d4abbf0d7e859a84300505ce1ae478b8513f6f9e9469ffa",
+      "path": "research/results/v1.0.0/raw/runs/b8270233-cecd-41ea-b328-189dbf31b1e3.json",
+      "sha256": "b71b05ea83057b0b3d4abbf0d7e859a84300505ce1ae478b8513f6f9e9469ffa",
+      "size_bytes": 355952,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "ccf4927b646d73f8a6285b7e5fd09a6e953e53f3",
+      "baseline_head_sha256": "c78ef95b768d6ab4532d3bb44d1235809e0d14f44ef9e26fcf0553909a6cb96c",
+      "path": "research/results/v1.0.0/raw/runs/d3899412-38df-45c9-8668-194e52d2eebf.json",
+      "sha256": "c78ef95b768d6ab4532d3bb44d1235809e0d14f44ef9e26fcf0553909a6cb96c",
+      "size_bytes": 356067,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "9b7727bd1fd504f85495ca5b304e765974b3798a",
+      "baseline_head_sha256": "6c1d4a8e51826fe4c5f0a00b5236f4c1736539a24e24a3a21f075275233b9f7b",
+      "path": "research/results/v1.0.0/raw/runs/ec3b9964-84d2-415e-b710-f6b5da2ea7b6.json",
+      "sha256": "6c1d4a8e51826fe4c5f0a00b5236f4c1736539a24e24a3a21f075275233b9f7b",
+      "size_bytes": 350533,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "1377c4953bdea5ac424fc57e242025f4eadbd7be",
+      "baseline_head_sha256": "5474c7dd109a0bc159b21705c38d9367eb71cb93a739d9192fb9e81550992251",
+      "path": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "sha256": "5474c7dd109a0bc159b21705c38d9367eb71cb93a739d9192fb9e81550992251",
+      "size_bytes": 39908,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     },
     {
@@ -1920,6 +2104,54 @@
       "sha256": "dad9a99cf81e3a3fc6b3179ae101a44001c0d750812471410d8c150346115626",
       "size_bytes": 599500,
       "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "ddeeb4faa7d65dd1c60aa081ff712e7f151527f6",
+      "baseline_head_sha256": "fb1a17d141ea846770f3341819d77cfe3c7ec61fb46b74c2ca95616623564837",
+      "path": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+      "sha256": "fb1a17d141ea846770f3341819d77cfe3c7ec61fb46b74c2ca95616623564837",
+      "size_bytes": 280911,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "3afb6e889b116c642dda14f36cf68679bf0b504a",
+      "baseline_head_sha256": "2378f41292853b5ec3a000923406a9505211b81a9b2e0c88c67d6a7fd93f7142",
+      "path": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_DATASET_V2.json",
+      "sha256": "2378f41292853b5ec3a000923406a9505211b81a9b2e0c88c67d6a7fd93f7142",
+      "size_bytes": 1972,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "ede7b4cd94fb1f101f864b0d10fde911326fc393",
+      "baseline_head_sha256": "a1e12cd62730968f3dc4ddae6509bc02cd4cff0a068ac85a82e6d4da556e89f1",
+      "path": "research/results/v1.3.0/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_2026-12-08.json",
+      "sha256": "a1e12cd62730968f3dc4ddae6509bc02cd4cff0a068ac85a82e6d4da556e89f1",
+      "size_bytes": 345063,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "e8e10fd8e8630a593d5742401a45e10a1ca94fc8",
+      "baseline_head_sha256": "38fa4bf3899c98d9d08a385694f9f0b38068128553526f8271b5d41aac6f9d36",
+      "path": "research/results/v1.3.0/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_DATASET_V1.json",
+      "sha256": "38fa4bf3899c98d9d08a385694f9f0b38068128553526f8271b5d41aac6f9d36",
+      "size_bytes": 1706,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "0ddc523a4ca6c8ce16a659f66d850a32c8986d59",
+      "baseline_head_sha256": "3717e3b12d591c683f5f081774ef12b7a42acc533d30f5ee71cb5efeaddc1651",
+      "path": "research/scripts/replay_route_weather_dynamic_replan.py",
+      "sha256": "3717e3b12d591c683f5f081774ef12b7a42acc533d30f5ee71cb5efeaddc1651",
+      "size_bytes": 7344,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    },
+    {
+      "baseline_head_git_blob_oid": "232173de8abf025a7f5aeca4520f63411e670c5d",
+      "baseline_head_sha256": "d4f351fcd3e5b7abffabdfb8b4c7db7defd9c6d429c6d5e46aa0d4c1a1bb2561",
+      "path": "research/scripts/replay_route_weather_solver_smoke.py",
+      "sha256": "d4f351fcd3e5b7abffabdfb8b4c7db7defd9c6d429c6d5e46aa0d4c1a1bb2561",
+      "size_bytes": 6667,
+      "worktree_relation": "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
     }
   ],
   "final_freeze_asset_count": 19,
@@ -2583,9 +2815,34 @@
       "RECORDED_GIT_BLOB_MATCH": 22
     }
   },
-  "local_markdown_link_count": 59,
+  "local_markdown_link_count": 61,
   "missing_local_markdown_links": [],
   "recorded_source_and_dataset_hashes": [
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "research/results/v1.3.0/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_DATASET_V1.json",
+      "recorded_hash": "38fa4bf3899c98d9d08a385694f9f0b38068128553526f8271b5d41aac6f9d36",
+      "source_file": "research/protocols/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_V1_3.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "recorded_hash": "ee01bbbcf5497ec42a2928ccb4171c30f4e7d417a517062b0c2dfb38ee1ee670",
+      "source_file": "research/protocols/REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "recorded_hash": "ee01bbbcf5497ec42a2928ccb4171c30f4e7d417a517062b0c2dfb38ee1ee670",
+      "source_file": "research/protocols/REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1_1.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "recorded_hash": "0ba086079d1893402a82f77326b21b1af41aeb488fd4fa4d90daae3020a8faaf",
+      "source_file": "research/protocols/REAL_ROUTE_WEATHER_SOLVER_SMOKE_V1_2.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
     {
       "field": "$.prior_local_candidate_build_evidence.source_sha",
       "recorded_hash": "8b657a8ad8488fd61e427bc10c89c94ade448ed1",
@@ -2633,6 +2890,2148 @@
       "recorded_hash": "ef5777eb83b4a012cbdb82e0989b4880e47a6c9d418f9831ff4486177814bdc9",
       "source_file": "research/results/final-freeze-2026-12-08/LIVE_PROSPECTIVE_RESULTS_V1_FINAL.json",
       "verification_status": "MATCHES_MANIFEST_ASSET"
+    },
+    {
+      "field": "$.datasets[1].v1_0_run_group.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/DATASET_MANIFEST.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[0].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[0].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[1].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[1].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[2].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[2].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[3].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[3].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[4].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[4].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[5].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[5].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[6].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[6].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[7].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[7].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[8].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[8].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[9].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[9].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/EXPERIMENT_RESULTS.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[0].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[0].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[100].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[100].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[101].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[101].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[102].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[102].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[103].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[103].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[104].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[104].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[105].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[105].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[106].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[106].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[107].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[107].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[108].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[108].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[109].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[109].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[10].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[10].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[110].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[110].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[111].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[111].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[112].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[112].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[113].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[113].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[114].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[114].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[115].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[115].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[116].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[116].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[117].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[117].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[118].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[118].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[119].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[119].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[11].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[11].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[120].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[120].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[121].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[121].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[122].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[122].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[123].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[123].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[124].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[124].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[125].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[125].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[126].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[126].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[127].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[127].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[128].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[128].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[129].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[129].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[12].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[12].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[13].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[13].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[14].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[14].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[15].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[15].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[16].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[16].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[17].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[17].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[18].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[18].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[19].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[19].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[1].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[1].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[20].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[20].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[21].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[21].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[22].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[22].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[23].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[23].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[24].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[24].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[25].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[25].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[26].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[26].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[27].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[27].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[28].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[28].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[29].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[29].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[2].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[2].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[30].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[30].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[31].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[31].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[32].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[32].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[33].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[33].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[34].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[34].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[35].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[35].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[36].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[36].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[37].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[37].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[38].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[38].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[39].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[39].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[3].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[3].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[40].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[40].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[41].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[41].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[42].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[42].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[43].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[43].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[44].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[44].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[45].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[45].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[46].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[46].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[47].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[47].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[48].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[48].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[49].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[49].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[4].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[4].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[50].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[50].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[51].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[51].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[52].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[52].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[53].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[53].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[54].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[54].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[55].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[55].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[56].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[56].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[57].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[57].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[58].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[58].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[59].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[59].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[5].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[5].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[60].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[60].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[61].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[61].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[62].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[62].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[63].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[63].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[64].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[64].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[65].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[65].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[66].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[66].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[67].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[67].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[68].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[68].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[69].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[69].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[6].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[6].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[70].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[70].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[71].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[71].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[72].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[72].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[73].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[73].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[74].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[74].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[75].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[75].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[76].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[76].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[77].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[77].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[78].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[78].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[79].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[79].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[7].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[7].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[80].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[80].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[81].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[81].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[82].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[82].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[83].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[83].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[84].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[84].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[85].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[85].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[86].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[86].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[87].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[87].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[88].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[88].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[89].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[89].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[8].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[8].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[90].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[90].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[91].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[91].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[92].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[92].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[93].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[93].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[94].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[94].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[95].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[95].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[96].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[96].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[97].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[97].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[98].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[98].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[99].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[99].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[9].dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.items[9].provenance.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/experiences.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.items[0].dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/learning/policies.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.items[0].source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/policies.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/learning/summary.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/1e5fa4f5-9185-4020-b70e-284f9add9de5.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/1e5fa4f5-9185-4020-b70e-284f9add9de5.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/1e5fa4f5-9185-4020-b70e-284f9add9de5.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/1e5fa4f5-9185-4020-b70e-284f9add9de5.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/1e5fa4f5-9185-4020-b70e-284f9add9de5.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/3abe0b05-2a4a-4dfc-a587-235231db6502.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/3abe0b05-2a4a-4dfc-a587-235231db6502.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/3abe0b05-2a4a-4dfc-a587-235231db6502.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/3abe0b05-2a4a-4dfc-a587-235231db6502.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/3abe0b05-2a4a-4dfc-a587-235231db6502.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/4d6f120b-ac4e-4f2c-b5b0-70219904853b.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/4d6f120b-ac4e-4f2c-b5b0-70219904853b.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/4d6f120b-ac4e-4f2c-b5b0-70219904853b.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/4d6f120b-ac4e-4f2c-b5b0-70219904853b.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/4d6f120b-ac4e-4f2c-b5b0-70219904853b.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/5107500b-7579-48b6-9853-af5ec60bd5bb.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/5107500b-7579-48b6-9853-af5ec60bd5bb.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/5107500b-7579-48b6-9853-af5ec60bd5bb.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/5107500b-7579-48b6-9853-af5ec60bd5bb.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/5107500b-7579-48b6-9853-af5ec60bd5bb.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/52c22abb-0140-44ad-b771-a68817f5ca55.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/52c22abb-0140-44ad-b771-a68817f5ca55.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/52c22abb-0140-44ad-b771-a68817f5ca55.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/52c22abb-0140-44ad-b771-a68817f5ca55.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/52c22abb-0140-44ad-b771-a68817f5ca55.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/7e12018d-ba64-4039-92e1-52e81004881c.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/7e12018d-ba64-4039-92e1-52e81004881c.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/7e12018d-ba64-4039-92e1-52e81004881c.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/7e12018d-ba64-4039-92e1-52e81004881c.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/7e12018d-ba64-4039-92e1-52e81004881c.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/b413b808-1637-44ee-9b77-0e9068c7707a.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/b413b808-1637-44ee-9b77-0e9068c7707a.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/b413b808-1637-44ee-9b77-0e9068c7707a.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/b413b808-1637-44ee-9b77-0e9068c7707a.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/b413b808-1637-44ee-9b77-0e9068c7707a.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/b8270233-cecd-41ea-b328-189dbf31b1e3.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/b8270233-cecd-41ea-b328-189dbf31b1e3.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/b8270233-cecd-41ea-b328-189dbf31b1e3.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/b8270233-cecd-41ea-b328-189dbf31b1e3.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/b8270233-cecd-41ea-b328-189dbf31b1e3.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/d3899412-38df-45c9-8668-194e52d2eebf.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/d3899412-38df-45c9-8668-194e52d2eebf.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/d3899412-38df-45c9-8668-194e52d2eebf.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/d3899412-38df-45c9-8668-194e52d2eebf.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/d3899412-38df-45c9-8668-194e52d2eebf.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.executed.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/ec3b9964-84d2-415e-b710-f6b5da2ea7b6.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.manifest.executed.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/ec3b9964-84d2-415e-b710-f6b5da2ea7b6.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.manifest.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/ec3b9964-84d2-415e-b710-f6b5da2ea7b6.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/runs/ec3b9964-84d2-415e-b710-f6b5da2ea7b6.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/runs/ec3b9964-84d2-415e-b710-f6b5da2ea7b6.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.runs[0].summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[0].summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[1].summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[1].summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[2].summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[2].summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[3].summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[3].summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.runs[4].summary.dataset_sha256",
+      "matched_path": "backend/app/evaluation/datasets/planning-research-v2.json",
+      "matched_source_commit": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "recorded_hash": "af25349dcd4365e7d10f5f877f3afca7cd66a28c2a47cd0bede570f69c2a3d8d",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "MATCHES_SOURCE_DATASET_BLOB_OR_CRLF"
+    },
+    {
+      "field": "$.runs[4].summary.source_git_sha",
+      "recorded_hash": "ff08b5e767871cded65a774e40c5b834b5d1326f",
+      "source_file": "research/results/v1.0.0/raw/validation-strategy-comparison.json",
+      "verification_status": "SOURCE_COMMIT_EXISTS"
     },
     {
       "field": "$.events[0].data.source_sha",
@@ -3747,10 +6146,23 @@
       "recorded_hash": "a5369241c5d41cbbf94eff37cad89ed91f8022ba",
       "source_file": "research/results/v1.1.0/closure-2026-12-08/PROSPECTIVE_CHALLENGE_SET_V1_PROTOCOL.json",
       "verification_status": "SOURCE_COMMIT_EXISTS"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "recorded_hash": "0ba086079d1893402a82f77326b21b1af41aeb488fd4fa4d90daae3020a8faaf",
+      "source_file": "research/results/v1.2.0/REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json",
+      "verification_status": "DATASET_HASH_NOT_FOUND_IN_RECORDED_SOURCE"
+    },
+    {
+      "field": "$.dataset_sha256",
+      "matched_path": "research/results/v1.3.0/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_DATASET_V1.json",
+      "recorded_hash": "38fa4bf3899c98d9d08a385694f9f0b38068128553526f8271b5d41aac6f9d36",
+      "source_file": "research/results/v1.3.0/REAL_ROUTE_WEATHER_DYNAMIC_REPLAN_2026-12-08.json",
+      "verification_status": "MATCHES_MANIFEST_ASSET"
     }
   ],
-  "research_asset_count": 165,
+  "research_asset_count": 213,
   "schema_version": 1,
-  "scope": "Complete v1.1.0 and final-freeze-2026-12-08 research trees, the full Chinese textbook source/diagram/build tree, all assets referenced by the preserved historical SHA256SUMS.txt, and this generator.",
+  "scope": "All Git-tracked research results, protocols, scripts, manifests, and related research artifacts; the full Chinese textbook source/diagram/build tree; all assets referenced by the preserved historical SHA256SUMS.txt; and this manifest generator. Generated manifest outputs and local/build artifacts are excluded.",
   "textbook_asset_count": 47
 }

@@ -9,8 +9,7 @@ from scripts import build_research_evidence_manifest as manifest
 
 SCOPES = (
     "manual",
-    "research/results/v1.1.0",
-    "research/results/final-freeze-2026-12-08",
+    "research",
 )
 
 
@@ -33,9 +32,24 @@ def _initialized_repo(tmp_path: Path) -> Path:
     (repo / "manual/chapters/01.md").write_bytes(b"chapter one\n")
     (repo / "research/results/v1.1.0").mkdir(parents=True)
     (repo / "research/results/v1.1.0/experiment.csv").write_bytes(b"case,result\n1,pass\n")
+    (repo / "research/results/v1.0.0/experiment.json").parent.mkdir(parents=True)
+    (repo / "research/results/v1.0.0/experiment.json").write_text(
+        '{"result": "pass"}\n', encoding="utf-8"
+    )
     (repo / "research/results/final-freeze-2026-12-08").mkdir(parents=True)
     (repo / "research/results/final-freeze-2026-12-08/FINAL.md").write_bytes(
         b"final freeze evidence\n"
+    )
+    (repo / "research/protocols").mkdir(parents=True)
+    (repo / "research/protocols/study.json").write_text('{"protocol": 1}\n', encoding="utf-8")
+    (repo / "research/scripts").mkdir(parents=True)
+    (repo / "research/scripts/runner.py").write_text("print('runner')\n", encoding="utf-8")
+    (repo / "research/manifest").mkdir(parents=True)
+    (repo / "research/manifest/FINAL_RESEARCH_EVIDENCE_MANIFEST.json").write_text(
+        "generated manifest\n", encoding="utf-8"
+    )
+    (repo / "research/manifest/SHA256SUMS.txt").write_text(
+        "generated checksum\n", encoding="utf-8"
     )
     _git(repo, "add", "manual", "research")
     _git(repo, "commit", "--quiet", "-m", "manifest baseline")
@@ -58,8 +72,11 @@ def test_manifest_uses_git_tracked_release_files_and_ignores_caches_and_untracke
     original_manifest = _manifest_bytes(repo)
     assert original == {
         "manual/chapters/01.md",
+        "research/protocols/study.json",
         "research/results/v1.1.0/experiment.csv",
+        "research/results/v1.0.0/experiment.json",
         "research/results/final-freeze-2026-12-08/FINAL.md",
+        "research/scripts/runner.py",
     }
 
     cache = repo / "manual/__pycache__/build_diagrams.cpython-313.pyc"
@@ -183,8 +200,7 @@ def test_manifest_paths_exist_and_remain_inside_declared_release_scope(tmp_path:
         assert relative.startswith(
             (
                 "manual/",
-                "research/results/v1.1.0/",
-                "research/results/final-freeze-2026-12-08/",
+                "research/",
             )
         )
 

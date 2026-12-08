@@ -56,7 +56,11 @@
     "protected_reserve_usd": "1.000000",
     "historical_conservative_estimate_usd": "0.051583",
     "historical_unknown_usage_usd": "0.011583",
-    "final_billing_status": "PENDING_ACCOUNT_OWNER_REVIEW",
+    "final_billing_status": "PENDING; FREE_CONSOLE_REVIEW_PREFERRED; COST_EXPLORER_API_NOT_QUERIED_TO_AVOID_USD_0.01_REQUEST_FEE",
+    "read_only_identity_check": "AVAILABLE",
+    "cost_explorer_api_queries": 0,
+    "cost_explorer_api_fee_incurred_usd": "0.000000",
+    "billing_console_review": "PENDING",
     "new_bedrock_inference_calls": 0,
     "reserve_touched": false,
     "persistent_cloud_resources_created": false
