@@ -86,7 +86,9 @@ def test_manifest_detects_real_research_file_changes_and_retains_git_blob_relati
     before = manifest._asset_entries(paths, repo)
     relative = "research/results/v1.1.0/experiment.csv"
     before_entry = next(item for item in before if item["path"] == relative)
-    assert before_entry["worktree_relation"] == "SAME_BYTES_AS_BASELINE_HEAD"
+    assert before_entry["worktree_relation"] == (
+        "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+    )
 
     (repo / relative).write_bytes(b"case,result\n1,changed\n")
     after = manifest._asset_entries(_paths(repo), repo)
@@ -94,6 +96,15 @@ def test_manifest_detects_real_research_file_changes_and_retains_git_blob_relati
     assert after_entry["sha256"] != before_entry["sha256"]
     assert after_entry["baseline_head_sha256"] == before_entry["baseline_head_sha256"]
     assert after_entry["worktree_relation"] == "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+
+
+def test_manifest_is_stable_when_a_text_asset_uses_windows_crlf(tmp_path: Path) -> None:
+    repo = _initialized_repo(tmp_path)
+    original_manifest = _manifest_bytes(repo)
+    chapter = repo / "manual/chapters/01.md"
+    chapter.write_bytes(chapter.read_bytes().replace(b"\n", b"\r\n"))
+
+    assert _manifest_bytes(repo) == original_manifest
 
 
 def test_manifest_can_identify_the_exact_git_blob_for_a_tracked_asset(tmp_path: Path) -> None:
@@ -109,6 +120,10 @@ def test_manifest_can_identify_the_exact_git_blob_for_a_tracked_asset(tmp_path: 
     ).stdout.strip()
 
     assert manifest._git_blob_oid(f"HEAD:{relative}", repo) == expected
+    entry = next(
+        item for item in manifest._asset_entries(_paths(repo), repo) if item["path"] == relative
+    )
+    assert entry["baseline_head_git_blob_oid"] == expected
 
 
 def test_manifest_fails_when_a_tracked_research_file_is_missing_from_checkout(

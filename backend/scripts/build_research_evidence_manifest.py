@@ -61,6 +61,17 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _canonical_asset_bytes(data: bytes) -> bytes:
+    """Normalize UTF-8 text line endings so the manifest is stable across checkouts."""
+    if b"\0" in data:
+        return data
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    return data.replace(b"\r\n", b"\n")
+
+
 def _git_show(path: str, repo_root: Path = REPO_ROOT) -> bytes | None:
     result = subprocess.run(
         ["git", "show", f"HEAD:{path}"],
@@ -248,20 +259,29 @@ def _asset_entries(
         if path in manifest_output_paths:
             continue
         raw = path.read_bytes()
+        canonical_raw = _canonical_asset_bytes(raw)
         relative = path.relative_to(repo_root).as_posix()
         git_bytes = _git_show(relative, repo_root)
         if git_bytes is None:
             relation = "UNTRACKED_AT_BASELINE"
             git_digest = None
+            git_blob_oid = None
         else:
-            git_digest = _sha256(git_bytes)
-            relation = _blob_relation(raw, git_bytes)
+            canonical_git_bytes = _canonical_asset_bytes(git_bytes)
+            git_digest = _sha256(canonical_git_bytes)
+            git_blob_oid = _git_blob_oid(f"HEAD:{relative}", repo_root)
+            relation = (
+                "MATCHES_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+                if canonical_raw == canonical_git_bytes
+                else "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+            )
         entries.append(
             {
                 "path": relative,
-                "size_bytes": len(raw),
-                "sha256": _sha256(raw),
+                "size_bytes": len(canonical_raw),
+                "sha256": _sha256(canonical_raw),
                 "baseline_head_sha256": git_digest,
+                "baseline_head_git_blob_oid": git_blob_oid,
                 "worktree_relation": relation,
             }
         )

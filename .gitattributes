@@ -11,12 +11,18 @@ backend/app/evaluation/datasets/react-vs-plan-execute-v2.json text eol=crlf
 backend/app/evaluation/datasets/reflection-repair-v1.json text eol=crlf
 backend/app/evaluation/datasets/reflection-repair-v2.json text eol=crlf
 backend/app/evaluation/datasets/reflection-repair-v3.json text eol=crlf
+backend/app/evaluation/datasets/reflection_natural_error_v1.json text eol=lf
 backend/app/memory/datasets/memory-context-v1.json text eol=lf
 
 # Research result files are immutable raw-byte evidence; keep their registered hashes cross-platform.
+research/results/v1.1.0/REFLECTION_NATURAL_ERROR_V1_PREREGISTRATION.md text eol=lf
 research/results/v1.1.0/*.json text eol=crlf
 research/results/v1.1.0/*.csv text eol=crlf
 research/results/v1.1.0/SHA256SUMS.txt text eol=crlf
+research/results/v1.1.0/closure-2026-12-08/* text eol=lf
+research/results/final-freeze-2026-12-08/* text eol=lf
+research/results/v1.1.0/GATE_E_V6_SUPERVISOR_REPAIR_QUALIFICATION.json text eol=lf
+research/results/v1.1.0/GATE_E_V8_OFFLINE_REQUALIFICATION.json text eol=lf
 research/results/v1.1.0/DSPY_GATE_STATUS.json text eol=lf
 research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json text eol=lf
 research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json text eol=lf
