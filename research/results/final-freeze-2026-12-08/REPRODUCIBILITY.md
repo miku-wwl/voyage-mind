@@ -37,7 +37,7 @@ From the repository root:
 uv run --project backend python backend/scripts/build_research_evidence_manifest.py --check
 ```
 
-The manifest scope consists of Git-index tracked research assets, final-freeze records, and the textbook source/diagram/build tree. Python caches, untracked files, local database files, and archives are excluded. Independent clean-checkout `--check` passed for 240 assets with SHA-256 `ba145e6a03da7cd58b057852f9f6f811cf4ae6540d6a4c7c58390d17d76679fb`. The scope contained 165 v1.1.0 research assets, 19 final-freeze assets, and 47 textbook assets. Fifty-two legacy entries have historical path commit/blob evidence; two historical checksum mismatches remain explicitly unverified.
+The manifest scope consists of Git-index tracked research assets, final-freeze records, and the textbook source/diagram/build tree. Python caches, untracked files, local database files, and archives are excluded. Independent clean-checkout `--check` passed for 240 assets. The current digest is recorded in `research/manifest/SHA256SUMS.txt`. The scope contained 165 v1.1.0 research assets, 19 final-freeze assets, and 47 textbook assets. Fifty-two legacy entries have historical path commit/blob evidence; two historical checksum mismatches remain explicitly unverified.
 
 ## Textbook build
 
