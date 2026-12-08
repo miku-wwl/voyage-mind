@@ -24,11 +24,13 @@ from app.tools.simulated_environment import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = REPO_ROOT / "research" / "results" / "v1.1.0" / "closure-2026-12-08"
-PROTOCOL_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_PROTOCOL.json"
-CHALLENGE_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_INPUT.json"
-ANSWER_KEY_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_ANSWER_KEY.json"
-PREDICTION_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_PREDICTIONS.json"
-RESULT_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_RESULTS.json"
+PROTOCOL_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_1_PROTOCOL.json"
+CHALLENGE_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_1_INPUT.json"
+ANSWER_KEY_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_1_ANSWER_KEY.json"
+INPUT_AUDIT_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_1_INPUT_AUDIT.json"
+PREDICTION_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_1_PREDICTIONS.json"
+RESULT_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_1_RESULTS.json"
+CONSTRUCTION_AUDIT_PATH = RESULTS_DIR / "PROSPECTIVE_CHALLENGE_SET_V1_1_CONSTRUCTION_AUDIT.json"
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -82,7 +84,7 @@ def _validate_sample_size(protocol: dict[str, Any]) -> None:
 
 def _load_protocol() -> dict[str, Any]:
     protocol = _read_json(PROTOCOL_PATH)
-    if protocol.get("protocol_id") != "PROSPECTIVE_CHALLENGE_SET_V1":
+    if protocol.get("protocol_id") != "PROSPECTIVE_CHALLENGE_SET_V1_1":
         raise ValueError("Unexpected prospective challenge protocol.")
     _validate_sample_size(protocol)
     if protocol.get("source_sha") != protocol.get("candidate", {}).get("source_sha"):
@@ -198,9 +200,13 @@ def generate_challenge(protocol: dict[str, Any]) -> tuple[dict[str, Any], dict[s
         duration = int(route["duration_minutes"])
         if route["availability_status"] != "UNAVAILABLE" and duration <= 540 and len(feasible) < 12:
             feasible.append((origin, destination, days))
-        if route["availability_status"] != "UNAVAILABLE" and duration >= 2 and len(route_infeasible) < 4:
+        if (
+            route["availability_status"] != "UNAVAILABLE"
+            and 2 <= duration <= 601
+            and len(route_infeasible) < 4
+        ):
             route_infeasible.append((origin, destination, days, duration - 1))
-        if len(budget_infeasible) < 4:
+        if len(budget_infeasible) < 4 and duration <= 600:
             proof = _minimum_budget_bound(origin, destination, days, travellers=1)
             if proof["minimum_required_budget_minor"] > 100:
                 budget_infeasible.append((origin, destination, days, proof))
@@ -304,7 +310,7 @@ def generate_challenge(protocol: dict[str, Any]) -> tuple[dict[str, Any], dict[s
 
     rng.shuffle(cases)
     challenge = {
-        "dataset_id": "PROSPECTIVE_CHALLENGE_SET_V1",
+        "dataset_id": protocol["protocol_id"],
         "protocol_sha256": _sha256(PROTOCOL_PATH),
         "source_sha": protocol["source_sha"],
         "challenge_count": len(cases),
@@ -312,22 +318,118 @@ def generate_challenge(protocol: dict[str, Any]) -> tuple[dict[str, Any], dict[s
         "cases": cases,
     }
     answer_key = {
-        "dataset_id": "PROSPECTIVE_CHALLENGE_SET_V1_ANSWER_KEY",
+        "dataset_id": protocol["protocol_id"] + "_ANSWER_KEY",
         "protocol_sha256": _sha256(PROTOCOL_PATH),
         "challenge_sha256": "POPULATED_AFTER_PUBLIC_CHALLENGE_WRITE",
         "answers": answer_rows,
     }
+    _audit_constructions(challenge, answer_key)
     return challenge, answer_key
 
 
-def _run_candidate(challenge: dict[str, Any], protocol: dict[str, Any]) -> dict[str, Any]:
-    predictions = []
+def _audit_constructions(challenge: dict[str, Any], answer_key: dict[str, Any]) -> dict[str, Any]:
+    """Check task witnesses and proofs without calling the candidate solver."""
+    cases = {row["case_id"]: row for row in challenge["cases"]}
+    answers = {row["case_id"]: row for row in answer_key["answers"]}
+    if cases.keys() != answers.keys() or len(cases) != 24:
+        raise ValueError("The constructive evidence does not cover the fixed challenge set.")
+    counts = {"FEASIBLE_WITNESS": 0, "BUDGET_PROOF": 0, "ROUTE_PROOF": 0, "EXCLUSION_PROOF": 0}
+    for case_id, case in cases.items():
+        request = TripRequest.model_validate(case["request"])
+        answer = answers[case_id]
+        witness = answer.get("independent_feasible_witness_city_ids")
+        if witness is not None:
+            if len(witness) != request.days:
+                raise ValueError(f"Feasible witness length is invalid for {case_id}.")
+            if CITY_POINTS[witness[-1]]["name"] != request.destination:
+                raise ValueError(f"Feasible witness misses the destination for {case_id}.")
+            previous = request.origin
+            total_minor = 0
+            for city_id in witness:
+                if city_id not in CITY_POINTS or CITY_POINTS[city_id]["name"] in request.excluded_places:
+                    raise ValueError(f"Feasible witness violates destination scope for {case_id}.")
+                city = CITY_POINTS[city_id]["name"]
+                route = route_options(previous, city, request.transportation)
+                if route["availability_status"] == "UNAVAILABLE":
+                    raise ValueError(f"Feasible witness contains an unavailable route for {case_id}.")
+                if (
+                    request.max_daily_driving_minutes is not None
+                    and route["duration_minutes"] > request.max_daily_driving_minutes
+                ):
+                    raise ValueError(f"Feasible witness exceeds the travel limit for {case_id}.")
+                total_minor += int(route["estimated_cost_minor"]) + ACTIVITY_COST_MINOR
+                previous = city
+            nightly = int(
+                simulated_accommodation(
+                    CITY_POINTS[witness[0]]["name"], 1, request.travellers
+                )[0]["nightly_cost_minor"]
+            )
+            total_minor += nightly * max(0, request.days - 1)
+            if total_minor > int(request.budget_total_minor or 0):
+                raise ValueError(f"Feasible witness exceeds the hard budget for {case_id}.")
+            counts["FEASIBLE_WITNESS"] += 1
+            continue
+
+        proof = answer.get("independent_infeasibility_proof", {})
+        reason = proof.get("reason")
+        if reason == "HARD_BUDGET_BELOW_PROVEN_LOWER_BOUND":
+            direct = route_options(request.origin or "", request.destination or "", request.transportation)
+            minimum_nightly = min(
+                int(simulated_accommodation(city["name"], 1, request.travellers)[0]["nightly_cost_minor"])
+                for city in CITY_POINTS.values()
+            )
+            lower_bound = (
+                int(direct["estimated_cost_minor"])
+                + minimum_nightly * max(0, request.days - 1)
+                + ACTIVITY_COST_MINOR * request.days
+            )
+            if lower_bound != proof.get("minimum_required_budget_minor"):
+                raise ValueError(f"Budget proof lower bound differs for {case_id}.")
+            if (request.budget_total_minor or 0) >= lower_bound:
+                raise ValueError(f"Budget proof does not contradict the request for {case_id}.")
+            counts["BUDGET_PROOF"] += 1
+        elif reason == "REQUIRED_FIRST_TRANSFER_EXCEEDS_DAILY_LIMIT":
+            direct = route_options(request.origin or "", request.destination or "", request.transportation)
+            if (
+                direct["duration_minutes"] != proof.get("direct_transfer_minutes")
+                or request.max_daily_driving_minutes is None
+                or direct["duration_minutes"] <= request.max_daily_driving_minutes
+            ):
+                raise ValueError(f"Route proof does not contradict the request for {case_id}.")
+            counts["ROUTE_PROOF"] += 1
+        elif reason == "REQUESTED_DESTINATION_IS_EXCLUDED":
+            if request.destination not in request.excluded_places:
+                raise ValueError(f"Exclusion proof does not match the request for {case_id}.")
+            counts["EXCLUSION_PROOF"] += 1
+        else:
+            raise ValueError(f"No recognized constructive proof is registered for {case_id}.")
+    expected = {"FEASIBLE_WITNESS": 12, "BUDGET_PROOF": 4, "ROUTE_PROOF": 4, "EXCLUSION_PROOF": 4}
+    if counts != expected:
+        raise ValueError("The challenge case mix differs from the frozen protocol.")
+    return {"status": "PASS", "candidate_execution_started": False, "audited_evidence_counts": counts}
+
+
+def _run_candidate(
+    challenge: dict[str, Any], protocol: dict[str, Any], prediction_path: Path
+) -> dict[str, Any]:
+    prediction_artifact: dict[str, Any] = {
+        "status": "CANDIDATE_EXECUTION_IN_PROGRESS",
+        "protocol_sha256": _sha256(PROTOCOL_PATH),
+        "challenge_sha256": _sha256(CHALLENGE_PATH),
+        "source_sha": protocol["source_sha"],
+        "candidate": protocol["candidate"]["strategy_id"],
+        "model_calls": 0,
+        "ground_truth_read": False,
+        "processed_count": 0,
+        "predictions": [],
+    }
+    _write_json(prediction_path, prediction_artifact)
     for case in challenge["cases"]:
         request = TripRequest.model_validate(case["request"])
         try:
             itinerary = optimize_itinerary(request)
             checks = validate_itinerary(request, itinerary.days, itinerary.total_budget_minor)
-            predictions.append(
+            prediction = (
                 {
                     "case_id": case["case_id"],
                     "reported_outcome": (
@@ -348,7 +450,7 @@ def _run_candidate(challenge: dict[str, Any], protocol: dict[str, Any]) -> dict[
                 }
             )
         except NoFeasiblePlan as error:
-            predictions.append(
+            prediction = (
                 {
                     "case_id": case["case_id"],
                     "reported_outcome": error.outcome,
@@ -361,14 +463,24 @@ def _run_candidate(challenge: dict[str, Any], protocol: dict[str, Any]) -> dict[
                     "total_budget_minor": None,
                 }
             )
-    return {
-        "protocol_sha256": _sha256(PROTOCOL_PATH),
-        "source_sha": protocol["source_sha"],
-        "candidate": protocol["candidate"]["strategy_id"],
-        "model_calls": 0,
-        "ground_truth_read": False,
-        "predictions": predictions,
-    }
+        except Exception as error:
+            prediction_artifact.update(
+                {
+                    "status": "PARTIAL_CANDIDATE_EXECUTION_FAILED",
+                    "failure_case_id": case["case_id"],
+                    "failure_type": error.__class__.__name__,
+                }
+            )
+            _write_json(prediction_path, prediction_artifact)
+            raise RuntimeError(
+                "Candidate execution failed; recorded predictions are preserved and this set must not be replayed."
+            ) from None
+        prediction_artifact["predictions"].append(prediction)
+        prediction_artifact["processed_count"] = len(prediction_artifact["predictions"])
+        _write_json(prediction_path, prediction_artifact)
+    prediction_artifact["status"] = "CANDIDATE_EXECUTION_COMPLETE"
+    _write_json(prediction_path, prediction_artifact)
+    return prediction_artifact
 
 
 def _score(predictions: dict[str, Any], answer_key: dict[str, Any]) -> dict[str, Any]:
@@ -379,18 +491,24 @@ def _score(predictions: dict[str, Any], answer_key: dict[str, Any]) -> dict[str,
     for prediction in predictions["predictions"]:
         answer = answers[prediction["case_id"]]
         outcome_correct = prediction["reported_outcome"] == answer["expected_outcome"]
-        validator_passed = not prediction["hard_constraint_violations"]
+        proof_present = "independent_infeasibility_proof" in answer
+        feasible_validator_passed = not prediction["hard_constraint_violations"]
+        independent_validation_passed = (
+            feasible_validator_passed
+            if answer["expected_outcome"] == "FEASIBLE"
+            else proof_present and not prediction["selected_city_ids"]
+        )
         scored.append(
             {
                 "case_id": prediction["case_id"],
                 "expected_outcome": answer["expected_outcome"],
                 "reported_outcome": prediction["reported_outcome"],
                 "outcome_correct": outcome_correct,
-                "independent_validator_passed": validator_passed,
-                "task_success": outcome_correct and validator_passed,
+                "independent_validation_passed": independent_validation_passed,
+                "task_success": outcome_correct and independent_validation_passed,
                 "constructive_evidence_present": (
                     "independent_feasible_witness_city_ids" in answer
-                    or "independent_infeasibility_proof" in answer
+                    or proof_present
                 ),
             }
         )
@@ -399,7 +517,10 @@ def _score(predictions: dict[str, Any], answer_key: dict[str, Any]) -> dict[str,
         "task_successes": sum(row["task_success"] for row in scored),
         "task_success_rate": sum(row["task_success"] for row in scored) / len(scored),
         "outcome_accuracy": sum(row["outcome_correct"] for row in scored) / len(scored),
-        "validator_pass_rate": sum(row["independent_validator_passed"] for row in scored) / len(scored),
+        "independent_validation_pass_rate": sum(
+            row["independent_validation_passed"] for row in scored
+        )
+        / len(scored),
         "by_expected_outcome": {
             expected: {
                 "count": sum(row["expected_outcome"] == expected for row in scored),
@@ -420,22 +541,67 @@ def main() -> None:
     protocol = _load_protocol()
 
     if args.mode == "generate":
-        if any(path.exists() for path in (CHALLENGE_PATH, ANSWER_KEY_PATH, PREDICTION_PATH, RESULT_PATH)):
+        if any(
+            path.exists()
+            for path in (
+                CHALLENGE_PATH,
+                ANSWER_KEY_PATH,
+                INPUT_AUDIT_PATH,
+                CONSTRUCTION_AUDIT_PATH,
+                PREDICTION_PATH,
+                RESULT_PATH,
+            )
+        ):
             raise SystemExit("Prospective challenge outputs already exist; refusing regeneration.")
         challenge, answer_key = generate_challenge(protocol)
+        if len(challenge["cases"]) != protocol["generation"]["sample_size"]:
+            raise SystemExit("Generated challenge sample size differs from the frozen protocol.")
         challenge_sha256 = _write_json(CHALLENGE_PATH, challenge)
         answer_key["challenge_sha256"] = challenge_sha256
         answer_sha256 = _write_json(ANSWER_KEY_PATH, answer_key)
+        audit = _audit_constructions(challenge, answer_key)
+        audit.update(
+            {
+                "protocol_sha256": _sha256(PROTOCOL_PATH),
+                "challenge_sha256": challenge_sha256,
+                "answer_key_sha256": answer_sha256,
+            }
+        )
+        _write_json(CONSTRUCTION_AUDIT_PATH, audit)
         print(json.dumps({"status": "GENERATED_ONCE", "cases": 24, "challenge_sha256": challenge_sha256, "answer_key_sha256": answer_sha256}, sort_keys=True))
         return
 
     if not CHALLENGE_PATH.exists() or not ANSWER_KEY_PATH.exists():
         raise SystemExit("Generate and freeze the challenge set before evaluation.")
+    if PREDICTION_PATH.exists() or RESULT_PATH.exists():
+        raise SystemExit("Candidate execution has already started; refusing replay or overwrite.")
     challenge = _read_json(CHALLENGE_PATH)
     if challenge.get("ground_truth_included") is not False or len(challenge.get("cases", [])) != 24:
         raise SystemExit("The challenge input is malformed or contains hidden outcomes.")
-    predictions = _run_candidate(challenge, protocol)
-    prediction_sha256 = _write_json(PREDICTION_PATH, predictions)
+    if challenge.get("protocol_sha256") != _sha256(PROTOCOL_PATH):
+        raise SystemExit("The public challenge dataset does not match the frozen protocol.")
+    validation_errors = []
+    for case in challenge["cases"]:
+        try:
+            TripRequest.model_validate(case["request"])
+        except Exception as error:
+            validation_errors.append(
+                {"case_id": case.get("case_id"), "error_type": error.__class__.__name__}
+            )
+    input_audit = {
+        "protocol_sha256": _sha256(PROTOCOL_PATH),
+        "challenge_sha256": _sha256(CHALLENGE_PATH),
+        "status": "PASS" if not validation_errors else "FAILED_SCHEMA_PREFLIGHT",
+        "case_count": len(challenge["cases"]),
+        "validated_count": len(challenge["cases"]) - len(validation_errors),
+        "candidate_execution_started": False,
+        "validation_errors": validation_errors,
+    }
+    _write_json(INPUT_AUDIT_PATH, input_audit)
+    if validation_errors:
+        raise SystemExit("Challenge input schema preflight failed; the candidate was not run.")
+    predictions = _run_candidate(challenge, protocol, PREDICTION_PATH)
+    prediction_sha256 = _sha256(PREDICTION_PATH)
     answer_key = _read_json(ANSWER_KEY_PATH)
     if answer_key.get("challenge_sha256") != _sha256(CHALLENGE_PATH):
         raise SystemExit("The hidden answer key does not match the frozen challenge input.")

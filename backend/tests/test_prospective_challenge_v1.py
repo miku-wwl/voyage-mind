@@ -50,3 +50,30 @@ def test_evaluator_scores_only_after_predictions_are_recorded() -> None:
     assert predictions["predictions"][0]["case_id"] == "challenge-01"
     assert result["task_successes"] == 1
     assert result["case_results"][0]["constructive_evidence_present"] is True
+
+
+def test_correct_infeasibility_with_separate_proof_counts_as_success() -> None:
+    predictions = {
+        "predictions": [
+            {
+                "case_id": "challenge-02",
+                "reported_outcome": "INFEASIBLE",
+                "hard_constraint_violations": ["excluded_places"],
+                "selected_city_ids": [],
+            }
+        ]
+    }
+    answer_key = {
+        "answers": [
+            _answer_case(
+                "challenge-02",
+                "INFEASIBLE",
+                infeasibility_proof={"reason": "REQUESTED_DESTINATION_IS_EXCLUDED"},
+            )
+        ]
+    }
+
+    result = _score(predictions, answer_key)
+
+    assert result["task_successes"] == 1
+    assert result["independent_validation_pass_rate"] == 1.0
