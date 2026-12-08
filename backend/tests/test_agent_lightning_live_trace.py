@@ -1,6 +1,16 @@
 from __future__ import annotations
 
+from scripts.prepare_agent_lightning_live_study import _bind_artifact_digest
 from scripts.run_agent_lightning_live_probe import _clean_events
+
+
+def test_preflight_digest_is_bound_without_changing_hashed_payload() -> None:
+    payload = {"status": "PREFLIGHT_PASSED_NO_COMPLETION_REQUEST"}
+
+    bound = _bind_artifact_digest(payload, "verified-sha256")
+
+    assert bound["artifact_sha256"] == "verified-sha256"
+    assert "artifact_sha256" not in payload
 
 
 def test_live_model_usage_event_is_preserved_and_secrets_are_removed() -> None:

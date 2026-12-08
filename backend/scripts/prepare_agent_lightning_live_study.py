@@ -64,6 +64,16 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _bind_artifact_digest(payload: Mapping[str, Any], digest: str) -> dict[str, Any]:
+    """Return payload metadata with a digest of the persisted artifact itself.
+
+    The digest must stay outside the serialized artifact to avoid a recursive hash.
+    """
+    bound = dict(payload)
+    bound["artifact_sha256"] = digest
+    return bound
+
+
 def _read_json(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -292,7 +302,7 @@ def _preflight(output_dir: Path, *, persist: bool = True) -> tuple[dict[str, Any
         (output_dir / "AGL_LIVE_PREFLIGHT.json.sha256").write_text(
             f"{digest}  AGL_LIVE_PREFLIGHT.json\n", encoding="ascii"
         )
-    return payload, digest
+    return _bind_artifact_digest(payload, digest), digest
 
 
 def _claim_and_create(protocol: Mapping[str, Any], preflight: Mapping[str, Any]) -> dict[str, Any]:
