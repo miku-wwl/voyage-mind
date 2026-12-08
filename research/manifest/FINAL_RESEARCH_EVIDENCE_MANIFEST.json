@@ -37,11 +37,11 @@
       "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
-      "baseline_head_sha256": "8aaf0718a77d720c7fa79540fc2932936d073664c0927a1adfdeee6810332619",
+      "baseline_head_sha256": "4b3005e172d77efd0354e7f759c69cbad80146c7d49f5a85ed2240721a675bc0",
       "path": "backend/scripts/build_research_evidence_manifest.py",
       "sha256": "89613bfc3205f87470e061f2dcdbc4a5d73947fbe0742568424c35a03eac1a3c",
       "size_bytes": 17605,
-      "worktree_relation": "WORKTREE_DIFFERS_FROM_BASELINE_HEAD"
+      "worktree_relation": "WORKTREE_CRLF_NORMALIZES_TO_BASELINE_HEAD"
     },
     {
       "baseline_head_sha256": "08572180a4c782e24cafa302f7ff3ea9d9c7eeab8fc540237126ca3bab8c43e3",
