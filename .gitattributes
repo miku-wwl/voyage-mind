@@ -11,7 +11,7 @@ backend/app/evaluation/datasets/react-vs-plan-execute-v2.json text eol=crlf
 backend/app/evaluation/datasets/reflection-repair-v1.json text eol=crlf
 backend/app/evaluation/datasets/reflection-repair-v2.json text eol=crlf
 backend/app/evaluation/datasets/reflection-repair-v3.json text eol=crlf
-backend/app/evaluation/datasets/reflection_natural_error_v1.json text eol=lf
+backend/app/evaluation/datasets/reflection-natural-error-v1.json text eol=lf
 backend/app/memory/datasets/memory-context-v1.json text eol=lf
 
 # Research result files are immutable raw-byte evidence; keep their registered hashes cross-platform.

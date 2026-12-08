@@ -72,14 +72,18 @@ def _canonical_asset_bytes(data: bytes) -> bytes:
     return data.replace(b"\r\n", b"\n")
 
 
-def _git_show(path: str, repo_root: Path = REPO_ROOT) -> bytes | None:
+def _git_show_at_revision(revision_path: str, repo_root: Path = REPO_ROOT) -> bytes | None:
     result = subprocess.run(
-        ["git", "show", f"HEAD:{path}"],
+        ["git", "show", revision_path],
         cwd=repo_root,
         check=False,
         capture_output=True,
     )
     return result.stdout if result.returncode == 0 else None
+
+
+def _git_show(path: str, repo_root: Path = REPO_ROOT) -> bytes | None:
+    return _git_show_at_revision(f"HEAD:{path}", repo_root)
 
 
 def _git_blob_oid(revision_path: str, repo_root: Path = REPO_ROOT) -> str | None:
@@ -95,7 +99,11 @@ def _git_blob_oid(revision_path: str, repo_root: Path = REPO_ROOT) -> str | None
 
 
 def _historical_checksum_origin(
-    relative: str, expected_sha256: str, repo_root: Path = REPO_ROOT
+    relative: str,
+    expected_sha256: str,
+    repo_root: Path = REPO_ROOT,
+    *,
+    canonical_sha256: str | None = None,
 ) -> tuple[str | None, str | None, int]:
     """Locate a recorded historical byte hash without substituting today's hash."""
     history = subprocess.run(
@@ -108,8 +116,13 @@ def _historical_checksum_origin(
     )
     commits = history.stdout.splitlines() if history.returncode == 0 else []
     for commit in commits:
-        content = _git_show(f"{commit}:{relative}", repo_root)
-        if content is not None and _sha256(content) == expected_sha256:
+        content = _git_show_at_revision(f"{commit}:{relative}", repo_root)
+        if content is None:
+            continue
+        if _sha256(content) == expected_sha256 or (
+            canonical_sha256 is not None
+            and _sha256(_canonical_asset_bytes(content)) == canonical_sha256
+        ):
             return commit, _git_blob_oid(f"{commit}:{relative}", repo_root), len(commits)
     return None, None, len(commits)
 
@@ -185,14 +198,6 @@ def _blob_relation(raw: bytes, git_bytes: bytes) -> str:
 
 def _legacy_entries() -> list[dict[str, str]]:
     entries: list[dict[str, str]] = []
-    baseline_commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=REPO_ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    ).stdout.strip()
     for line_number, line in enumerate(LEGACY_SUMS.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -205,24 +210,39 @@ def _legacy_entries() -> list[dict[str, str]]:
             raise ValueError(
                 f"Historical checksum path is missing or outside the repository: {relative}"
             )
-        actual = _sha256(target.read_bytes())
+        raw = target.read_bytes()
+        actual = _sha256(raw)
+        canonical_actual_sha256 = _sha256(_canonical_asset_bytes(raw))
         repo_path = target.relative_to(REPO_ROOT).as_posix()
         git_bytes = _git_show(repo_path)
         git_digest = _sha256(git_bytes) if git_bytes is not None else ""
+        canonical_git_digest = (
+            _sha256(_canonical_asset_bytes(git_bytes)) if git_bytes is not None else ""
+        )
         head_blob_oid = _git_blob_oid(f"HEAD:{repo_path}")
         historical_commit: str | None = None
         historical_blob_oid: str | None = None
         searched_commit_count = 0
         if actual == expected:
             status = "EXACT_WORKTREE_MATCH"
-            relation = "RECORDED_SHA_MATCHES_CURRENT_WORKTREE_BYTES"
-            historical_commit = baseline_commit
-            historical_blob_oid = head_blob_oid
+            relation = (
+                "RECORDED_SHA_MATCHES_WORKTREE_AND_BASELINE_GIT_BLOB_AFTER_EOL_NORMALIZATION"
+                if canonical_git_digest == canonical_actual_sha256
+                else "RECORDED_SHA_MATCHES_WORKTREE_BUT_BASELINE_GIT_CONTENT_DIFFERS"
+            )
+            historical_commit, historical_blob_oid, searched_commit_count = (
+                _historical_checksum_origin(
+                    repo_path,
+                    expected,
+                    canonical_sha256=canonical_actual_sha256,
+                )
+            )
         elif git_digest == expected:
             status = "RECORDED_GIT_BLOB_MATCH"
             relation = "RECORDED_SHA_MATCHES_CURRENT_BASELINE_HEAD_CONTENT"
-            historical_commit = baseline_commit
-            historical_blob_oid = head_blob_oid
+            historical_commit, historical_blob_oid, searched_commit_count = (
+                _historical_checksum_origin(repo_path, expected)
+            )
         else:
             historical_commit, historical_blob_oid, searched_commit_count = (
                 _historical_checksum_origin(repo_path, expected)

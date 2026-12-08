@@ -107,6 +107,42 @@ def test_manifest_is_stable_when_a_text_asset_uses_windows_crlf(tmp_path: Path) 
     assert _manifest_bytes(repo) == original_manifest
 
 
+def test_historical_checksum_source_is_stable_for_an_lf_blob_and_crlf_checkout(
+    tmp_path: Path,
+) -> None:
+    repo = _initialized_repo(tmp_path)
+    relative = "manual/chapters/01.md"
+    content = (repo / relative).read_bytes()
+    crlf_content = content.replace(b"\n", b"\r\n")
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout.strip()
+    blob_oid = manifest._git_blob_oid(f"HEAD:{relative}", repo)
+
+    source = manifest._historical_checksum_origin(
+        relative,
+        manifest._sha256(crlf_content),
+        repo,
+        canonical_sha256=manifest._sha256(content),
+    )
+    assert source == (commit, blob_oid, 1)
+
+    (repo / "unrelated.txt").write_text("unrelated\n", encoding="utf-8")
+    _git(repo, "add", "unrelated.txt")
+    _git(repo, "commit", "--quiet", "-m", "unrelated change")
+    assert manifest._historical_checksum_origin(
+        relative,
+        manifest._sha256(crlf_content),
+        repo,
+        canonical_sha256=manifest._sha256(content),
+    ) == source
+
+
 def test_manifest_can_identify_the_exact_git_blob_for_a_tracked_asset(tmp_path: Path) -> None:
     repo = _initialized_repo(tmp_path)
     relative = "manual/chapters/01.md"
