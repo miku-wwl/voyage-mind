@@ -445,34 +445,55 @@ def _verify_history_json(database: Mapping[str, Any]) -> dict[str, Any]:
         for row in ledger.get("additional_batches", [])
         if str(row.get("batch_id")) in registered_new_batch_ids
     ]
-    new_gate_estimate = sum(
+    new_gate_batch_ids = {str(row.get("batch_id")) for row in new_gate_rows}
+    post_closure_rows = _post_closure_increment_rows(ledger)
+    if new_gate_batch_ids.intersection(str(row.get("batch_id")) for row in post_closure_rows):
+        raise RuntimeError("A post-closure batch is already counted in the registered Gate E totals.")
+    for row in post_closure_rows:
+        if Decimal(str(row.get("reserved_cost_usd", "0"))) or Decimal(
+            str(row.get("unknown_cost_usd", "0"))
+        ):
+            raise RuntimeError("A post-closure DeepSeek batch has reserved or unknown usage.")
+        for file_key, hash_key in (("result_file", "result_sha256"), ("csv_file", "csv_sha256")):
+            filename, expected_hash = row.get(file_key), row.get(hash_key)
+            if not isinstance(filename, str) or not isinstance(expected_hash, str):
+                raise RuntimeError("A post-closure batch omits a result filename or SHA-256.")
+            path = (REPO_ROOT / "research" / "results" / "v1.1.0" / filename).resolve()
+            if (
+                path.parent != (REPO_ROOT / "research" / "results" / "v1.1.0").resolve()
+                or not path.is_file()
+                or _sha256(path) != expected_hash
+            ):
+                raise RuntimeError("A post-closure result file is missing or hash-mismatched.")
+    cumulative_new_rows = [*new_gate_rows, *post_closure_rows]
+    new_research_estimate = sum(
         (
             Decimal(str(row.get("estimated_cost_usd", "0")))
             + Decimal(str(row.get("reserved_cost_usd", "0")))
             + Decimal(str(row.get("unknown_cost_usd", "0")))
-            for row in new_gate_rows
+            for row in cumulative_new_rows
         ),
         Decimal("0"),
     )
     expected_model_calls = int(reconciliation.get("cumulative_model_calls", 0)) + sum(
-        int(row.get("attempt_count", 0)) for row in new_gate_rows
+        int(row.get("attempt_count", 0)) for row in cumulative_new_rows
     )
     expected_input_tokens = int(reconciliation.get("cumulative_input_tokens", 0)) + sum(
-        int(row.get("input_tokens", 0)) for row in new_gate_rows
+        int(row.get("input_tokens", 0)) for row in cumulative_new_rows
     )
     expected_output_tokens = int(reconciliation.get("cumulative_output_tokens", 0)) + sum(
-        int(row.get("output_tokens", 0)) for row in new_gate_rows
+        int(row.get("output_tokens", 0)) for row in cumulative_new_rows
     )
     if (
         Decimal(database["cumulative_estimate_usd"])
-        != historical_estimate + new_gate_estimate
+        != historical_estimate + new_research_estimate
         or Decimal(database["cumulative_reserved_usd"]) != 0
         or Decimal(database["cumulative_unknown_usd"]) != 0
         or int(database["cumulative_input_tokens"]) != expected_input_tokens
         or int(database["cumulative_output_tokens"]) != expected_output_tokens
     ):
         raise RuntimeError(
-            "Current campaign totals do not reconcile from the historical closure plus registered new Gate E batches."
+            "Current campaign totals do not reconcile from the historical closure plus registered post-closure batches."
         )
     if current_ledger_matches_database and (
         int(ledger.get("cumulative_model_calls", -1)) != expected_model_calls
@@ -480,7 +501,7 @@ def _verify_history_json(database: Mapping[str, Any]) -> dict[str, Any]:
         or int(ledger.get("cumulative_output_tokens", -1)) != expected_output_tokens
     ):
         raise RuntimeError(
-            "The updated cumulative usage JSON does not match the historical closure plus new Gate E batches."
+            "The updated cumulative usage JSON does not match the historical closure plus registered post-closure batches."
         )
     return {
         "cumulative_model_calls": expected_model_calls,
@@ -500,6 +521,22 @@ def _verify_history_json(database: Mapping[str, Any]) -> dict[str, Any]:
             "automatic_top_up_setting", "UNKNOWN_READ_ONLY_API_DOES_NOT_EXPOSE"
         ),
     }
+
+
+def _post_closure_increment_rows(ledger: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Return research batches explicitly recorded after the frozen closure snapshot."""
+    rows = ledger.get("additional_batches", [])
+    if not isinstance(rows, list):
+        raise RuntimeError("The cumulative usage ledger batch list is malformed.")
+    selected = [
+        row
+        for row in rows
+        if isinstance(row, Mapping) and row.get("post_closure_increment") is True
+    ]
+    identifiers = [str(row.get("batch_id", "")) for row in selected]
+    if any(not identifier for identifier in identifiers) or len(identifiers) != len(set(identifiers)):
+        raise RuntimeError("Post-closure batch identifiers are missing or duplicated.")
+    return selected
 
 
 def _verify_development_qualification(protocol: Mapping[str, Any]) -> dict[str, Any]:

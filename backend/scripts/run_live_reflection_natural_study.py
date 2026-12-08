@@ -983,6 +983,7 @@ def _post_run_accounting(
             "csv_file": CSV_PATH.name,
             "csv_sha256": result_row["csv_sha256"],
             "study_status": bundle["study_status"],
+            "post_closure_increment": True,
             "completed_runs": sum(
                 row.get("run_status") == "completed" for row in bundle["case_records"]
             ),

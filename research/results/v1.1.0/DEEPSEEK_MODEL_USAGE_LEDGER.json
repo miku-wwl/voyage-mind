@@ -629,11 +629,59 @@
       "failed_runs": 0,
       "blocked_runs": 0,
       "execution_status": "COMPLETED"
+    },
+    {
+      "batch_id": "voyagemind-v2.0-deepseek-gate-d-reflection-natural-v1",
+      "study_id": "reflection-natural-error-v1",
+      "dataset_version": "reflection-natural-error-v1",
+      "dataset_sha256": "8d2941ed653436e820be7948e9d162395b3f3b0169e0820efff0a5e049817f86",
+      "cap_usd": "0.040000",
+      "phase_cap_usd": "0.120000",
+      "estimated_cost_usd": "0.005691",
+      "reserved_cost_usd": "0",
+      "unknown_cost_usd": "0",
+      "remaining_cap_usd": "0.034309",
+      "attempt_count": 8,
+      "model_calls": 8,
+      "input_tokens": 11537,
+      "output_tokens": 1855,
+      "provider_request_ids_recorded": 8,
+      "provider_response_ids_recorded": 8,
+      "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT",
+      "result_file": "REFLECTION_NATURAL_ERROR_V1.json",
+      "result_sha256": "7620c76956d0e8f5800d33e03a9288d10c1ddd2493e912356fb98eaccfe0b5df",
+      "csv_file": "REFLECTION_NATURAL_ERROR_V1.csv",
+      "csv_sha256": "bf0f9bde0e561adf4c2d875a57ccaf52582ed03e4616e7ac2b147f2a57771e64",
+      "study_status": "COMPLETED",
+      "completed_runs": 8,
+      "failed_runs": 0,
+      "blocked_runs": 0,
+      "execution_status": "COMPLETED",
+      "runs": [
+        {
+          "execution_label": "LIVE_NATURAL_VALIDATOR_ERROR_STUDY",
+          "source_git_sha": "4b0719eb9e7d9c7caf8a32e62caec252fc7eda23",
+          "dataset_sha256": "8d2941ed653436e820be7948e9d162395b3f3b0169e0820efff0a5e049817f86",
+          "result_file": "REFLECTION_NATURAL_ERROR_V1.json",
+          "result_sha256": "7620c76956d0e8f5800d33e03a9288d10c1ddd2493e912356fb98eaccfe0b5df",
+          "csv_file": "REFLECTION_NATURAL_ERROR_V1.csv",
+          "csv_sha256": "bf0f9bde0e561adf4c2d875a57ccaf52582ed03e4616e7ac2b147f2a57771e64",
+          "study_status": "COMPLETED",
+          "model_calls": 8,
+          "input_tokens": 11537,
+          "output_tokens": 1855,
+          "estimated_cost_usd": "0.005691",
+          "reserved_cost_usd": "0",
+          "unknown_cost_usd": "0",
+          "billing_reconciliation": "ESTIMATED_FROM_PROVIDER_TOKEN_USAGE; NO_TRANSACTION_LEVEL_STATEMENT"
+        }
+      ],
+      "post_closure_increment": true
     }
   ],
   "authorized_research_limit_usd": "1.000000",
-  "cumulative_estimated_deepseek_research_usage_usd": "0.308627",
-  "remaining_authorized_estimate_usd": "0.691373",
+  "cumulative_estimated_deepseek_research_usage_usd": "0.314318",
+  "remaining_authorized_estimate_usd": "0.685682",
   "maximum_cumulative_estimate_if_gate_b_reaches_cap_usd": "0.301385",
   "runs": [
     {
@@ -704,7 +752,8 @@
   "cumulative_unknown_cost_usd": "0",
   "maximum_cumulative_estimate_after_gate_e_phase_cap_usd": "0.435845",
   "maximum_cumulative_estimate_after_gate_e_cap_usd": "0.435845",
-  "cumulative_input_tokens": 699606,
-  "cumulative_output_tokens": 82082,
-  "cumulative_model_calls": 540
+  "cumulative_input_tokens": 711143,
+  "cumulative_output_tokens": 83937,
+  "cumulative_model_calls": 548,
+  "maximum_cumulative_estimate_after_reflection_natural_batch_cap_usd": "0.348627"
 }
