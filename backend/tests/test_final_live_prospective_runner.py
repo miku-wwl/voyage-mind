@@ -9,6 +9,7 @@ from scripts.run_final_live_prospective_eval import (
     _has_confirmed_usage,
     _hybrid_candidate_ids,
     _route_matrix,
+    _sha256,
 )
 
 
@@ -107,6 +108,15 @@ def test_usage_state_stops_when_reserved_unknown_or_multiple_attempts_exist() ->
     assert not _has_confirmed_usage({"attempt_statuses": ["USAGE_UNKNOWN"]})
     assert not _has_confirmed_usage({"attempt_statuses": ["ESTIMATED", "ESTIMATED"]})
     assert not _has_confirmed_usage({"attempt_statuses": ["SETTLED"]})
+
+
+def test_json_sha256_is_stable_across_windows_line_endings(tmp_path) -> None:
+    lf = tmp_path / "evidence.json"
+    crlf = tmp_path / "evidence-crlf.json"
+    lf.write_bytes(b'{\n  "status": "ok"\n}\n')
+    crlf.write_bytes(b'{\r\n  "status": "ok"\r\n}\r\n')
+
+    assert _sha256(lf) == _sha256(crlf)
 
 
 def test_preregistered_answer_key_matches_independent_solver_outcomes() -> None:
