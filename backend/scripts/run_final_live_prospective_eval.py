@@ -68,6 +68,7 @@ FREEZE_DIR = REPO_ROOT / "research" / "results" / "final-freeze-2026-12-08"
 PROTOCOL_PATH = FREEZE_DIR / "LIVE_PROSPECTIVE_PROTOCOL_V1.json"
 DATASET_PATH = FREEZE_DIR / "LIVE_PROSPECTIVE_TASKS_V1.json"
 ANSWER_KEY_PATH = FREEZE_DIR / "LIVE_PROSPECTIVE_ANSWER_KEY_V1.json"
+AMENDMENT_PATH = FREEZE_DIR / "LIVE_PROSPECTIVE_PRE_RUN_AMENDMENT_V1.json"
 ROUTE_SOURCE_PATH = (
     REPO_ROOT / "research" / "results" / "v1.2.0"
     / "REAL_ROUTE_WEATHER_SOLVER_SMOKE_2026-12-08.json"
@@ -262,15 +263,54 @@ def _protocol_preflight(
     if _git("status", "--porcelain"):
         raise RuntimeError("Live prospective evaluation requires a clean committed worktree.")
     head = _git("rev-parse", "HEAD")
-    parents = _git("show", "-s", "--format=%P", "HEAD").split()
-    if not parents or parents[0] != protocol.get("candidate_source_sha"):
-        raise RuntimeError("The preregistration commit is not directly based on its frozen candidate source.")
+    candidate_sha = str(protocol.get("candidate_source_sha", ""))
+    protocol_relpath = PROTOCOL_PATH.relative_to(REPO_ROOT).as_posix()
+    preregistration_commit = _git(
+        "log", "-1", "--format=%H", "--", protocol_relpath
+    )
+    if not preregistration_commit:
+        raise RuntimeError("The committed preregistration record was not found in Git history.")
+    preregistration_parents = _git(
+        "show", "-s", "--format=%P", preregistration_commit
+    ).split()
+    if not preregistration_parents or preregistration_parents[0] != candidate_sha:
+        raise RuntimeError("The preregistration commit is not based on the frozen candidate source.")
+    _git("merge-base", "--is-ancestor", preregistration_commit, head)
     if protocol.get("status") != "PREREGISTERED":
         raise RuntimeError("The live prospective protocol is not marked preregistered.")
     if protocol.get("study_id") != STUDY_ID:
         raise RuntimeError("The preregistered study identifier does not match this runner.")
-    if protocol.get("candidate_source_sha") != _git("rev-parse", "HEAD^"):
-        raise RuntimeError("The protocol's frozen source SHA does not match the committed parent.")
+    if candidate_sha != protocol.get("candidate_source_sha"):
+        raise RuntimeError("The protocol's frozen source SHA is invalid.")
+    allowed_post_freeze_files = {
+        protocol_relpath,
+        DATASET_PATH.relative_to(REPO_ROOT).as_posix(),
+        ANSWER_KEY_PATH.relative_to(REPO_ROOT).as_posix(),
+        AMENDMENT_PATH.relative_to(REPO_ROOT).as_posix(),
+        Path(__file__).resolve().relative_to(REPO_ROOT).as_posix(),
+    }
+    changed_after_candidate = set(
+        _git("diff", "--name-only", f"{candidate_sha}..{head}").splitlines()
+    )
+    if not changed_after_candidate.issubset(allowed_post_freeze_files):
+        raise RuntimeError("A non-preregistered source or evaluation file changed after candidate freeze.")
+    amendment = _json(AMENDMENT_PATH)
+    if amendment.get("status") != "RECORDED_BEFORE_ANY_MODEL_CALL":
+        raise RuntimeError("The pre-run harness correction is not recorded as a pre-execution amendment.")
+    if amendment.get("candidate_source_sha") != candidate_sha:
+        raise RuntimeError("The pre-run amendment names a different frozen candidate source.")
+    if amendment.get("preregistration_commit") != preregistration_commit:
+        raise RuntimeError("The pre-run amendment names a different preregistration commit.")
+    if amendment.get("protocol_sha256") != _sha256(PROTOCOL_PATH):
+        raise RuntimeError("The pre-run amendment does not bind the original protocol hash.")
+    if amendment.get("model_requests_started") is not False:
+        raise RuntimeError("The pre-run amendment indicates a model request already started.")
+    if amendment.get("scientific_protocol_changed") is not False:
+        raise RuntimeError("The pre-run correction changed the preregistered scientific protocol.")
+    correction_commit = str(amendment.get("runner_fix_commit", ""))
+    if not correction_commit:
+        raise RuntimeError("The harness correction commit is not recorded.")
+    _git("merge-base", "--is-ancestor", correction_commit, head)
     if _sha256(DATASET_PATH) != protocol.get("task_dataset_sha256"):
         raise RuntimeError("The held-out task dataset changed after preregistration.")
     if _sha256(ANSWER_KEY_PATH) != protocol.get("answer_key_sha256"):
@@ -294,7 +334,7 @@ def _protocol_preflight(
         raise RuntimeError("The preregistered batch cap does not match the runner.")
     if budget.get("phase_cap_usd") != str(PHASE_CAP):
         raise RuntimeError("The preregistered phase cap does not match the runner.")
-    if budget.get("max_output_tokens") != MAX_OUTPUT_TOKENS:
+    if budget.get("maximum_output_tokens") != MAX_OUTPUT_TOKENS:
         raise RuntimeError("The registered output-token cap does not match the runner.")
     if budget.get("per_run_cap_usd") != str(RUN_CAP):
         raise RuntimeError("The registered per-run cap does not match the runner.")
@@ -453,9 +493,11 @@ def _protocol_preflight(
             "git_head": head,
             "clean_worktree": True,
             "candidate_source_sha": protocol["candidate_source_sha"],
-            "preregistration_commit": head,
+            "preregistration_commit": preregistration_commit,
+            "execution_harness_head": head,
             "dataset_sha256": _sha256(DATASET_PATH),
             "answer_key_sha256": _sha256(ANSWER_KEY_PATH),
+            "pre_run_amendment_sha256": _sha256(AMENDMENT_PATH),
             "route_source_sha256": _sha256(ROUTE_SOURCE_PATH),
             "maximum_model_calls": MAX_CASES,
             "projected_maximum_reserved_cost_usd": str(projected),
@@ -774,6 +816,7 @@ def main() -> int:
         "candidate_source_sha": protocol["candidate_source_sha"],
         "preregistration_commit": preflight["preregistration_commit"],
         "protocol_sha256": _sha256(PROTOCOL_PATH),
+        "pre_run_amendment_sha256": preflight["pre_run_amendment_sha256"],
         "dataset_sha256": preflight["dataset_sha256"],
         "answer_key_sha256": preflight["answer_key_sha256"],
         "model_provider": "DEEPSEEK_API",
