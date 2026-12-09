@@ -43,11 +43,26 @@ def build(output: Path) -> None:
 
     chapters: set[int] = set()
     sections: list[str] = []
-    for path in VOLUMES:
+    for volume_index, path in enumerate(VOLUMES):
         text = path.read_text(encoding="utf-8")
         chapters.update(int(number) for number in re.findall(r"^# Chapter (\d{2})\b", text, re.M))
         text = text.replace("(../../../manual/diagrams/", "(manual/diagrams/")
-        text = re.sub(r"(?m)^(# Chapter \d{2} .+)$", r'<div class="chapter-break"></div>\n\n\1', text)
+        if volume_index > 0:
+            text = re.sub(
+                r"(?m)^(# Volume [IVXLCDM]+ — .+)$",
+                r'<div class="chapter-break"></div>\n\n\1',
+                text,
+                count=1,
+            )
+        first_chapter = [True]
+
+        def chapter_break(match: re.Match[str]) -> str:
+            if first_chapter[0]:
+                first_chapter[0] = False
+                return match.group(1)
+            return '<div class="chapter-break"></div>\n\n' + match.group(1)
+
+        text = re.sub(r"(?m)^(# Chapter \d{2} .+)$", chapter_break, text)
         sections.append(text)
     if chapters != EXPECTED_CHAPTERS:
         raise SystemExit(f"Expected chapters 01-24; found {sorted(chapters)}")
