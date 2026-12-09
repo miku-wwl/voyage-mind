@@ -1,0 +1,296 @@
+{
+  "application_baseline_sha": "78c1bb2f0093e4fb74411adb1cee2bfa43552d10",
+  "application_baseline_tag": "v2.0.0",
+  "entries": [
+    {
+      "git_blob_oid": "8ca6b973403d43e0f4573fd46d25757f8379c13a",
+      "path": "docs/advanced-agent-learning/AGENT_LIGHTNING_TRAINING_AUDIT.json",
+      "sha256": "ff1d2189f28800ed7629606c6fb640f097805e84e7794c8f59d73fbf080214e0",
+      "size_bytes": 3140
+    },
+    {
+      "git_blob_oid": "1fe817c496e05e3f0c627ddc57aad06a68dc2440",
+      "path": "docs/advanced-agent-learning/AGENT_LIGHTNING_TRAINING_CONTRACT.md",
+      "sha256": "462c00bcca2b707dace1e942a35af4641b6531f3b6dae38e4540a864a869c6e4",
+      "size_bytes": 6268
+    },
+    {
+      "git_blob_oid": "24d20d81f8612086cb94b90c591da47bc89d66f1",
+      "path": "docs/advanced-agent-learning/ENVIRONMENT_PREFLIGHT.json",
+      "sha256": "e22dbcce1a770ff6675fba38149984b46a6ec1e2d6ee602f164c78370c080eb8",
+      "size_bytes": 1276
+    },
+    {
+      "git_blob_oid": "a32385d13aa87abfae72e481589cb6896990c0c3",
+      "path": "docs/advanced-agent-learning/OWNER_ACTIONS.md",
+      "sha256": "8a2675f08c13f2d15fe17ddc6bff287299d7d796a1af4217dd5168b39092dfe2",
+      "size_bytes": 1957
+    },
+    {
+      "git_blob_oid": "a37cd7abcc279dd69aa996ad4ec793cb3a968094",
+      "path": "docs/advanced-agent-learning/README.md",
+      "sha256": "36c6628675ab03a7e26c4549b23e4dd37063992bef21055b0d228835a55ac4f7",
+      "size_bytes": 5664
+    },
+    {
+      "git_blob_oid": "fee0f75d029182d0f7356b9e4b055d112cc73c64",
+      "path": "docs/advanced-agent-learning/RESEARCH_LIMITATIONS.md",
+      "sha256": "8d4a999117f0630d747b701b5825792451e4346f073346e77c417d8e61315891",
+      "size_bytes": 2180
+    },
+    {
+      "git_blob_oid": "7d868bef3c6a052342f1a42003d0dee155facab0",
+      "path": "docs/advanced-agent-learning/TRAINING_RESOURCE_PLAN.md",
+      "sha256": "ec3d3f4de1ecaa4f5b430490ed6fb809b5438e79a72a91a67c6d3942a14b53c1",
+      "size_bytes": 4713
+    },
+    {
+      "git_blob_oid": "f71fe376af1fdfbf7efef97c17f253f27f6e9281",
+      "path": "docs/advanced-agent-learning/data/agent_lightning_synthetic_trajectories.json",
+      "sha256": "1d88edf56cfd68df913e9c1430651f35f09ee45b80630351b9c663b37624329e",
+      "size_bytes": 59370
+    },
+    {
+      "git_blob_oid": "07636b1bdb130d0f17c5a34dc5dc53a8719b46dd",
+      "path": "docs/advanced-agent-learning/data/policy_splits.json",
+      "sha256": "a21da7ecbd0116270af979c9ba840c9033dfcaf7a007d25f4b456aee9cc3f077",
+      "size_bytes": 46904
+    },
+    {
+      "git_blob_oid": "c7c48e1c9421db770bf094534347d4f718b65412",
+      "path": "docs/advanced-agent-learning/data/tiny_lm_text_splits.json",
+      "sha256": "79c095017177e00f684d510f718808768f47a250e5930f6587680f84a6d2e257",
+      "size_bytes": 10220
+    },
+    {
+      "git_blob_oid": "47c78257bbb0d51e609c0917829a6b52aa5c3f38",
+      "path": "docs/advanced-agent-learning/requirements.txt",
+      "sha256": "d1c910d119c2efc92713fd5e2d2a10beb469239b7ca4b0a184c37c836d9658b8",
+      "size_bytes": 32
+    },
+    {
+      "git_blob_oid": "005f7155f98d41013a32ac0495bb232791c2d3f6",
+      "path": "docs/advanced-agent-learning/results/EXPERIMENT_RESULTS.json",
+      "sha256": "a0b92e2be7fcd8b36fed5a5c475c393b9877d0e6330a865216f0f717f8ae4add",
+      "size_bytes": 17159
+    },
+    {
+      "git_blob_oid": "b68b91320fa757e92d46e356c0366115f8c41d46",
+      "path": "docs/advanced-agent-learning/results/POLICY_TRAINING_RESULTS.json",
+      "sha256": "4c3f81433824f81356e9cc8ea758d17c650e2462bf5a84c94ac8990651644f4f",
+      "size_bytes": 3259
+    },
+    {
+      "git_blob_oid": "8860b23374976fc075f9d7f0f2d9ed9edc8ddb65",
+      "path": "docs/advanced-agent-learning/results/TINY_LM_RESULTS.json",
+      "sha256": "2c30bb023518659154ab3fad7a5197662054334fd62bcec3b0da74326dceb2c6",
+      "size_bytes": 2532
+    },
+    {
+      "git_blob_oid": "8445bf1cef6978607e5710ade15ac69c9369d110",
+      "path": "docs/advanced-agent-learning/results/TRAINING_EXPERIMENT_INDEX.json",
+      "sha256": "f035848d973fa2cbe55edd53c67eb0879cb3334c24b69469836bf17c9a95ab5e",
+      "size_bytes": 3199
+    },
+    {
+      "git_blob_oid": "985f7202a82d147b239123b4bccd021e0516b72b",
+      "path": "docs/advanced-agent-learning/results/linucb_state.npz",
+      "sha256": "bf67619828720ea97675582441adcd21288f4ecd17dc95617266b56bd8696536",
+      "size_bytes": 2346
+    },
+    {
+      "git_blob_oid": "bfa2ee8d260c1e3d081369ac76739fdf69abb743",
+      "path": "docs/advanced-agent-learning/results/logistic_regression.npz",
+      "sha256": "9963514f9867ea75c4fe84003f5736d75a81cba607293ea1218d0348c3431ad3",
+      "size_bytes": 240
+    },
+    {
+      "git_blob_oid": "b68ad3988ac267c676966b2d5086296f273e4136",
+      "path": "docs/advanced-agent-learning/results/neural_policy.npz",
+      "sha256": "f6238ab35ad3d17d1f6f7c813578d3d36802069e461117c78da877a103004d87",
+      "size_bytes": 1884
+    },
+    {
+      "git_blob_oid": "521a038de06cefc82fb2268e436d4d61a72c43f6",
+      "path": "docs/advanced-agent-learning/results/tiny_causal_lm.npz",
+      "sha256": "ce04e5a9b539f395d87d847b4eed754c637516dc123b9c019464d64d600a361c",
+      "size_bytes": 8313
+    },
+    {
+      "git_blob_oid": "7c9abb82f379fde83a7fd6c27bfc552e0053d2d8",
+      "path": "docs/advanced-agent-learning/run_experiments.py",
+      "sha256": "b88f348e2ed19c0ee370dbd5b4e9c02fb2338c34ab0bb5d2e79989d714469213",
+      "size_bytes": 5416
+    },
+    {
+      "git_blob_oid": "f9b0614f9ae58aa4c80fee268b3889158a2700a5",
+      "path": "docs/advanced-agent-learning/src/learning_labs.py",
+      "sha256": "f8619a3cbe891b4aff5cdb17455efc731e3bbae4e2e219b517cfea1df482eb79",
+      "size_bytes": 21676
+    },
+    {
+      "git_blob_oid": "b0e9372ff6468b7699d5fb53c2e3cdfb8fd928d7",
+      "path": "docs/advanced-agent-learning/src/policy_learning.py",
+      "sha256": "6a6905cf8187e7c0bcb5333656d62b1dd8c1ac8291c2eb16b6971fe9237078b7",
+      "size_bytes": 14185
+    },
+    {
+      "git_blob_oid": "4dd9cfbaeb90b983c0fbc03756ec1ea1123a0ae7",
+      "path": "docs/advanced-agent-learning/src/prepare_training_data.py",
+      "sha256": "b49bc471dffd989edab83a1cc141f7a96e47deb34e7fda8bbd15d09727216cd4",
+      "size_bytes": 7601
+    },
+    {
+      "git_blob_oid": "ecfce209810fa2e693acf5bde061c869e6a75f0b",
+      "path": "docs/advanced-agent-learning/src/tiny_lm.py",
+      "sha256": "32f663e2ec22f70da3216e800f54d5a4c708d52a76135be3eb89a56a22103adb",
+      "size_bytes": 13747
+    },
+    {
+      "git_blob_oid": "c596f4be76d5574ddbbbe80033f3cb2e2ea86a5e",
+      "path": "docs/advanced-agent-learning/tests/test_learning_labs.py",
+      "sha256": "3e2787729df0432fc6236efe54b78d2c569a1767e80e83c28916ae980f8cc5cc",
+      "size_bytes": 6452
+    },
+    {
+      "git_blob_oid": "4a80d64fa0d179bf31e5dfaeb7ed3fae8b35c0d8",
+      "path": "docs/ai-agent-engineering-masterclass/ADVANCED_TRAINING_ROADMAP.md",
+      "sha256": "22b66bf9f9ecfd22daf0a764a4436ae0045dd8828794824feaa36f5442b78f5a",
+      "size_bytes": 8143
+    },
+    {
+      "git_blob_oid": "3e87ff1ebe93ee5cceae4b575450471861b08e39",
+      "path": "docs/ai-agent-engineering-masterclass/AI_AGENT_INTERVIEW_WORKBOOK.md",
+      "sha256": "6b3261a6c84785a7ea0532e0467ebae2527dd524a6fe135bc81578442d9908eb",
+      "size_bytes": 32454
+    },
+    {
+      "git_blob_oid": "5d31927931b3292a88f0d9479a8d8ff35325cefb",
+      "path": "docs/ai-agent-engineering-masterclass/FINAL_DELIVERY.md",
+      "sha256": "f53809c446b0cca909e00dfa05f6084bc97e059f1e9ba0d5d89f46d999193a19",
+      "size_bytes": 2194
+    },
+    {
+      "git_blob_oid": "43a3d100842932bbe55c11a9977e0ce8ce5a6e66",
+      "path": "docs/ai-agent-engineering-masterclass/LAB_EXECUTION_VERIFICATION.json",
+      "sha256": "576734c760ce11240d159a105189de74fa2eedd3bb6a8b7799a3802e8cc556d5",
+      "size_bytes": 3950
+    },
+    {
+      "git_blob_oid": "e6096f300365b1d92d91eafd5073087f15b0271c",
+      "path": "docs/ai-agent-engineering-masterclass/LEARNING_LABS.md",
+      "sha256": "98a72891d819492b1e99ca5d7cf998dcb05b6489278bff7e86547b755d0982e9",
+      "size_bytes": 9253
+    },
+    {
+      "git_blob_oid": "5d84c0b9ad38ec26702e9dc665c75769d9a32a23",
+      "path": "docs/ai-agent-engineering-masterclass/README.md",
+      "sha256": "3aac9f98bd819a464fac71ed5259f6b6374afd6af7e33001af426d8b7b18dd7c",
+      "size_bytes": 4602
+    },
+    {
+      "git_blob_oid": "189b5500c7dd202e982d4a59ebcce1c99fbf9b00",
+      "path": "docs/ai-agent-engineering-masterclass/SOURCE_CODE_ATLAS.md",
+      "sha256": "c07320930745ebce4bb1949238f77e78070b8f323af839bb20353cecc63bf42b",
+      "size_bytes": 7822
+    },
+    {
+      "git_blob_oid": "791bd513b9ada37db56b104c3cab6938e113174a",
+      "path": "docs/ai-agent-engineering-masterclass/build_masterclass.py",
+      "sha256": "eaff35d9235b993b9cfbb2df64010c5f66825b00d122333eb99f356e074706d3",
+      "size_bytes": 5514
+    },
+    {
+      "git_blob_oid": "0f5b9865050a9de1e4fc98fb87cb1fa64c14de91",
+      "path": "docs/ai-agent-engineering-masterclass/diagrams/21-reward-design.svg",
+      "sha256": "8497d1be68a7e72f18ef04ee2888886eb15753b39a76066885f875ae03835a62",
+      "size_bytes": 2281
+    },
+    {
+      "git_blob_oid": "acca02c7f86d6257397c4b568a3208f530535c17",
+      "path": "docs/ai-agent-engineering-masterclass/diagrams/22-end-to-end-product.svg",
+      "sha256": "c6f970bdf857331e62cb5971c38c72e6b751412621323df0961f8a1b205f6700",
+      "size_bytes": 2566
+    },
+    {
+      "git_blob_oid": "0f95156e44a33dac66b3e739d0154dceb7035fe9",
+      "path": "docs/ai-agent-engineering-masterclass/masterclass.css",
+      "sha256": "9ac2cf1fb07b497ddd8f4b01e0c28c9ea5859f31bb883b2c380f9678a51205e0",
+      "size_bytes": 261
+    },
+    {
+      "git_blob_oid": "9ee237e9170348067147e98877d32e88cb1923ef",
+      "path": "docs/ai-agent-engineering-masterclass/print_masterclass.cjs",
+      "sha256": "fbc77b3aeadb5e054edfc67545d3ee88139e155a3c278309391609b9e7de2f48",
+      "size_bytes": 2818
+    },
+    {
+      "git_blob_oid": "5f51af85dad4bb1141231aa943ce80650c6d7fcb",
+      "path": "docs/ai-agent-engineering-masterclass/volumes/01-foundations-runtime.md",
+      "sha256": "b99f1a4c87c00038470f6762cba8d60396517dde7f33f7de3dabe802daf7d4be",
+      "size_bytes": 15242
+    },
+    {
+      "git_blob_oid": "654807a129ee595b9426eab6eb5fd4c535236977",
+      "path": "docs/ai-agent-engineering-masterclass/volumes/02-planning-reasoning.md",
+      "sha256": "d662c44fc67c6bcb91809e8bbfafbcb23623b5632b4a1fb0afa777f1a453a1c2",
+      "size_bytes": 20456
+    },
+    {
+      "git_blob_oid": "9ba98c3ee771b007d7866c6de0d0481ad438a936",
+      "path": "docs/ai-agent-engineering-masterclass/volumes/03-memory-multiagent.md",
+      "sha256": "018cac945b8bf2a4b0f01185b708769af1d8b5fa91e753da6d99a2f2584c7898",
+      "size_bytes": 14463
+    },
+    {
+      "git_blob_oid": "0b90d2a3c7aa3313eff8ad5c2ffd3924e741f567",
+      "path": "docs/ai-agent-engineering-masterclass/volumes/04-research-engineering.md",
+      "sha256": "e26c03b9ef98f1ba4715db1f51bf377e198b36653136b57a99951b5f9492b7b3",
+      "size_bytes": 13930
+    },
+    {
+      "git_blob_oid": "fb0b16cbcf75464b5760477ef150cfafae90ce55",
+      "path": "docs/ai-agent-engineering-masterclass/volumes/05-learning-deployment.md",
+      "sha256": "f490fc140fbf20f6ba6262750afed38ed34a831176c607fde0b90b0ab1cc3e46",
+      "size_bytes": 12219
+    },
+    {
+      "git_blob_oid": "24d4dc4f6635ac20c9bd6c518ee22b68c2f1d4ba",
+      "path": "docs/ai-agent-engineering-masterclass/volumes/06-capstone-evidence.md",
+      "sha256": "d6f3d72fcfb6c24a1d0d32c19844dbc857c97fc10a678baf9e8ee945a46356bf",
+      "size_bytes": 8111
+    },
+    {
+      "git_blob_oid": "fed1131478cf20e22f4aa361d5bf9e3204c9bd2d",
+      "path": "docs/learning/MANIFEST_SCOPE.md",
+      "sha256": "2ef00b11a7dd7d7c2917221782e90a9aec7e43c134b96da9b051f6a0032fa305",
+      "size_bytes": 2355
+    },
+    {
+      "git_blob_oid": "60f011bda50f8adb206aa4610bad6946df5ae59f",
+      "path": "docs/learning/build_learning_asset_manifest.py",
+      "sha256": "ab1600e50c481ff52bc9bdd09ea9e4c9d6f170c356317561593edc6fe43bfac1",
+      "size_bytes": 4219
+    },
+    {
+      "git_blob_oid": "2b08d4dd3e3c7eab72a8e1a89fc89e2130c22b99",
+      "path": "docs/learning/test_manifest_tools.py",
+      "sha256": "92b8898e0d6316f2c6853d27d8619267fa4f4bc047b544b978cf8d5c68032093",
+      "size_bytes": 2789
+    },
+    {
+      "git_blob_oid": "9dd012f3c2c4e97be7c50ad2cb63409a9a86bbfb",
+      "path": "docs/learning/verify_product_manifest.py",
+      "sha256": "7cde00b02ed6a667ce9e8c88d1712d35e3dd1029fc677d4b378fd2ae3f20aaf8",
+      "size_bytes": 11663
+    }
+  ],
+  "entry_count": 47,
+  "excluded_generated_path": "docs/learning/LEARNING_ASSET_MANIFEST.json",
+  "schema_version": 1,
+  "scope": [
+    "docs/ai-agent-engineering-masterclass/",
+    "docs/advanced-agent-learning/",
+    "docs/learning/"
+  ]
+}

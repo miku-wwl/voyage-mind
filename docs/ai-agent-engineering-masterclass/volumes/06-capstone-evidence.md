@@ -4,7 +4,7 @@
 
 # Chapter 23 — End-to-End Product Architecture
 
-![从浏览器请求到持久行程的端到端架构](../../../manual/diagrams/22-end-to-end-product.svg)
+![从浏览器请求到持久行程的端到端架构](../diagrams/22-end-to-end-product.svg)
 
 VoyageMind 由前端、API、Agent Runtime、工具证据、约束 solver、独立 validator 和 PostgreSQL 持久化组成。业务路径是：用户创建 TripRequest → API 验证并保存 → 规划请求创建 AgentRun → service 调用 LangGraph → graph 产出候选 → deterministic optimizer 求解 → validator 复核 → service 更新 trip/revision/run → SSE 推送状态 → 前端显示 itinerary、来源与限制。
 
@@ -68,3 +68,5 @@ if usage is None:
 **验收阅读：**docs/FINAL_DELIVERY.md 是产品导航；v2.0.0 Release 的digest-pinned compose才是正式registry部署入口，仓库root compose.release.yml保留v1.0.0兼容示例。读者应在独立checkout重建PDF和manifest，不把本地dirty输出称成公开release资产。
 
 **官方参考：**[Docker Compose documentation](https://docs.docker.com/compose/) · [GitHub Actions](https://docs.github.com/actions) · [PostgreSQL transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html)
+
+\n

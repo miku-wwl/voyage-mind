@@ -27,7 +27,7 @@ VoyageMind 的 DSPy 试点实际产生122次模型请求。b1 因标签问题不
 
 # Chapter 20 — Reward Design and CPU Policy Learning
 
-![奖励的观测分量、硬约束门和归一化流程](../../../manual/diagrams/21-reward-design.svg)
+![奖励的观测分量、硬约束门和归一化流程](../diagrams/21-reward-design.svg)
 
 Reward 是指标设计而非模型训练。项目把独立任务成功、硬约束、预算、时间、路线、偏好、工具效率、成本与 replanning 组件纳入一个版本化标量；缺失组件不应造假为零分。硬约束违规被设计为不可补偿的硬门。Lab 14 使用 CPU 合成环境复核这个奖励合同以及后续策略学习结果。
 
@@ -144,3 +144,5 @@ handoff builder 对外明确标记：
 **Lab 15：**本地只验证 handoff contract 和已保存rollout，断言training_eligible=false；不启动VERL、不连接外部tracker、不拉取模型权重。
 
 **官方参考：**[Agent Lightning v1.0 docs](https://github.com/microsoft/agent-lightning/tree/v1.0.3/docs) · [v1.0.3 release](https://github.com/microsoft/agent-lightning/releases/tag/v1.0.3)
+
+\n
