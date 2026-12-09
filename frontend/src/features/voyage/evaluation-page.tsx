@@ -30,6 +30,7 @@ const splits: Array<{ value: EvaluationSplit; label: string; disabled?: boolean 
     disabled: true,
   },
 ]
+const activeEvaluationStatuses = new Set(['queued', 'running'])
 const strategies: Array<{ id: EvaluationStrategy; label: string }> = [
   {
     id: 'DETERMINISTIC_OR_TOOLS_BASELINE',
@@ -91,7 +92,7 @@ export function EvaluationPage() {
     queryKey: ['evaluations'],
     queryFn: api.evaluations,
     refetchInterval: (current) =>
-      current.state.data?.items.some((item) => item.status === 'running')
+      current.state.data?.items.some((item) => activeEvaluationStatuses.has(item.status))
         ? 1500
         : false,
   })
@@ -100,7 +101,7 @@ export function EvaluationPage() {
     queryFn: () => api.evaluation(selectedId!),
     enabled: Boolean(selectedId),
     refetchInterval: (current) =>
-      current.state.data?.status === 'running' ? 1000 : false,
+      activeEvaluationStatuses.has(current.state.data?.status ?? '') ? 1000 : false,
   })
   const runMutation = useMutation({
     mutationFn: () => {
@@ -129,6 +130,14 @@ export function EvaluationPage() {
   const compareMutation = useMutation({
     mutationFn: () => api.compareEvaluations(compareIds),
     onSuccess: (result) => setComparison(result),
+    onError: (error) => toast.error(error.message),
+  })
+  const cancelMutation = useMutation({
+    mutationFn: api.cancelEvaluation,
+    onSuccess: (run) => {
+      void queryClient.invalidateQueries({ queryKey: ['evaluations'] })
+      void queryClient.invalidateQueries({ queryKey: ['evaluation', run.id] })
+    },
     onError: (error) => toast.error(error.message),
   })
 
@@ -502,14 +511,26 @@ export function EvaluationPage() {
                   <p className='text-sm text-destructive'>
                     {selectedQuery.error.message}
                   </p>
-                ) : !selected ? null : selected.status === 'running' ? (
-                  <p className='text-sm text-muted-foreground'>
-                    Evaluation is running…
-                  </p>
+                ) : !selected ? null : activeEvaluationStatuses.has(selected.status) ? (
+                  <div className='flex items-center justify-between gap-3'>
+                    <p className='text-sm text-muted-foreground' role='status'>
+                      {selected.cancel_requested ? 'Cancellation requested…' :
+                        selected.status === 'queued' ? 'Evaluation is queued…' : 'Evaluation is running…'}
+                    </p>
+                    <Button size='sm' variant='outline'
+                      disabled={selected.cancel_requested || cancelMutation.isPending}
+                      onClick={() => cancelMutation.mutate(selected.id)}>
+                      Cancel evaluation
+                    </Button>
+                  </div>
                 ) : selected.status === 'failed' ? (
-                  <p className='text-sm text-destructive'>
-                    {selected.failure_reason || 'Evaluation failed.'}
+                  <p className='text-sm text-destructive' role='status'>
+                    {selected.recovery_status === 'interrupted'
+                      ? 'Evaluation interrupted. Start a new offline run to retry.'
+                      : selected.failure_reason || 'Evaluation failed.'}
                   </p>
+                ) : selected.status === 'cancelled' ? (
+                  <p className='text-sm text-muted-foreground' role='status'>Evaluation cancelled.</p>
                 ) : (
                   <>
                     <div className='flex flex-wrap gap-2'>

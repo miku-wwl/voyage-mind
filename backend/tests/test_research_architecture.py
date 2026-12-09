@@ -872,13 +872,19 @@ def test_planning_research_dataset_can_be_started_through_the_api(monkeypatch: p
         def refresh(self, evaluation: object) -> None:
             assert evaluation is self.evaluation
 
+        def execute(self, _statement):
+            return None
+
+        def scalar(self, _statement):
+            return None
+
     fake_session = FakeSession()
 
     def override_get_db():
         yield fake_session
 
     app.dependency_overrides[get_db] = override_get_db
-    monkeypatch.setattr("app.api.router.run_evaluation_task", lambda _evaluation_id: None)
+    monkeypatch.setattr("app.execution.worker.ExecutionWorker.start", lambda _worker: None)
     try:
         with TestClient(app) as client:
             response = client.post(

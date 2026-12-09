@@ -46,8 +46,8 @@
     "learning_labs.py": "f8619a3cbe891b4aff5cdb17455efc731e3bbae4e2e219b517cfea1df482eb79",
     "policy_learning.py": "6a6905cf8187e7c0bcb5333656d62b1dd8c1ac8291c2eb16b6971fe9237078b7",
     "prepare_training_data.py": "b49bc471dffd989edab83a1cc141f7a96e47deb34e7fda8bbd15d09727216cd4",
-    "run_experiments.py": "7691d24cabc4659301d4552204b5aa3e1a739d1d36b4d63aa2b40c8761dcee71",
-    "tiny_lm.py": "936daa9dfa1f2da96c3775df214377a0e9bc7e9cbf0bde94da5ddf8715cb7ee9"
+    "run_experiments.py": "732efb96927e60f1465ae4b217e61432120d6735f3d7ea4866a26cdab5cd57ec",
+    "tiny_lm.py": "2583a4af6bbb9f19fcc040eb781fd9ba78ef5d29fc91be68a954c4ea1e7d61f3"
   },
   "hash_basis": "LF canonical Python/JSON bytes; binary artifacts use exact file bytes",
   "recorded_execution_git_base_sha": "56c185dbdd8f6adb81f6d8ebea8fb1ba96826370",

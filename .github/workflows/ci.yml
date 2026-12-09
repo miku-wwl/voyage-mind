@@ -72,7 +72,7 @@ jobs:
         working-directory: backend
         run: |
           python -m pip install uv==0.13.13
-          uv sync --locked --all-groups
+          uv sync --locked --all-groups --extra browser --extra dspy
       - name: Verify research evidence and learning labs
         run: |
           backend/.venv/bin/python docs/learning/verify_product_manifest.py
@@ -89,7 +89,7 @@ jobs:
       - name: Audit Python dependencies
         working-directory: backend
         run: |
-          uv export --locked --all-groups --no-emit-project --format requirements-txt --output-file /tmp/voyagemind-requirements.txt
+          uv export --locked --all-groups --extra browser --extra dspy --no-emit-project --format requirements-txt --output-file /tmp/voyagemind-requirements.txt
           uv run --frozen pip-audit -r /tmp/voyagemind-requirements.txt
       - name: Install locked Node.js runtime
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -108,7 +108,7 @@ jobs:
         run: pnpm lint
       - name: Install Chromium for browser tests and end-to-end journey
         working-directory: frontend
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --only-shell --with-deps chromium
       - name: Run frontend browser tests
         working-directory: frontend
         run: pnpm test
@@ -123,7 +123,7 @@ jobs:
         run: uv run --frozen alembic upgrade head
       - name: Run backend and PostgreSQL integration tests
         working-directory: backend
-        run: uv run --frozen pytest -q
+        run: uv run --frozen --no-sync pytest -q
       - name: Start API
         working-directory: backend
         run: |

@@ -1,73 +1,36 @@
-# VoyageMind Final Delivery — Stable Product and Research Index
+# Product, deployment and evidence
 
-This is the current navigation page for the published product. It supersedes status summaries as an entry point; it does not replace or rewrite historical evidence.
+**Maintained source v2.1.0.** The source revision, immutable release tag, scanned image digests, and public asset checksums are recorded with the [latest stable release](https://github.com/miku-wwl/voyage-mind/releases/latest).
 
-## Frozen product release
-
-| Item | Verified value |
+| Need | Entry point |
 |---|---|
-| Stable release | [v2.0.0](https://github.com/miku-wwl/voyage-mind/releases/tag/v2.0.0) |
-| Release source / main / tag commit | 78c1bb2f0093e4fb74411adb1cee2bfa43552d10 |
-| Source tree | bdb6faa562a477dbea8e866b4e050d8cae5c6274 |
-| Exact main CI | [48167811907](https://github.com/miku-wwl/voyage-mind/actions/runs/48167811907) — success on the release source |
-| Pull requests | #13 and #14 merged |
-| Required security checks | Passed on the merged candidate. GitGuardian check is green; finding 33046154 was dispositioned through its test-credential workflow. Provider validity remains unknown and is not claimed to be invalid. |
-| Public Release assets | 17; independently downloaded and SHA-256 checked on 2026-12-09 |
-| Research evidence manifest | 269 assets; remote paths present. Two legacy byte-level references remain historically unrecovered (52/54 verified). |
+| Run the checkout | [Source quick start](../README.md) |
+| Deploy published images | [Latest release and digest-pinned Compose](https://github.com/miku-wwl/voyage-mind/releases/latest) |
+| Understand execution and recovery | [Architecture](ARCHITECTURE.md) |
+| Follow the course | [Chinese learning atlas](LEARNING_SOURCE_ATLAS.md) |
+| Verify old evidence | [Archive and manifest](learning/MANIFEST_SCOPE.md) |
 
-The table above records the original v2.0.0 research and product publication. For the maintained v2.0.1 source, see the [change log](../CHANGELOG.md) and [engineering audit](audit/README.md). The [latest product release](https://github.com/miku-wwl/voyage-mind/releases/latest) provides the published source tag, registry digests, and acceptance evidence.
+## Install from images
 
-## Start here
+In a dedicated deployment folder download `compose.release.yml` from the selected stable release. Create `secrets/postgres_password.txt` with a fresh database password and restrict local access to the file. Start with `docker compose -f compose.release.yml up -d --wait`. The workspace serves `http://127.0.0.1:4173` with the fixture model. Each release attachment identifies its PostgreSQL volume.
 
-- [Download the latest published product and its acceptance evidence](https://github.com/miku-wwl/voyage-mind/releases/latest)
-- [Chinese 20-chapter engineering overview PDF](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_AI_Agent_Engineering_CN.pdf)
-- [Complete research evidence ZIP](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_Final_Research_Evidence.zip)
-- [ZIP SHA-256 file](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_Final_Research_Evidence.zip.sha256)
-- [Final acceptance](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/FINAL_ACCEPTANCE.json)
-- [Final research report](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/FINAL_RESEARCH_REPORT.md)
-- [Published v2.0.0 digest-pinned Compose](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/compose.release.yml)
-- [Masterclass and source atlas](ai-agent-engineering-masterclass/README.md)
-- [24-chapter Masterclass PDF](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_CN.pdf)
-- [Complete learning archive](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip)
-- [Learning archive SHA-256](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip.sha256)
+## Upgrade a populated v2.0.1 database
 
-- [Advanced Learning release and CPU labs](https://github.com/miku-wwl/voyage-mind/releases/tag/advanced-learning-v1.0.0)
-- [Independent audit and evidence recovery](audit/README.md)
+Use a logical copy into the new release database. This keeps the old Compose deployment usable for rollback and provides an independent check that the migration handles existing rows.
 
-## Product deployment files have different version scopes
+1. Quiesce the old application by stopping its backend and frontend. Leave its PostgreSQL service available to export a consistent database.
+2. Export via PostgreSQL `pg_dump`. Keep the backup and checksum in a private location. The backup can contain user records and model usage evidence.
+3. In a separate folder and Compose project, start only the new PostgreSQL service and restore the backup into its empty database with `pg_restore`.
+4. Start the new backend and frontend. The backend applies Alembic migrations. Check a saved trip, its events and revision history, an existing memory, and an evaluation export before switching use to the new stack.
+5. Use the v2.0.1 deployment and its original volume for rollback. Records created after switching to v2.1.0 require a deliberate data migration before they can appear in the old database.
 
-1. **Current source deployment** builds the checked-out source with [docker-compose.yml](../docker-compose.yml). Follow the root [README](../README.md) and [development guide](DEVELOPMENT.md).
-2. **Current registry deployment** uses the [Compose attachment on the latest product release](https://github.com/miku-wwl/voyage-mind/releases/latest/download/compose.release.yml) and a release-specific PostgreSQL volume.
-3. **Historical v2.0.0 deployment** uses the [Compose attachment on the v2.0.0 release](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/compose.release.yml) with these two historical image digests.
-   - Backend: docker.io/minglai/voyagemind-backend@sha256:b82935648fa8742e1b9ac643fac0bce3d5cd6bffdd3bf2855abe4fe92e0f51d0
-   - Frontend: docker.io/minglai/voyagemind-frontend@sha256:eac2c3675f769b60a96a01ced50108b7a929588540f3b525121a6683341a0be1
-4. **Historical v1.0.0 compatibility example** is maintained in [compose.v1.0.0.compat.yml](../compose.v1.0.0.compat.yml). Older tutorials use the filename from the original source tag.
+For schema rollback in a controlled environment, quiesce writes, wait for or cancel managed work, and back up the database first. Migration `20261210_0008` refuses downgrade while durable runs are queued or running. Downgrade to `20261208_0007` removes execution tracking columns and retains business and accounting rows.
 
-Fresh public registry manifest inspection on 2026-12-09 confirmed both digests and their Linux amd64 image children. The independently published Release Compose and prior digest-pinned deployment evidence provide the deployment contract; this document does not imply a new image build.
+## Fixed historical editions
 
-## Research scope and honest results
+- [v2.0.1](https://github.com/miku-wwl/voyage-mind/releases/tag/v2.0.1) remains the immutable rollback release. Its original main was `c0f46939df9981427f881b524b0ff781deb9a8b4`. It used process-owned background tasks and recovered a killed run by creating a new revision.
+- [v2.0.0 product, Chinese textbook and research archive](https://github.com/miku-wwl/voyage-mind/releases/tag/v2.0.0) preserves the original product study and its 269-item manifest. [PDF](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_AI_Agent_Engineering_CN.pdf) · [Research ZIP](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_Final_Research_Evidence.zip) · [ZIP SHA-256](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_Final_Research_Evidence.zip.sha256)
+- [Masterclass v1.0.0](https://github.com/miku-wwl/voyage-mind/releases/tag/masterclass-v1.0.0) and [Advanced Learning v1.0.0](https://github.com/miku-wwl/voyage-mind/releases/tag/advanced-learning-v1.0.0) pin the original courses. Use the [current source atlas](LEARNING_SOURCE_ATLAS.md) for code locations that moved.
+- [v1.0.0 compatibility Compose](../compose.v1.0.0.compat.yml) deploys the original v1 images.
 
-The stable product and bounded research program are complete within their stated scope. Research results include positive, negative, and non-estimable outcomes:
-
-- The six-task live prospective comparison recorded Direct 6/6 and candidate-constrained Hybrid 6/6, zero hard-constraint violations, three infeasible cases and one insufficient-data case. These were paired strategy evaluations of the same six model proposals, not twelve independent model calls.
-- The bounded six-task multi-agent pilot observed Sequential, Supervisor, and Parallel at 6/6, while Direct was 4/6. Supervisor used more calls and cost; the small sample and unequal tool/solver capabilities prevent a universal ranking.
-- The DSPy pilot made 122 model requests; its valid second stage selected an unchanged prompt, with baseline and candidate score both 0.9201. No optimization gain or independent generalization was measured.
-- Eight natural-error reflection tasks began successful; no natural error triggered a revision. The natural-error repair rate is therefore not estimable. Seeded-error repair evidence is separate.
-- CPU LinUCB improved the measured synthetic V3 score relative to the fixed hybrid policy, at higher resource cost; this is not live-LLM policy generalization. Experience-guided execution regressed relative to its no-experience comparator in that pilot.
-- A native Agent Lightning rollout was captured, but it produced no training-eligible trajectory, optimizer steps, or model-weight updates. GPU-level LLM training and independent human blind review were not executed.
-
-See the [research index](research/RESEARCH_INDEX.md), frozen v2.0.0 acceptance artifacts, and [research limitations](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/RESEARCH_LIMITATIONS.md) for protocols and evidence.
-
-## Historical snapshot handling
-
-Files under research/results/final-freeze-2026-12-08/ are immutable pre-publication snapshots. Their values such as PR open, registry not published, or v2.0.0 not released describe the point when those documents were produced. They are not statements about the later v2.0.0 release. Preserve those files for provenance; use this index and the actual GitHub Release for present publication state.
-
-The release research manifest records 269 assets. Its two unrecovered historical byte-hash references remain disclosed; the current versions and the rest of the manifest were verified. No historical hash was replaced to force a pass.
-
-## Follow-up research and accounting
-
-- Native Agent Lightning optimization, GPU-level LLM weight training, and independent human blind review are separate future research, not completed product capabilities.
-- AWS historical billing reconciliation remains pending. No new Bedrock inference or AWS resource is authorized by this release.
-- The historical DeepSeek ledger records 555 requests and an estimated USD 0.318936; this is a token-price estimate, not a provider invoice. No new model calls were made for the v2.0.0 publication.
-
-The repository remains research-oriented travel planning software, not a live inventory or booking platform.
+The original full research scope remains **PARTIAL_GO**. See [research limits and experiment results](research/RESEARCH_INDEX.md). AWS historical billing remains pending.

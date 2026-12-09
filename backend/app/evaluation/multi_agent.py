@@ -4,6 +4,7 @@ import math
 import os
 import statistics
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
@@ -94,6 +95,7 @@ def evaluate_multi_agent_dataset(
     max_tool_calls: int = DEFAULT_TOOL_BUDGET,
     max_agent_calls: int = DEFAULT_AGENT_BUDGET,
     solver_configuration: SolverConfiguration | None = None,
+    cancel_check: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     if pattern not in MULTI_AGENT_PATTERNS:
         raise ValueError(f"Unknown multi-agent pattern: {pattern}")
@@ -112,6 +114,8 @@ def evaluate_multi_agent_dataset(
     )
     rows: list[dict[str, Any]] = []
     for scenario in scenarios:
+        if cancel_check is not None and cancel_check():
+            raise InterruptedError("Offline evaluation stopped")
         started = time.perf_counter()
         request = TripRequest.model_validate(scenario["request"])
         result = _run_case(
@@ -159,6 +163,8 @@ def evaluate_multi_agent_dataset(
         replanned: dict[str, Any] | None = None
         replan_request_data = scenario.get("replan_request")
         if isinstance(replan_request_data, dict):
+            if cancel_check is not None and cancel_check():
+                raise InterruptedError("Offline evaluation stopped")
             replan_scenario = {**scenario, "failure_injection": {}}
             replanned = _run_case(
                 pattern,

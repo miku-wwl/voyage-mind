@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import uuid
 from contextlib import asynccontextmanager
 
@@ -15,6 +16,7 @@ from app.api.learning import router as learning_router
 from app.api.providers import router as providers_router
 from app.api.router import router
 from app.config.settings import settings
+from app.execution.worker import ExecutionWorker
 from app.tools.providers import close_travel_providers
 
 span_exporter = InMemorySpanExporter(max_spans=100)
@@ -26,9 +28,14 @@ tracer = trace.get_tracer("voyagemind.api", __version__)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    yield
-    close_travel_providers()
-    tracer_provider.shutdown()
+    worker = ExecutionWorker()
+    worker.start()
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(worker.close)
+        close_travel_providers()
+        tracer_provider.shutdown()
 
 
 app = FastAPI(

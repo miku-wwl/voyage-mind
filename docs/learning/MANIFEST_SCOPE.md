@@ -1,26 +1,26 @@
-# Manifest Scope and Historical Snapshot Handling
+# Historical evidence recovery
 
-The stable product manifest at `v2.0.0` remains the original 269-asset artifact. It is not regenerated or replaced by this learning extension. Its 54 legacy checksum references retain the original status counts, including the two historical mismatches.
+The 269-item Product Manifest and its SHA-256 sidecar are fixed at the original v2.0.0 release. The maintained verifier checks retained files and the allowlisted archived files against their original Git object IDs and SHA-256. The legacy ledger and README reference whose original bytes remain unavailable stay in the historical record.
 
-The consolidated main verifies 248 retained product assets and 21 screenshot assets from the pinned v2.0.0 commit. The public ZIP and member evidence are recorded in the [archive map](../audit/ARCHIVED_ASSETS.csv). The product release manifest stays fixed.
+Verify the two manifests from a full checkout.
 
-## What the original fixed-tag checks showed
-
-`backend/scripts/build_research_evidence_manifest.py --check` was run at the `v2.0.0`, `masterclass-v1.0.0`, and current-main checkouts. All three returned `Unified research evidence manifest is stale or incomplete.` A targeted comparison found:
-
-- The v2.0.0 checkout has the same 269 asset paths and bytes as its manifest, but one frozen historical provenance count for `research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json` records 23 searched commits while the current local ref set exposes 14. The generator uses `git rev-list --all`, so the output changes with which branches/tags happen to exist. Re-running it would rewrite history-derived metadata.
-- The immutable `masterclass-v1.0.0` tag adds exactly `manual/diagrams/21-reward-design.svg` and `manual/diagrams/22-end-to-end-product.svg` to a generator that scans all of `manual/`. Those two learning diagrams are not in the frozen 269-asset product manifest.
-- Current main had the same two extra paths and the same ref-dependent historical count. The other 269 asset bytes and the 61 recorded local links matched; the stored manifest lists no broken local links.
-
-The old generator and historical manifest are left untouched. The two learning-only diagrams now live under `docs/ai-agent-engineering-masterclass/diagrams/`. The original tag and its 51-page PDF/ZIP remain unchanged. A separate deterministic verifier checks the product manifest against an explicit Git revision without re-searching mutable refs; a separate learning manifest covers course and advanced-learning files under `docs/`.
-
-## Reproduce
-
-From each checkout, run the scoped verifier against that checkout's `HEAD`:
-
-```powershell
-python docs/learning/verify_product_manifest.py --revision HEAD
+```sh
+python docs/learning/verify_product_manifest.py
 python docs/learning/build_learning_asset_manifest.py --check
 ```
 
-To examine the pre-isolation historical Masterclass tag, the first command intentionally reports the two extra learning diagrams as scope leakage. It must not rewrite that tag or the 269-asset product manifest.
+A full Git checkout includes the pinned v2.0.0 commit and supports offline verification. A shallow checkout can fetch that tag, or use the public ZIP for archive-only recovery. The current CI uses pinned Git objects.
+
+## Recover a study or a file
+
+```sh
+python docs/learning/research_archive.py list --phase v1.1.0
+python docs/learning/research_archive.py restore --file research/results/v1.1.0/closure-2026-12-08/CPU_POLICY_LEARNING_V3.json
+python docs/learning/research_archive.py verify --from-zip work/VoyageMind_Final_Research_Evidence.zip --download
+```
+
+`restore` defaults to the ignored `work/recovered-evidence` folder. Set `--output` to a separate folder to use an independent workspace. Restore refuses existing files. With `--from-zip` it verifies the exact ZIP SHA-256 and each member before writing. For archived text with Windows line endings, the index records both the original ZIP member hash and the canonical Git blob hash.
+
+The [archive map](../audit/ARCHIVED_ASSETS.csv) also identifies historical one-time runner scripts and old UI assets. To follow an original research procedure with its dependencies intact, use a separate checkout of the [immutable v2.0.0 source](https://github.com/miku-wwl/voyage-mind/tree/v2.0.0). The maintained checkout includes the current zero-cost replay and learning paths. The V3 and experience-guided result files can be retrieved alongside their still-tracked checkpoint and protocol.
+
+The historical generator `backend/scripts/build_research_evidence_manifest.py --check` depends on the set of Git refs visible when it runs. The maintained verifier uses stable asset paths and checksums.
