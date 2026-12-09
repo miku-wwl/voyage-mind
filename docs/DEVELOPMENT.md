@@ -43,3 +43,5 @@ The end-to-end journey is run by CI with real Chromium against a production fron
 ## CI and security
 
 `.github/workflows/ci.yml` runs Gitleaks for the workflow's event range in a full-history checkout, Ruff, mypy, Python and JavaScript dependency audits, frontend lint/tests/build, PostgreSQL integration tests, the browser flow, restart persistence checks, product and learning manifest checks, Docker image builds, and HIGH/CRITICAL Trivy image scans. GitHub Actions are pinned to commit SHAs. The workflow uses fixtures and has no live model or cloud credentials.
+
+The backend CI environment includes and audits the browser extra. Five optional DSPy research tests require the separate `dspy` extra. The historical locked DSPy environment depends on DiskCache 5.6.3, which has an open [PyPA advisory](https://github.com/pypa/advisory-database/blob/main/vulns/diskcache/PYSEC-2026-2447.yaml). Reproduce those tests only in an isolated research environment with a fresh, private cache. The standard CI environment and release image omit that extra.

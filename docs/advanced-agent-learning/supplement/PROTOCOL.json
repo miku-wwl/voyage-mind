@@ -1,0 +1,38 @@
+{
+  "dataset_version": "tinylm-heldout-grammar-v1",
+  "registered_date": "2026-12-10",
+  "dataset_seed": 20261210,
+  "dataset_file_sha256": "babd233d386ba5d39c91375030b5848802868b8c65950cc857d2ba08e38fc617",
+  "train_seeds": [
+    1729,
+    2718,
+    3141
+  ],
+  "adam_steps_each": 240,
+  "context_length": 24,
+  "model_width": 12,
+  "batch_size": 16,
+  "learning_rate": 0.012,
+  "split_grammar": {
+    "train": [
+      "trip={0};route={1};budget={2};days={3}.",
+      "from {0} take the {1} trail and stay {3} nights on a {2} budget."
+    ],
+    "development": [
+      "{2} allowance for {3} nights near {0}, via the {1} path.",
+      "via {1}, traveller stays {3} nights around {0}; spend {2}."
+    ],
+    "sealed_evaluation": [
+      "reserve {3} nights by {0}; travel {1} on {2} fares.",
+      "the plan allows {2} fares, follows {1}, then visits {0} for {3} nights."
+    ]
+  },
+  "split_counts": [
+    120,
+    42,
+    42
+  ],
+  "overlap_requirements": "zero exact sentence, semantic tuple, grammar template, 24-token context/target and 25-token combined overlaps; audit shared eight-grams",
+  "baseline": "add-one unigram fit only on train targets",
+  "heldout_policy": "No tuning against development or sealed data. Train all three registered seeds for fixed steps and retain all results."
+}

@@ -130,8 +130,20 @@ class MemoryRecord(Base):
     )
 
 
-class AgentRun(Base):
+class DurableExecution:
+    execution_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    execution_attempt: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    execution_started: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    recovery_status: Mapped[str | None] = mapped_column(String(32))
+
+
+class AgentRun(DurableExecution, Base):
     __tablename__ = "agent_runs"
+    __table_args__ = (
+        Index("ix_agent_runs_managed_work", "status", "lease_expires_at",
+              postgresql_where=text("execution_managed AND status IN ('queued', 'running')")),
+    )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     trip_id: Mapped[UUID] = mapped_column(
@@ -163,6 +175,7 @@ class AgentRun(Base):
     final_result_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     failure_reason: Mapped[str | None] = mapped_column(String(1000))
     cancel_requested: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    resume_pending: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
@@ -395,8 +408,12 @@ class ToolCallRecord(Base):
     )
 
 
-class EvaluationRun(Base):
+class EvaluationRun(DurableExecution, Base):
     __tablename__ = "evaluation_runs"
+    __table_args__ = (
+        Index("ix_evaluation_runs_managed_work", "status", "lease_expires_at",
+              postgresql_where=text("execution_managed AND status IN ('queued', 'running')")),
+    )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     dataset_version: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -405,6 +422,7 @@ class EvaluationRun(Base):
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="running")
     summary_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     failure_reason: Mapped[str | None] = mapped_column(String(1000))
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )

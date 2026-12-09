@@ -8,7 +8,7 @@ The audit started from main `ee6a031c7ecec37e52d936967a7251901625780a`. It revie
 - The trace endpoint keeps its existing 100-span view and the exporter retains at most 100 spans.
 - The obsolete evaluation component and unused frontend modules have recovery entries. The active evaluation route remains in [evaluation-page.tsx](../../frontend/src/features/voyage/evaluation-page.tsx).
 - The v2.0.1 patch reuses an in-flight run for duplicate Plan requests on a revision, reads status before querying stream events, and finalizes a run when observation setup fails. The PostgreSQL regression suite exercises each case.
-- The trip page refreshes the itinerary, revision history and run detail on a terminal event. After an abrupt API shutdown during a run, use **Save revision & replan** to start from a fresh revision. The application preserves the interrupted run and does not automatically repeat model operations.
+- The trip page refreshes the itinerary, revision history and run detail on a terminal event. The v2.1 runtime reconciles expired execution leases and preserves interrupted runs and provider holds. A retry of interrupted planning is an explicit **Plan trip** action on the current revision. See the [execution lifecycle](../ARCHITECTURE.md).
 - [Research integrity corrections](RESEARCH_CORRECTIONS.md) cover TinyLM evaluation, the training index, and memory reporting.
 
 Use [the development guide](../DEVELOPMENT.md) for the maintained checkout and [the release index](../FINAL_DELIVERY.md) for the stable product images. [Main CI](https://github.com/miku-wwl/voyage-mind/actions/workflows/ci.yml?query=branch%3Amain) lists the checks for each main commit.
@@ -25,7 +25,7 @@ python docs/learning/build_learning_asset_manifest.py --check
 python docs/advanced-agent-learning/run_experiments.py --check-index
 ```
 
-The frozen product manifest covers 269 original assets. The current tree keeps 248 of them. The verifier checks the 21 registered screenshots against the pinned release commit. The public ZIP has its own SHA-256 verification. Two earlier checksum references still have unrecovered historical bytes.
+The frozen product manifest covers 269 original assets. The verifier reports how many it checked in the current tree and how many it recovered from the allowlisted release commit. The archive tool can also validate the public ZIP against its pinned SHA-256. Two earlier checksum references still have unrecovered historical bytes.
 
 `backend/scripts/build_research_evidence_manifest.py --check` is the historical generation check. Run it at the revision associated with its original inventory. For the maintained tree, use the three commands above. The fixed revision verifier accounts for archived paths and the learning verifier uses canonical Git blob bytes.
 

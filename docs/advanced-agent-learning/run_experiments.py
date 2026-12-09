@@ -121,6 +121,7 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--index-only", action="store_true", help="Rebuild the checksum index without training.")
     mode.add_argument("--check-index", action="store_true", help="Verify the index without writing any files.")
+    mode.add_argument("--tiny-lm-supplement", action="store_true", help="Execute the frozen three-seed held-out grammar study.")
     parser.add_argument("--output-dir", type=Path, help="Destination or evidence root for a local replay.")
     parser.add_argument("--require-disjoint-windows", action="store_true",
                         help="Reject TinyLM training when evaluation windows also occur in training.")
@@ -146,6 +147,12 @@ def main() -> None:
     evidence_root = args.output_dir.resolve() if args.output_dir else default_dir
     if evidence_root == ROOT:
         parser.error("--output-dir must differ from the archived evidence root")
+    if args.tiny_lm_supplement:
+        sys.path.insert(0, str(ROOT / "src"))
+        from tiny_lm_supplement import run_supplement
+
+        run_supplement(evidence_root / "tiny-lm-supplement")
+        return
     try:
         run_experiments(evidence_root, require_disjoint_windows=args.require_disjoint_windows)
     except ValueError as exc:

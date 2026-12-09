@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+- Persist product execution before dispatch and reconcile expired ownership in PostgreSQL. Unstarted attempts can be reclaimed once. Interrupted work retains tool, checkpoint and accounting evidence.
+- Split trip, run, evaluation, travel workspace and memory routes by domain. Keep the existing request contracts and add cancellation for offline evaluations.
+- Provide byte-verified recovery for archived historical research from the immutable Git revision or release ZIP. Retain the frozen Product Manifest and historical learning editions.
+- Add a CPU TinyLM follow-up with disjoint sentence templates and context windows. The frozen toy model improves training fit and underperforms the unigram baseline on held-out templates.
+
 ## 2.0.1
 
 - Protect the current itinerary when planning and replanning overlap. Concurrent Plan requests for one revision share an active run.

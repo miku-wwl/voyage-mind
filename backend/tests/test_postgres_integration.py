@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
-from importlib import import_module
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -28,8 +29,11 @@ from app.agent.budget import (
 )
 from app.agent.runtime import _checkpoint_dsn, build_graph, run_graph
 from app.agent.usage_ledger import append_usage_event, verify_usage_ledger_chain
-from app.config.settings import settings
+from app.config.settings import Settings, settings
 from app.domain.schemas import TripRequest
+from app.execution import worker as worker_module
+from app.execution.lifecycle import ExecutionClaim, bind_claim, claim_next, reconcile_expired
+from app.execution.worker import ExecutionWorker, _hold_unconfirmed_usage, execute_claim
 from app.main import app
 from app.persistence.db import SessionLocal, engine
 from app.persistence.models import (
@@ -57,6 +61,28 @@ def postgres_client():
     with TestClient(app) as client:
         assert client.get("/api/health").json() == {"status": "healthy", "database": "postgresql"}
         yield client
+
+
+def _terminal_response(client: TestClient, path: str):
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        response = client.get(path)
+        assert response.status_code == 200, response.text
+        if response.json()["status"] not in {"queued", "running"}:
+            return response
+        time.sleep(0.08)
+    pytest.fail(f"Timed out waiting for the persisted run at {path}")
+
+
+@pytest.fixture
+def paused_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ExecutionWorker, "start", lambda _self: None)
+
+
+def _deliver_agent(run_id: str) -> None:
+    claim = claim_next(AgentRun, run_id=UUID(run_id))
+    assert claim is not None
+    execute_claim(claim)
 
 
 def _persist_budget_test_run(
@@ -558,7 +584,7 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
     run_response = client.post(f"/api/trips/{trip_id}/plan")
     assert run_response.status_code == 202, run_response.text
     run_id = run_response.json()["id"]
-    run = client.get(f"/api/runs/{run_id}")
+    run = _terminal_response(client, f"/api/runs/{run_id}")
     assert run.status_code == 200, run.text
     run_data = run.json()
     assert run_data["status"] == "completed"
@@ -664,7 +690,7 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         json={"dataset_version": "nz-reference-v1", "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE"},
     )
     assert evaluation.status_code == 202, evaluation.text
-    evaluation_result = client.get(f"/api/evaluations/{evaluation.json()['id']}")
+    evaluation_result = _terminal_response(client, f"/api/evaluations/{evaluation.json()['id']}")
     assert evaluation_result.status_code == 200
     assert evaluation_result.json()["status"] == "completed"
     assert evaluation_result.json()["summary"]["scenario_count"] == 30
@@ -680,7 +706,7 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         json={"dataset_version": "nz-reference-v1", "strategy": "LANGGRAPH_FIXTURE_AGENT"},
     )
     assert fixture_evaluation.status_code == 202, fixture_evaluation.text
-    fixture_result = client.get(f"/api/evaluations/{fixture_evaluation.json()['id']}")
+    fixture_result = _terminal_response(client, f"/api/evaluations/{fixture_evaluation.json()['id']}")
     assert fixture_result.status_code == 200
     fixture_data = fixture_result.json()
     assert fixture_data["status"] == "completed", fixture_data.get("failure_reason")
@@ -697,7 +723,7 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         },
     )
     assert research_evaluation.status_code == 202, research_evaluation.text
-    research_result = client.get(f"/api/evaluations/{research_evaluation.json()['id']}")
+    research_result = _terminal_response(client, f"/api/evaluations/{research_evaluation.json()['id']}")
     assert research_result.status_code == 200
     research_data = research_result.json()
     assert research_data["status"] == "completed", research_data.get("failure_reason")
@@ -721,8 +747,8 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         },
     )
     assert fixture_research_evaluation.status_code == 202, fixture_research_evaluation.text
-    fixture_research_result = client.get(
-        f"/api/evaluations/{fixture_research_evaluation.json()['id']}"
+    fixture_research_result = _terminal_response(
+        client, f"/api/evaluations/{fixture_research_evaluation.json()['id']}"
     )
     assert fixture_research_result.status_code == 200
     fixture_research_data = fixture_research_result.json()
@@ -756,7 +782,7 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         },
     )
     assert parallel_evaluation.status_code == 202, parallel_evaluation.text
-    parallel_result = client.get(f"/api/evaluations/{parallel_evaluation.json()['id']}")
+    parallel_result = _terminal_response(client, f"/api/evaluations/{parallel_evaluation.json()['id']}")
     assert parallel_result.status_code == 200
     parallel_data = parallel_result.json()
     assert parallel_data["status"] == "completed", parallel_data.get("failure_reason")
@@ -796,7 +822,7 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         assert v2_evaluation.status_code == 202, v2_evaluation.text
         v2_run_id = v2_evaluation.json()["id"]
         v2_run_ids.append(v2_run_id)
-        v2_result = client.get(f"/api/evaluations/{v2_run_id}")
+        v2_result = _terminal_response(client, f"/api/evaluations/{v2_run_id}")
         assert v2_result.status_code == 200, v2_result.text
         v2_data = v2_result.json()
         assert v2_data["status"] == "completed", v2_data.get("failure_reason")
@@ -843,6 +869,7 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         },
     )
     assert different_split.status_code == 202, different_split.text
+    _terminal_response(client, f"/api/evaluations/{different_split.json()['id']}")
     different_split_compare = client.post(
         "/api/evaluations/compare",
         json={"run_ids": [v2_run_ids[0], different_split.json()["id"]]},
@@ -1238,7 +1265,7 @@ def test_postgres_multi_agent_strategy_runs_through_trip_api_and_sse(
         run_response = client.post(f"/api/trips/{trip_id}/plan")
         assert run_response.status_code == 202, run_response.text
         run_id = UUID(run_response.json()["id"])
-        run_detail = client.get(f"/api/runs/{run_id}")
+        run_detail = _terminal_response(client, f"/api/runs/{run_id}")
         assert run_detail.status_code == 200, run_detail.text
         payload = run_detail.json()
         assert payload["status"] == "completed", payload.get("failure_reason")
@@ -1291,12 +1318,8 @@ def _create_revision_test_trip(client: TestClient) -> str:
 
 @pytest.mark.integration
 def test_concurrent_plan_requests_share_the_active_run(
-    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None, postgres_client: TestClient,
 ) -> None:
-    from app.api import services
-    endpoints = import_module("app.api.router")
-    dispatched: list[str] = []
-    monkeypatch.setattr(endpoints, "run_agent_task", lambda run_id, _trip_id: dispatched.append(run_id))
     trip_id = _create_revision_test_trip(postgres_client)
 
     def plan():
@@ -1309,18 +1332,25 @@ def test_concurrent_plan_requests_share_the_active_run(
         second = workers.submit(plan)
         run_id = first.result()
         assert second.result() == run_id
-    assert dispatched == [run_id]
-    services.run_agent_task(run_id, trip_id)
+    with SessionLocal() as session:
+        assert list(session.scalars(select(AgentRun.id).where(AgentRun.trip_id == UUID(trip_id)))) == [UUID(run_id)]
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        claims = list(workers.map(lambda _: claim_next(AgentRun, run_id=UUID(run_id)), range(4)))
+    active_claim, = (claim for claim in claims if claim is not None)
+    execute_claim(active_claim)
+    execute_claim(active_claim)
+    with SessionLocal() as session:
+        assert len(session.scalars(select(AgentEvent.id).where(
+            AgentEvent.run_id == UUID(run_id), AgentEvent.event_type == "run.finished",
+        )).all()) == 1
     assert postgres_client.get(f"/api/runs/{run_id}").json()["status"] == "completed"
     assert plan() != run_id
 
 
 @pytest.mark.integration
 def test_sse_delivers_terminal_event_committed_during_poll(
-    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None, postgres_client: TestClient,
 ) -> None:
-    endpoints = import_module("app.api.router")
-    monkeypatch.setattr(endpoints, "run_agent_task", lambda *_args, **_kwargs: None)
     trip_id = _create_revision_test_trip(postgres_client)
     run_id = UUID(postgres_client.post(f"/api/trips/{trip_id}/plan").json()["id"])
     with SessionLocal() as session:
@@ -1359,7 +1389,7 @@ def test_sse_delivers_terminal_event_committed_during_poll(
 def test_live_observation_error_finalizes_the_run(
     postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.api import services
+    from app.execution import planning as services
 
     def broken_observations(_request):
         raise RuntimeError("unexpected internal details")
@@ -1369,7 +1399,7 @@ def test_live_observation_error_finalizes_the_run(
     started = postgres_client.post(f"/api/trips/{trip_id}/plan")
     assert started.status_code == 202
     run_id = started.json()["id"]
-    run = postgres_client.get(f"/api/runs/{run_id}").json()
+    run = _terminal_response(postgres_client, f"/api/runs/{run_id}").json()
     assert run["status"] == "failed"
     assert "unexpected internal details" not in run["failure_reason"]
     assert postgres_client.get(f"/api/trips/{trip_id}").json()["status"] == "needs_attention"
@@ -1378,11 +1408,9 @@ def test_live_observation_error_finalizes_the_run(
 
 @pytest.mark.integration
 def test_stale_run_preserves_newer_itinerary_and_terminal_event(
-    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.api import services
-    endpoints = import_module("app.api.router")
-    monkeypatch.setattr(endpoints, "run_agent_task", lambda *_args, **_kwargs: None)
+    from app.execution import planning as services
     client = postgres_client
     trip_id = _create_revision_test_trip(client)
     older = client.post(f"/api/trips/{trip_id}/plan")
@@ -1395,12 +1423,12 @@ def test_stale_run_preserves_newer_itinerary_and_terminal_event(
             newer = client.post(f"/api/trips/{trip_id}/replan", json={"budget_total_minor": 350_000})
             assert newer.status_code == 202
             assert newer.json()["trip_revision"] == 2
-            services.run_agent_task(newer.json()["id"], trip_id)
+            _deliver_agent(newer.json()["id"])
             assert client.get(f"/api/trips/{trip_id}").json()["status"] == "planned"
         return original_run_graph(run_id, *args, **kwargs)
 
     monkeypatch.setattr(services, "run_graph", interleave)
-    services.run_agent_task(older_id, trip_id)
+    _deliver_agent(older_id)
     current = client.get(f"/api/trips/{trip_id}").json()
     assert current["status"] == "planned"
     assert current["current_revision"] == 2
@@ -1416,11 +1444,9 @@ def test_stale_run_preserves_newer_itinerary_and_terminal_event(
 
 @pytest.mark.integration
 def test_replans_create_distinct_revisions_and_stale_queued_job_skips_graph(
-    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.api import services
-    endpoints = import_module("app.api.router")
-    monkeypatch.setattr(endpoints, "run_agent_task", lambda *_args, **_kwargs: None)
+    from app.execution import planning as services
     client = postgres_client
     trip_id = _create_revision_test_trip(client)
     older = client.post(f"/api/trips/{trip_id}/plan")
@@ -1438,10 +1464,179 @@ def test_replans_create_distinct_revisions_and_stale_queued_job_skips_graph(
         pytest.fail("The stale queued run must stop before executing the agent graph.")
 
     monkeypatch.setattr(services, "run_graph", unexpected_graph)
-    services.run_agent_task(older.json()["id"], trip_id)
+    _deliver_agent(older.json()["id"])
     current = client.get(f"/api/trips/{trip_id}").json()
     assert current["current_revision"] == 3
     assert current["request"]["budget_total_minor"] == 360_000
     assert current["request"]["travellers"] == 2
     assert current["status"] == "draft"
     assert client.get(f"/api/runs/{older.json()['id']}").json()["status"] == "failed"
+
+
+@pytest.mark.integration
+def test_expired_worker_cannot_publish_after_same_revision_is_retried(
+    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.execution import planning
+
+    client = postgres_client
+    trip_id = _create_revision_test_trip(client)
+    old_id = client.post(f"/api/trips/{trip_id}/plan").json()["id"]
+    original = planning.run_graph
+
+    def interleave(run_id, *args, **kwargs):
+        if run_id == old_id:
+            with SessionLocal.begin() as session:
+                session.execute(text("UPDATE agent_runs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id=:id"),
+                                {"id": UUID(old_id)})
+            reconcile_expired(AgentRun)
+            fresh_id = client.post(f"/api/trips/{trip_id}/plan").json()["id"]
+            assert fresh_id != old_id
+            _deliver_agent(fresh_id)
+            planning.append_event(UUID(old_id), "test.stale_output", "fixture", "Stale output", {})
+        return original(run_id, *args, **kwargs)
+
+    monkeypatch.setattr(planning, "run_graph", interleave)
+    _deliver_agent(old_id)
+    old = client.get(f"/api/runs/{old_id}").json()
+    assert old["status"] == "failed" and old["recovery_status"] == "interrupted"
+    assert "test.stale_output" not in client.get(f"/api/runs/{old_id}/events").text
+    assert client.get(f"/api/trips/{trip_id}").json()["status"] == "planned"
+
+
+@pytest.mark.integration
+def test_cancellation_and_research_rows_do_not_create_product_claims(
+    paused_dispatch: None, postgres_client: TestClient,
+) -> None:
+    client = postgres_client
+    trip_id = UUID(_create_revision_test_trip(client))
+    anchor = uuid4()
+    _persist_budget_test_run(anchor, trip_id, f"research-anchor-{uuid4()}")
+    with SessionLocal.begin() as session:
+        research = session.get(AgentRun, anchor)
+        assert research is not None
+        research.strategy = "DSPY_GEPA_RESEARCH"
+        research.status = "queued"
+    run_id = client.post(f"/api/trips/{trip_id}/plan").json()["id"]
+    assert run_id != str(anchor)
+    assert client.post(f"/api/runs/{run_id}/cancel").json()["status"] == "cancelled"
+    assert claim_next(AgentRun, run_id=UUID(run_id)) is None
+    assert claim_next(AgentRun, run_id=anchor) is None
+    assert client.post(f"/api/runs/{run_id}/resume").status_code == 409
+    body = {"dataset_version": "nz-reference-v1", "strategy": "DETERMINISTIC_OR_TOOLS_BASELINE"}
+    evaluation = client.post("/api/evaluations", json=body).json()
+    cancelled = client.post(f"/api/evaluations/{evaluation['id']}/cancel")
+    assert cancelled.status_code == 202 and cancelled.json()["status"] == "cancelled"
+    assert client.get(f"/api/evaluations/{evaluation['id']}").json()["results"] == []
+
+
+def _managed_budget_run(
+    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> tuple[ExecutionClaim, Settings, str]:
+    trip_id = UUID(_create_revision_test_trip(postgres_client))
+    run_id, batch_id, campaign_id = uuid4(), f"recovery-{uuid4()}", f"recovery-campaign-{uuid4()}"
+    monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
+    budget = settings.model_copy(update={
+        "model_provider": "OPENAI_COMPATIBLE", "max_cost_usd": Decimal("1"),
+        "max_batch_cost_usd": Decimal("1"), "budget_batch_id": batch_id, "max_output_tokens": 10,
+        "model_input_usd_per_million_tokens": Decimal("10"),
+        "model_output_usd_per_million_tokens": Decimal("10"), "model_pricing_version": "recovery-fixture",
+    })
+    _persist_budget_test_run(run_id, trip_id, batch_id)
+    with SessionLocal.begin() as session:
+        session.add(ModelBudgetCampaign(
+            campaign_id=campaign_id, provider="OPENAI_COMPATIBLE", cap_usd=Decimal("1"),
+            reconciliation_status="READY",
+        ))
+        run = session.get(AgentRun, run_id)
+        assert run is not None
+        run.execution_managed = True
+        run.status = "queued"
+    claim = claim_next(AgentRun, run_id=run_id)
+    assert claim is not None
+    with SessionLocal.begin() as session:
+        run = session.get(AgentRun, run_id)
+        assert run is not None
+        run.execution_started = True
+    return claim, budget, campaign_id
+
+
+@pytest.mark.integration
+def test_terminal_accounting_snapshot_does_not_hold_a_new_attempt(
+    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    claim, budget, _ = _managed_budget_run(postgres_client, monkeypatch)
+    run_id = claim.run_id
+    kwargs = {"run_id": run_id, "settings": budget, "call_kind": "offline-recovery-test", "input_token_estimate": 12}
+    with bind_claim(claim):
+        previous = reserve_model_call(**kwargs, operation_key="previous-operation")
+    with SessionLocal.begin() as session:
+        run = session.get(AgentRun, run_id)
+        assert run is not None
+        run.status = "cancelled"
+        run.lease_expires_at = None
+    new_attempts = []
+
+    @contextmanager
+    def snapshot_then_start_next_attempt():
+        with SessionLocal() as session:
+            yield session
+        settle_model_call(previous, (12, 8))
+        with SessionLocal.begin() as session:
+            run = session.get(AgentRun, run_id)
+            assert run is not None
+            run.status = "queued"
+        next_claim = claim_next(AgentRun, run_id=run_id)
+        assert next_claim is not None and next_claim.attempt == claim.attempt + 1
+        with SessionLocal.begin() as session:
+            run = session.get(AgentRun, run_id)
+            assert run is not None
+            run.execution_started = True
+        with bind_claim(next_claim):
+            new_attempts.append(reserve_model_call(**kwargs, operation_key="new-operation"))
+
+    monkeypatch.setattr(worker_module, "SessionLocal", snapshot_then_start_next_attempt)
+    _hold_unconfirmed_usage()
+    new_attempt, = new_attempts
+    with SessionLocal() as session:
+        assert session.scalar(select(ModelCallAttempt.status).where(ModelCallAttempt.id == previous)) == "ESTIMATED"
+        assert session.scalar(select(ModelCallAttempt.status).where(ModelCallAttempt.id == new_attempt)) == "RESERVED"
+    settle_model_call(new_attempt, (12, 8))
+
+
+@pytest.mark.integration
+def test_crash_preserves_provider_response_and_moves_exact_reservation_to_unknown(
+    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    claim, budget, campaign_id = _managed_budget_run(postgres_client, monkeypatch)
+    run_id = claim.run_id
+    kwargs = {"run_id": run_id, "settings": budget, "call_kind": "offline-recovery-test", "input_token_estimate": 12}
+    with bind_claim(claim):
+        attempt_id = reserve_model_call(**kwargs, operation_key="fixture-reserved-operation")
+    _, evidence = record_model_response_evidence(
+        attempt_id, {"visible": "offline response fixture"}, provider_response_id="fixture-response-id",
+    )
+    with SessionLocal.begin() as session:
+        attempt = session.get(ModelCallAttempt, attempt_id)
+        assert attempt is not None
+        reserved = attempt.reserved_cost_usd
+        session.execute(text("UPDATE agent_runs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id=:id"),
+                        {"id": run_id})
+    reconcile_expired(AgentRun)
+    _hold_unconfirmed_usage()
+    _hold_unconfirmed_usage()
+    with bind_claim(claim), pytest.raises(ModelBudgetError, match="no longer owns"):
+        reserve_model_call(**kwargs, operation_key="after-expiration")
+    with SessionLocal() as session:
+        attempt = session.get(ModelCallAttempt, attempt_id)
+        assert attempt is not None and attempt.status == "UNKNOWN"
+        assert attempt.provider_response_id == "fixture-response-id"
+        assert attempt.response_evidence_sha256 == evidence and verify_model_response_evidence(attempt)
+        campaign = session.get(ModelBudgetCampaign, (campaign_id, "OPENAI_COMPATIBLE"))
+        assert campaign is not None and campaign.reserved_cost_usd == 0 and campaign.unknown_cost_usd == reserved
+        events = session.scalars(select(ModelUsageLedgerEvent).where(
+            ModelUsageLedgerEvent.campaign_id == campaign_id,
+        ).order_by(ModelUsageLedgerEvent.event_sequence)).all()
+        assert verify_usage_ledger_chain(events)
+        unknown, = (event for event in events if event.event_type == "USAGE_UNKNOWN")
+        assert unknown.reserved_delta_usd == -reserved and unknown.unknown_delta_usd == reserved

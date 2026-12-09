@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import importlib.util
+import csv
+import io
+import tempfile
 import unittest
 from pathlib import Path
+
+from research_archive import check_recovered, mappings, write_assets
 
 HERE = Path(__file__).parent
 spec = importlib.util.spec_from_file_location("manifest_tools", HERE / "verify_product_manifest.py")
@@ -16,6 +21,41 @@ learning_spec.loader.exec_module(learning_manifest_tools)
 
 
 class ProductManifestRegressionTests(unittest.TestCase):
+    def test_archive_mapping_rejects_traversal_duplicates_and_unknown_revision(self) -> None:
+        archive_map = HERE.parents[1] / "docs/audit/ARCHIVED_ASSETS.csv"
+        with archive_map.open(encoding="utf-8", newline="") as source:
+            entry = next(csv.DictReader(source))
+
+        cases = (
+            [{**entry, "original_path": "research/results/../../untracked.txt"}],
+            [entry, entry],
+            [{**entry, "archive_source_sha": "b" * 40}],
+        )
+        for rows in cases:
+            with self.subTest(rows=rows):
+                sink = io.StringIO()
+                writer = csv.DictWriter(sink, list(entry))
+                writer.writeheader()
+                writer.writerows(rows)
+                with self.assertRaises(ValueError):
+                    mappings(sink.getvalue().encode())
+
+    def test_wrong_blob_and_existing_recovery_target_are_rejected(self) -> None:
+        fake = {
+            "original_path": "research/results/abc.json", "original_size_bytes": "3",
+            "original_sha256": "f" * 64, "original_git_blob_oid": "d" * 40,
+        }
+        with self.assertRaises(ValueError):
+            check_recovered(fake, b"old")
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary)
+            target = destination / fake["original_path"]
+            target.parent.mkdir(parents=True)
+            target.write_text("keep", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                write_assets(HERE.parents[1], destination, {fake["original_path"]: b"new"})
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+
     def test_extra_learning_diagram_is_a_scope_regression(self) -> None:
         expected = {"research/protocols/p.json", "manual/diagrams/01.png"}
         actual = expected | {"manual/diagrams/22-end-to-end-product.svg"}

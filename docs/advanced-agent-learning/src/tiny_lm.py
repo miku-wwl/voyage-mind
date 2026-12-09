@@ -216,8 +216,9 @@ def _peak_process_memory_bytes() -> tuple[int | None, str]:
 
 def train(output_dir: Path, *, steps: int = 240, context: int = 24, width: int = 12,
           batch_size: int = 16, learning_rate: float = 0.012,
-          require_disjoint_windows: bool = False) -> dict[str, Any]:
-    data = make_dataset()
+          require_disjoint_windows: bool = False, dataset: dict[str, list[str]] | None = None,
+          seed: int = SEED) -> dict[str, Any]:
+    data = make_dataset() if dataset is None else dataset
     dataset_bytes = canonical_json(data)
     split_hashes = {name: digest(canonical_json(rows)) for name, rows in data.items()}
     xs_train, ys_train = windows(data["train"], context)
@@ -234,7 +235,7 @@ def train(output_dir: Path, *, steps: int = 240, context: int = 24, width: int =
     (output_dir.parent / "data").mkdir(parents=True, exist_ok=True)
     (output_dir.parent / "data" / "tiny_lm_text_splits.json").write_bytes(dataset_bytes + b"\n")
 
-    rng = np.random.default_rng(SEED + 1)
+    rng = np.random.default_rng(seed + 1)
     weights = initialize(rng, context, width)
     initial_hash = weights_hash(weights)
     before_train_loss = evaluate(weights, xs_train, ys_train)

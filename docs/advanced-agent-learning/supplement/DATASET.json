@@ -1,0 +1,2048 @@
+{
+  "development": [
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for three nights near cedar, via the forest path."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "via inland, traveller stays one nights around willow; spend mid."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for three nights near delta, via the inland path."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays two nights around cedar; spend mid."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for one nights near birch, via the forest path."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays one nights around birch; spend low."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "high allowance for one nights near willow, via the inland path."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays two nights around birch; spend low."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for three nights near delta, via the coast path."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "via inland, traveller stays four nights around birch; spend low."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for three nights near willow, via the coast path."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "via inland, traveller stays three nights around cedar; spend high."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "low",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "low allowance for four nights near maple, via the forest path."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays two nights around harbor; spend mid."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "high allowance for four nights near cedar, via the forest path."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays two nights around willow; spend high."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "high allowance for four nights near delta, via the coast path."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "via coast, traveller stays two nights around birch; spend high."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "low allowance for two nights near cedar, via the forest path."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "via coast, traveller stays four nights around maple; spend high."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for four nights near birch, via the forest path."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "mid",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays four nights around willow; spend mid."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "low allowance for two nights near cedar, via the inland path."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays two nights around birch; spend mid."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for three nights near willow, via the forest path."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "via coast, traveller stays one nights around harbor; spend low."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "high allowance for one nights near cedar, via the inland path."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "via coast, traveller stays four nights around birch; spend high."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "high allowance for two nights near harbor, via the coast path."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "high",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays one nights around birch; spend high."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "high",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "high allowance for three nights near willow, via the coast path."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "via inland, traveller stays two nights around birch; spend mid."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "low allowance for three nights near willow, via the coast path."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "mid",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "via forest, traveller stays four nights around delta; spend mid."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for one nights near maple, via the inland path."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "via coast, traveller stays one nights around cedar; spend mid."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for one nights near willow, via the coast path."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "via inland, traveller stays one nights around delta; spend mid."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for four nights near harbor, via the inland path."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "via inland, traveller stays three nights around cedar; spend low."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "mid allowance for one nights near maple, via the forest path."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "high",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "via inland, traveller stays one nights around harbor; spend high."
+    }
+  ],
+  "sealed_evaluation": [
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "reserve four nights by delta; travel inland on mid fares."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "the plan allows mid fares, follows inland, then visits cedar for two nights."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "reserve three nights by harbor; travel forest on low fares."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows forest, then visits harbor for two nights."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "reserve one nights by birch; travel coast on high fares."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows inland, then visits maple for one nights."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "mid",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "reserve two nights by maple; travel forest on mid fares."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "high",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows coast, then visits cedar for one nights."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "reserve four nights by maple; travel inland on mid fares."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows forest, then visits delta for one nights."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "reserve one nights by birch; travel inland on high fares."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows inland, then visits maple for two nights."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "reserve four nights by harbor; travel inland on high fares."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows coast, then visits willow for two nights."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "high",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "reserve three nights by maple; travel coast on high fares."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows coast, then visits delta for three nights."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "reserve two nights by birch; travel coast on low fares."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows inland, then visits maple for four nights."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "reserve two nights by cedar; travel coast on low fares."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows forest, then visits willow for two nights."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "reserve three nights by maple; travel inland on low fares."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows forest, then visits maple for three nights."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "low",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "reserve one nights by delta; travel inland on low fares."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows coast, then visits willow for four nights."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "reserve three nights by harbor; travel inland on low fares."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "the plan allows mid fares, follows forest, then visits cedar for one nights."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "reserve four nights by birch; travel forest on high fares."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows inland, then visits willow for three nights."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "reserve one nights by willow; travel forest on high fares."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows forest, then visits cedar for three nights."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "low",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "reserve four nights by birch; travel coast on low fares."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows forest, then visits delta for three nights."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "reserve four nights by willow; travel coast on mid fares."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "the plan allows mid fares, follows coast, then visits harbor for three nights."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "high",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "reserve three nights by birch; travel inland on high fares."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows forest, then visits delta for two nights."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "reserve two nights by birch; travel inland on low fares."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "the plan allows mid fares, follows forest, then visits birch for three nights."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "reserve two nights by cedar; travel inland on high fares."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "the plan allows low fares, follows coast, then visits delta for four nights."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "reserve four nights by willow; travel inland on mid fares."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "high",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "the plan allows high fares, follows forest, then visits maple for one nights."
+    }
+  ],
+  "train": [
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=forest;budget=high;days=four."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from birch take the coast trail and stay three nights on a mid budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "low",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=forest;budget=low;days=four."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from birch take the inland trail and stay four nights on a high budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=forest;budget=low;days=three."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the forest trail and stay three nights on a mid budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=coast;budget=mid;days=four."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from maple take the coast trail and stay two nights on a low budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=forest;budget=high;days=two."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from delta take the forest trail and stay three nights on a low budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=forest;budget=mid;days=four."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the coast trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=willow;route=coast;budget=high;days=one."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from delta take the inland trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=willow;route=inland;budget=high;days=four."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from delta take the forest trail and stay three nights on a mid budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=forest;budget=high;days=four."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from delta take the inland trail and stay two nights on a low budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=forest;budget=mid;days=three."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from delta take the forest trail and stay two nights on a low budget."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=willow;route=inland;budget=low;days=three."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from willow take the forest trail and stay four nights on a high budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=inland;budget=mid;days=four."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "high",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from maple take the inland trail and stay one nights on a high budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "mid",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=coast;budget=mid;days=two."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from maple take the inland trail and stay two nights on a low budget."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "low",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=willow;route=inland;budget=low;days=one."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the forest trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=coast;budget=mid;days=four."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the forest trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=inland;budget=low;days=two."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from willow take the inland trail and stay two nights on a mid budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "high",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=forest;budget=high;days=three."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from willow take the coast trail and stay two nights on a mid budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=inland;budget=mid;days=one."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from willow take the forest trail and stay two nights on a mid budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "high",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=coast;budget=high;days=three."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the inland trail and stay one nights on a mid budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=inland;budget=high;days=one."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the coast trail and stay four nights on a high budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=coast;budget=mid;days=four."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from maple take the coast trail and stay three nights on a low budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=coast;budget=mid;days=four."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from willow take the forest trail and stay one nights on a mid budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "mid",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=forest;budget=mid;days=four."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "high",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from delta take the forest trail and stay one nights on a high budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=forest;budget=high;days=one."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from delta take the inland trail and stay four nights on a high budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=inland;budget=mid;days=three."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from willow take the inland trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "low",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=inland;budget=low;days=one."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "high",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from maple take the coast trail and stay one nights on a high budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=inland;budget=high;days=four."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from willow take the inland trail and stay two nights on a low budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=inland;budget=mid;days=one."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from maple take the coast trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=willow;route=coast;budget=high;days=two."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from willow take the forest trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=coast;budget=mid;days=three."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from birch take the coast trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=coast;budget=high;days=one."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the forest trail and stay one nights on a mid budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "low",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=coast;budget=low;days=one."
+    },
+    {
+      "fields": [
+        "birch",
+        "forest",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from birch take the forest trail and stay two nights on a high budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=inland;budget=high;days=four."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from birch take the inland trail and stay three nights on a mid budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "mid",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=inland;budget=mid;days=two."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the coast trail and stay one nights on a mid budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "high",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=forest;budget=high;days=four."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "low",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from delta take the coast trail and stay two nights on a low budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "inland",
+        "low",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=inland;budget=low;days=one."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from willow take the coast trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=coast;budget=low;days=three."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from delta take the forest trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "low",
+        "four"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=coast;budget=low;days=four."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the forest trail and stay one nights on a low budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "inland",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=inland;budget=mid;days=three."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the inland trail and stay two nights on a mid budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=coast;budget=mid;days=one."
+    },
+    {
+      "fields": [
+        "willow",
+        "coast",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from willow take the coast trail and stay one nights on a low budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=coast;budget=mid;days=one."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the coast trail and stay two nights on a high budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=forest;budget=low;days=two."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from birch take the inland trail and stay three nights on a low budget."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "low",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=maple;route=forest;budget=low;days=two."
+    },
+    {
+      "fields": [
+        "maple",
+        "coast",
+        "high",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from maple take the coast trail and stay two nights on a high budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "mid",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=coast;budget=mid;days=two."
+    },
+    {
+      "fields": [
+        "willow",
+        "inland",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from willow take the inland trail and stay three nights on a mid budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "mid",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=coast;budget=mid;days=three."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from delta take the coast trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=forest;budget=high;days=one."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the forest trail and stay one nights on a low budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "forest",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=forest;budget=high;days=two."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from delta take the inland trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=inland;budget=high;days=two."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from maple take the forest trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "high",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=coast;budget=high;days=one."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the coast trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "mid",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=inland;budget=mid;days=two."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the coast trail and stay two nights on a mid budget."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "high",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=harbor;route=inland;budget=high;days=three."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "low",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the forest trail and stay four nights on a low budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "mid",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=forest;budget=mid;days=one."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "mid",
+        "two"
+      ],
+      "template_index": 1,
+      "text": "from birch take the coast trail and stay two nights on a mid budget."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=cedar;route=coast;budget=low;days=three."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "high",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the coast trail and stay four nights on a high budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=inland;budget=high;days=two."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "mid",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from delta take the coast trail and stay one nights on a mid budget."
+    },
+    {
+      "fields": [
+        "willow",
+        "forest",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=willow;route=forest;budget=low;days=three."
+    },
+    {
+      "fields": [
+        "harbor",
+        "coast",
+        "low",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the coast trail and stay three nights on a low budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "inland",
+        "low",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=inland;budget=low;days=one."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from maple take the forest trail and stay one nights on a low budget."
+    },
+    {
+      "fields": [
+        "birch",
+        "coast",
+        "low",
+        "one"
+      ],
+      "template_index": 0,
+      "text": "trip=birch;route=coast;budget=low;days=one."
+    },
+    {
+      "fields": [
+        "cedar",
+        "coast",
+        "low",
+        "one"
+      ],
+      "template_index": 1,
+      "text": "from cedar take the coast trail and stay one nights on a low budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "coast",
+        "high",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=coast;budget=high;days=two."
+    },
+    {
+      "fields": [
+        "maple",
+        "forest",
+        "mid",
+        "four"
+      ],
+      "template_index": 1,
+      "text": "from maple take the forest trail and stay four nights on a mid budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "forest",
+        "mid",
+        "two"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=forest;budget=mid;days=two."
+    },
+    {
+      "fields": [
+        "harbor",
+        "forest",
+        "high",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the forest trail and stay three nights on a high budget."
+    },
+    {
+      "fields": [
+        "delta",
+        "inland",
+        "low",
+        "three"
+      ],
+      "template_index": 0,
+      "text": "trip=delta;route=inland;budget=low;days=three."
+    },
+    {
+      "fields": [
+        "harbor",
+        "inland",
+        "mid",
+        "three"
+      ],
+      "template_index": 1,
+      "text": "from harbor take the inland trail and stay three nights on a mid budget."
+    }
+  ]
+}

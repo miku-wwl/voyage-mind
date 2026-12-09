@@ -368,6 +368,7 @@ export function TripsPage() {
 
 const eventTypes = [
   'run.queued', 'run.started', 'run.cancelled', 'run.failed', 'run.completed', 'run.finished', 'run.resuming',
+  'graph.completed', 'graph.failed', 'graph.cancelled',
   'agent.step', 'tool.call', 'clarification.required', 'candidate.created', 'solver.completed', 'solver.infeasible',
   'validation.completed', 'replanning.started', 'reflection.started', 'reflection.completed', 'reflection.failed', 'cancel.requested',
 ]
@@ -375,12 +376,18 @@ const eventTypes = [
 function useRunEvents(run: AgentRun | undefined) {
   const runId = run?.id
   const tripId = run?.trip_id
+  const attempt = run?.execution_attempt
   const [eventState, setEventState] = useState<{ runId: string | undefined; events: AgentEvent[] }>({ runId: undefined, events: [] })
   const events = eventState.runId === runId ? eventState.events : []
   const client = useQueryClient()
   useEffect(() => {
     if (!runId || !tripId) return
     const source = new EventSource(`/api/runs/${runId}/events?after=0`)
+    source.onerror = () => {
+      const current = client.getQueryData<{ items: AgentRun[] }>(['runs', tripId])
+        ?.items.find((item) => item.id === runId)
+      if (current && terminalRunStatuses.has(current.status)) source.close()
+    }
     const handlers = eventTypes.map((type) => {
       const handler = (event: Event) => {
         const message = event as MessageEvent<string>
@@ -411,7 +418,7 @@ function useRunEvents(run: AgentRun | undefined) {
       for (const [type, handler] of handlers) source.removeEventListener(type, handler)
       source.close()
     }
-  }, [runId, tripId, client])
+  }, [runId, tripId, attempt, client])
   return events
 }
 
@@ -424,10 +431,12 @@ function TripRunPanel({ run, onStart }: { run?: AgentRun; onStart: () => void })
   const displayEvents = events.length ? events : (storedRun.data?.events ?? [])
   if (!run) return <Card><CardHeader><CardTitle>Agent planning workspace</CardTitle><CardDescription>Plan with the fixture agent to see actual tools and validation.</CardDescription></CardHeader><CardContent><Button onClick={onStart}><Play /> Start planning</Button></CardContent></Card>
   return (
-    <Card id='planning-workspace'><CardHeader><div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'><div><CardTitle>Agent planning workspace</CardTitle><CardDescription className='mt-1'>Run {run.id.slice(0, 8)} · {run.strategy} · {run.model_provider} · {run.model_name}</CardDescription></div><div className='flex items-center gap-2'><StatusPill status={run.status} />{run.status === 'running' && <Button size='sm' variant='outline' onClick={() => cancel.mutate()} disabled={cancel.isPending}><X /> Cancel</Button>}{run.status === 'cancelled' && <Button size='sm' onClick={() => resume.mutate()} disabled={resume.isPending}><RefreshCw /> Resume</Button>}</div></div></CardHeader><CardContent className='space-y-5'>
+    <Card id='planning-workspace'><CardHeader><div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'><div><CardTitle>Agent planning workspace</CardTitle><CardDescription className='mt-1'>Run {run.id.slice(0, 8)} · {run.strategy} · {run.model_provider} · {run.model_name}</CardDescription></div><div className='flex items-center gap-2'><StatusPill status={run.recovery_status === 'interrupted' ? 'interrupted' : run.status} />{['queued', 'running'].includes(run.status) && <Button size='sm' variant='outline' onClick={() => cancel.mutate()} disabled={cancel.isPending || run.cancel_requested}><X /> Cancel</Button>}{run.status === 'cancelled' && run.can_resume !== false && <Button size='sm' onClick={() => resume.mutate()} disabled={resume.isPending}><RefreshCw /> Resume</Button>}</div></div></CardHeader><CardContent className='space-y-5'>
       <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'><InfoLine label='Trip revision' value={`#${run.trip_revision}`} /><InfoLine label='Tool calls' value={String(storedRun.data?.tool_calls?.length ?? run.tool_call_count)} /><InfoLine label='Latency' value={run.latency_ms === null ? 'In progress' : `${run.latency_ms} ms`} /><InfoLine label='Estimated model cost' value={run.estimated_cost_usd === null ? 'Not reported' : `USD ${run.estimated_cost_usd.toFixed(6)}`} /><InfoLine label='Reserved cost' value={`USD ${run.reserved_cost_usd.toFixed(6)}`} /><InfoLine label='Unknown cost held' value={`USD ${run.unknown_cost_usd.toFixed(6)}`} /></div>
       {run.fixture_mode && <div className='rounded-md border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-muted-foreground'>Fixture Model is deterministic and makes no paid model request. Token counts and estimated API cost are not available for fixture runs.</div>}
       {isLiveModelProvider(run.model_provider) && <div className='rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground'>Cost figures are local estimates based on recorded token usage and the configured price version. Unknown usage remains held against the cap. Provider confirmed billing is not available here. Run cost status: {run.cost_status}{run.budget_cap_exceeded ? ' · the estimate or unknown hold has exceeded the configured cap' : ''}.</div>}
+      {run.recovery_status === 'requeued' && run.status === 'completed' && <p className='text-sm text-muted-foreground' role='status'>Recovered from the queue and completed.</p>}
+      {terminalRunStatuses.has(run.status) && isLiveModelProvider(run.model_provider) && (run.reserved_cost_usd > 0 || run.unknown_cost_usd > 0) && <p className='text-sm text-amber-700 dark:text-amber-300' role='status'>An earlier provider request needs usage reconciliation. Its budget hold is preserved.</p>}
       {run.failure_reason && <div className='rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive'>Failure: {run.failure_reason}</div>}
       {run.strategy === 'REFLECTION' && <div className='rounded-lg border p-3'><p className='text-sm font-medium'>Validator-guided revisions · {storedRun.data?.final_result?.reflection_history?.length ?? 0}</p>{storedRun.data?.final_result?.reflection_history?.length ? <ol className='mt-2 space-y-2'>{storedRun.data.final_result.reflection_history.map((item) => <li key={item.round} className='rounded-md bg-muted/50 p-3 text-xs'><p className='font-medium'>Round {item.round} · {item.status}</p><p className='mt-1 text-muted-foreground'>Failed checks: {item.failed_checks.map((check) => check.name ?? 'unknown').join(', ') || 'none'}</p><p className='mt-1 text-muted-foreground'>Candidate set: {item.candidate_city_ids_before.length} → {item.candidate_city_ids_after.length}</p>{item.error_type && <p className='mt-1 text-destructive'>Revision error: {item.error_type}</p>}</li>)}</ol> : <p className='mt-1 text-xs text-muted-foreground'>The validator has not requested a revision, or this run has not reached validation yet.</p>}</div>}
       {run.strategy === 'REFLECTION' && <div className='rounded-lg border p-3'><p className='text-sm font-medium'>Preserved candidate validations · {storedRun.data?.final_result?.candidate_history?.length ?? 0}</p>{storedRun.data?.final_result?.candidate_history?.length ? <ol className='mt-2 space-y-2'>{storedRun.data.final_result.candidate_history.map((item) => <li key={item.candidate_index} className='rounded-md bg-muted/50 p-3 text-xs'><p className='font-medium'>Candidate {item.candidate_index + 1} · {item.valid ? 'Passed' : 'Rejected'}</p><p className='mt-1 text-muted-foreground'>Cities: {item.candidate_city_ids.join(', ') || 'none'} · {item.itinerary.days.length} day(s)</p><p className='mt-1 text-muted-foreground'>Failed checks: {item.validation_results.filter((check) => !check.passed).map((check) => check.name).join(', ') || 'none'}</p></li>)}</ol> : <p className='mt-1 text-xs text-muted-foreground'>Candidate and validator results will be recorded after validation.</p>}</div>}
@@ -473,7 +482,9 @@ export function TripDetailPage() {
   const client = useQueryClient()
   const tripQuery = useQuery({ queryKey: ['trip', tripId], queryFn: () => api.trip(tripId!), enabled: Boolean(tripId), refetchInterval: (query) => ['planning'].includes(query.state.data?.status ?? '') ? 2000 : false })
   const runsQuery = useQuery({ queryKey: ['runs', tripId], queryFn: () => api.runs(`?trip_id=${tripId}`), enabled: Boolean(tripId), refetchInterval: (query) => query.state.data?.items.some((run) => !terminalRunStatuses.has(run.status)) ? 2000 : false })
-  const run = runsQuery.data?.items[0]
+  const run = runsQuery.data?.items.find((item) =>
+    item.execution_managed !== false || terminalRunStatuses.has(item.status),
+  )
   const plan = useMutation({ mutationFn: () => api.planTrip(tripId!), onSuccess: () => { toast.success('Planning run queued.'); void client.invalidateQueries({ queryKey: ['runs', tripId] }); void client.invalidateQueries({ queryKey: ['trip', tripId] }) }, onError: (error) => toast.error(error.message) })
   const replan = useMutation({ mutationFn: (patch: Partial<TripRequest>) => api.replanTrip(tripId!, patch), onSuccess: () => { toast.success('New revision saved and planning restarted.'); void client.invalidateQueries({ queryKey: ['runs', tripId] }); void client.invalidateQueries({ queryKey: ['trip', tripId] }) }, onError: (error) => toast.error(error.message) })
   const [constraintDraft, setConstraintDraft] = useState<{ revision: number; budget: string; maxDrive: string } | null>(null)
