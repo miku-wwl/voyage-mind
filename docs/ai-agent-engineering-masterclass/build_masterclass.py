@@ -97,6 +97,7 @@ lang: zh-CN
             "--toc-depth=1",
             "--metadata=lang:zh-CN",
             f"--css={ROOT / 'manual' / 'textbook.css'}",
+            f"--css={COURSE / 'masterclass.css'}",
             f"--resource-path={ROOT}",
             "--embed-resources",
             "--output",
