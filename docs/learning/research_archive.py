@@ -151,8 +151,8 @@ def main() -> None:
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--file", action="append", default=[], help="One exact archived path. Repeat to select multiple assets.")
     parser.add_argument("--phase", help="Match a research stage, for example v1.1.0 or final-freeze-2026-12-08.")
-    parser.add_argument("--from-zip", type=Path, help="Use the immutable v2.0.0 evidence ZIP at this path.")
-    parser.add_argument("--download", action="store_true", help="Fetch the public immutable ZIP if it is missing.")
+    parser.add_argument("--from-zip", type=Path, help="Use the SHA-256-pinned v2.0.0 evidence ZIP at this path.")
+    parser.add_argument("--download", action="store_true", help="Fetch the pinned public ZIP if it is missing.")
     parser.add_argument("--output", type=Path, help="Restore into this directory. Defaults to work/recovered-evidence.")
     args = parser.parse_args()
     try:

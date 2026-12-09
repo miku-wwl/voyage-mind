@@ -737,14 +737,15 @@ def test_worker_timeout_is_reported_as_failure(monkeypatch: pytest.MonkeyPatch) 
     original = tool.func
     release = threading.Event()
     started = threading.Event()
+    worker_finished = threading.Event()
 
     def slow(*args, **kwargs):
         started.set()
-        release.wait(timeout=1)
+        release.wait(timeout=10)
+        worker_finished.set()
         return original(*args, **kwargs)
 
     monkeypatch.setattr(tool, "func", slow)
-    started_at = time.perf_counter()
     try:
         result = run_multi_agent_pattern(
             SEQUENTIAL_SPECIALISTS,
@@ -752,14 +753,14 @@ def test_worker_timeout_is_reported_as_failure(monkeypatch: pytest.MonkeyPatch) 
             max_tool_calls=4,
             worker_timeout_ms=10,
         )
+        assert started.is_set()
+        assert not worker_finished.is_set(), "The planner returned only after the blocked tool finished."
     finally:
         release.set()
-    assert started.wait(timeout=0.2)
     place_attempts = [item for item in result["observations"] if item["name"] == "search_places"]
 
     assert len(place_attempts) == 2
     assert all("timeout" in item["result"]["error"].lower() for item in place_attempts)
-    assert time.perf_counter() - started_at < 0.2
 
 
 def test_cancellation_interrupts_wait_for_a_running_tool(monkeypatch: pytest.MonkeyPatch) -> None:
