@@ -51,6 +51,7 @@ from app.persistence.models import (
 from app.tools.simulated_environment import CITY_POINTS, city_place, normalize_city
 
 router = APIRouter()
+TERMINAL_RUN_STATUSES = {"completed", "failed", "cancelled", "awaiting_clarification"}
 
 
 def _trip_response(trip: Trip) -> dict[str, Any]:
@@ -105,6 +106,19 @@ def _add_revision(session: Session, trip: Trip, request: TripRequest, reason: st
             itinerary_json=None,
             reason=reason[:500],
         )
+    )
+
+
+def _active_run(session: Session, trip: Trip) -> AgentRun | None:
+    return session.scalar(
+        select(AgentRun)
+        .where(
+            AgentRun.trip_id == trip.id,
+            AgentRun.trip_revision == trip.current_revision,
+            AgentRun.status.in_(("queued", "running")),
+        )
+        .order_by(AgentRun.created_at.desc(), AgentRun.id)
+        .limit(1)
     )
 
 
@@ -247,7 +261,7 @@ def overview(session: Session = Depends(get_db)) -> dict[str, Any]:
         select(func.count()).select_from(Trip).where(Trip.archived.is_(False), Trip.status == "planned")
     ) or 0
     saved_places = session.scalar(select(func.count()).select_from(SavedPlace)) or 0
-    run_count = session.scalar(select(func.count()).select_from(AgentRun).where(AgentRun.status.in_(["completed", "failed", "cancelled", "awaiting_clarification"]))) or 0
+    run_count = session.scalar(select(func.count()).select_from(AgentRun).where(AgentRun.status.in_(TERMINAL_RUN_STATUSES))) or 0
     completed_runs = session.scalar(select(func.count()).select_from(AgentRun).where(AgentRun.status == "completed")) or 0
     runs = session.scalars(select(AgentRun).order_by(AgentRun.created_at.desc()).limit(6)).all()
     evaluations = session.scalars(select(EvaluationRun).order_by(EvaluationRun.started_at.desc()).limit(5)).all()
@@ -358,7 +372,7 @@ def plan_trip(
     trip = session.get(Trip, trip_id, with_for_update=True)
     if not trip:
         raise HTTPException(404, detail="Trip not found")
-    run = _create_run(session, trip, background_tasks)
+    run = _active_run(session, trip) or _create_run(session, trip, background_tasks)
     return _run_response(run)
 
 
@@ -485,14 +499,16 @@ async def stream_run_events(
         last_heartbeat = asyncio.get_running_loop().time()
         while True:
             with SessionLocal() as event_session:
+                # A worker commits status and its terminal event together. Observe
+                # status first so a later event query cannot miss that commit.
+                run = event_session.get(AgentRun, run_id)
+                terminal = run is None or run.status in TERMINAL_RUN_STATUSES
                 rows = event_session.scalars(
                     select(AgentEvent)
                     .where(AgentEvent.run_id == run_id, AgentEvent.id > cursor)
                     .order_by(AgentEvent.id)
                     .limit(200)
                 ).all()
-                run = event_session.get(AgentRun, run_id)
-                terminal = run is None or run.status in {"completed", "failed", "cancelled", "awaiting_clarification"}
             for row in rows:
                 cursor = row.id
                 data = {
@@ -521,7 +537,7 @@ async def stream_run_events(
 
 @router.post("/runs/{run_id}/cancel", status_code=202)
 def cancel_run(run_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
-    run = session.get(AgentRun, run_id)
+    run = session.get(AgentRun, run_id, with_for_update=True)
     if not run:
         raise HTTPException(404, detail="Agent run not found")
     if run.status != "running":
@@ -543,11 +559,16 @@ def resume_run(
     run = session.get(AgentRun, run_id)
     if not run:
         raise HTTPException(404, detail="Agent run not found")
+    trip = session.get(Trip, run.trip_id, with_for_update=True)
+    run = session.get(AgentRun, run_id, populate_existing=True)
+    if not run:
+        raise HTTPException(404, detail="Agent run not found")
     if run.status != "cancelled":
         raise HTTPException(409, detail="Only a cancelled checkpointed run can be resumed")
-    trip = session.get(Trip, run.trip_id)
     if not trip or trip.current_revision != run.trip_revision:
         raise HTTPException(409, detail="Trip revision changed after this run was cancelled; start a new run instead")
+    if _active_run(session, trip):
+        raise HTTPException(409, detail="This trip revision already has an active run")
     run.cancel_requested = False
     run.status = "queued"
     run.finished_at = None

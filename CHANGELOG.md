@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1
+
+- Protect the current itinerary when planning and replanning overlap. Concurrent Plan requests for one revision share an active run.
+- Preserve the last streamed event when a run finishes during a poll. Observation setup errors now finish the run with a safe error message.
+- Refresh the trip, revision history and run detail when the event stream reports completion.
+- Limit retained in-process traces and remove unused UI modules. Keep recovery pointers for archived evidence.
+- Check TinyLM next-token metrics per token and reject overlapping evaluation windows when a replay requires disjoint windows. Retain the original experiment and its overlap limitation.
+- Publish release-specific Docker Compose instructions and scan the exact image builds before distribution.
+
 ## 2.0.0
 
 VoyageMind is a local-first, research-oriented travel-planning agent with an autonomous constraint-aware planning workflow.

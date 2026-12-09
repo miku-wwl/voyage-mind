@@ -17,6 +17,13 @@ import tiny_lm
 
 
 class LabAcceptanceTests(unittest.TestCase):
+    def test_disjoint_window_mode_rejects_the_archived_split_before_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "results"
+            with self.assertRaisesRegex(ValueError, "evaluation windows overlap training"):
+                tiny_lm.train(output, steps=1, require_disjoint_windows=True)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
     def test_a_runtime_success_and_bounds(self) -> None:
         result = labs.lab_a()
         self.assertEqual(result["success"], "Weather is sunny.")

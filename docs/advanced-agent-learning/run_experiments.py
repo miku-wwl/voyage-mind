@@ -76,7 +76,7 @@ def write_training_index(evidence_root: Path, index: dict[str, object]) -> None:
     )
 
 
-def run_experiments(evidence_root: Path) -> None:
+def run_experiments(evidence_root: Path, *, require_disjoint_windows: bool = False) -> None:
     sys.path.insert(0, str(ROOT / "src"))
     from learning_labs import run_labs_a_to_h
     from policy_learning import run_policy_experiments
@@ -84,10 +84,10 @@ def run_experiments(evidence_root: Path) -> None:
     from tiny_lm import train as train_tiny_lm
 
     output = evidence_root / "results"
+    language_model = train_tiny_lm(output, steps=240, require_disjoint_windows=require_disjoint_windows)
     basic = run_labs_a_to_h()
     training_data = write_dataset(output)
     policy = run_policy_experiments(output)
-    language_model = train_tiny_lm(output, steps=240)
     result = {
         "schema_version": 1,
         "execution": {"paid_model_calls": 0, "cloud_resources_created": 0,
@@ -122,6 +122,8 @@ def main() -> None:
     mode.add_argument("--index-only", action="store_true", help="Rebuild the checksum index without training.")
     mode.add_argument("--check-index", action="store_true", help="Verify the index without writing any files.")
     parser.add_argument("--output-dir", type=Path, help="Destination or evidence root for a local replay.")
+    parser.add_argument("--require-disjoint-windows", action="store_true",
+                        help="Reject TinyLM training when evaluation windows also occur in training.")
     args = parser.parse_args()
     if args.check_index or args.index_only:
         evidence_root = args.output_dir.resolve() if args.output_dir else ROOT
@@ -144,7 +146,10 @@ def main() -> None:
     evidence_root = args.output_dir.resolve() if args.output_dir else default_dir
     if evidence_root == ROOT:
         parser.error("--output-dir must differ from the archived evidence root")
-    run_experiments(evidence_root)
+    try:
+        run_experiments(evidence_root, require_disjoint_windows=args.require_disjoint_windows)
+    except ValueError as exc:
+        parser.exit(1, f"Lab replay rejected: {exc}\n")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, event, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app.agent import budget as budget_module
@@ -31,7 +31,7 @@ from app.agent.usage_ledger import append_usage_event, verify_usage_ledger_chain
 from app.config.settings import settings
 from app.domain.schemas import TripRequest
 from app.main import app
-from app.persistence.db import SessionLocal
+from app.persistence.db import SessionLocal, engine
 from app.persistence.models import (
     AgentEvent,
     AgentRun,
@@ -1287,6 +1287,93 @@ def _create_revision_test_trip(client: TestClient) -> str:
     })
     assert response.status_code == 201
     return response.json()["id"]
+
+
+@pytest.mark.integration
+def test_concurrent_plan_requests_share_the_active_run(
+    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api import services
+    endpoints = import_module("app.api.router")
+    dispatched: list[str] = []
+    monkeypatch.setattr(endpoints, "run_agent_task", lambda run_id, _trip_id: dispatched.append(run_id))
+    trip_id = _create_revision_test_trip(postgres_client)
+
+    def plan():
+        response = postgres_client.post(f"/api/trips/{trip_id}/plan")
+        assert response.status_code == 202
+        return response.json()["id"]
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        first = workers.submit(plan)
+        second = workers.submit(plan)
+        run_id = first.result()
+        assert second.result() == run_id
+    assert dispatched == [run_id]
+    services.run_agent_task(run_id, trip_id)
+    assert postgres_client.get(f"/api/runs/{run_id}").json()["status"] == "completed"
+    assert plan() != run_id
+
+
+@pytest.mark.integration
+def test_sse_delivers_terminal_event_committed_during_poll(
+    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    endpoints = import_module("app.api.router")
+    monkeypatch.setattr(endpoints, "run_agent_task", lambda *_args, **_kwargs: None)
+    trip_id = _create_revision_test_trip(postgres_client)
+    run_id = UUID(postgres_client.post(f"/api/trips/{trip_id}/plan").json()["id"])
+    with SessionLocal() as session:
+        cursor = session.scalar(select(AgentEvent.id).where(AgentEvent.run_id == run_id))
+    assert cursor is not None
+
+    committed = False
+
+    def finish_during_poll(_conn, _cursor, statement, _parameters, _context, _executemany):
+        nonlocal committed
+        if committed or "FROM agent_events" not in statement or not statement.startswith("SELECT"):
+            return
+        committed = True
+        with SessionLocal.begin() as writer:
+            run = writer.get(AgentRun, run_id)
+            assert run is not None
+            run.status = "completed"
+            writer.add(AgentEvent(
+                run_id=run_id, event_type="run.finished", node="runtime",
+                message="Run completed.", data_json={"status": "completed"},
+            ))
+
+    event.listen(engine, "after_cursor_execute", finish_during_poll)
+    try:
+        response = postgres_client.get(
+            f"/api/runs/{run_id}/events", headers={"Last-Event-ID": str(cursor)},
+        )
+    finally:
+        event.remove(engine, "after_cursor_execute", finish_during_poll)
+    assert committed and response.status_code == 200
+    assert "event: run.finished" in response.text
+    assert "event: run.queued" not in response.text
+
+
+@pytest.mark.integration
+def test_live_observation_error_finalizes_the_run(
+    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api import services
+
+    def broken_observations(_request):
+        raise RuntimeError("unexpected internal details")
+
+    monkeypatch.setattr(services, "collect_live_planning_observations", broken_observations)
+    trip_id = _create_revision_test_trip(postgres_client)
+    started = postgres_client.post(f"/api/trips/{trip_id}/plan")
+    assert started.status_code == 202
+    run_id = started.json()["id"]
+    run = postgres_client.get(f"/api/runs/{run_id}").json()
+    assert run["status"] == "failed"
+    assert "unexpected internal details" not in run["failure_reason"]
+    assert postgres_client.get(f"/api/trips/{trip_id}").json()["status"] == "needs_attention"
+    assert "event: run.failed" in postgres_client.get(f"/api/runs/{run_id}/events").text
 
 
 @pytest.mark.integration

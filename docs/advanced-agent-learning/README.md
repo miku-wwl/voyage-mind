@@ -61,3 +61,5 @@ The production concepts are implemented in the existing product paths: `backend/
 - `ENVIRONMENT_PREFLIGHT.json`, `AGENT_LIGHTNING_TRAINING_AUDIT.json`, and `AGENT_LIGHTNING_TRAINING_CONTRACT.md` — measured resource boundary and pinned native-training contract audit.
 
 Run a local replay with `python run_experiments.py --output-dir PATH`. Run metrics and binary checkpoint bytes may vary by environment. The archived files remain the original study evidence.
+
+For a study that requires disjoint TinyLM windows, add `--require-disjoint-windows`. The frozen teaching split fails this check before training and before any replay files are written. A disjoint-window check covers exact token-window overlap.

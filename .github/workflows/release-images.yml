@@ -73,6 +73,22 @@ jobs:
           test "$actual" = "$expected"
           docker save "voyagemind-frontend:$RELEASE_VERSION" | gzip -1 > "release-images/voyagemind-frontend-$RELEASE_VERSION-$RELEASE_REVISION.tar.gz"
 
+      - name: Scan the exported backend release image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: voyagemind-backend:${{ inputs.version }}
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+      - name: Scan the exported frontend release image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: voyagemind-frontend:${{ inputs.version }}
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
       - name: Check image archive integrity
         shell: bash
         env:

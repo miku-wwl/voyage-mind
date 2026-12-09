@@ -326,42 +326,6 @@ def run_agent_task(
             external_observations = previous_result.get("external_observations", [])
         session.commit()
 
-    if resume:
-        mark_reserved_calls_unknown(run_id)
-    else:
-        external_observations = [
-            item.model_dump(mode="json")
-            for item in collect_live_planning_observations(request)
-        ]
-    external_observations = normalize_solver_observation_freshness(external_observations)
-    if external_observations and not resume:
-        with SessionLocal() as session:
-            run = session.get(AgentRun, run_id)
-            if run is not None:
-                run.final_result_json = {"external_observations": external_observations}
-                session.commit()
-
-    if external_observations:
-        append_event(
-            run_id,
-            "planning.external_observations",
-            "planning_context",
-            "Read-only route/weather evidence was recorded; only fresh observations marked SOLVER_INPUT are passed to the deterministic planner.",
-            {
-                "items": [
-                    {
-                        "purpose": item.get("purpose"),
-                        "status": item.get("status"),
-                        "provider": (item.get("observation") or {}).get("provider"),
-                        "solver_effect": item.get("solver_effect", "ADVISORY_ONLY"),
-                    }
-                    for item in external_observations
-                ]
-            },
-        )
-
-    append_event(run_id, "run.started", "runtime", "LangGraph planning run started.", {"trip_id": str(trip_id), "revision": trip_revision_number})
-
     def event_sink(event_type: str, node: str, message: str, data: dict[str, Any]) -> None:
         append_event(run_id, event_type, node, message, data)
 
@@ -371,6 +335,42 @@ def run_agent_task(
             return current is None or current.cancel_requested
 
     try:
+        if resume:
+            mark_reserved_calls_unknown(run_id)
+        else:
+            external_observations = [
+                item.model_dump(mode="json")
+                for item in collect_live_planning_observations(request)
+            ]
+        external_observations = normalize_solver_observation_freshness(external_observations)
+        if external_observations and not resume:
+            with SessionLocal() as session:
+                run = session.get(AgentRun, run_id)
+                if run is not None:
+                    run.final_result_json = {"external_observations": external_observations}
+                    session.commit()
+
+        if external_observations:
+            append_event(
+                run_id,
+                "planning.external_observations",
+                "planning_context",
+                "Read-only route/weather evidence was recorded; only fresh observations marked SOLVER_INPUT are passed to the deterministic planner.",
+                {
+                    "items": [
+                        {
+                            "purpose": item.get("purpose"),
+                            "status": item.get("status"),
+                            "provider": (item.get("observation") or {}).get("provider"),
+                            "solver_effect": item.get("solver_effect", "ADVISORY_ONLY"),
+                        }
+                        for item in external_observations
+                    ]
+                },
+            )
+
+        append_event(run_id, "run.started", "runtime", "LangGraph planning run started.", {"trip_id": str(trip_id), "revision": trip_revision_number})
+
         if strategy in MULTI_AGENT_PATTERNS:
             result = _run_multi_agent_product(
                 str(run_id),
@@ -398,7 +398,7 @@ def run_agent_task(
                 initial_planning_observations=external_observations,
             )
     except Exception as exc:
-        reason = str(exc).strip() or exc.__class__.__name__
+        reason = f"Planning runtime failed ({type(exc).__name__})."
         latency_ms = int((time.perf_counter() - started) * 1000)
         with SessionLocal() as session:
             trip = session.get(Trip, trip_id, with_for_update=True)

@@ -372,12 +372,14 @@ const eventTypes = [
   'validation.completed', 'replanning.started', 'reflection.started', 'reflection.completed', 'reflection.failed', 'cancel.requested',
 ]
 
-function useRunEvents(runId: string | undefined, enabled: boolean) {
+function useRunEvents(run: AgentRun | undefined) {
+  const runId = run?.id
+  const tripId = run?.trip_id
   const [eventState, setEventState] = useState<{ runId: string | undefined; events: AgentEvent[] }>({ runId: undefined, events: [] })
   const events = eventState.runId === runId ? eventState.events : []
   const client = useQueryClient()
   useEffect(() => {
-    if (!runId || !enabled) return
+    if (!runId || !tripId) return
     const source = new EventSource(`/api/runs/${runId}/events?after=0`)
     const handlers = eventTypes.map((type) => {
       const handler = (event: Event) => {
@@ -391,6 +393,9 @@ function useRunEvents(runId: string | undefined, enabled: boolean) {
               : { runId, events: [...currentEvents, data].sort((a, b) => a.id - b.id) }
           })
           if (type === 'run.finished' || type === 'run.completed' || type === 'run.failed') {
+            void client.invalidateQueries({ queryKey: ['trip', tripId] })
+            void client.invalidateQueries({ queryKey: ['revisions', tripId] })
+            void client.invalidateQueries({ queryKey: ['run-detail', runId] })
             void client.invalidateQueries({ queryKey: ['trips'] })
             void client.invalidateQueries({ queryKey: ['runs'] })
             void client.invalidateQueries({ queryKey: ['overview'] })
@@ -406,13 +411,13 @@ function useRunEvents(runId: string | undefined, enabled: boolean) {
       for (const [type, handler] of handlers) source.removeEventListener(type, handler)
       source.close()
     }
-  }, [runId, enabled, client])
+  }, [runId, tripId, client])
   return events
 }
 
 function TripRunPanel({ run, onStart }: { run?: AgentRun; onStart: () => void }) {
   const client = useQueryClient()
-  const events = useRunEvents(run?.id, Boolean(run))
+  const events = useRunEvents(run)
   const cancel = useMutation({ mutationFn: () => api.cancelRun(run!.id), onSuccess: () => { toast.success('Cancellation requested.'); void client.invalidateQueries({ queryKey: ['runs'] }) }, onError: (error) => toast.error(error.message) })
   const resume = useMutation({ mutationFn: () => api.resumeRun(run!.id), onSuccess: () => { toast.success('Resuming from the saved graph checkpoint.'); void client.invalidateQueries({ queryKey: ['runs'] }) }, onError: (error) => toast.error(error.message) })
   const storedRun = useQuery({ queryKey: ['run-detail', run?.id], queryFn: () => api.run(run!.id), enabled: Boolean(run), refetchInterval: run && !terminalRunStatuses.has(run.status) ? 2000 : false })
