@@ -31,6 +31,9 @@ The v2.0.0 tag, its original Release assets, and the published container digests
 - [Complete learning archive](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip)
 - [Learning archive SHA-256](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip.sha256)
 
+- [Advanced Learning release and CPU labs](https://github.com/miku-wwl/voyage-mind/releases/tag/advanced-learning-v1.0.0)
+- [Independent audit and evidence recovery](audit/README.md)
+
 ## Product deployment files have different version scopes
 
 1. **Current source deployment:** docker-compose.yml in this repository builds the checked-out source. Follow the root [README](../README.md) and [development guide](DEVELOPMENT.md). It is not the published image deployment.

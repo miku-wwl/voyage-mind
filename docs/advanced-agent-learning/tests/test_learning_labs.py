@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -88,6 +90,15 @@ class LabAcceptanceTests(unittest.TestCase):
         self.assertGreater(result["optimizer_steps"], 0)
         self.assertEqual(result["task_count"], 12)
         self.assertEqual(len(params["W1"]), 6)
+
+    def test_tiny_lm_evaluation_weights_partial_batches(self) -> None:
+        model = tiny_lm.initialize(np.random.default_rng(9), context=2, width=4)
+        inputs = np.array([[1, 2], [1, 3], [4, 5]])
+        targets = np.array([[2, 7], [3, 9], [5, 10]])
+        single_batch = tiny_lm.evaluate(model, inputs, targets, batch_size=3)
+        partial_last_batch = tiny_lm.evaluate(model, inputs, targets, batch_size=2)
+        self.assertAlmostEqual(single_batch, partial_last_batch, places=7)
+        self.assertEqual(tiny_lm.count_shared_windows(inputs, targets, inputs[:2], targets[:2]), 2)
 
     def test_training_data_is_synthetic_and_split_disjoint(self) -> None:
         dataset = trajectories.build_dataset()

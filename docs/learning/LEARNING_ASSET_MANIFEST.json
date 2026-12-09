@@ -21,22 +21,22 @@
       "size_bytes": 1276
     },
     {
-      "git_blob_oid": "a32385d13aa87abfae72e481589cb6896990c0c3",
+      "git_blob_oid": "890ba9eec4a7a65c561b6671aec81eecefb790e4",
       "path": "docs/advanced-agent-learning/OWNER_ACTIONS.md",
-      "sha256": "8a2675f08c13f2d15fe17ddc6bff287299d7d796a1af4217dd5168b39092dfe2",
-      "size_bytes": 1957
+      "sha256": "d007bda3824233c597fd7b43adcf7e153d763dca7d1f8229b7489948b59bdc54",
+      "size_bytes": 1918
     },
     {
-      "git_blob_oid": "a37cd7abcc279dd69aa996ad4ec793cb3a968094",
+      "git_blob_oid": "96fc3c403b7908a8267a28249da2b063dddaa9fc",
       "path": "docs/advanced-agent-learning/README.md",
-      "sha256": "36c6628675ab03a7e26c4549b23e4dd37063992bef21055b0d228835a55ac4f7",
-      "size_bytes": 5664
+      "sha256": "617b749f9c0a49aa6b5b7274d23444a4630fc49f093270ce61b58f1b22262fb8",
+      "size_bytes": 5943
     },
     {
-      "git_blob_oid": "fee0f75d029182d0f7356b9e4b055d112cc73c64",
+      "git_blob_oid": "3146500a7d8ff8464b421c651787ee5ee318c940",
       "path": "docs/advanced-agent-learning/RESEARCH_LIMITATIONS.md",
-      "sha256": "8d4a999117f0630d747b701b5825792451e4346f073346e77c417d8e61315891",
-      "size_bytes": 2180
+      "sha256": "85d81926ddbc69082bf836b54a167abad7a385782cb5b343dd5f7f82d5efd02b",
+      "size_bytes": 2287
     },
     {
       "git_blob_oid": "7d868bef3c6a052342f1a42003d0dee155facab0",
@@ -87,10 +87,10 @@
       "size_bytes": 2507
     },
     {
-      "git_blob_oid": "8445bf1cef6978607e5710ade15ac69c9369d110",
+      "git_blob_oid": "d08ce97710b9f0b06187b351b83a92bf07ce22eb",
       "path": "docs/advanced-agent-learning/results/TRAINING_EXPERIMENT_INDEX.json",
-      "sha256": "f035848d973fa2cbe55edd53c67eb0879cb3334c24b69469836bf17c9a95ab5e",
-      "size_bytes": 3199
+      "sha256": "b6c7c33282eb86f0073af73403015b1c0d4397f6394fee5878d47f0b47434f19",
+      "size_bytes": 3344
     },
     {
       "git_blob_oid": "985f7202a82d147b239123b4bccd021e0516b72b",
@@ -117,10 +117,10 @@
       "size_bytes": 8313
     },
     {
-      "git_blob_oid": "7c9abb82f379fde83a7fd6c27bfc552e0053d2d8",
+      "git_blob_oid": "93b64d2267098d03125fbebb6423e0f8fd27d8a5",
       "path": "docs/advanced-agent-learning/run_experiments.py",
-      "sha256": "b88f348e2ed19c0ee370dbd5b4e9c02fb2338c34ab0bb5d2e79989d714469213",
-      "size_bytes": 5416
+      "sha256": "01091e0f2cdf651e9bdae65692574cd737bd14d6ec0a4f7b6a746fcb04dd1065",
+      "size_bytes": 6723
     },
     {
       "git_blob_oid": "f9b0614f9ae58aa4c80fee268b3889158a2700a5",
@@ -141,16 +141,16 @@
       "size_bytes": 7601
     },
     {
-      "git_blob_oid": "1a85c99efe0a7bc4108d99b20de87720f608d5fe",
+      "git_blob_oid": "7aaa85366a7739d1d81eb0b1a3dce6fe1bc250fc",
       "path": "docs/advanced-agent-learning/src/tiny_lm.py",
-      "sha256": "953345d1deb55d40259cf2fa52ff7633a7732e965aad1121107d09f0d65a71bd",
-      "size_bytes": 13722
+      "sha256": "656c007dcae6413c43b0b3b2b9d026bf705a32d059d946b1b127e7c818b01af7",
+      "size_bytes": 14603
     },
     {
-      "git_blob_oid": "c596f4be76d5574ddbbbe80033f3cb2e2ea86a5e",
+      "git_blob_oid": "fb4948e29da228b7a530b774ffd129f62201fcdb",
       "path": "docs/advanced-agent-learning/tests/test_learning_labs.py",
-      "sha256": "3e2787729df0432fc6236efe54b78d2c569a1767e80e83c28916ae980f8cc5cc",
-      "size_bytes": 6452
+      "sha256": "470a070c186710b99282189329a207688c6036e2ee887cb6fae8f7920d3cd6fe",
+      "size_bytes": 7068
     },
     {
       "git_blob_oid": "4a80d64fa0d179bf31e5dfaeb7ed3fae8b35c0d8",
@@ -261,10 +261,10 @@
       "size_bytes": 8111
     },
     {
-      "git_blob_oid": "fed1131478cf20e22f4aa361d5bf9e3204c9bd2d",
+      "git_blob_oid": "17759d8f0d5818f0d59dcd70d7ce0c1dd868e3e6",
       "path": "docs/learning/MANIFEST_SCOPE.md",
-      "sha256": "2ef00b11a7dd7d7c2917221782e90a9aec7e43c134b96da9b051f6a0032fa305",
-      "size_bytes": 2355
+      "sha256": "8486debf883a4282eee1dc8ee2c27e99496f953f70b64cb7dda062b62495dca1",
+      "size_bytes": 2622
     },
     {
       "git_blob_oid": "60f011bda50f8adb206aa4610bad6946df5ae59f",
@@ -279,10 +279,10 @@
       "size_bytes": 2789
     },
     {
-      "git_blob_oid": "9dd012f3c2c4e97be7c50ad2cb63409a9a86bbfb",
+      "git_blob_oid": "d0db7434d868c63f8a88e1f96c6b4f0ee83b84fd",
       "path": "docs/learning/verify_product_manifest.py",
-      "sha256": "7cde00b02ed6a667ce9e8c88d1712d35e3dd1029fc677d4b378fd2ae3f20aaf8",
-      "size_bytes": 11663
+      "sha256": "16240ecc7ec8bb14a94d3337ae3481668891626b17373d34496a11d1f74c0a78",
+      "size_bytes": 13843
     }
   ],
   "entry_count": 47,

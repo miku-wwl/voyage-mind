@@ -18,8 +18,10 @@ The backend provider adapter supports `FIXTURE_MODEL`, `OPENAI_COMPATIBLE`, `DEE
 
 ## Checks
 
+Run each block from the repository root.
+
 ```powershell
-cd D:\workshop\dec\voyage-mind\backend
+Set-Location backend
 uv run --frozen ruff check app tests
 uv run --frozen mypy app
 uv run --frozen pytest -q
@@ -28,7 +30,7 @@ uv run --frozen pytest -q
 PostgreSQL integration tests need the test database configured through `VOYAGEMIND_TEST_DATABASE_URL`; CI supplies a fresh PostgreSQL 18 service and applies Alembic migrations first.
 
 ```powershell
-cd D:\workshop\dec\voyage-mind\frontend
+Set-Location frontend
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm test
@@ -40,4 +42,4 @@ The end-to-end journey is run by CI with real Chromium against a production fron
 
 ## CI and security
 
-`.github/workflows/ci.yml` runs a full-history Gitleaks scan, Ruff, mypy, Python and JavaScript dependency audits, frontend lint/tests/build, PostgreSQL integration tests, the browser flow, restart persistence checks, Docker image builds, and HIGH/CRITICAL Trivy image scans. GitHub Actions are pinned to commit SHAs. The workflow uses fixtures and has no live model or cloud credentials.
+`.github/workflows/ci.yml` runs Gitleaks for the workflow's event range in a full-history checkout, Ruff, mypy, Python and JavaScript dependency audits, frontend lint/tests/build, PostgreSQL integration tests, the browser flow, restart persistence checks, product and learning manifest checks, Docker image builds, and HIGH/CRITICAL Trivy image scans. GitHub Actions are pinned to commit SHAs. The workflow uses fixtures and has no live model or cloud credentials.

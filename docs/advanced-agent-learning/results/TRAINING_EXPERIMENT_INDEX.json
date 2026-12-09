@@ -1,5 +1,5 @@
 {
-  "accepted_execution": "fixed seed CPU run; no test-driven parameter or stopping-rule changes",
+  "accepted_execution": "archived fixed-seed CPU run",
   "artifacts": {
     "data/agent_lightning_synthetic_trajectories.json": {
       "sha256": "1d88edf56cfd68df913e9c1430651f35f09ee45b80630351b9c663b37624329e",
@@ -14,16 +14,16 @@
       "size_bytes": 10220
     },
     "results/EXPERIMENT_RESULTS.json": {
-      "sha256": "19b22e4175d2b880cf8a98d98de0022e7cc8821358b1f3077d487eb75b925d01",
-      "size_bytes": 17746
+      "sha256": "f31fba0ff97096c6dbaa9cacb659989635ee6419d80bf801d0ca88873d7aea98",
+      "size_bytes": 17134
     },
     "results/POLICY_TRAINING_RESULTS.json": {
       "sha256": "4c3f81433824f81356e9cc8ea758d17c650e2462bf5a84c94ac8990651644f4f",
       "size_bytes": 3259
     },
     "results/TINY_LM_RESULTS.json": {
-      "sha256": "2c30bb023518659154ab3fad7a5197662054334fd62bcec3b0da74326dceb2c6",
-      "size_bytes": 2532
+      "sha256": "c01a3b3bc0c2c137cfb093729953e9b461f8313acfe602256ff96729ac9aa2c9",
+      "size_bytes": 2507
     },
     "results/linucb_state.npz": {
       "sha256": "bf67619828720ea97675582441adcd21288f4ecd17dc95617266b56bd8696536",
@@ -42,21 +42,23 @@
       "size_bytes": 8313
     }
   },
-  "git_base_sha": "56c185dbdd8f6adb81f6d8ebea8fb1ba96826370",
-  "run_history": {
-    "final_archived_passes": 1,
-    "outcome_selection_or_metric_tuning": false,
-    "preliminary_code_validation_passes": 1,
-    "rerun_reason": "Added native Windows peak-working-set measurement, explicit negative validator examples, and corrected a fixture description. Same TinyLM seed/architecture/240 steps; initial/final weight hashes, checkpoint hash, and sealed-evaluation loss reproduced exactly."
-  },
-  "schema_version": 1,
-  "source_file_sha256": {
+  "current_source_file_sha256": {
     "learning_labs.py": "f8619a3cbe891b4aff5cdb17455efc731e3bbae4e2e219b517cfea1df482eb79",
     "policy_learning.py": "6a6905cf8187e7c0bcb5333656d62b1dd8c1ac8291c2eb16b6971fe9237078b7",
     "prepare_training_data.py": "b49bc471dffd989edab83a1cc141f7a96e47deb34e7fda8bbd15d09727216cd4",
-    "run_experiments.py": "b88f348e2ed19c0ee370dbd5b4e9c02fb2338c34ab0bb5d2e79989d714469213",
+    "run_experiments.py": "01091e0f2cdf651e9bdae65692574cd737bd14d6ec0a4f7b6a746fcb04dd1065",
+    "tiny_lm.py": "656c007dcae6413c43b0b3b2b9d026bf705a32d059d946b1b127e7c818b01af7"
+  },
+  "hash_basis": "LF canonical Python/JSON bytes; binary artifacts use exact file bytes",
+  "recorded_execution_git_base_sha": "56c185dbdd8f6adb81f6d8ebea8fb1ba96826370",
+  "recorded_execution_source_commit": "42e17c18941866210bd87791c4ec962420d36ae3",
+  "recorded_execution_source_file_sha256": {
+    "learning_labs.py": "f8619a3cbe891b4aff5cdb17455efc731e3bbae4e2e219b517cfea1df482eb79",
+    "policy_learning.py": "6a6905cf8187e7c0bcb5333656d62b1dd8c1ac8291c2eb16b6971fe9237078b7",
+    "prepare_training_data.py": "b49bc471dffd989edab83a1cc141f7a96e47deb34e7fda8bbd15d09727216cd4",
     "tiny_lm.py": "32f663e2ec22f70da3216e800f54d5a4c708d52a76135be3eb89a56a22103adb"
   },
+  "schema_version": 2,
   "training_categories": {
     "agent_lightning_native_optimizer": "BLOCKED_BY_ACTUAL_RUNTIME_AND_TRAJECTORY_REQUIREMENTS",
     "linucb": "COMPLETED_CPU_POLICY_UPDATE",

@@ -318,7 +318,7 @@ def get_trip(trip_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any
 
 @router.patch("/trips/{trip_id}")
 def patch_trip(trip_id: UUID, body: TripPatch, session: Session = Depends(get_db)) -> dict[str, Any]:
-    trip = session.get(Trip, trip_id)
+    trip = session.get(Trip, trip_id, with_for_update=True)
     if not trip:
         raise HTTPException(404, detail="Trip not found")
     updated = TripRequest.model_validate({**trip.request_json, **body.model_dump(exclude_unset=True)})
@@ -355,7 +355,7 @@ def plan_trip(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    trip = session.get(Trip, trip_id)
+    trip = session.get(Trip, trip_id, with_for_update=True)
     if not trip:
         raise HTTPException(404, detail="Trip not found")
     run = _create_run(session, trip, background_tasks)
@@ -370,7 +370,7 @@ def replan_trip(
     disruption: str | None = Query(default=None, max_length=500),
     session: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    trip = session.get(Trip, trip_id)
+    trip = session.get(Trip, trip_id, with_for_update=True)
     if not trip:
         raise HTTPException(404, detail="Trip not found")
     patch = body.model_dump(exclude_unset=True) if body else {}
@@ -380,7 +380,6 @@ def replan_trip(
             update={"additional_requirements": f"{request.additional_requirements}\nSimulated disruption: {disruption}".strip()}
         )
     _add_revision(session, trip, request, f"Replanning requested{': ' + disruption if disruption else ''}")
-    session.commit()
     run = _create_run(session, trip, background_tasks)
     return _run_response(run)
 

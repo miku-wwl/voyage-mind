@@ -2,7 +2,9 @@
 
 The stable product manifest at `v2.0.0` remains the original 269-asset artifact. It is not regenerated or replaced by this learning extension. Its 54 legacy checksum references retain the original status counts, including the two historical mismatches.
 
-## What the fixed-tag checks showed
+The consolidated main verifies 248 retained product assets and 21 screenshot assets from the pinned v2.0.0 commit. The public ZIP and member evidence are recorded in the [archive map](../audit/ARCHIVED_ASSETS.csv). The product release manifest stays fixed.
+
+## What the original fixed-tag checks showed
 
 `backend/scripts/build_research_evidence_manifest.py --check` was run at the `v2.0.0`, `masterclass-v1.0.0`, and current-main checkouts. All three returned `Unified research evidence manifest is stale or incomplete.` A targeted comparison found:
 

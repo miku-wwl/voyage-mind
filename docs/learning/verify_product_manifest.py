@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import posixpath
@@ -27,6 +28,10 @@ LEGACY_SUMS_PATH = "research/results/v1.1.0/SHA256SUMS.txt"
 GENERATOR_PATH = "backend/scripts/build_research_evidence_manifest.py"
 EXPECTED_LEGACY_ENTRIES = 54
 EXPECTED_LEGACY_MISMATCHES = 2
+ARCHIVE_MAP = "docs/audit/ARCHIVED_ASSETS.csv"
+ARCHIVED_SCREENSHOT_ROOT = "research/results/v1.1.0/closure-2026-12-08/browser-evidence/"
+PRODUCT_RELEASE_SHA = "78c1bb2f0093e4fb74411adb1cee2bfa43552d10"
+PRODUCT_ZIP_SHA256 = "4d11faa88f3d9674246a1222a3ab9d6f4bef9b1c8b2e9b079143122c42a5b85f"
 
 
 def canonical_bytes(data: bytes) -> bytes:
@@ -157,6 +162,41 @@ def _verify_manifest_hash_sidecar(repo: Path, revision: str, manifest_data: byte
     return problems
 
 
+def _verify_archived_screenshots(
+    repo: Path, archive_map: bytes, entries: dict[str, dict[str, Any]], tracked: set[str],
+) -> tuple[set[str], list[dict[str, Any]]]:
+    verified: set[str] = set()
+    errors: list[dict[str, Any]] = []
+    for row in csv.DictReader(archive_map.decode("utf-8").splitlines()):
+        if row.get("classification") != "browser_evidence":
+            continue
+        path = row.get("original_path", "")
+        entry = entries.get(path)
+        if (
+            entry is None or not path.startswith(ARCHIVED_SCREENSHOT_ROOT)
+            or PurePosixPath(path).suffix != ".png" or path in verified or path in tracked
+            or row.get("archive_tag") != "v2.0.0"
+            or row.get("archive_source_sha") != PRODUCT_RELEASE_SHA
+            or row.get("archive_internal_path") != path
+            or row.get("archive_sha256") != PRODUCT_ZIP_SHA256
+            or row.get("original_sha256") != entry.get("sha256")
+            or row.get("archive_member_sha256") != entry.get("sha256")
+            or row.get("archive_byte_match") != "EXACT"
+        ):
+            errors.append({"kind": "invalid_archived_product_asset", "path": path})
+            continue
+        try:
+            recovered = revision_blob(repo, PRODUCT_RELEASE_SHA, path)
+        except subprocess.CalledProcessError:
+            errors.append({"kind": "archive_source_blob_unavailable", "path": path})
+            continue
+        if verify_asset_bytes(recovered, entry):
+            errors.append({"kind": "archive_source_blob_mismatch", "path": path})
+            continue
+        verified.add(path)
+    return verified, errors
+
+
 def check_manifest(repo: Path, revision: str = "HEAD") -> dict[str, Any]:
     repo = repo.resolve()
     head = run_git(repo, "rev-parse", "HEAD")
@@ -167,7 +207,8 @@ def check_manifest(repo: Path, revision: str = "HEAD") -> dict[str, Any]:
     object_by_path, blobs = revision_tree_blobs(repo, revision)
     manifest_data = blobs[MANIFEST_PATH]
     manifest = json.loads(manifest_data)
-    expected = {str(entry["path"]) for entry in manifest.get("assets", [])}
+    entries = {str(entry["path"]): entry for entry in manifest["assets"]}
+    expected = set(entries)
     sums_data = blobs[LEGACY_SUMS_PATH]
     tracked = set(object_by_path)
     actual = {
@@ -185,13 +226,14 @@ def check_manifest(repo: Path, revision: str = "HEAD") -> dict[str, Any]:
         actual.add(normalized)
     actual.add(GENERATOR_PATH)
     actual = {path for path in actual if is_allowed_product_path(path)}
-    scope_diff = compare_paths(expected, actual)
-    errors: list[dict[str, Any]] = []
+    archived, errors = _verify_archived_screenshots(repo, blobs.get(ARCHIVE_MAP, b""), entries, tracked)
+    scope_diff = compare_paths(expected, actual | archived)
     if scope_diff["missing"] or scope_diff["unexpected"]:
         errors.append({"kind": "product_scope_mismatch", **scope_diff})
 
-    for entry in manifest.get("assets", []):
-        path = str(entry["path"])
+    for path, entry in entries.items():
+        if path in archived:
+            continue
         if path not in object_by_path:
             errors.append({"kind": "asset_not_in_git_tree", "path": path})
             continue
@@ -235,7 +277,9 @@ def check_manifest(repo: Path, revision: str = "HEAD") -> dict[str, Any]:
         "revision": revision,
         "head": head,
         "asset_count": len(expected),
-        "actual_product_scope_count": len(actual),
+        "actual_product_scope_count": len(actual | archived),
+        "product_assets_in_current_tree": len(actual),
+        "archived_product_assets_verified": len(archived),
         "unexpected_product_scope_paths": scope_diff["unexpected"],
         "legacy_entry_count": len(legacy_entries),
         "legacy_status_counts": legacy_counts,

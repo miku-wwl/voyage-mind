@@ -10,6 +10,8 @@ The authoritative v2.0.0 delivery index is [docs/FINAL_DELIVERY.md](docs/FINAL_D
 
 The expanded [AI Agent Engineering Masterclass](docs/ai-agent-engineering-masterclass/README.md) is a separate educational release tied to the unchanged v2.0.0 source. It includes the source atlas, 16 zero-cost labs, an interview workbook, English portfolio presentations, and an advanced-training feasibility roadmap. Download the [24-chapter Chinese PDF](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_CN.pdf) or the [complete learning archive](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip). The independent [Advanced Agent Learning supplement](docs/advanced-agent-learning/README.md) adds from-scratch runtime and tool labs, CPU policy training, and a tiny causal language-model exercise; download it from the [advanced-learning-v1.0.0 release](https://github.com/miku-wwl/voyage-mind/releases/tag/advanced-learning-v1.0.0).
 
+The [independent audit](docs/audit/README.md) records the maintained source fixes, research corrections, and archive recovery map. The [research index](docs/research/RESEARCH_INDEX.md) links the frozen studies, and the [development guide](docs/DEVELOPMENT.md) covers source deployment.
+
 ## Product capabilities
 
 - Create, search, revise, archive, and delete trips; persist trips, preferences, saved places, agent events, tool calls, and evaluations in PostgreSQL.
@@ -51,7 +53,8 @@ uv run --project backend python manual/build_textbook.py --output "VoyageMind_AI
 Requirements: Docker Desktop with Compose, and enough free memory and disk for PostgreSQL and two application images.
 
 ```powershell
-cd D:\workshop\dec\voyage-mind
+git clone https://github.com/miku-wwl/voyage-mind.git
+Set-Location voyage-mind
 docker compose up --build
 ```
 
