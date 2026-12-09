@@ -1,0 +1,587 @@
+{
+  "execution": {
+    "cloud_resources_created": 0,
+    "numpy": "2.5.5",
+    "paid_model_calls": 0,
+    "python": "3.13.9"
+  },
+  "experiment_source_sha256": {
+    "learning_labs.py": "f8619a3cbe891b4aff5cdb17455efc731e3bbae4e2e219b517cfea1df482eb79",
+    "policy_learning.py": "6a6905cf8187e7c0bcb5333656d62b1dd8c1ac8291c2eb16b6971fe9237078b7",
+    "prepare_training_data.py": "b49bc471dffd989edab83a1cc141f7a96e47deb34e7fda8bbd15d09727216cd4",
+    "tiny_lm.py": "32f663e2ec22f70da3216e800f54d5a4c708d52a76135be3eb89a56a22103adb"
+  },
+  "lab_a_to_h": {
+    "lab_a_runtime": {
+      "state_trace": [
+        {
+          "action": "tool",
+          "name": "lookup",
+          "step": 1
+        },
+        {
+          "observation": {
+            "city": "Cedar Bay",
+            "weather": "sunny"
+          },
+          "step": 1
+        },
+        {
+          "action": "finish",
+          "name": "",
+          "step": 2
+        }
+      ],
+      "step_limit_error": "step_limit",
+      "steps": 2,
+      "success": "Weather is sunny.",
+      "timeout_error": "timeout",
+      "timeout_semantics": "cooperative boundary; synchronous fixture call is detected after it returns",
+      "tool_calls": 1,
+      "tool_limit_error": "tool_limit",
+      "unknown_tool_error": "unknown_tool"
+    },
+    "lab_b_tool_calling": {
+      "invalid_json": {
+        "error": "invalid_json",
+        "ok": false
+      },
+      "large_result": {
+        "error": "output_too_large",
+        "ok": false
+      },
+      "missing": {
+        "error": "missing:city",
+        "ok": false
+      },
+      "not_allowed_enum": {
+        "error": "invalid_enum:city",
+        "ok": false
+      },
+      "oversize_output": {
+        "error": "output_too_large",
+        "ok": false
+      },
+      "unknown_tool": {
+        "error": "unknown_tool",
+        "ok": false
+      },
+      "valid": {
+        "ok": true,
+        "result": {
+          "city": "Cedar Bay",
+          "weather": "sunny"
+        }
+      },
+      "wrong_type": {
+        "error": "invalid_type:city",
+        "ok": false
+      }
+    },
+    "lab_c_control_flow": {
+      "control_flow_note": "both use the same deterministic fixture; the observed difference is orchestration, not model intelligence",
+      "plan_execute": {
+        "calls": [
+          "weather",
+          "route_rain_safe"
+        ],
+        "failure_recovery": "executed precomputed dependent step",
+        "plan": [
+          "weather",
+          "route_rain_safe"
+        ],
+        "state": {
+          "route": "coastal-safe",
+          "weather": "rain"
+        },
+        "steps": 2
+      },
+      "plan_failure": {
+        "calls": [
+          "weather",
+          "route_rain_safe"
+        ],
+        "failure_recovery": "stopped with explicit route failure",
+        "plan": [
+          "weather",
+          "route_rain_safe"
+        ],
+        "state": {
+          "route": "failed",
+          "weather": "rain"
+        },
+        "steps": 2
+      },
+      "react": {
+        "calls": [
+          "weather",
+          "route_rain_safe"
+        ],
+        "failure_recovery": "route chosen after observing the current weather",
+        "state": {
+          "route": "coastal-safe",
+          "weather": "rain"
+        },
+        "steps": 2
+      },
+      "react_weather_changed": {
+        "calls": [
+          "weather",
+          "route_short"
+        ],
+        "failure_recovery": "route chosen after observing the current weather",
+        "state": {
+          "route": "short",
+          "weather": "sunny"
+        },
+        "steps": 2
+      }
+    },
+    "lab_d_solver": {
+      "direct_candidate": [
+        "Cedar Garden",
+        "Harbor Walk",
+        "Old Museum"
+      ],
+      "direct_violations": [
+        "budget_exceeded",
+        "driving_limit_exceeded",
+        "excluded_place_selected"
+      ],
+      "infeasible_fixture": {
+        "correctly_infeasible": true,
+        "status": "INFEASIBLE"
+      },
+      "interpretation": "solver optimality is conditional on the encoded data and constraints",
+      "solver": {
+        "objective": 8.0,
+        "scope_limit": "only encoded fixture constraints are represented",
+        "selected": [
+          "Harbor Walk"
+        ],
+        "status": "OPTIMAL",
+        "validator_errors": []
+      }
+    },
+    "lab_e_reflection": {
+      "deterministic": {
+        "final_errors": [],
+        "initial_errors": [
+          "budget_exceeded",
+          "driving_limit_exceeded",
+          "excluded_place_selected"
+        ],
+        "revised": [
+          "Harbor Walk"
+        ],
+        "revision_steps": [
+          {
+            "method": "fixed_order_rule",
+            "remaining_errors": []
+          }
+        ]
+      },
+      "fixture_agent": {
+        "final_errors": [],
+        "initial_errors": [
+          "budget_exceeded",
+          "driving_limit_exceeded",
+          "excluded_place_selected"
+        ],
+        "revised": [
+          "Harbor Walk"
+        ],
+        "revision_steps": [
+          {
+            "change": "remove excluded place",
+            "feedback": [
+              "budget_exceeded",
+              "driving_limit_exceeded",
+              "excluded_place_selected"
+            ]
+          },
+          {
+            "change": "drop optional garden",
+            "feedback": [
+              "budget_exceeded"
+            ]
+          }
+        ]
+      },
+      "none": {
+        "final_errors": [
+          "budget_exceeded",
+          "driving_limit_exceeded",
+          "excluded_place_selected"
+        ],
+        "initial_errors": [
+          "budget_exceeded",
+          "driving_limit_exceeded",
+          "excluded_place_selected"
+        ],
+        "revised": [
+          "Cedar Garden",
+          "Harbor Walk",
+          "Old Museum"
+        ],
+        "revision_steps": []
+      },
+      "seed_note": "Old Museum and over-budget selection were deliberately injected; this is not a natural-error rate study"
+    },
+    "lab_f_memory": {
+      "constraint_preservation": {
+        "current_budget": 100,
+        "winner": "current_request"
+      },
+      "query_case_recall": {
+        "expired": false,
+        "keyword": true,
+        "no_clue": false,
+        "synonym_vector_only": true
+      },
+      "retrieval": {
+        "expired": [],
+        "keyword": [
+          "m1"
+        ],
+        "no_clue": [],
+        "synonym_vector_only": [
+          "m1"
+        ]
+      },
+      "vector_provenance": "hand-authored numeric features, not model embeddings"
+    },
+    "lab_g_multi_agent": {
+      "conflict_detected": true,
+      "parallel": [
+        {
+          "cost": 0.02,
+          "ok": true,
+          "result": "inn",
+          "role": "lodging"
+        },
+        {
+          "cost": 0.02,
+          "ok": true,
+          "result": "coastal",
+          "role": "route"
+        },
+        {
+          "cost": 0.02,
+          "ok": true,
+          "result": "rain",
+          "role": "weather"
+        }
+      ],
+      "parallel_spent": 0.06,
+      "role_registry": [
+        "route",
+        "weather",
+        "lodging"
+      ],
+      "sequential": [
+        {
+          "cost": 0.02,
+          "ok": true,
+          "result": "coastal",
+          "role": "route"
+        },
+        {
+          "cost": 0.02,
+          "ok": true,
+          "result": "rain",
+          "role": "weather"
+        },
+        {
+          "error": "budget_exhausted",
+          "ok": false,
+          "role": "lodging"
+        }
+      ],
+      "sequential_spent": 0.04,
+      "supervisor_shared_budget": [
+        {
+          "cost": 0.02,
+          "ok": true,
+          "result": "coastal",
+          "role": "route"
+        },
+        {
+          "error": "budget_exhausted",
+          "ok": false,
+          "role": "weather"
+        },
+        {
+          "error": "budget_exhausted",
+          "ok": false,
+          "role": "lodging"
+        }
+      ],
+      "supervisor_spent": 0.02,
+      "timing_note": "worker scheduling is demonstrated; wall-clock speed is not a claim from this tiny fixture",
+      "worker_failure": {
+        "error": "fixture_failure",
+        "ok": false,
+        "role": "route"
+      }
+    },
+    "lab_h_reward": {
+      "correct_infeasible_example": 0.37,
+      "hard_violation_reward": -1.1,
+      "naive_cost_only_valid": -0.060000000000000005,
+      "naive_cost_only_violation": 0.0,
+      "unknown_not_claimed_as_success": "unknown preservation is measured explicitly",
+      "valid_reward": 0.6399999999999999
+    }
+  },
+  "offline_training_dataset": {
+    "dataset_sha256": "3ab3a7eeef61bf1a4d05b2ccb4aa80a264c9dea0359d9f77b78dee9000f7ecf8",
+    "dataset_type": "SYNTHETIC_OFFLINE_POLICY_TRAJECTORIES",
+    "log_probabilities_present": false,
+    "native_training_eligible": false,
+    "path": "data/agent_lightning_synthetic_trajectories.json",
+    "reward_by_split": {
+      "development": 0.6125,
+      "sealed_evaluation": 0.6417,
+      "train": 0.5984
+    },
+    "scenario_hash_overlap_count": 0,
+    "split_counts": {
+      "development": 12,
+      "sealed_evaluation": 12,
+      "train": 32
+    },
+    "split_hashes": {
+      "development": "9e76129f975c8db4e6bcbf03a92e0a8102123361509f308f94165c9793f3fbdb",
+      "sealed_evaluation": "b9d30d92fa1f90e816d0aabba2dbef19537bc92b4af9c002fdd56b855a83aabc",
+      "train": "38947b0566a0b0fed9aad1e3df9cc795b5ff28feaa2ef4e685984910238c93b5"
+    },
+    "token_ids_present": false,
+    "trajectory_count": 56,
+    "validation_statuses": {
+      "feasible": 34,
+      "infeasible": 9,
+      "invalid": 5,
+      "unknown": 8
+    }
+  },
+  "policy_training": {
+    "checkpoint_files": {
+      "linucb_state.npz": "bf67619828720ea97675582441adcd21288f4ecd17dc95617266b56bd8696536",
+      "logistic_regression.npz": "9963514f9867ea75c4fe84003f5736d75a81cba607293ea1218d0348c3431ad3",
+      "neural_policy.npz": "f6238ab35ad3d17d1f6f7c813578d3d36802069e461117c78da877a103004d87"
+    },
+    "dataset": {
+      "counts": {
+        "development": 60,
+        "sealed_evaluation": 80,
+        "train": 180
+      },
+      "overlap_count": 0,
+      "split_hashes": {
+        "development": "557922d811d25addccc40ff2c9f5a9d27997d8584bef8558d73bc9bc88143989",
+        "sealed_evaluation": "e934a1f774357b5cd6113571d946c0c0dfb8693c8fc4e08da667d8015d58496d",
+        "train": "5ddec456409d326575cffb212593abcf85186e6cd98c11f8bba14f06da458a57"
+      },
+      "synthetic": true
+    },
+    "lab_i_linucb": {
+      "before_training_test_reward": -0.927842,
+      "correct_infeasible_rate": 0.275,
+      "hard_violation_rate": 0.0,
+      "initial_parameter_hash": "d6d8563434070e76ed31eafc039573df9009ef7e7ec6a5441e57d89356a268ea",
+      "mean_cost": 0.075,
+      "mean_reward": 0.283,
+      "mean_tool_calls": 1.7,
+      "optimizer_updates": 180,
+      "parameter_state_hash": "ddfab38e0a034774d550091928b572d0031d2705481baa66110077a516def119",
+      "parameters_changed": true,
+      "success_rate": 0.3,
+      "task_count": 80,
+      "training_protocol": "disjoint-arm LinUCB; only selected arm reward is observed per train task",
+      "unknown_preservation_rate": 0.425
+    },
+    "lab_j_gradient_descent": {
+      "dataset_split": "seeded 200 train / 56 test",
+      "final_weight_hash": "482d596a06c7c314782b5289c1805f8a66a56e469d744541949a065b654b8e48",
+      "initial_weight_hash": "17578befe8cc8891da830cebbda80a83397c20a29780db36872768db16fc0aa6",
+      "parameter_count": 5,
+      "steps": 300,
+      "test_accuracy": 0.946429,
+      "test_accuracy_before": 0.446429,
+      "test_loss_after": 0.170175,
+      "test_loss_before": 0.693147,
+      "train_loss_after": 0.114225,
+      "train_loss_before": 0.693147,
+      "weight_changed": true
+    },
+    "lab_k_policy_comparison": {
+      "action_names": [
+        "direct",
+        "constraint_solver",
+        "route_aware_solver",
+        "ask_clarification"
+      ],
+      "fixed_solver": {
+        "correct_infeasible_rate": 0.4125,
+        "hard_violation_rate": 0.0,
+        "mean_cost": 0.08,
+        "mean_reward": 0.28065,
+        "mean_tool_calls": 2.0,
+        "success_rate": 0.3,
+        "task_count": 80,
+        "unknown_preservation_rate": 0.2875
+      },
+      "linucb": {
+        "correct_infeasible_rate": 0.275,
+        "hard_violation_rate": 0.0,
+        "mean_cost": 0.075,
+        "mean_reward": 0.283,
+        "mean_tool_calls": 1.7,
+        "success_rate": 0.3,
+        "task_count": 80,
+        "unknown_preservation_rate": 0.425
+      },
+      "neural_policy": {
+        "batch_size": 24,
+        "before_training_test_reward": -0.168363,
+        "correct_infeasible_rate": 0.2,
+        "dev_reward": 0.301777,
+        "epochs": 50,
+        "final_weight_hash": "7e05e4b7f132d7c909206bf75d87cbdde314be9c8f68c37cfafdf265c0a7bcb8",
+        "hard_violation_rate": 0.0,
+        "initial_weight_hash": "0dbacdca19c907ba2cd4d92168389683c271f94fc302d1a8af933a9938333fb4",
+        "learning_type": "supervised policy distillation from synthetic train-split reward oracle; not LLM training",
+        "mean_cost": 0.04875,
+        "mean_reward": 0.295525,
+        "mean_tool_calls": 0.975,
+        "optimizer_steps": 400,
+        "parameter_count": 136,
+        "success_rate": 0.3,
+        "task_count": 80,
+        "train_best_action_accuracy": 0.944444,
+        "trainable_parameters": 136,
+        "unknown_preservation_rate": 0.5,
+        "weights_changed": true
+      },
+      "rule_based": {
+        "correct_infeasible_rate": 0.2,
+        "hard_violation_rate": 0.0,
+        "mean_cost": 0.05725,
+        "mean_reward": 0.291318,
+        "mean_tool_calls": 1.1875,
+        "success_rate": 0.3,
+        "task_count": 80,
+        "unknown_preservation_rate": 0.5
+      }
+    },
+    "scope": "small CPU synthetic policy and scalar-model studies; no production model or LLM weights changed",
+    "seed": 1609
+  },
+  "schema_version": 1,
+  "tiny_language_model": {
+    "after_training_evaluation": {
+      "development_cross_entropy": 1.127618,
+      "sealed_evaluation_cross_entropy": 0.426845,
+      "train_cross_entropy": 0.460488
+    },
+    "batch_size": 16,
+    "before_training_evaluation": {
+      "development_cross_entropy": 3.760827,
+      "sealed_evaluation_cross_entropy": 3.764086,
+      "train_cross_entropy": 3.763696
+    },
+    "causal_mask_upper_triangle_attention_mass": 0.0,
+    "checkpoint_file": "tiny_causal_lm.npz",
+    "checkpoint_sha256": "ce04e5a9b539f395d87d847b4eed754c637516dc123b9c019464d64d600a361c",
+    "context_length": 24,
+    "dataset_sha256": "37224c9240f3bc5f59ca67d67fb89d4bd36ce27aa27bd67cfbb357e710609c9e",
+    "final_weight_hash": "3b36fe7cab3c30dd826c1674d89ab49db7e44f251f7fd8c1ee8debb76eb49b6d",
+    "greedy_completion_from_trip_prefix": "trip=birch;day=oudastrodganaye;buuute;buuute;buuute;buuute;bu",
+    "initial_weight_hash": "26b9fc0d6b888eca477d400295a1323ac1678780640401b1e7916fc6cf979e43",
+    "learning_rate": 0.012,
+    "loss_curve": [
+      {
+        "batch_cross_entropy": 3.764011,
+        "step": 1
+      },
+      {
+        "batch_cross_entropy": 2.75585,
+        "step": 20
+      },
+      {
+        "batch_cross_entropy": 2.197972,
+        "step": 40
+      },
+      {
+        "batch_cross_entropy": 1.58168,
+        "step": 60
+      },
+      {
+        "batch_cross_entropy": 1.18307,
+        "step": 80
+      },
+      {
+        "batch_cross_entropy": 0.874082,
+        "step": 100
+      },
+      {
+        "batch_cross_entropy": 0.787957,
+        "step": 120
+      },
+      {
+        "batch_cross_entropy": 0.67572,
+        "step": 140
+      },
+      {
+        "batch_cross_entropy": 0.604818,
+        "step": 160
+      },
+      {
+        "batch_cross_entropy": 0.532807,
+        "step": 180
+      },
+      {
+        "batch_cross_entropy": 0.512947,
+        "step": 200
+      },
+      {
+        "batch_cross_entropy": 0.456368,
+        "step": 220
+      },
+      {
+        "batch_cross_entropy": 0.439532,
+        "step": 240
+      }
+    ],
+    "memory_measurement": "Windows GetProcessMemoryInfo peak working set",
+    "model_architecture": "random-initialized one-head causal self-attention Transformer, manual NumPy backpropagation",
+    "model_width": 12,
+    "optimizer": "Adam, beta1=0.9, beta2=0.999, epsilon=1e-8",
+    "optimizer_steps": 240,
+    "parameter_count": 1795,
+    "peak_process_memory_bytes": 92385280,
+    "scope": "technical exercise only; random initialization; no SFT, LoRA, RL, pretrained base or Agent Lightning training",
+    "split_hashes": {
+      "development": "056008087378215c2025b50f2c32b07f9f0ce0460b1d886bb9f2c1a23de57463",
+      "sealed_evaluation": "9a3ea0c627a8cf2a21ade08cc0f2f81f448cb5fb6173161b701eaef118cd5969",
+      "train": "7d63ca398bdb0162cddb692eee3a2a82bdef8c7f9d152a14e2adb2dfeda69027"
+    },
+    "split_sentence_counts": {
+      "development": 33,
+      "sealed_evaluation": 33,
+      "train": 150
+    },
+    "tokenizer_version": 1,
+    "trainable_parameter_count": 1795,
+    "vocabulary": "^$abcdefghijklmnopqrstuvwxyz0123456789 =;,.",
+    "vocabulary_size": 43,
+    "wall_time_seconds": 0.442,
+    "weights_changed": true,
+    "window_counts": {
+      "development": 68,
+      "sealed_evaluation": 66,
+      "train": 302
+    }
+  }
+}

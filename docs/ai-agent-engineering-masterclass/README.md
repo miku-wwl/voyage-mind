@@ -47,6 +47,10 @@ The 16 labs default to fixtures, CPU or offline evidence. They do not call a pai
 - Complete learning source and evidence archive: https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip
 - Archive SHA-256 sidecar: https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip.sha256
 
+## Independent advanced-learning supplement
+
+The separate [Advanced Agent Learning labs](../advanced-agent-learning/README.md) continue from the Masterclass with small from-scratch implementations, actual CPU parameter updates, and a randomly initialized causal language-model exercise. They are not replacements for this frozen 51-page edition or evidence of native Agent Lightning training. Download the [advanced-learning-v1.0.0 source and evidence release](https://github.com/miku-wwl/voyage-mind/releases/tag/advanced-learning-v1.0.0).
+
 The tag target, application baseline, PDF metadata, manifest, and archive publication record identify their exact commits and checksums.
 
 ## Scope
