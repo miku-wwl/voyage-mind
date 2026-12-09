@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -14,9 +15,29 @@ import learning_labs as labs
 import policy_learning as policy
 import prepare_training_data as trajectories
 import tiny_lm
+import tiny_lm_supplement
 
 
 class LabAcceptanceTests(unittest.TestCase):
+    def test_held_out_grammar_evidence_has_disjoint_windows_and_verified_checkpoints(self) -> None:
+        study = ROOT / "supplement"
+        raw = (study / "DATASET.json").read_bytes()
+        protocol = json.loads((study / "PROTOCOL.json").read_bytes())
+        results = json.loads((study / "SUPPLEMENT_RESULTS.json").read_bytes())
+        self.assertEqual(tiny_lm.digest(raw), protocol["dataset_file_sha256"])
+        self.assertEqual(tiny_lm.digest((study / "PROTOCOL.json").read_bytes()), results["protocol_sha256"])
+        checks = tiny_lm_supplement.split_checks(json.loads(raw))
+        self.assertEqual(checks, results["split_integrity"])
+        for metrics in checks.values():
+            for key in ("semantic_tuples", "sentences", "template_overlap", "context_or_target_windows", "full_context_target_windows"):
+                self.assertEqual(metrics[key], 0)
+        for run in results["runs"]:
+            weights = study / run["checkpoint"]
+            self.assertEqual(tiny_lm.digest(weights.read_bytes()), run["checkpoint_sha256"])
+            with np.load(weights, allow_pickle=False) as arrays:
+                self.assertEqual(tiny_lm.weights_hash(dict(arrays)), run["final_weight_hash"])
+            self.assertNotEqual(run["initial_weight_hash"], run["final_weight_hash"])
+
     def test_disjoint_window_mode_rejects_the_archived_split_before_writing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "results"

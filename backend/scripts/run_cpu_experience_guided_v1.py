@@ -216,7 +216,9 @@ def _validate_inputs(root: Path) -> tuple[dict[str, Any], dict[str, Any], str]:
 
 def run_study(root: Path) -> dict[str, Any]:
     source_sha = _clean_source_sha(root)
-    if (root / RESULT_PATH).exists():
+    archive_index = root / "docs/audit/ARCHIVED_ASSETS.csv"
+    archived_result = archive_index.exists() and RESULT_PATH.as_posix() in archive_index.read_text(encoding="utf-8")
+    if (root / RESULT_PATH).exists() or archived_result:
         raise RuntimeError("This experience study already has an output; replay is disabled.")
     protocol, inputs, protocol_sha = _validate_inputs(root)
     source = inputs["source"]

@@ -1,0 +1,132 @@
+{
+  "benchmark": "add-one unigram",
+  "dataset_file_sha256": "babd233d386ba5d39c91375030b5848802868b8c65950cc857d2ba08e38fc617",
+  "dataset_version": "tinylm-heldout-grammar-v1",
+  "numpy": "2.5.5",
+  "paid_requests": 0,
+  "records": {
+    "development": 42,
+    "sealed_evaluation": 42,
+    "train": 120
+  },
+  "runs": [
+    {
+      "after_training_evaluation": {
+        "development_cross_entropy": 6.216198,
+        "sealed_evaluation_cross_entropy": 7.26522,
+        "train_cross_entropy": 0.832745
+      },
+      "before_training_evaluation": {
+        "development_cross_entropy": 3.766967,
+        "sealed_evaluation_cross_entropy": 3.765023,
+        "train_cross_entropy": 3.7676
+      },
+      "checkpoint_sha256": "cd05be27736dfec5bc93348febfc8680a68ef8846f735cb57e5a6cca70d70fd2",
+      "final_weight_hash": "9d331c6180614bcf5870a0973cbc720600625d0ed45ac00436d97391e2987bd6",
+      "initial_weight_hash": "b3eb0423fe067b2211e481963b871850987395be7874a19e128c7fb71a8b1c05",
+      "optimizer_steps": 240,
+      "parameter_count": 1795,
+      "seed": 1729,
+      "wall_time_seconds": 0.63,
+      "weights_changed": true,
+      "window_counts": {
+        "development": 168,
+        "sealed_evaluation": 172,
+        "train": 389
+      },
+      "checkpoint": "weights-1729.npz"
+    },
+    {
+      "after_training_evaluation": {
+        "development_cross_entropy": 5.860308,
+        "sealed_evaluation_cross_entropy": 6.922345,
+        "train_cross_entropy": 0.985905
+      },
+      "before_training_evaluation": {
+        "development_cross_entropy": 3.760774,
+        "sealed_evaluation_cross_entropy": 3.763517,
+        "train_cross_entropy": 3.763819
+      },
+      "checkpoint_sha256": "aaf2702a453362489a44a9dfc6c1717fafa1112f894ac83b38350dd15d565d37",
+      "final_weight_hash": "a1b1d871a85a12762787003ae09ab74c331cf3f0fdd3c197f702b33b9b7d00a7",
+      "initial_weight_hash": "8a143cdf365ab90939677f09f6ba57847e3f756e50f34faeb498ebb7f77a4066",
+      "optimizer_steps": 240,
+      "parameter_count": 1795,
+      "seed": 2718,
+      "wall_time_seconds": 0.486,
+      "weights_changed": true,
+      "window_counts": {
+        "development": 168,
+        "sealed_evaluation": 172,
+        "train": 389
+      },
+      "checkpoint": "weights-2718.npz"
+    },
+    {
+      "after_training_evaluation": {
+        "development_cross_entropy": 5.363333,
+        "sealed_evaluation_cross_entropy": 6.066214,
+        "train_cross_entropy": 0.954688
+      },
+      "before_training_evaluation": {
+        "development_cross_entropy": 3.765641,
+        "sealed_evaluation_cross_entropy": 3.768378,
+        "train_cross_entropy": 3.767149
+      },
+      "checkpoint_sha256": "4b73e22c3f69afdfb9b558c709e951c95cbc5b31515d0add79e891dac5561ca0",
+      "final_weight_hash": "d241d467f5ec89a4a2e591b740884befd95aa6052fa9ee444c0e13756695f2a0",
+      "initial_weight_hash": "b10e074cffd2a21bfc8e92e15cad7489a84472745abbc55e93613b7daed8f9c6",
+      "optimizer_steps": 240,
+      "parameter_count": 1795,
+      "seed": 3141,
+      "wall_time_seconds": 0.531,
+      "weights_changed": true,
+      "window_counts": {
+        "development": 168,
+        "sealed_evaluation": 172,
+        "train": 389
+      },
+      "checkpoint": "weights-3141.npz"
+    }
+  ],
+  "scope": "Generated character sequences with held-out sentence grammars and semantic tuples. Short lexical patterns overlap.",
+  "split_integrity": {
+    "development:sealed_evaluation": {
+      "context_or_target_windows": 0,
+      "eight_gram_jaccard": 0.085202,
+      "full_context_target_windows": 0,
+      "semantic_tuples": 0,
+      "sentences": 0,
+      "shared_eight_token_grams": 57,
+      "template_overlap": 0
+    },
+    "development:train": {
+      "context_or_target_windows": 0,
+      "eight_gram_jaccard": 0.049774,
+      "full_context_target_windows": 0,
+      "semantic_tuples": 0,
+      "sentences": 0,
+      "shared_eight_token_grams": 33,
+      "template_overlap": 0
+    },
+    "sealed_evaluation:train": {
+      "context_or_target_windows": 0,
+      "eight_gram_jaccard": 0.032078,
+      "full_context_target_windows": 0,
+      "semantic_tuples": 0,
+      "sentences": 0,
+      "shared_eight_token_grams": 23,
+      "template_overlap": 0
+    }
+  },
+  "unigram_cross_entropy": {
+    "development": 3.128151,
+    "sealed_evaluation": 3.229194,
+    "train": 2.929434
+  },
+  "protocol_sha256": "8788e001405f969bdb5578e3ec79576149033dc0f167d9a7fa7c4444e0ddcb85",
+  "executed_source_sha256": {
+    "src/tiny_lm.py": "2583a4af6bbb9f19fcc040eb781fd9ba78ef5d29fc91be68a954c4ea1e7d61f3",
+    "src/tiny_lm_supplement.py": "ea2528171cdbfd519b9db5a8185c81c322c1b7c6d2feb03b27102e04253e77a6"
+  }
+}

@@ -129,6 +129,12 @@ export type AgentEvent = {
 }
 
 export type AgentRun = {
+  execution_managed?: boolean
+  execution_started?: boolean
+  execution_attempt?: number
+  recovery_status?: 'requeued' | 'interrupted' | null
+  cancel_requested?: boolean
+  can_resume?: boolean
   id: string
   trip_id: string
   trip_revision: number
@@ -337,6 +343,9 @@ export type EvaluationConfiguration = {
 }
 
 export type EvaluationRun = {
+  execution_attempt?: number
+  recovery_status?: 'requeued' | 'interrupted' | null
+  cancel_requested?: boolean
   id: string
   dataset_version: string
   strategy: string
@@ -634,6 +643,8 @@ export const api = {
     }),
   }),
   evaluation: (id: string) => request<EvaluationRun>(`/evaluations/${id}`),
+  cancelEvaluation: (id: string) =>
+    request<EvaluationRun>(`/evaluations/${id}/cancel`, { method: 'POST' }),
   compareEvaluations: (runIds: string[]) =>
     request<EvaluationComparison>('/evaluations/compare', { method: 'POST', body: json({ run_ids: runIds }) }),
   evaluationExportUrl: (id: string, format: 'json' | 'csv') =>

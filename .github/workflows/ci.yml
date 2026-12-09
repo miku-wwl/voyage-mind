@@ -72,7 +72,7 @@ jobs:
         working-directory: backend
         run: |
           python -m pip install uv==0.13.13
-          uv sync --locked --all-groups
+          uv sync --locked --all-groups --extra browser --extra dspy
       - name: Verify research evidence and learning labs
         run: |
           backend/.venv/bin/python docs/learning/verify_product_manifest.py
@@ -108,7 +108,7 @@ jobs:
         run: pnpm lint
       - name: Install Chromium for browser tests and end-to-end journey
         working-directory: frontend
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --only-shell --with-deps chromium
       - name: Run frontend browser tests
         working-directory: frontend
         run: pnpm test

@@ -63,3 +63,5 @@ The production concepts are implemented in the existing product paths: `backend/
 Run a local replay with `python run_experiments.py --output-dir PATH`. Run metrics and binary checkpoint bytes may vary by environment. The archived files remain the original study evidence.
 
 For a study that requires disjoint TinyLM windows, add `--require-disjoint-windows`. The frozen teaching split fails this check before training and before any replay files are written. A disjoint-window check covers exact token-window overlap.
+
+For the separate three-seed held-out grammar study, see the [research supplement](supplement/README.md). Its trained models fit the original-style training sentences and scored below the unigram baseline on the sealed grammar split.

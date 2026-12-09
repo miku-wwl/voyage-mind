@@ -1,45 +1,82 @@
-# Architecture and decisions
+# VoyageMind architecture
 
-VoyageMind is a single-process modular monolith: a React SPA, a FastAPI API/runtime, and PostgreSQL. Docker Compose is the local packaging boundary. The browser talks to `/api`; the production frontend server proxies those paths to the backend so the app uses one origin.
+A planned trip has three related records. The request and current itinerary belong to `Trip`, the versioned request and itinerary to `TripRevision`, and the graph run and its execution history to `AgentRun`. Keeping them separate lets an older run finish with evidence while a newer revision remains the displayed itinerary.
 
-## Main request path
+## Runtime and data
 
-1. The frontend sends a validated `TripRequest` and structured constraints.
-2. FastAPI persists the trip and revision, queues a planning run, and returns its identifiers.
-3. The LangGraph graph selects registered read-only tools, records observations and events, and drafts candidate destinations.
-4. OR-Tools CP-SAT builds a day-by-day itinerary subject to the constraints currently represented in its model.
-5. A separate validation function checks dates, per-day driving, budget arithmetic, budget compliance, exclusions, and required places.
-6. The API persists a successful itinerary to its trip revision. The frontend streams run events from PostgreSQL-backed SSE and reads the saved result.
+```mermaid
+flowchart LR
+    Browser["React / shadcn UI"] -->|"JSON and SSE"| API["FastAPI domain routers"]
+    API -->|"commit trip / run / revision"| DB[("PostgreSQL")]
+    Worker["ExecutionWorker"] -->|"claim and renew"| DB
+    Worker -->|"run_agent_task"| Agent["LangGraph planning"]
+    Worker -->|"run_evaluation_task"| Eval["Offline evaluation"]
+    Agent --> Tools["Tool registry and scoped providers"]
+    Agent --> Memory["Memory and context assembly"]
+    Agent --> Solver["OR-Tools and independent validation"]
+    Agent -->|"checkpoint and trace"| DB
+    Eval -->|"results plus terminal status"| DB
+    Agent -->|"reserve / settle"| Ledger["Usage Ledger"]
+    Ledger --> DB
+```
 
-## Technology decisions
+Use [trip routes](../backend/app/api/trips.py) to follow the HTTP transaction. [Planning execution](../backend/app/execution/planning.py) owns graph dispatch and trip updates. [Run routes](../backend/app/api/runs.py) read persisted events and stream them in ID order. [Evaluation execution](../backend/app/evaluation/execution.py) stages case results and commits the result set with its final status.
 
-- **Python and FastAPI:** use one typed backend language for the API, agent, solver, and evaluation runner.
-- **LangGraph:** provide an explicit state graph, conditional paths, tool-call loop, graph-boundary cancellation, and checkpoint/resume without adding a second orchestration framework.
-- **PostgreSQL:** persist business state, run/event history, evaluations, and LangGraph checkpoints in a durable local service. SQLAlchemy 2.x and Alembic own schema access and migrations.
-- **Single agent first:** keep tool selection and evidence collection inspectable while research compares planning strategies; specialized agents are a later experiment.
-- **LLM plus OR-Tools:** let a model select evidence-gathering tools and propose candidate cities, while the deterministic CP-SAT model owns the currently encoded numeric route/budget optimization and independent checks.
-- **Fixture and live-provider separation:** fixture runs work offline and cost nothing; the OpenAI-compatible adapter can be selected separately but is blocked when the configured spend ceiling is zero.
-- **Evaluation as a separate subsystem:** the 30-case versioned dataset runs against either a deterministic solver baseline or a LangGraph fixture strategy and stores scenario-level metrics.
-- **Synthetic travel environment:** keep the product runnable without paid services. Coordinates are static reference data; estimated routes and prices are synthetic and labeled as such.
+### Which records own the data?
 
-## PostgreSQL schema
+| Record | Owns |
+|---|---|
+| Trip and TripRevision | Current request, revision boundary, persisted itinerary |
+| AgentRun, AgentEvent, ToolCallRecord | Product execution identity, status and visible run history |
+| LangGraph checkpoint tables | Graph state under the Run ID, including explicit cancellation checkpoints |
+| EvaluationRun and EvaluationResult | Benchmark configuration, result set and provenance |
+| ModelCallAttempt, ModelBudgetCampaign, ModelBudgetBatch, ModelUsageLedgerEvent | Provider attempt, reconciled or held spend, campaign and batch caps, and append-only trail |
+| MemoryRecord | Provenance, confidence, validity and user confirmation for remembered facts |
 
-Alembic migration `20261206_0001_initial` creates `trips`, `trip_revisions`, `saved_places`, `user_preferences`, `agent_runs`, `agent_events`, `tool_calls`, `evaluation_runs`, and `evaluation_results`. Flexible request, itinerary, event, preference, and metric payloads use PostgreSQL JSONB; key relationships use UUID foreign keys and revision uniqueness constraints. Startup runs `alembic upgrade head`; it does not drop and recreate tables.
+See the [SQLAlchemy models](../backend/app/persistence/models.py) and [execution migration](../backend/migrations/versions/20261210_0008_durable_execution.py).
 
-Each run's LangGraph `thread_id` is its run UUID. Production graph invocations use `PostgresSaver`; fixture evaluation uses `MemorySaver` only to keep each short-lived benchmark scenario isolated. The business run row, user-facing event log, and graph checkpoint are separate records with different purposes.
+## Claim, start and recover
 
-## API and observability
+The POST commits a queued run before returning 202. Each dispatcher takes a row using PostgreSQL `FOR UPDATE SKIP LOCKED`, increments the attempt and assigns a 30-second lease. It renews while the worker is live. The worker locks the trip then the run and commits a separate start marker before graph or provider activity.
 
-The API is under `/api`: trips and revisions, run details/events/cancel/resume, places, preferences, settings, evaluations, and health. SSE event history is read from persisted `agent_events`, then streamed after the client's cursor. Request middleware adds a request ID and records short-lived OpenTelemetry spans in an in-memory exporter exposed at `/api/observability/traces`; those spans are lost on restart, while trip/run/evaluation data remain in PostgreSQL.
+```mermaid
+stateDiagram-v2
+    [*] --> Queued: API commit
+    Queued --> Claimed: durable attempt and lease
+    Claimed --> Started: mark execution started
+    Claimed --> Queued: lease expired before start, one retry
+    Claimed --> Interrupted: repeated unstarted loss
+    Started --> Terminal: fenced result and event commit
+    Started --> Interrupted: worker loses its lease
+    Queued --> Cancelled: cancel before work
+    Started --> Cancelled: cooperative cancellation
+    Cancelled --> Queued: user resumes an existing checkpoint
+```
 
-Runs execute as in-process FastAPI background tasks. Checkpoints and an explicit resume endpoint are present, but v0.1 has no durable job queue or automatic crash-recovery scheduler. The app is a local, single-user research workspace and has no account authentication.
+In the database, claimed and started both use `running`. `execution_started` distinguishes the boundary. An interrupted run reports `failed` plus `recovery_status=interrupted`. Old workers fail ownership checks on event, tool-record, observation, evaluation and final itinerary writes. A user can request a fresh Plan for the same trip revision after interruption. A cancelled checkpoint can resume through the existing API. The [real process test](../backend/tests/test_durable_crash.py) stops an API process with queued, claimed and active work and checks PostgreSQL after restart.
 
-## Modeled constraints and limits
+### Transaction boundaries
 
-OR-Tools uses integer minor currency units for estimates, one city choice per day, route transitions, nightly synthetic lodging, activity estimates, visit requirements, budget ceilings, and driving-time ceilings. Confirmed preferred destinations are soft rewards. The independent validator checks the corresponding saved itinerary instead of trusting solver status.
+```mermaid
+sequenceDiagram
+    participant A as API
+    participant P as PostgreSQL
+    participant W as Worker
+    participant B as Budget ledger
+    A->>P: Commit trip revision plus queued run
+    A-->>A: Return 202
+    W->>P: Claim attempt and lease
+    W->>P: Commit start marker
+    W->>B: Reserve before a live request
+    W->>B: Settle confirmed usage
+    W->>P: Check ownership and revision, commit result plus terminal event
+    A->>P: Read status then new SSE events
+```
 
-Only 11 New Zealand city/landmark reference points are available. A named destination is a hard first stop; a region such as South Island can provide a set of candidate city stops. Walking distance, venue-level activities, arbitrary free-text requirements, opening hours, accessibility, weather, and live transport data are not evaluated. If those constraints matter, do not treat a generated estimate as a complete plan.
+The graph can report validation success before a trip update. The terminal event is written by the database transaction that commits status. Reservations whose outcome is uncertain remain fully held. Recovery moves eligible records to `UNKNOWN` while preserving call identity and evidence, then blocks new live reservations under that campaign. An interrupted execution never starts an automatic replacement for a possibly sent model request. The external provider may have received a request whose response was lost.
 
-## Security and cost boundary
+## Tool, memory and study boundaries
 
-The registered tools perform bounded reference lookup or deterministic simulation; none books or pays for travel. The default Compose config uses `FIXTURE_MODEL`, `SIMULATED_DATA`, and a USD 0 cost ceiling. API keys are secrets in backend environment configuration and are not returned by the settings API. CORS is restricted to configured origins, and the production UI server binds to localhost in Compose.
+The [tool registry](../backend/app/tools/registry.py) supplies approved adapters. The [memory context builder](../backend/app/memory/context.py) combines current constraints and retrieved provenance. The [response and budget paths](../backend/app/agent/budget.py) meter opted-in live calls. The [dataset loader](../backend/app/evaluation/datasets.py) enforces evaluation split selection. Recovery ownership applies to explicitly managed product runs. Historical script and DSPy ledger anchors retain their independent lifecycles.
+
+[Recovering research evidence](learning/MANIFEST_SCOPE.md) is a separate read-only source workflow. The verifier compares retained or recovered bytes to the fixed Product Manifest and verifies archive paths against the immutable source. [PostgreSQL queue-lock semantics](https://www.postgresql.org/docs/18/sql-select.html)

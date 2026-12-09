@@ -45,6 +45,24 @@ def _checkpoint_dsn(database_url: str) -> str:
     return url.render_as_string(hide_password=False)
 
 
+def setup_checkpointer(connection: psycopg.Connection[dict[str, Any]]) -> PostgresSaver:
+    checkpointer = PostgresSaver(connection)
+    # LangGraph runs CREATE INDEX CONCURRENTLY during cold schema setup.
+    # Serialize that setup across API processes before they claim any work.
+    lock_key = 7200130138801
+    connection.execute("SELECT pg_advisory_lock(%s)", (lock_key,))
+    try:
+        checkpointer.setup()
+    finally:
+        connection.execute("SELECT pg_advisory_unlock(%s)", (lock_key,))
+    return checkpointer
+
+
+def initialize_checkpoint_store(database_url: str) -> None:
+    with psycopg.connect(_checkpoint_dsn(database_url), autocommit=True, row_factory=dict_row, connect_timeout=5) as connection:
+        setup_checkpointer(connection)
+
+
 def build_graph(
     settings: Settings = default_settings,
     event_sink: EventSink | None = None,
@@ -600,8 +618,7 @@ def run_graph(
         row_factory=dict_row,
         connect_timeout=5,
     ) as connection:
-        checkpointer = PostgresSaver(connection)
-        checkpointer.setup()
+        checkpointer = setup_checkpointer(connection)
         graph = build_graph(settings, event_sink, cancel_check, checkpointer)
         config = {
             "configurable": {"thread_id": run_id},

@@ -18,6 +18,7 @@ from app.agent.usage_ledger import (
     verify_usage_ledger_chain,
 )
 from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
+from app.execution.lifecycle import owns_execution
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
     AgentEvent,
@@ -127,6 +128,10 @@ def reserve_model_call(
             run = session.scalar(select(AgentRun).where(AgentRun.id == run_uuid).with_for_update())
             if run is None:
                 raise ModelBudgetError("Live model call has no persisted run budget.")
+            if run.execution_managed and (
+                not run.execution_started or run.cancel_requested or not owns_execution(session, run)
+            ):
+                raise ModelBudgetError("Live model call blocked because the worker no longer owns this execution.")
             if run.model_provider not in LIVE_MODEL_PROVIDERS:
                 raise ModelBudgetError("Model budget ledger rejected a non-live provider call.")
             if settings.model_provider != run.model_provider:
@@ -153,6 +158,11 @@ def reserve_model_call(
                 raise ModelBudgetError(
                     "Provider has unresolved historical usage; live calls remain blocked."
                 )
+            if session.scalar(select(AgentRun.id).where(
+                AgentRun.model_provider == run.model_provider, AgentRun.execution_managed.is_(True),
+                AgentRun.status.not_in(("queued", "running")), AgentRun.reserved_cost_usd > 0,
+            ).limit(1)) is not None:
+                raise ModelBudgetError("An interrupted execution has unresolved provider usage.")
             usage_events = session.scalars(
                 select(ModelUsageLedgerEvent)
                 .where(
@@ -355,8 +365,9 @@ def settle_model_call(
             now = datetime.now(timezone.utc)
             batch.updated_at = now
             campaign.updated_at = now
-            identity.provider_request_id = (provider_request_id or "")[:200] or None
-            identity.provider_response_id = (provider_response_id or "")[:200] or None
+            identity.provider_request_id = (provider_request_id or "")[:200] or identity.provider_request_id
+            identity.provider_response_id = (provider_response_id or "")[:200] or identity.provider_response_id
+            response_evidence_sha256 = response_evidence_sha256 or identity.response_evidence_sha256
 
             if usage is None:
                 identity.status = "UNKNOWN"
@@ -635,29 +646,16 @@ def mark_model_call_unknown(
     )
 
 
-def mark_reserved_calls_unknown(run_id: UUID) -> None:
-    """On explicit resume, convert crash-era reservations to unknown spend before new calls."""
+def mark_reserved_calls_unknown(
+    run_id: UUID, *, failure_type: str = "PriorAttemptCompletionUnknownAfterResume",
+) -> None:
+    """Preserve the full hold for calls whose provider completion is uncertain."""
     with SessionLocal() as session:
-        with session.begin():
-            attempts = session.execute(
-                select(
-                    ModelCallAttempt.id,
-                    ModelCallAttempt.provider_request_id,
-                    ModelCallAttempt.provider_response_id,
-                    ModelCallAttempt.response_evidence_sha256,
-                ).where(
-                    ModelCallAttempt.run_id == run_id,
-                    ModelCallAttempt.status == "RESERVED",
-                )
-            ).all()
-    for attempt_id, request_id, response_id, evidence_sha256 in attempts:
-        mark_model_call_unknown(
-            attempt_id,
-            "PriorAttemptCompletionUnknownAfterResume",
-            provider_request_id=request_id,
-            provider_response_id=response_id,
-            response_evidence_sha256=evidence_sha256,
-        )
+        attempts = session.scalars(select(ModelCallAttempt.id).where(
+            ModelCallAttempt.run_id == run_id, ModelCallAttempt.status == "RESERVED",
+        )).all()
+    for attempt_id in attempts:
+        mark_model_call_unknown(attempt_id, failure_type)
 
 
 def run_cost_status(run: AgentRun) -> str:
