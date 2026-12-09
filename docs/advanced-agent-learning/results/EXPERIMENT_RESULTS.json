@@ -572,7 +572,7 @@
       "sealed_evaluation": 33,
       "train": 150
     },
-    "tokenizer_version": "fixed-vocabulary-char-v1",
+    "tokenizer_version": 1,
     "trainable_parameter_count": 1795,
     "vocabulary": "^$abcdefghijklmnopqrstuvwxyz0123456789 =;,.",
     "vocabulary_size": 43,

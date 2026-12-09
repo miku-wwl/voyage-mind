@@ -2,3 +2,8 @@ a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb:backend/tests/test_usage_ledger.py:gith
 a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb:backend/tests/test_usage_ledger.py:github-pat:43
 a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb:backend/tests/test_usage_ledger.py:aws-access-token:30
 a8439444c89c1aaaeb88cca83fa76e4d7c00d0fb:backend/tests/test_usage_ledger.py:aws-access-token:44
+# Exact false-positive fingerprints for the static TinyLM tokenizer schema label in PR #16.
+# The current source and evidence use numeric schema version 1; these entries only match the original commit/path/rule/line.
+42e17c18941866210bd87791c4ec962420d36ae3:docs/advanced-agent-learning/results/TINY_LM_RESULTS.json:generic-api-key:1
+42e17c18941866210bd87791c4ec962420d36ae3:docs/advanced-agent-learning/src/tiny_lm.py:generic-api-key:263
+42e17c18941866210bd87791c4ec962420d36ae3:docs/advanced-agent-learning/results/EXPERIMENT_RESULTS.json:generic-api-key:575

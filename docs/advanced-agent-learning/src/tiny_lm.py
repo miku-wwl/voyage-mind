@@ -260,7 +260,7 @@ def train(output_dir: Path, *, steps: int = 240, context: int = 24, width: int =
         "model_architecture": "random-initialized one-head causal self-attention Transformer, manual NumPy backpropagation",
         "parameter_count": int(sum(value.size for value in weights.values())),
         "trainable_parameter_count": int(sum(value.size for value in weights.values())),
-        "tokenizer_version": "fixed-vocabulary-char-v1",
+        "tokenizer_version": 1,
         "vocabulary_size": len(VOCAB), "vocabulary": VOCAB,
         "dataset_sha256": digest(dataset_bytes),
         "split_hashes": split_hashes,
