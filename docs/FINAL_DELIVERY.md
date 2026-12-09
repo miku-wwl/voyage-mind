@@ -15,11 +15,11 @@ This is the current navigation page for the published product. It supersedes sta
 | Public Release assets | 17; independently downloaded and SHA-256 checked on 2026-12-09 |
 | Research evidence manifest | 269 assets; remote paths present. Two legacy byte-level references remain historically unrecovered (52/54 verified). |
 
-The v2.0.0 tag, its original Release assets, and the published container digests are immutable historical product evidence. The current source of truth for the product remains the v2.0.0 Release and this index.
+The table above records the original v2.0.0 research and product publication. For the maintained v2.0.1 source, see the [change log](../CHANGELOG.md) and [engineering audit](audit/README.md). The [latest product release](https://github.com/miku-wwl/voyage-mind/releases/latest) provides the published source tag, registry digests, and acceptance evidence.
 
 ## Start here
 
-- [Download the stable product and all release assets](https://github.com/miku-wwl/voyage-mind/releases/tag/v2.0.0)
+- [Download the latest published product and its acceptance evidence](https://github.com/miku-wwl/voyage-mind/releases/latest)
 - [Chinese 20-chapter engineering overview PDF](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_AI_Agent_Engineering_CN.pdf)
 - [Complete research evidence ZIP](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_Final_Research_Evidence.zip)
 - [ZIP SHA-256 file](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/VoyageMind_Final_Research_Evidence.zip.sha256)
@@ -36,11 +36,12 @@ The v2.0.0 tag, its original Release assets, and the published container digests
 
 ## Product deployment files have different version scopes
 
-1. **Current source deployment:** docker-compose.yml in this repository builds the checked-out source. Follow the root [README](../README.md) and [development guide](DEVELOPMENT.md). It is not the published image deployment.
-2. **Stable v2.0.0 registry deployment:** download compose.release.yml from the v2.0.0 Release. It references the published v2.0.0 images by digest:
+1. **Current source deployment** builds the checked-out source with [docker-compose.yml](../docker-compose.yml). Follow the root [README](../README.md) and [development guide](DEVELOPMENT.md).
+2. **Current registry deployment** uses the [Compose attachment on the latest product release](https://github.com/miku-wwl/voyage-mind/releases/latest/download/compose.release.yml) and a release-specific PostgreSQL volume.
+3. **Historical v2.0.0 deployment** uses the [Compose attachment on the v2.0.0 release](https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/compose.release.yml) with these two historical image digests.
    - Backend: docker.io/minglai/voyagemind-backend@sha256:b82935648fa8742e1b9ac643fac0bce3d5cd6bffdd3bf2855abe4fe92e0f51d0
    - Frontend: docker.io/minglai/voyagemind-frontend@sha256:eac2c3675f769b60a96a01ced50108b7a929588540f3b525121a6683341a0be1
-3. **Historical v1.0.0 compatibility example:** root compose.release.yml is retained for historical source-tree compatibility. It must not be mistaken for the v2.0.0 release attachment. The release attachment is the correct file for deploying the stable v2.0.0 registry images.
+4. **Historical v1.0.0 compatibility example** is maintained in [compose.v1.0.0.compat.yml](../compose.v1.0.0.compat.yml). Older tutorials use the filename from the original source tag.
 
 Fresh public registry manifest inspection on 2026-12-09 confirmed both digests and their Linux amd64 image children. The independently published Release Compose and prior digest-pinned deployment evidence provide the deployment contract; this document does not imply a new image build.
 

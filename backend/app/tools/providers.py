@@ -12,6 +12,7 @@ from typing import Any, Callable, Literal
 import httpx
 from pydantic import BaseModel, Field
 
+from app import __version__
 from app.config.settings import Settings, settings
 
 NOMINATIM_BASE = "https://nominatim.openstreetmap.org"
@@ -21,6 +22,9 @@ NOMINATIM_POLICY = "https://operations.osmfoundation.org/policies/nominatim/"
 OSRM_USAGE_POLICY = "https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server"
 OPEN_METEO_PRICING = "https://open-meteo.com/en/pricing"
 OPEN_METEO_LICENSE = "https://creativecommons.org/licenses/by/4.0/"
+TRAVEL_PROVIDER_USER_AGENT = (
+    f"VoyageMind/{__version__} (read-only travel research; https://github.com/miku-wwl/voyage-mind)"
+)
 
 
 class ProviderError(BaseModel):
@@ -106,7 +110,7 @@ class TravelProviderRegistry:
             follow_redirects=False,
             headers={
                 "Accept": "application/json",
-                "User-Agent": "VoyageMind/2.0.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)",
+                "User-Agent": TRAVEL_PROVIDER_USER_AGENT,
             },
         )
         self._owns_client = client is None
@@ -186,7 +190,7 @@ class TravelProviderRegistry:
             attribution="© OpenStreetMap contributors (ODbL)",
             result_transform=self._normalize_nominatim_search,
             rate_limit_message="Nominatim's public service permits at most one request per second.",
-            headers={"User-Agent": "VoyageMind/2.0.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)"},
+            headers={"User-Agent": TRAVEL_PROVIDER_USER_AGENT},
         )
 
     def reverse_geocode(self, latitude: float, longitude: float) -> ProviderObservation:
@@ -205,7 +209,7 @@ class TravelProviderRegistry:
             attribution="© OpenStreetMap contributors (ODbL)",
             result_transform=self._normalize_nominatim_reverse,
             rate_limit_message="Nominatim's public service permits at most one request per second.",
-            headers={"User-Agent": "VoyageMind/2.0.0 (read-only travel research; https://github.com/miku-wwl/voyage-mind)"},
+            headers={"User-Agent": TRAVEL_PROVIDER_USER_AGENT},
         )
 
     def route(self, origin: tuple[float, float], destination: tuple[float, float]) -> ProviderObservation:

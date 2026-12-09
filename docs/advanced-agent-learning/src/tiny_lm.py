@@ -215,16 +215,24 @@ def _peak_process_memory_bytes() -> tuple[int | None, str]:
 
 
 def train(output_dir: Path, *, steps: int = 240, context: int = 24, width: int = 12,
-          batch_size: int = 16, learning_rate: float = 0.012) -> dict[str, Any]:
-    output_dir.mkdir(parents=True, exist_ok=True)
+          batch_size: int = 16, learning_rate: float = 0.012,
+          require_disjoint_windows: bool = False) -> dict[str, Any]:
     data = make_dataset()
     dataset_bytes = canonical_json(data)
-    (output_dir.parent / "data").mkdir(parents=True, exist_ok=True)
-    (output_dir.parent / "data" / "tiny_lm_text_splits.json").write_bytes(dataset_bytes + b"\n")
     split_hashes = {name: digest(canonical_json(rows)) for name, rows in data.items()}
     xs_train, ys_train = windows(data["train"], context)
     xs_dev, ys_dev = windows(data["development"], context)
     xs_test, ys_test = windows(data["sealed_evaluation"], context)
+    overlap = {
+        "development": count_shared_windows(xs_train, ys_train, xs_dev, ys_dev),
+        "sealed_evaluation": count_shared_windows(xs_train, ys_train, xs_test, ys_test),
+    }
+    if require_disjoint_windows and any(overlap.values()):
+        raise ValueError(f"TinyLM evaluation windows overlap training: {overlap}")
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir.parent / "data").mkdir(parents=True, exist_ok=True)
+    (output_dir.parent / "data" / "tiny_lm_text_splits.json").write_bytes(dataset_bytes + b"\n")
 
     rng = np.random.default_rng(SEED + 1)
     weights = initialize(rng, context, width)
@@ -280,10 +288,8 @@ def train(output_dir: Path, *, steps: int = 240, context: int = 24, width: int =
         "split_hashes": split_hashes,
         "split_sentence_counts": {name: len(rows) for name, rows in data.items()},
         "window_counts": {"train": len(xs_train), "development": len(xs_dev), "sealed_evaluation": len(xs_test)},
-        "evaluation_window_overlap_with_train": {
-            "development": count_shared_windows(xs_train, ys_train, xs_dev, ys_dev),
-            "sealed_evaluation": count_shared_windows(xs_train, ys_train, xs_test, ys_test),
-        },
+        "evaluation_window_overlap_with_train": overlap,
+        "evaluation_windows_disjoint_from_train": not any(overlap.values()),
         "evaluation_loss_reduction": "mean per target token",
         "context_length": context, "model_width": width, "batch_size": batch_size,
         "initial_weight_hash": initial_hash, "final_weight_hash": final_hash,

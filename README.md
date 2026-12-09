@@ -1,12 +1,12 @@
 # VoyageMind — Research-Oriented Travel Planning Agent
 
-**Stable product release: v2.0.0 · Bounded agent-engineering research is complete; the original full research scope remains PARTIAL_GO.**
+**Maintained product source v2.0.1.** Bounded agent-engineering research is complete. The original full research scope remains **PARTIAL_GO**.
 
 VoyageMind is an **Autonomous Constraint-aware Travel Planning and Agent Research Platform**. It combines a LangGraph agent runtime, provider and tool adapters, route/weather evidence, OR-Tools optimization, and an independent itinerary validator. This is an agent system with bounded tool use, persisted evidence, and constraint checks—not a thin LLM API wrapper. It is local-first and research-oriented; it does not book or sell travel.
 
 ## Current release and learning materials
 
-The authoritative v2.0.0 delivery index is [docs/FINAL_DELIVERY.md](docs/FINAL_DELIVERY.md). It resolves historical pre-publication snapshots and distinguishes the source deployment, v2.0.0 digest-pinned Release Compose, and the retained v1.0.0 compatibility example.
+The [delivery index](docs/FINAL_DELIVERY.md) links the current source, published images, and historical research and learning assets.
 
 The expanded [AI Agent Engineering Masterclass](docs/ai-agent-engineering-masterclass/README.md) is a separate educational release tied to the unchanged v2.0.0 source. It includes the source atlas, 16 zero-cost labs, an interview workbook, English portfolio presentations, and an advanced-training feasibility roadmap. Download the [24-chapter Chinese PDF](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_CN.pdf) or the [complete learning archive](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip). The independent [Advanced Agent Learning supplement](docs/advanced-agent-learning/README.md) adds from-scratch runtime and tool labs, CPU policy training, and a tiny causal language-model exercise; download it from the [advanced-learning-v1.0.0 release](https://github.com/miku-wwl/voyage-mind/releases/tag/advanced-learning-v1.0.0).
 
@@ -38,7 +38,7 @@ One bounded OSRM/Open-Meteo study passed real route-matrix values into OR-Tools 
 
 The campaign ledger records 555 DeepSeek API requests and an estimated USD 0.318936 cumulative usage; these are request counts, not 555 independent evaluated tasks, and the estimate is not a provider invoice. The final six-task live pilot contributed 6 requests and USD 0.003766 of that total. AWS historical unknown usage remains USD 0.011583 pending final billing evidence.
 
-The stable product scope is v2.0.0. The original full research scope remains **PARTIAL_GO** because native Agent Lightning optimization, GPU-level LLM weight training, independent blind human review, and final AWS billing are not complete. The research report preserves the completed bounded results and limitations. The official release record is the source of truth for the merged source SHA, exact-main CI, security status, OCI image digests, and downloadable asset hashes; see the [GitHub Releases page](https://github.com/miku-wwl/voyage-mind/releases) for published versions and downloads.
+Native Agent Lightning optimization, GPU-level LLM weight training, and independent blind human review remain follow-up research. AWS historical billing is pending. Each [GitHub product release](https://github.com/miku-wwl/voyage-mind/releases) identifies its source commit, CI, registry digests, and downloadable asset hashes.
 
 ## Textbook and research archive
 
@@ -66,7 +66,7 @@ To stop the application, use `docker compose down`. This leaves the database vol
 
 ## Run the published images
 
-The published images are [voyagemind-backend](https://hub.docker.com/r/minglai/voyagemind-backend) and [voyagemind-frontend](https://hub.docker.com/r/minglai/voyagemind-frontend). Download the digest-pinned Compose file from the v2.0.0 release for the exact registry digests. The checked-in `compose.release.yml` remains a v1.0.0 compatibility example; use the release attachment for current image digests. Run these commands from the repository root. The release stack defaults to Fixture Model, simulated travel estimates, zero model spend, loopback access, and its own persistent PostgreSQL volume.
+Use the Compose attachment from the [latest product release](https://github.com/miku-wwl/voyage-mind/releases/latest). It pins [voyagemind-backend](https://hub.docker.com/r/minglai/voyagemind-backend) and [voyagemind-frontend](https://hub.docker.com/r/minglai/voyagemind-frontend) by Docker Hub digest. The stack defaults to Fixture Model, simulated travel estimates, zero model spend, loopback access, and a release-specific persistent PostgreSQL volume. Run these commands in a dedicated deployment directory.
 
 ```powershell
 New-Item -ItemType Directory -Force secrets | Out-Null
@@ -75,11 +75,11 @@ if (-not (Test-Path -LiteralPath 'secrets/postgres_password.txt')) {
   [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'secrets/postgres_password.txt'), $dbPassword)
   Remove-Variable dbPassword
 }
-Invoke-WebRequest -Uri 'https://github.com/miku-wwl/voyage-mind/releases/download/v2.0.0/compose.release.yml' -OutFile 'compose.v2.0.0.release.yml'
-docker compose -f compose.v2.0.0.release.yml up -d
+Invoke-WebRequest -Uri 'https://github.com/miku-wwl/voyage-mind/releases/latest/download/compose.release.yml' -OutFile 'compose.release.yml'
+docker compose -f compose.release.yml up -d --wait
 ```
 
-To stop the stack without erasing its database, run `docker compose -f compose.v2.0.0.release.yml down`; do not add `-v` unless you intend to delete that database.
+Open [VoyageMind on loopback](http://127.0.0.1:4173). To stop the stack and keep its database, run `docker compose -f compose.release.yml down`.
 
 ## Runtime and data limits
 
