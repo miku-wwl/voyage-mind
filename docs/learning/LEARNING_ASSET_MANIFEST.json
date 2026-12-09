@@ -309,10 +309,10 @@
       "size_bytes": 8111
     },
     {
-      "git_blob_oid": "fe1e268fbd64effca7c29dc5cb2aed82345df055",
+      "git_blob_oid": "05a6aae76a72231a2327e5bb21988ec27d32eb81",
       "path": "docs/learning/MANIFEST_SCOPE.md",
-      "sha256": "08fb5fafad626a9b9ea7256a19adb139b2eb94ab80c858b76a0d31fadd565ac8",
-      "size_bytes": 2185
+      "sha256": "85b8358bc8cf5e730b8d5fc7fcde45559dd9cf9684c0f206d148d671278d736b",
+      "size_bytes": 2411
     },
     {
       "git_blob_oid": "60f011bda50f8adb206aa4610bad6946df5ae59f",
@@ -321,10 +321,10 @@
       "size_bytes": 4219
     },
     {
-      "git_blob_oid": "56471dfa326c2403fe7bd5a06da8eda26f7bbed6",
+      "git_blob_oid": "0a06a7b1d0736e4b6ce81c8304b8e495add36438",
       "path": "docs/learning/research_archive.py",
-      "sha256": "c997492a7e8032ed735f26b2763e08edfa67370d282c97f8c8941c9fb951b292",
-      "size_bytes": 8804
+      "sha256": "6aa900307a896e5fd7dd755de460c8ec5f464c58df54c3a9dbb4d7aae642a7b6",
+      "size_bytes": 8806
     },
     {
       "git_blob_oid": "3c7b284c48c7d29c3f4ad7d7277fc2d3251fd65f",
