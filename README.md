@@ -4,6 +4,12 @@
 
 VoyageMind is an **Autonomous Constraint-aware Travel Planning and Agent Research Platform**. It combines a LangGraph agent runtime, provider and tool adapters, route/weather evidence, OR-Tools optimization, and an independent itinerary validator. This is an agent system with bounded tool use, persisted evidence, and constraint checks—not a thin LLM API wrapper. It is local-first and research-oriented; it does not book or sell travel.
 
+## Current release and learning materials
+
+The authoritative v2.0.0 delivery index is [docs/FINAL_DELIVERY.md](docs/FINAL_DELIVERY.md). It resolves historical pre-publication snapshots and distinguishes the source deployment, v2.0.0 digest-pinned Release Compose, and the retained v1.0.0 compatibility example.
+
+The expanded [AI Agent Engineering Masterclass](docs/ai-agent-engineering-masterclass/README.md) is a separate educational release tied to the unchanged v2.0.0 source. It includes the source atlas, 16 zero-cost labs, an interview workbook, English portfolio presentations, and an advanced-training feasibility roadmap. Download the [24-chapter Chinese PDF](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_CN.pdf) or the [complete learning archive](https://github.com/miku-wwl/voyage-mind/releases/download/masterclass-v1.0.0/VoyageMind_AI_Agent_Engineering_Masterclass_Archive.zip).
+
 ## Product capabilities
 
 - Create, search, revise, archive, and delete trips; persist trips, preferences, saved places, agent events, tool calls, and evaluations in PostgreSQL.
