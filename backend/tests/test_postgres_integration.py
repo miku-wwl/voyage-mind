@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
+from importlib import import_module
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -1268,3 +1270,91 @@ def test_postgres_multi_agent_strategy_runs_through_trip_api_and_sse(
             with SessionLocal() as session:
                 session.execute(delete(Trip).where(Trip.id == trip_id))
                 session.commit()
+
+
+def _create_revision_test_trip(client: TestClient) -> str:
+    response = client.post("/api/trips", json={
+        "goal": "Plan three days from Auckland to Rotorua.",
+        "origin": "Auckland",
+        "destination": "Rotorua",
+        "start_date": "2027-01-10",
+        "end_date": "2027-01-12",
+        "currency": "NZD",
+        "budget_total_minor": 300_000,
+        "transportation": "driving",
+        "max_daily_driving_minutes": 240,
+        "must_visit": ["Rotorua"],
+    })
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+@pytest.mark.integration
+def test_stale_run_preserves_newer_itinerary_and_terminal_event(
+    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api import services
+    endpoints = import_module("app.api.router")
+    monkeypatch.setattr(endpoints, "run_agent_task", lambda *_args, **_kwargs: None)
+    client = postgres_client
+    trip_id = _create_revision_test_trip(client)
+    older = client.post(f"/api/trips/{trip_id}/plan")
+    assert older.status_code == 202
+    older_id = older.json()["id"]
+    original_run_graph = services.run_graph
+
+    def interleave(run_id, *args, **kwargs):
+        if run_id == older_id:
+            newer = client.post(f"/api/trips/{trip_id}/replan", json={"budget_total_minor": 350_000})
+            assert newer.status_code == 202
+            assert newer.json()["trip_revision"] == 2
+            services.run_agent_task(newer.json()["id"], trip_id)
+            assert client.get(f"/api/trips/{trip_id}").json()["status"] == "planned"
+        return original_run_graph(run_id, *args, **kwargs)
+
+    monkeypatch.setattr(services, "run_graph", interleave)
+    services.run_agent_task(older_id, trip_id)
+    current = client.get(f"/api/trips/{trip_id}").json()
+    assert current["status"] == "planned"
+    assert current["current_revision"] == 2
+    assert current["itinerary"]
+    assert client.get(f"/api/runs/{older_id}").json()["status"] == "failed"
+    events = [
+        json.loads(line.removeprefix("data: "))
+        for line in client.get(f"/api/runs/{older_id}/events").text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert [event["data"]["status"] for event in events if event["type"] == "run.finished"] == ["failed"]
+
+
+@pytest.mark.integration
+def test_replans_create_distinct_revisions_and_stale_queued_job_skips_graph(
+    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api import services
+    endpoints = import_module("app.api.router")
+    monkeypatch.setattr(endpoints, "run_agent_task", lambda *_args, **_kwargs: None)
+    client = postgres_client
+    trip_id = _create_revision_test_trip(client)
+    older = client.post(f"/api/trips/{trip_id}/plan")
+    assert older.status_code == 202
+
+    def replan(patch):
+        return client.post(f"/api/trips/{trip_id}/replan", json=patch)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        results = list(workers.map(replan, ({"budget_total_minor": 360_000}, {"travellers": 2})))
+    assert all(result.status_code == 202 for result in results)
+    assert {result.json()["trip_revision"] for result in results} == {2, 3}
+
+    def unexpected_graph(*_args, **_kwargs):
+        pytest.fail("The stale queued run must stop before executing the agent graph.")
+
+    monkeypatch.setattr(services, "run_graph", unexpected_graph)
+    services.run_agent_task(older.json()["id"], trip_id)
+    current = client.get(f"/api/trips/{trip_id}").json()
+    assert current["current_revision"] == 3
+    assert current["request"]["budget_total_minor"] == 360_000
+    assert current["request"]["travellers"] == 2
+    assert current["status"] == "draft"
+    assert client.get(f"/api/runs/{older.json()['id']}").json()["status"] == "failed"

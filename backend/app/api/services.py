@@ -285,24 +285,34 @@ def run_agent_task(
     started = time.perf_counter()
     external_observations = []
     strategy = "SINGLE_AGENT_LANGGRAPH"
-    if resume:
-        mark_reserved_calls_unknown(run_id)
     with SessionLocal() as session:
+        # Serialize the claim with edits to this trip and other deliveries of this job.
+        trip = session.get(Trip, trip_id, with_for_update=True)
         run = session.get(AgentRun, run_id)
-        trip = session.get(Trip, trip_id)
-        if not run or not trip:
+        if not trip or not run or run.trip_id != trip_id or run.status != "queued":
             return
         strategy = run.strategy
+        if trip.current_revision != run.trip_revision:
+            run.status = "failed"
+            run.failure_reason = "Trip revision changed before this run started; start a new run."
+            run.finished_at = datetime.now(timezone.utc)
+            session.add(AgentEvent(
+                run_id=run_id, event_type="run.failed", node="runtime",
+                message=run.failure_reason, data_json={"status": run.status},
+            ))
+            session.commit()
+            return
         if run.model_provider != settings.model_provider or run.model_name != settings.model_name:
             run.status = "failed"
             run.failure_reason = "Model provider or model name changed after this run was queued; start a new run."
             run.finished_at = datetime.now(timezone.utc)
             if trip.current_revision == run.trip_revision:
                 trip.status = "needs_attention"
+            session.add(AgentEvent(
+                run_id=run_id, event_type="run.failed", node="runtime",
+                message=run.failure_reason, data_json={"status": run.status},
+            ))
             session.commit()
-            append_event(run_id, "run.failed", "runtime", run.failure_reason, {})
-            return
-        if run.status == "running" and run.started_at and not resume:
             return
         run.status = "running"
         run.started_at = datetime.now(timezone.utc)
@@ -316,7 +326,9 @@ def run_agent_task(
             external_observations = previous_result.get("external_observations", [])
         session.commit()
 
-    if not resume:
+    if resume:
+        mark_reserved_calls_unknown(run_id)
+    else:
         external_observations = [
             item.model_dump(mode="json")
             for item in collect_live_planning_observations(request)
@@ -389,17 +401,21 @@ def run_agent_task(
         reason = str(exc).strip() or exc.__class__.__name__
         latency_ms = int((time.perf_counter() - started) * 1000)
         with SessionLocal() as session:
+            trip = session.get(Trip, trip_id, with_for_update=True)
             run = session.get(AgentRun, run_id)
-            trip = session.get(Trip, trip_id)
-            if run:
-                run.status = "failed"
-                run.failure_reason = reason[:1000]
-                run.latency_ms = latency_ms
-                run.finished_at = datetime.now(timezone.utc)
-            if trip and trip.current_revision == (run.trip_revision if run else -1):
+            if not trip or not run:
+                return
+            run.status = "failed"
+            run.failure_reason = reason[:1000]
+            run.latency_ms = latency_ms
+            run.finished_at = datetime.now(timezone.utc)
+            if trip.current_revision == run.trip_revision:
                 trip.status = "needs_attention"
+            session.add(AgentEvent(
+                run_id=run_id, event_type="run.failed", node="runtime",
+                message=run.failure_reason, data_json={"status": run.status},
+            ))
             session.commit()
-        append_event(run_id, "run.failed", "runtime", reason[:1000], {})
         return
 
     status = result.get("status", "failed")
@@ -419,8 +435,9 @@ def run_agent_task(
     if isinstance(itinerary, dict) and external_observations:
         itinerary["external_observations"] = external_observations
     with SessionLocal() as session:
+        # Keep the version check and the write to the current trip in one transaction.
+        trip = session.get(Trip, trip_id, with_for_update=True)
         run = session.get(AgentRun, run_id)
-        trip = session.get(Trip, trip_id)
         if not run or not trip:
             return
         run.status = status
@@ -447,7 +464,7 @@ def run_agent_task(
         if trip.current_revision != run.trip_revision:
             run.status = "failed"
             run.failure_reason = "Trip revision changed while the run was active; stale result was discarded."
-            trip.status = "draft"
+            run.finished_at = datetime.now(timezone.utc)
         elif status == "completed" and itinerary:
             trip.status = "planned"
             trip.itinerary_json = itinerary
@@ -470,14 +487,12 @@ def run_agent_task(
                 marker in reason
                 for marker in ("feasible", "budget", "daily driving limit", "excluded", "not in the reference catalog")
             ) else "needs_attention"
+        session.add(AgentEvent(
+            run_id=run_id, event_type="run.finished", node="runtime",
+            message=f"Run finished with status {run.status}.",
+            data_json={"status": run.status, "latency_ms": latency_ms},
+        ))
         session.commit()
-    append_event(
-        run_id,
-        "run.finished",
-        "runtime",
-        f"Run finished with status {status}.",
-        {"status": status, "latency_ms": latency_ms},
-    )
 
 
 def _constraint_metrics(

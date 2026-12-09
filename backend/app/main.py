@@ -16,7 +16,7 @@ from app.api.router import router
 from app.config.settings import settings
 from app.tools.providers import close_travel_providers
 
-span_exporter = InMemorySpanExporter()
+span_exporter = InMemorySpanExporter(max_spans=100)
 tracer_provider = TracerProvider()
 tracer_provider.add_span_processor(SimpleSpanProcessor(span_exporter))
 trace.set_tracer_provider(tracer_provider)
@@ -65,7 +65,7 @@ async def trace_request(request: Request, call_next):
 
 @app.get("/api/observability/traces")
 def recent_traces() -> list[dict[str, object]]:
-    spans = span_exporter.get_finished_spans()[-100:]
+    spans = span_exporter.get_finished_spans()
     return [
         {
             "trace_id": format(span.context.trace_id, "032x"),

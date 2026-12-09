@@ -9,12 +9,12 @@ Use Python 3.12 or later. The validated environment used Python 3.13.9, NumPy 2.
 From this directory:
 
 ```powershell
+python run_experiments.py --check-index
 python run_experiments.py
 python -m unittest discover -s tests -p "test_*.py" -v
-python run_experiments.py --index-only
 ```
 
-`run_experiments.py` uses only local synthetic inputs. It sends no model requests and creates no cloud resources. It writes generated inputs to `data/`, results and compact checkpoints to `results/`.
+`run_experiments.py` uses only local synthetic inputs. It sends no model requests and creates no cloud resources. A replay writes to the repository work directory or an explicit output directory. Under that replay directory it writes generated inputs to `data/`, results and compact checkpoints to `results/`.
 
 ## Lab map
 
@@ -42,7 +42,7 @@ Synthetic offline Agent Lightning contract records are created by `src/prepare_t
 - Lab F's vectors are manually authored teaching numbers, not embeddings from an embedding model.
 - Lab I is a small contextual bandit. Lab K is supervised distillation from a synthetic reward oracle. Neither updates LLM weights.
 - Lab L does update every listed language-model parameter using Adam and next-character cross-entropy. It is a randomly initialized technical exercise, not pretraining a capable language model, fine-tuning a pretrained model, LoRA, RL, or Agent Lightning training.
-- Test scores are descriptive for these generated fixtures; they do not show generalization to real trips or users.
+- Test scores describe generated fixtures. The frozen Lab L evaluation has 66/66 matching training windows. The corrected token-weighted score and its implications are documented in the [audit corrections](../audit/RESEARCH_CORRECTIONS.md).
 
 ## Related VoyageMind source
 
@@ -54,10 +54,10 @@ The production concepts are implemented in the existing product paths: `backend/
 - `data/tiny_lm_text_splits.json` — fully synthetic text splits and hashes.
 - `data/agent_lightning_synthetic_trajectories.json` — offline typed trajectory examples, independently validated and explicitly ineligible for native LM training.
 - `results/EXPERIMENT_RESULTS.json` — combined actual execution record with source file hashes, dependency versions, training metrics and checkpoint hashes.
-- `results/TRAINING_EXPERIMENT_INDEX.json` — source/data/checkpoint SHA-256 index; `--index-only` regenerates it without running model updates.
+- `results/TRAINING_EXPERIMENT_INDEX.json` — current source/evidence SHA-256 index with separate recorded execution hashes. Use `--check-index` for read-only verification.
 - `results/POLICY_TRAINING_RESULTS.json` — policy and logistic-regression metrics and checkpoint digests.
 - `results/TINY_LM_RESULTS.json` and `results/tiny_causal_lm.npz` — actual random initialization, weight hashes, optimizer steps, loss measurements, causal-mask probe and model checkpoint.
 - `results/linucb_state.npz`, `results/logistic_regression.npz`, `results/neural_policy.npz` — small educational parameter checkpoints.
 - `ENVIRONMENT_PREFLIGHT.json`, `AGENT_LIGHTNING_TRAINING_AUDIT.json`, and `AGENT_LIGHTNING_TRAINING_CONTRACT.md` — measured resource boundary and pinned native-training contract audit.
 
-Rebuild these outputs with `python run_experiments.py`. The archived results are the specific run used for this edition; rebuilding produces new runtime and checkpoint hashes.
+Run a local replay with `python run_experiments.py --output-dir PATH`. Run metrics and binary checkpoint bytes may vary by environment. The archived files remain the original study evidence.

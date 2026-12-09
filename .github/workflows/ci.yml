@@ -73,6 +73,13 @@ jobs:
         run: |
           python -m pip install uv==0.13.13
           uv sync --locked --all-groups
+      - name: Verify research evidence and learning labs
+        run: |
+          backend/.venv/bin/python docs/learning/verify_product_manifest.py
+          backend/.venv/bin/python docs/learning/build_learning_asset_manifest.py --check
+          backend/.venv/bin/python docs/advanced-agent-learning/run_experiments.py --check-index
+          backend/.venv/bin/python -m unittest discover -s docs/learning
+          backend/.venv/bin/python -m unittest discover -s docs/advanced-agent-learning/tests
       - name: Run Ruff
         working-directory: backend
         run: uv run --frozen ruff check app tests

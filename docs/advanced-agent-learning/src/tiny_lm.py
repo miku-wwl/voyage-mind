@@ -142,12 +142,26 @@ def backward(weights: dict[str, np.ndarray], cache: dict[str, np.ndarray],
 
 
 def evaluate(weights: dict[str, np.ndarray], xs: np.ndarray, ys: np.ndarray, batch_size: int = 64) -> float:
-    losses = []
+    if ys.size == 0:
+        raise ValueError("Evaluation requires at least one target token.")
+    total_loss = 0.0
     for start in range(0, len(xs), batch_size):
+        batch_targets = ys[start:start + batch_size]
         logits, _ = forward(weights, xs[start:start + batch_size])
-        loss, _ = softmax_loss(logits, ys[start:start + batch_size])
-        losses.append(loss)
-    return float(np.mean(losses))
+        loss, _ = softmax_loss(logits, batch_targets)
+        total_loss += loss * batch_targets.size
+    return total_loss / ys.size
+
+
+def count_shared_windows(
+    train_x: np.ndarray, train_y: np.ndarray,
+    evaluation_x: np.ndarray, evaluation_y: np.ndarray,
+) -> int:
+    def window_keys(xs: np.ndarray, ys: np.ndarray):
+        return zip(map(tuple, xs), ys[:, -1], strict=True) if len(xs) else iter(())
+
+    trained_windows = set(window_keys(train_x, train_y))
+    return sum(key in trained_windows for key in window_keys(evaluation_x, evaluation_y))
 
 
 def greedy_completion(weights: dict[str, np.ndarray], prefix: str, context: int, limit: int = 56) -> str:
@@ -257,7 +271,7 @@ def train(output_dir: Path, *, steps: int = 240, context: int = 24, width: int =
     attention = probe_cache["attention"]
     upper_triangle_mass = float(np.triu(attention, k=1).sum())
     results = {
-        "model_architecture": "random-initialized one-head causal self-attention Transformer, manual NumPy backpropagation",
+        "model_architecture": "random-initialized one-head causal attention language model, manual NumPy backpropagation",
         "parameter_count": int(sum(value.size for value in weights.values())),
         "trainable_parameter_count": int(sum(value.size for value in weights.values())),
         "tokenizer_version": 1,
@@ -266,6 +280,11 @@ def train(output_dir: Path, *, steps: int = 240, context: int = 24, width: int =
         "split_hashes": split_hashes,
         "split_sentence_counts": {name: len(rows) for name, rows in data.items()},
         "window_counts": {"train": len(xs_train), "development": len(xs_dev), "sealed_evaluation": len(xs_test)},
+        "evaluation_window_overlap_with_train": {
+            "development": count_shared_windows(xs_train, ys_train, xs_dev, ys_dev),
+            "sealed_evaluation": count_shared_windows(xs_train, ys_train, xs_test, ys_test),
+        },
+        "evaluation_loss_reduction": "mean per target token",
         "context_length": context, "model_width": width, "batch_size": batch_size,
         "initial_weight_hash": initial_hash, "final_weight_hash": final_hash,
         "weights_changed": initial_hash != final_hash,
