@@ -114,13 +114,7 @@ Plan-and-Execute 把工作拆成计划构造和步骤执行：计划是带顺序
 
 在 backend/app/planning/optimizer.py 的 optimize_itinerary 中，求解器在候选城市、活动、日期、交通和预算构成的空间内选择方案。硬约束限制合法解集；软偏好进入目标函数，决定可行方案间排序。把硬约束改成低权重罚分，会把“必须满足”变成“尽量满足”，属于建模错误。
 
-简化问题：
-~~~~text
-x ∈ X
-minimize c(x)
-subject to g_h(x) ≤ 0 for each hard constraint h
-and x must belong to the legal decision domain.
-~~~~
+简化问题：在合法决策集合 `X` 中选择 `x`，使目标函数 `c(x)` 最小，并对每个硬约束 `h` 满足 `g_h(x) ≤ 0`。
 
 金额在整数 minor units 中比较，时间统一为分钟，距离用米。单位转换必须可追踪，避免浮点币值或小时/分钟混算导致边界漏洞。
 
