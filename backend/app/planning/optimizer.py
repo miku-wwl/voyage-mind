@@ -19,6 +19,7 @@ from app.domain.schemas import (
     TripItinerary,
     TripRequest,
 )
+from app.execution.boundaries import operation_limit
 from app.planning.assessment import assess_request_constraints, derive_feasibility_statuses
 from app.tools.simulated_environment import (
     CITY_POINTS,
@@ -463,7 +464,10 @@ def optimize_itinerary(
     solver.parameters.max_time_in_seconds = config.time_limit_seconds
     solver.parameters.num_search_workers = config.workers
     solver.parameters.random_seed = config.random_seed
-    status = solver.solve(model)
+    # CP-SAT enforces its own search budget. Allow time to surface its result
+    # before the isolated process handles a stuck native call.
+    with operation_limit("solver", config.time_limit_seconds + 2):
+        status = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         outcome: SolverOutcome = (
             "INFEASIBLE"

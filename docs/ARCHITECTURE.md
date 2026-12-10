@@ -8,13 +8,14 @@ A planned trip has three related records. The request and current itinerary belo
 flowchart LR
     Browser["React / shadcn UI"] -->|"JSON and SSE"| API["FastAPI domain routers"]
     API -->|"commit trip / run / revision"| DB[("PostgreSQL")]
-    Worker["ExecutionWorker"] -->|"claim and renew"| DB
-    Worker -->|"run_agent_task"| Agent["LangGraph planning"]
-    Worker -->|"run_evaluation_task"| Eval["Offline evaluation"]
+    API -.->|"post-commit wakeup hint"| Worker["Dispatcher and process watchdog"]
+    Worker -->|"claim and renew"| DB
+    Worker -->|"two fixed subprocess slots"| Agent["LangGraph planning"]
+    Worker -->|"one fixed subprocess slot"| Eval["Offline evaluation"]
     Agent --> Tools["Tool registry and scoped providers"]
     Agent --> Memory["Memory and context assembly"]
     Agent --> Solver["OR-Tools and independent validation"]
-    Agent -->|"checkpoint and trace"| DB
+    Agent -->|"fenced checkpoint and trace writes"| DB
     Eval -->|"results plus terminal status"| DB
     Agent -->|"reserve / settle"| Ledger["Usage Ledger"]
     Ledger --> DB
@@ -33,11 +34,11 @@ Use [trip routes](../backend/app/api/trips.py) to follow the HTTP transaction. [
 | ModelCallAttempt, ModelBudgetCampaign, ModelBudgetBatch, ModelUsageLedgerEvent | Provider attempt, reconciled or held spend, campaign and batch caps, and append-only trail |
 | MemoryRecord | Provenance, confidence, validity and user confirmation for remembered facts |
 
-See the [SQLAlchemy models](../backend/app/persistence/models.py) and [execution migration](../backend/migrations/versions/20261210_0008_durable_execution.py).
+See the [SQLAlchemy models](../backend/app/persistence/models.py), [durable execution migration](../backend/migrations/versions/20261210_0008_durable_execution.py), and [deadline migration](../backend/migrations/versions/20261210_0009_execution_deadlines.py).
 
 ## Claim, start and recover
 
-The POST commits a queued run before returning 202. Each dispatcher takes a row using PostgreSQL `FOR UPDATE SKIP LOCKED`, increments the attempt and assigns a 30-second lease. It renews while the worker is live. The worker locks the trip then the run and commits a separate start marker before graph or provider activity.
+The POST commits a queued run before returning 202. Each dispatcher takes a row using PostgreSQL `FOR UPDATE SKIP LOCKED`, increments the attempt and assigns a lease of up to 30 seconds. Renewal stays within the whole-run deadline. The worker locks the trip then the run and commits a separate start marker before graph or provider activity. Operation messages over private process pipes let the watchdog terminate a stalled executor even when the dispatcher is waiting for PostgreSQL.
 
 ```mermaid
 stateDiagram-v2
@@ -48,12 +49,13 @@ stateDiagram-v2
     Claimed --> Interrupted: repeated unstarted loss
     Started --> Terminal: fenced result and event commit
     Started --> Interrupted: worker loses its lease
+    Started --> TimedOut: an operation or job reaches its deadline
     Queued --> Cancelled: cancel before work
-    Started --> Cancelled: cooperative cancellation
-    Cancelled --> Queued: user resumes an existing checkpoint
+    Started --> Cancelled: cooperative cancellation or forced stop
+    Cancelled --> Queued: user resumes a cooperative checkpoint
 ```
 
-In the database, claimed and started both use `running`. `execution_started` distinguishes the boundary. An interrupted run reports `failed` plus `recovery_status=interrupted`. Old workers fail ownership checks on event, tool-record, observation, evaluation and final itinerary writes. A user can request a fresh Plan for the same trip revision after interruption. A cancelled checkpoint can resume through the existing API. The [real process test](../backend/tests/test_durable_crash.py) stops an API process with queued, claimed and active work and checks PostgreSQL after restart.
+In the database, claimed and started both use `running`. `execution_started` distinguishes the boundary. An interrupted or timed-out run reports `failed` with a separate recovery status. Checkpoint writes fence against the same run and attempt in their own PostgreSQL transaction. Event, tool, evaluation and itinerary writes also check execution ownership. A fresh Plan can reuse the saved revision after interruption. Explicit Resume uses a cooperative checkpoint on the same revision. The [real process test](../backend/tests/test_durable_crash.py) stops an API process with queued, claimed and active work. The [watchdog tests](../backend/tests/test_execution_watchdog.py) verify slot reclamation and stale checkpoint rejection.
 
 ### Transaction boundaries
 
@@ -74,6 +76,8 @@ sequenceDiagram
 ```
 
 The graph can report validation success before a trip update. The terminal event is written by the database transaction that commits status. Reservations whose outcome is uncertain remain fully held. Recovery moves eligible records to `UNKNOWN` while preserving call identity and evidence, then blocks new live reservations under that campaign. An interrupted execution never starts an automatic replacement for a possibly sent model request. The external provider may have received a request whose response was lost.
+
+SSE events remain ordered by their durable IDs. A local wakeup after a commit reduces polling delay. The stream retains a database polling fallback for other API processes and reconnects use the last observed event ID. See the [runbook](OPERATIONS.md) for readiness and queue diagnostics.
 
 ## Tool, memory and study boundaries
 

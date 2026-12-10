@@ -43,7 +43,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U voyagemind -d voyagemind"
+          --health-cmd "pg_isready -h 127.0.0.1 -U voyagemind -d voyagemind"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 20
@@ -82,7 +82,7 @@ jobs:
           backend/.venv/bin/python -m unittest discover -s docs/advanced-agent-learning/tests
       - name: Run Ruff
         working-directory: backend
-        run: uv run --frozen ruff check app tests
+        run: uv run --frozen ruff check app tests scripts/benchmark_runtime.py ../tools/voyagemind.py
       - name: Run mypy
         working-directory: backend
         run: uv run --frozen mypy app
@@ -130,7 +130,7 @@ jobs:
           nohup uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/voyagemind-api.log 2>&1 &
           echo $! > /tmp/voyagemind-api.pid
           for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:8000/api/health; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:8000/api/ready; then exit 0; fi
             sleep 2
           done
           cat /tmp/voyagemind-api.log

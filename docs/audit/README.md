@@ -25,7 +25,7 @@ python docs/learning/build_learning_asset_manifest.py --check
 python docs/advanced-agent-learning/run_experiments.py --check-index
 ```
 
-The frozen product manifest covers 269 original assets. The verifier reports how many it checked in the current tree and how many it recovered from the allowlisted release commit. The archive tool can also validate the public ZIP against its pinned SHA-256. Two earlier checksum references still have unrecovered historical bytes.
+The frozen product manifest covers 269 original assets. The verifier checks the current tree and the allowlisted release commit. The archive tool can also validate the public ZIP against its pinned SHA-256. The original checksum review verified 52 of 54 references. A later recovery verified the ledger's original CRLF bytes from Git blob `0307d3b9d30121da27925f2bb2a196984dc0552b` at commit `bebcd3e65d900a8101319a74f7db24611e61f986`. Current historical verification is 53 of 54. The original bytes referenced for `research/results/v1.1.0/README.md` remain unavailable.
 
 `backend/scripts/build_research_evidence_manifest.py --check` is the historical generation check. Run it at the revision associated with its original inventory. For the maintained tree, use the three commands above. The fixed revision verifier accounts for archived paths and the learning verifier uses canonical Git blob bytes.
 

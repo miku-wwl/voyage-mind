@@ -5,6 +5,7 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any, TypedDict, TypeVar
+from uuid import UUID
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from app.agent.budget import (
     _sanitize_response_value,
+    assert_provider_dispatch_allowed,
     conservative_input_token_estimate,
     mark_model_call_unknown,
     record_model_response_evidence,
@@ -24,8 +26,25 @@ from app.agent.budget import (
 from app.agent.plan_schemas import DirectPlanProposal, ExecutionPlanProposal
 from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.domain.schemas import TripRequest
+from app.execution.boundaries import operation_limit
 from app.tools.registry import AVAILABLE_TOOLS
 from app.tools.simulated_environment import CITY_POINTS
+
+
+def _invoke_model(
+    model: Any,
+    messages: Sequence[BaseMessage],
+    settings: Settings,
+    attempt_id: UUID,
+    callback: BaseCallbackHandler | None = None,
+) -> Any:
+    assert_provider_dispatch_allowed(attempt_id)
+    # Give the client's existing transport timeout a chance to capture an
+    # error first. The process watchdog still bounds an unresponsive client.
+    with operation_limit("provider", settings.timeout_seconds + 0.25):
+        if callback is not None:
+            return model.invoke(messages, config={"callbacks": [callback]})
+        return model.invoke(messages)
 
 
 class CandidateProposal(BaseModel):
@@ -338,9 +357,9 @@ def propose_live_candidates_with_evidence(
     response_id_capture = _ProviderResponseIdCapture()
     try:
         if settings.model_provider == "DEEPSEEK_API":
-            result = model.invoke(messages, config={"callbacks": [response_id_capture]})
+            result = _invoke_model(model, messages, settings, attempt_id, response_id_capture)
         else:
-            result = model.invoke(messages)
+            result = _invoke_model(model, messages, settings, attempt_id)
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
@@ -473,7 +492,7 @@ def propose_live_plan(
     )
     response_id_capture = _ProviderResponseIdCapture()
     try:
-        result = model.invoke(messages, config={"callbacks": [response_id_capture]})
+        result = _invoke_model(model, messages, settings, attempt_id, response_id_capture)
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
@@ -580,7 +599,7 @@ def invoke_live_structured(
     )
     response_id_capture = _ProviderResponseIdCapture()
     try:
-        result = model.invoke(messages, config={"callbacks": [response_id_capture]})
+        result = _invoke_model(model, messages, settings, attempt_id, response_id_capture)
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
@@ -725,7 +744,7 @@ def propose_live_execution_plan(
     )
     response_id_capture = _ProviderResponseIdCapture()
     try:
-        result = model.invoke(messages, config={"callbacks": [response_id_capture]})
+        result = _invoke_model(model, messages, settings, attempt_id, response_id_capture)
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,
@@ -839,9 +858,9 @@ def invoke_live_agent(
     response_id_capture = _ProviderResponseIdCapture()
     try:
         if settings.model_provider == "DEEPSEEK_API":
-            response = model.invoke(messages, config={"callbacks": [response_id_capture]})
+            response = _invoke_model(model, messages, settings, attempt_id, response_id_capture)
         else:
-            response = model.invoke(messages)
+            response = _invoke_model(model, messages, settings, attempt_id)
     except Exception as exc:
         mark_model_call_unknown(
             attempt_id,

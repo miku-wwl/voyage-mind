@@ -527,6 +527,7 @@ export function EvaluationPage() {
                   <p className='text-sm text-destructive' role='status'>
                     {selected.recovery_status === 'interrupted'
                       ? 'Evaluation interrupted. Start a new offline run to retry.'
+                      : selected.recovery_status === 'timed_out' ? 'Evaluation timed out. Start a new offline run to retry.'
                       : selected.failure_reason || 'Evaluation failed.'}
                   </p>
                 ) : selected.status === 'cancelled' ? (

@@ -136,6 +136,10 @@ class DurableExecution:
     execution_started: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     recovery_status: Mapped[str | None] = mapped_column(String(32))
+    execution_queued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_failure_kind: Mapped[str | None] = mapped_column(String(40))
 
 
 class AgentRun(DurableExecution, Base):

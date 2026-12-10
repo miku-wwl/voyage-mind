@@ -2,6 +2,8 @@
 
 面向会读 Python 和 TypeScript 的学习者。先运行默认 Fixture，创建 Auckland → Rotorua 行程，在浏览器读完一次修订、事件和评估，再按表沿源码追踪。练习使用独立开发数据库和零付费设置。
 
+读完执行生命周期后，按[进阶可靠性实验](learning/DURABLE_EXECUTION_LABS_CN.md)验证持久队列、租约、卡死处理、Checkpoint、预算和端到端延迟。对应的启动、排障与回滚命令见[运维手册](OPERATIONS.md)。
+
 | 顺序和概念 | 源码与数据流 | 常见故障与动手练习 |
 |---|---|---|
 | 1 产品架构 | [应用入口](../backend/app/main.py) 组合 FastAPI 路由、后台 worker 和观测。[架构图](ARCHITECTURE.md) 标出 JSON、SSE 和数据库边界。 | 分别预测 API 请求返回和工作完成的时点。用浏览器 Network 对比 POST 202 和后续事件。 |

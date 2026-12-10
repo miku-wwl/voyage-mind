@@ -14,8 +14,10 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from app import __version__
 from app.api.learning import router as learning_router
 from app.api.providers import router as providers_router
+from app.api.request_limits import LimitRequestBody
 from app.api.router import router
 from app.config.settings import settings
+from app.execution.signals import event_notifications
 from app.execution.worker import ExecutionWorker
 from app.tools.providers import close_travel_providers
 
@@ -27,15 +29,16 @@ tracer = trace.get_tracer("voyagemind.api", __version__)
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
-    worker = ExecutionWorker()
-    worker.start()
-    try:
-        yield
-    finally:
-        await asyncio.to_thread(worker.close)
-        close_travel_providers()
-        tracer_provider.shutdown()
+async def lifespan(application: FastAPI):
+    with event_notifications():
+        worker = ExecutionWorker()
+        application.state.execution_worker = worker
+        worker.start()
+        try:
+            yield
+        finally:
+            await asyncio.to_thread(worker.close)
+            close_travel_providers()
 
 
 app = FastAPI(
@@ -46,6 +49,7 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
 )
+app.add_middleware(LimitRequestBody)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

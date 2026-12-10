@@ -24,6 +24,7 @@ from app.agent.multi_agent import (
     TripItinerary,
     WorkerOutput,
     _budget_optimizer_node,
+    _invoke_tool,
     _run_research_worker,
     _tracked_node,
     _validated_worker_output,
@@ -34,6 +35,7 @@ from app.config.settings import Settings
 from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256
 from app.evaluation.multi_agent import _rate, evaluate_multi_agent_dataset
+from app.execution.boundaries import report_operations
 from app.tools.registry import TOOL_REGISTRY
 
 
@@ -55,6 +57,21 @@ def test_multi_agent_aggregate_excludes_unscorable_scenarios() -> None:
     ]
 
     assert _rate(rows, "task_success") == 1.0
+
+
+def test_multi_agent_tool_watchdog_receives_events_from_executor_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    caller = threading.get_ident()
+    reports = []
+    tool = SimpleNamespace(invoke=lambda _arguments: {"different_thread": threading.get_ident() != caller})
+    monkeypatch.setitem(TOOL_REGISTRY, "get_route_options", tool)
+    budget = SharedExecutionBudget(max_tool_calls=1, max_agent_calls=2, max_supervisor_turns=1, worker_timeout_ms=2000)
+    with report_operations(reports.append):
+        record = _invoke_tool("transportation", "get_route_options", {}, budget, 1)
+    assert record["result"] == {"different_thread": True}
+    assert [report[0] for report in reports] == ["begin", "end"]
+    assert all(report[2] == "tool" for report in reports)
 
 
 def test_agent_contracts_define_scopes_tools_budgets_and_completion() -> None:

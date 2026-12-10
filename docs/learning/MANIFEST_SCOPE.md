@@ -1,6 +1,6 @@
 # Historical evidence recovery
 
-The 269-item Product Manifest and its SHA-256 sidecar are fixed at the original v2.0.0 release. The maintained verifier checks retained files and the allowlisted archived files against their original Git object IDs and SHA-256. The legacy ledger and README reference whose original bytes remain unavailable stay in the historical record.
+The 269-item Product Manifest and its SHA-256 sidecar are fixed at the original v2.0.0 release. The maintained verifier checks retained files and the allowlisted archived files against their original Git object IDs and SHA-256. The frozen historical checksum review verified 52 of 54 references. A later recovery verified the ledger's original CRLF bytes, bringing the current total to 53 of 54. The historical README reference remains unmatched. [Recovery provenance](../audit/README.md)
 
 Verify the two manifests from a full checkout.
 

@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 import psycopg
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableLambda
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
@@ -24,6 +25,8 @@ from app.agent.state import AgentState
 from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
 from app.config.settings import settings as default_settings
 from app.domain.schemas import TripItinerary, TripRequest
+from app.execution.boundaries import operation_limit
+from app.execution.checkpoints import product_checkpointer
 from app.planning.live_observations import solver_inputs_from_observations
 from app.planning.optimizer import (
     NoFeasiblePlan,
@@ -59,7 +62,10 @@ def setup_checkpointer(connection: psycopg.Connection[dict[str, Any]]) -> Postgr
 
 
 def initialize_checkpoint_store(database_url: str) -> None:
-    with psycopg.connect(_checkpoint_dsn(database_url), autocommit=True, row_factory=dict_row, connect_timeout=5) as connection:
+    with psycopg.connect(
+        _checkpoint_dsn(database_url), autocommit=True, row_factory=dict_row, connect_timeout=3,
+        options="-c lock_timeout=2500 -c statement_timeout=15000",
+    ) as connection:
         setup_checkpointer(connection)
 
 
@@ -229,7 +235,8 @@ def build_graph(
                 if remaining_failures.get(name, 0) > 0:
                     remaining_failures[name] -= 1
                     raise RuntimeError("Injected deterministic transient tool failure.")
-                result = tool.invoke(args)
+                with operation_limit("tool", settings.tool_deadline_seconds):
+                    result = tool.invoke(args)
                 if not isinstance(result, str):
                     result = json.dumps(result, ensure_ascii=False, default=str)
                 if name in remaining_result_injections:
@@ -553,13 +560,19 @@ def build_graph(
         }
 
     graph = StateGraph(AgentState)
-    graph.add_node("select_tools", select_tools)
-    graph.add_node("execute_tools", execute_tools)
-    graph.add_node("draft_candidate", draft_candidate)
-    graph.add_node("optimize", optimize)
-    graph.add_node("validate", validate)
-    graph.add_node("replan", replan)
-    graph.add_node("finish", finish)
+    def bounded(action: Callable[[AgentState], dict[str, Any]]) -> RunnableLambda[AgentState, dict[str, Any]]:
+        def run(state: AgentState) -> dict[str, Any]:
+            with operation_limit("step", settings.agent_step_deadline_seconds):
+                return action(state)
+        return RunnableLambda(run)
+
+    graph.add_node("select_tools", bounded(select_tools))
+    graph.add_node("execute_tools", bounded(execute_tools))
+    graph.add_node("draft_candidate", bounded(draft_candidate))
+    graph.add_node("optimize", bounded(optimize))
+    graph.add_node("validate", bounded(validate))
+    graph.add_node("replan", bounded(replan))
+    graph.add_node("finish", bounded(finish))
     graph.add_edge(START, "select_tools")
     graph.add_conditional_edges(
         "select_tools", route_after_agent, {"tools": "execute_tools", "draft": "draft_candidate", "end": END}
@@ -616,9 +629,10 @@ def run_graph(
         _checkpoint_dsn(settings.database_connection_url),
         autocommit=True,
         row_factory=dict_row,
-        connect_timeout=5,
+        connect_timeout=3,
+        options="-c lock_timeout=2500 -c statement_timeout=15000",
     ) as connection:
-        checkpointer = setup_checkpointer(connection)
+        checkpointer = product_checkpointer(connection, run_id) or setup_checkpointer(connection)
         graph = build_graph(settings, event_sink, cancel_check, checkpointer)
         config = {
             "configurable": {"thread_id": run_id},

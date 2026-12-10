@@ -19,6 +19,8 @@ from app.api.schemas import (
     EvaluationCreate,
 )
 from app.evaluation.datasets import ALLOWED_DATASETS, load_dataset, select_evaluation_scenarios
+from app.execution.lifecycle import database_now
+from app.execution.signals import notify_queued
 from app.persistence.db import get_db
 from app.persistence.models import (
     EvaluationResult,
@@ -87,9 +89,11 @@ def create_evaluation(
         },
         status="queued",
         execution_managed=True,
+        execution_queued_at=database_now(session),
     )
     session.add(evaluation)
     session.commit()
+    notify_queued()
     session.refresh(evaluation)
     return _evaluation_summary(evaluation)
 
@@ -106,6 +110,7 @@ def cancel_evaluation(evaluation_run_id: UUID, session: Session = Depends(get_db
         evaluation.status = "cancelled"
         evaluation.finished_at = datetime.now(timezone.utc)
     session.commit()
+    notify_queued()
     return _evaluation_summary(evaluation)
 
 
@@ -293,6 +298,10 @@ def _evaluation_summary(row: EvaluationRun) -> dict[str, Any]:
         "status": row.status,
         "execution_attempt": row.execution_attempt,
         "recovery_status": row.recovery_status,
+        "execution_failure_kind": row.execution_failure_kind,
+        "execution_queued_at": row.execution_queued_at.isoformat() if row.execution_queued_at else None,
+        "execution_claimed_at": row.execution_claimed_at.isoformat() if row.execution_claimed_at else None,
+        "execution_deadline_at": row.execution_deadline_at.isoformat() if row.execution_deadline_at else None,
         "cancel_requested": row.cancel_requested,
         "manifest": row.manifest_json,
         "summary": row.summary_json,

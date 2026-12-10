@@ -309,10 +309,16 @@
       "size_bytes": 8111
     },
     {
-      "git_blob_oid": "05a6aae76a72231a2327e5bb21988ec27d32eb81",
+      "git_blob_oid": "a36889cac9147f445f1774eb58a4358c1f3bdf2e",
+      "path": "docs/learning/DURABLE_EXECUTION_LABS_CN.md",
+      "sha256": "e87098f42757620feed3799ccf1f2a5ea6e7bb66458b3c1a6008a1b5336d6e29",
+      "size_bytes": 5578
+    },
+    {
+      "git_blob_oid": "4fa8b882728fd9631b1d20f9885ce0e2c16b5ac8",
       "path": "docs/learning/MANIFEST_SCOPE.md",
-      "sha256": "85b8358bc8cf5e730b8d5fc7fcde45559dd9cf9684c0f206d148d671278d736b",
-      "size_bytes": 2411
+      "sha256": "254e08468ac81ba6f4d7158627886b8efe6ee2d2a2945a001e56ab8689329fb6",
+      "size_bytes": 2562
     },
     {
       "git_blob_oid": "60f011bda50f8adb206aa4610bad6946df5ae59f",
@@ -339,7 +345,7 @@
       "size_bytes": 13074
     }
   ],
-  "entry_count": 56,
+  "entry_count": 57,
   "excluded_generated_path": "docs/learning/LEARNING_ASSET_MANIFEST.json",
   "schema_version": 1,
   "scope": [
