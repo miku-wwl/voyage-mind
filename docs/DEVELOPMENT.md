@@ -5,7 +5,7 @@
 - Python `3.13.9`; dependency resolution is locked by `backend/uv.lock`.
 - Node.js `26.5.0` from `.nvmrc`; `frontend/package.json` pins pnpm `12.23.0`; dependencies are locked by `frontend/pnpm-lock.yaml`.
 - Backend container builds use `python:3.13.9-slim-trixie`; frontend container builds use `node:26.5.0-bookworm-slim`.
-- Both application images run on the same digest-pinned `gcr.io/distroless/cc-debian13:nonroot` base. Compose and CI use PostgreSQL `18.7-bookworm`.
+- Both application images run on the same digest-pinned `gcr.io/distroless/cc-debian13:nonroot` base. Compose, CI, and the reliability labs use the digest-pinned official PostgreSQL `18.7-alpine` image.
 - uv `0.13.13` is installed by the backend container build and CI.
 
 ## Local services
@@ -57,6 +57,8 @@ The end-to-end journey is run by CI with real Chromium against a production fron
 ## CI and security
 
 `.github/workflows/ci.yml` runs Gitleaks for the workflow's event range in a full-history checkout, Ruff, mypy, Python and JavaScript dependency audits, frontend lint/tests/build, PostgreSQL integration tests, the browser flow, restart persistence checks, product and learning manifest checks, Docker image builds, and HIGH/CRITICAL Trivy image scans. GitHub Actions are pinned to commit SHAs. The workflow uses fixtures and has no live model or cloud credentials.
+
+The pinned application runtime base includes Debian libc6 `2.41-12+deb13u6`, the version that fixes CVE-2026-136270 in Debian 13. The PostgreSQL service retains the 18.7 engine version and uses the official musl-based image. Upgrade existing deployments with a logical backup and restore into the new database. [Debian security advisory](https://security-tracker.debian.org/tracker/DSA-6693-1)
 
 The backend CI environment includes and audits the browser extra. Five optional DSPy research tests require the separate `dspy` extra. Its historical lock resolves DiskCache 5.6.3. The [GitHub advisory](https://github.com/advisories/GHSA-w8v5-vhqr-4h9v) covers versions through 5.6.3 and lists no patched version. The advisory matters when an untrusted party can write a cache that the research process later opens. The standard CI environment and release image omit the extra.
 

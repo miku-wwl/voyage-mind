@@ -15,6 +15,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
+POSTGRES_IMAGE = "docker.io/library/postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411"
 LABS = {
     "queue": "concurrent_plan_requests or cancellation_and_research_rows",
     "lease": "expired_worker or records_real_attempt",
@@ -49,7 +50,7 @@ def run_lab(topic: str) -> None:
         "docker", "run", "--detach", "--rm", "--name", name, "--label", f"{label}={token}",
         "--publish", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql",
         "-e", "POSTGRES_USER=voyagemind", "-e", f"POSTGRES_PASSWORD={password}",
-        "-e", "POSTGRES_DB=voyagemind", "postgres:18.7-bookworm",
+        "-e", "POSTGRES_DB=voyagemind", POSTGRES_IMAGE,
     )
     try:
         binding = output("docker", "port", container, "5432/tcp")

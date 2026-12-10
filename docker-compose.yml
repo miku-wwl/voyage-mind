@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18.7-bookworm
+    image: docker.io/library/postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
     environment:
       POSTGRES_USER: voyagemind
       POSTGRES_DB: voyagemind

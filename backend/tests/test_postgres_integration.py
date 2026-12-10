@@ -28,7 +28,7 @@ from app.agent.budget import (
     settle_model_call,
     verify_model_response_evidence,
 )
-from app.agent.runtime import _checkpoint_dsn, build_graph, run_graph
+from app.agent.runtime import _checkpoint_dsn, build_graph, initialize_checkpoint_store, run_graph
 from app.agent.usage_ledger import append_usage_event, verify_usage_ledger_chain
 from app.config.settings import Settings, settings
 from app.domain.schemas import TripRequest
@@ -82,8 +82,16 @@ def _terminal_response(client: TestClient, path: str):
 
 
 @pytest.fixture
-def paused_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
+def paused_dispatch(monkeypatch: pytest.MonkeyPatch, product_checkpoint_schema: None) -> None:
     monkeypatch.setattr(ExecutionWorker, "start", lambda _self: None)
+
+
+@pytest.fixture(scope="module")
+def product_checkpoint_schema() -> None:
+    test_url = os.environ.get("VOYAGEMIND_TEST_DATABASE_URL")
+    if test_url is not None:
+        assert test_url == settings.database_connection_url
+        initialize_checkpoint_store(test_url)
 
 
 def _deliver_agent(run_id: str) -> None:

@@ -28,7 +28,7 @@ RUN libffi_path="$(find /usr/lib -name libffi.so.8 -print -quit)" \
       /runtime/usr/local/lib/python3.13/idlelib \
       /runtime/usr/local/lib/python3.13/turtledemo
 
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS runtime
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS runtime
 
 ARG VOYAGEMIND_VERSION=2.2.0
 ARG VOYAGEMIND_REVISION=unknown
