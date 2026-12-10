@@ -396,7 +396,7 @@ def settle_model_call(
                 )
             reservation = Decimal(identity.reserved_cost_usd)
             bucket = "unknown_cost_usd" if from_unknown else "reserved_cost_usd"
-            for ledger in (run, batch, campaign):
+            for ledger in (run, batch):
                 if ledger is None:
                     continue
                 held = Decimal(getattr(ledger, bucket) or 0)
@@ -405,6 +405,10 @@ def settle_model_call(
                 setattr(
                     ledger, bucket, max(Decimal("0"), held - reservation),
                 )
+            campaign_hold = Decimal(getattr(campaign, bucket) or 0)
+            if from_unknown and campaign_hold < reservation:
+                raise ModelBudgetError("Verified late usage exceeds the campaign hold for this attempt.")
+            campaign_hold_after = max(Decimal(0), campaign_hold - reservation)
             now = datetime.now(timezone.utc)
             batch.updated_at = now
             campaign.updated_at = now
@@ -444,6 +448,7 @@ def settle_model_call(
                     evidence_sha256=response_evidence_sha256,
                     details={"failure_type": identity.failure_type},
                 )
+                campaign.reserved_cost_usd = campaign_hold_after
                 campaign.unknown_cost_usd = Decimal(campaign.unknown_cost_usd or 0) + reservation
                 campaign.updated_at = now
                 if run is not None:
@@ -488,8 +493,8 @@ def settle_model_call(
             batch.estimated_cost_usd = Decimal(batch.estimated_cost_usd or 0) + actual
             campaign_total = (
                 Decimal(campaign.estimated_cost_usd or 0)
-                + Decimal(campaign.reserved_cost_usd or 0)
-                + Decimal(campaign.unknown_cost_usd or 0)
+                + campaign_hold_after
+                + Decimal((campaign.reserved_cost_usd if from_unknown else campaign.unknown_cost_usd) or 0)
                 + actual
             )
             over_cap = campaign_total > Decimal(campaign.cap_usd)
@@ -523,6 +528,7 @@ def settle_model_call(
                     "campaign_over_cap": over_cap,
                 },
             )
+            setattr(campaign, bucket, campaign_hold_after)
             campaign.estimated_cost_usd = Decimal(campaign.estimated_cost_usd or 0) + actual
             campaign.input_tokens += input_tokens
             campaign.output_tokens += output_tokens
