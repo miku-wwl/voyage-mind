@@ -502,7 +502,7 @@ def settle_model_call(
                 session,
                 campaign,
                 idempotency_key=f"attempt:{attempt_id}:settled",
-                event_type="SETTLED",
+                event_type="VERIFIED_LATE_SETTLEMENT" if from_unknown else "SETTLED",
                 reserved_delta_usd=Decimal(0) if from_unknown else -reservation,
                 unknown_delta_usd=-reservation if from_unknown else Decimal(0),
                 estimated_delta_usd=actual,

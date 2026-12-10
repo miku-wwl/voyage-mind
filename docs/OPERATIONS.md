@@ -44,7 +44,7 @@ Known provider responses and their usage may settle an existing reservation afte
    ```
 
 3. Use `pg_restore --list` and a restore into a separate test project to verify the backup. Apply the migration with the new backend image. Compare trip and revision counts, read an existing itinerary, and run the fixture journey before switching.
-4. Roll back with the original digest-pinned deployment and its pre-upgrade database or a verified restore. Rows written after the upgrade require a deliberate forward-data export before rollback. The v2.2 schema downgrade refuses active managed runs, drops only the new timing fields and shared pacing data, and requires the dispatcher to be stopped.
+4. Roll back with the original digest-pinned deployment and its pre-upgrade database or a verified restore. Rows written after the upgrade require a deliberate forward-data export before rollback. The schema downgrade requires the dispatcher to be stopped, managed runs to be drained, and the ledger to contain no verified late settlements.
 
 Use a dedicated machine user for optional research. Keep provider keys in the configured environment, bind the service to loopback, use a local database account, and keep generated backups, logs, and research caches out of Git. Model configuration and the isolated DSPy procedure are in [Development](DEVELOPMENT.md).
 

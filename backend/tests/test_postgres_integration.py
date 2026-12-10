@@ -1742,5 +1742,7 @@ def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
             ModelUsageLedgerEvent.attempt_id == attempt_id,
         ).order_by(ModelUsageLedgerEvent.event_sequence)).all()
         assert verify_usage_ledger_chain(events)
-        assert [event.event_type for event in events] == ["RESERVATION", "USAGE_UNKNOWN", "SETTLED"]
+        assert [event.event_type for event in events] == [
+            "RESERVATION", "USAGE_UNKNOWN", "VERIFIED_LATE_SETTLEMENT",
+        ]
         assert events[-1].unknown_delta_usd == -row.reserved_cost_usd

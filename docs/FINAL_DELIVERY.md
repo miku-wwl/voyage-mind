@@ -24,7 +24,7 @@ Use a logical copy into the new release database. This keeps the old Compose dep
 4. Start the new backend and frontend. The backend applies Alembic migrations. Check a saved trip, its events and revision history, an existing memory, and an evaluation export before switching use to the new stack.
 5. Use the v2.1.0 deployment and its original volume for rollback. Export records created after switching to v2.2.0 before restoring or switching back.
 
-Schema rollback from `20261210_0009` to `20261210_0008` drops execution timing fields and the shared travel-provider pacing table. Stop the dispatcher and drain managed work before downgrading. Test against a copy of the backup first.
+Schema rollback from `20261210_0009` to `20261210_0008` drops execution timing fields and the shared travel-provider pacing table. Stop the dispatcher and drain managed work before downgrading. The migration refuses downgrade when late settlements exist, because the older schema cannot represent those ledger entries. Preserve the current ledger and use the verified pre-upgrade copy for rollback.
 
 ## Fixed historical editions
 

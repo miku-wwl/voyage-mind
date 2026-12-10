@@ -321,7 +321,18 @@ class ModelUsageLedgerEvent(Base):
         CheckConstraint(
             "estimated_delta_usd >= 0", name="ck_model_usage_estimated_delta_nonnegative"
         ),
-        CheckConstraint("unknown_delta_usd >= 0", name="ck_model_usage_unknown_delta_nonnegative"),
+        CheckConstraint(
+            """
+            (unknown_delta_usd >= 0 AND event_type <> 'VERIFIED_LATE_SETTLEMENT')
+            OR (unknown_delta_usd < 0 AND event_type = 'VERIFIED_LATE_SETTLEMENT'
+                AND reserved_delta_usd = 0 AND attempt_id IS NOT NULL
+                AND evidence_sha256 IS NOT NULL
+                AND (NULLIF(provider_request_id, '') IS NOT NULL OR NULLIF(provider_response_id, '') IS NOT NULL)
+                AND input_tokens IS NOT NULL AND input_tokens >= 0
+                AND output_tokens IS NOT NULL AND output_tokens >= 0)
+            """,
+            name="ck_model_usage_verified_late_delta",
+        ),
         Index("ix_model_usage_ledger_campaign_created", "campaign_id", "provider", "created_at"),
         Index(
             "uq_model_usage_ledger_provider_request_id",
