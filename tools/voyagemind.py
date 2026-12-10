@@ -15,7 +15,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
-POSTGRES_IMAGE = "docker.io/library/postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411"
+POSTGRES_IMAGE = "voyagemind-postgres:lab"
 LABS = {
     "queue": "concurrent_plan_requests or cancellation_and_research_rows",
     "lease": "expired_worker or records_real_attempt",
@@ -40,6 +40,7 @@ def uv(*command: str, env: dict[str, str] | None = None) -> None:
 
 def run_lab(topic: str) -> None:
     """Use a random loopback port and a throwaway PostgreSQL tmpfs."""
+    run("docker", "build", "--tag", POSTGRES_IMAGE, "docker/postgres")
     token = uuid4().hex[:12]
     name = f"voyagemind-lab-{token}"
     label = "org.voyagemind.reliability-lab"

@@ -176,33 +176,46 @@ jobs:
         run: docker build --platform=linux/amd64 --build-arg VOYAGEMIND_VERSION=${{ env.VOYAGEMIND_VERSION }} --build-arg VOYAGEMIND_REVISION=${{ github.sha }} --tag voyagemind-backend:ci ./backend
       - name: Build frontend container image
         run: docker build --platform=linux/amd64 --build-arg VOYAGEMIND_VERSION=${{ env.VOYAGEMIND_VERSION }} --build-arg VOYAGEMIND_REVISION=${{ github.sha }} --tag voyagemind-frontend:ci ./frontend
+      - name: Build PostgreSQL deployment image
+        run: docker build --platform=linux/amd64 --build-arg VOYAGEMIND_VERSION=${{ env.VOYAGEMIND_VERSION }} --build-arg VOYAGEMIND_REVISION=${{ github.sha }} --tag voyagemind-postgres:ci ./docker/postgres
       - name: Verify image platform and OCI provenance labels
         env:
           VOYAGEMIND_EXPECTED_REVISION: ${{ github.sha }}
         run: |
-          for image in voyagemind-backend:ci voyagemind-frontend:ci; do
+          for image in voyagemind-backend:ci voyagemind-frontend:ci voyagemind-postgres:ci; do
             actual=$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.source"}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.version"}}' "$image")
             expected="linux/amd64 https://github.com/miku-wwl/voyage-mind ${VOYAGEMIND_EXPECTED_REVISION} ${VOYAGEMIND_VERSION}"
             test "$actual" = "$expected"
             printf '%s labels and platform verified: %s\n' "$image" "$actual"
           done
-      - name: Start both application containers and verify runtime health
+      - name: Start deployment containers and verify runtime health
         run: |
           kill "$(cat /tmp/voyagemind-api.pid)" "$(cat /tmp/voyagemind-frontend.pid)" || true
-          trap 'docker rm --force voyagemind-frontend-runtime-test voyagemind-backend-runtime-test >/dev/null 2>&1 || true' EXIT
-          docker run --detach --network host --name voyagemind-backend-runtime-test \
-            --env VOYAGEMIND_DATABASE_URL=postgresql+psycopg://voyagemind:ci-only-password@127.0.0.1:5432/voyagemind \
+          trap 'docker rm -f voyagemind-frontend-runtime-test voyagemind-backend-runtime-test voyagemind-postgres-runtime-test >/dev/null 2>&1 || true; docker network rm voyagemind-runtime-ci >/dev/null 2>&1 || true' EXIT
+          docker network create voyagemind-runtime-ci
+          docker run --detach --network voyagemind-runtime-ci --network-alias postgres --name voyagemind-postgres-runtime-test \
+            --tmpfs /var/lib/postgresql --env POSTGRES_USER=voyagemind --env POSTGRES_DB=voyagemind \
+            --env POSTGRES_PASSWORD=ci-only-password voyagemind-postgres:ci
+          for attempt in $(seq 1 30); do
+            if docker exec voyagemind-postgres-runtime-test pg_isready -h 127.0.0.1 -U voyagemind >/dev/null; then break; fi
+            sleep 1
+          done
+          docker exec voyagemind-postgres-runtime-test pg_isready -h 127.0.0.1 -U voyagemind
+          docker exec voyagemind-postgres-runtime-test sh -c 'test "$(stat -c %u /proc/1)" = "$(id -u postgres)"'
+          docker run --detach --network voyagemind-runtime-ci --network-alias backend --name voyagemind-backend-runtime-test \
+            --publish 127.0.0.1:18000:8000 \
+            --env VOYAGEMIND_DATABASE_URL=postgresql+psycopg://voyagemind:ci-only-password@postgres:5432/voyagemind \
             --env VOYAGEMIND_MODEL_PROVIDER=FIXTURE_MODEL \
             --env VOYAGEMIND_MAX_COST_USD=0 \
             voyagemind-backend:ci
-          docker run --detach --network host --name voyagemind-frontend-runtime-test \
-            --env VOYAGEMIND_BACKEND_URL=http://127.0.0.1:8000 \
+          docker run --detach --network voyagemind-runtime-ci --name voyagemind-frontend-runtime-test \
+            --publish 127.0.0.1:14173:4173 --env VOYAGEMIND_BACKEND_URL=http://backend:8000 \
             voyagemind-frontend:ci
           for attempt in $(seq 1 45); do
-            if curl --fail --silent http://127.0.0.1:8000/api/health > /dev/null \
-              && curl --fail --silent http://127.0.0.1:4173/ > /dev/null \
-              && curl --fail --silent http://127.0.0.1:4173/api/health > /dev/null \
-              && curl --fail --silent http://127.0.0.1:4173/THIRD_PARTY_NOTICES.txt \
+            if curl --fail --silent http://127.0.0.1:18000/api/ready > /dev/null \
+              && curl --fail --silent http://127.0.0.1:14173/ > /dev/null \
+              && curl --fail --silent http://127.0.0.1:14173/api/health > /dev/null \
+              && curl --fail --silent http://127.0.0.1:14173/THIRD_PARTY_NOTICES.txt \
                 | grep -q 'VoyageMind — Third-Party Notices'; then exit 0; fi
             if [ "$(docker inspect --format '{{.State.Running}}' voyagemind-backend-runtime-test)" != true ] \
               || [ "$(docker inspect --format '{{.State.Running}}' voyagemind-frontend-runtime-test)" != true ]; then break; fi
@@ -230,7 +243,7 @@ jobs:
       - name: Scan the pinned PostgreSQL deployment image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: docker.io/library/postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+          image-ref: voyagemind-postgres:ci
           format: table
           severity: HIGH,CRITICAL
           exit-code: '1'

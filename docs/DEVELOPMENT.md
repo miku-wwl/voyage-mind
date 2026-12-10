@@ -5,7 +5,7 @@
 - Python `3.13.9`; dependency resolution is locked by `backend/uv.lock`.
 - Node.js `26.5.0` from `.nvmrc`; `frontend/package.json` pins pnpm `12.23.0`; dependencies are locked by `frontend/pnpm-lock.yaml`.
 - Backend container builds use `python:3.13.9-slim-trixie`; frontend container builds use `node:26.5.0-bookworm-slim`.
-- Both application images run on the same digest-pinned `gcr.io/distroless/cc-debian13:nonroot` base. Compose, CI, and the reliability labs use the digest-pinned official PostgreSQL `18.7-alpine` image.
+- Both application images run on the same digest-pinned `gcr.io/distroless/cc-debian13:nonroot` base. The PostgreSQL deployment starts from the digest-pinned official `18.7-alpine` image. It uses Alpine's pinned `su-exec` package to drop privileges at startup.
 - uv `0.13.13` is installed by the backend container build and CI.
 
 ## Local services

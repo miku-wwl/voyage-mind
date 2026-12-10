@@ -81,10 +81,31 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
 
+      - name: Build and export PostgreSQL deployment image
+        shell: bash
+        env:
+          RELEASE_REVISION: ${{ inputs.revision }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          docker build --platform=linux/amd64 \
+            --build-arg "VOYAGEMIND_VERSION=$RELEASE_VERSION" \
+            --build-arg "VOYAGEMIND_REVISION=$RELEASE_REVISION" \
+            --tag "voyagemind-postgres:$RELEASE_VERSION" ./docker/postgres
+          docker save "voyagemind-postgres:$RELEASE_VERSION" | gzip -1 > "release-images/voyagemind-postgres-$RELEASE_VERSION-$RELEASE_REVISION.tar.gz"
+
       - name: Scan the exported frontend release image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: voyagemind-frontend:${{ inputs.version }}
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+      - name: Scan the exported postgres release image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: voyagemind-postgres:${{ inputs.version }}
           format: table
           severity: HIGH,CRITICAL
           exit-code: '1'
