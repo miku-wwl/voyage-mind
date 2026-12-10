@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import psycopg
@@ -27,12 +28,18 @@ from app.agent.budget import (
     settle_model_call,
     verify_model_response_evidence,
 )
-from app.agent.runtime import _checkpoint_dsn, build_graph, run_graph
+from app.agent.runtime import _checkpoint_dsn, build_graph, initialize_checkpoint_store, run_graph
 from app.agent.usage_ledger import append_usage_event, verify_usage_ledger_chain
 from app.config.settings import Settings, settings
 from app.domain.schemas import TripRequest
 from app.execution import worker as worker_module
-from app.execution.lifecycle import ExecutionClaim, bind_claim, claim_next, reconcile_expired
+from app.execution.lifecycle import (
+    ExecutionClaim,
+    bind_claim,
+    claim_next,
+    mark_worker_exit,
+    reconcile_expired,
+)
 from app.execution.worker import ExecutionWorker, _hold_unconfirmed_usage, execute_claim
 from app.main import app
 from app.persistence.db import SessionLocal, engine
@@ -75,8 +82,16 @@ def _terminal_response(client: TestClient, path: str):
 
 
 @pytest.fixture
-def paused_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
+def paused_dispatch(monkeypatch: pytest.MonkeyPatch, product_checkpoint_schema: None) -> None:
     monkeypatch.setattr(ExecutionWorker, "start", lambda _self: None)
+
+
+@pytest.fixture(scope="module")
+def product_checkpoint_schema() -> None:
+    test_url = os.environ.get("VOYAGEMIND_TEST_DATABASE_URL")
+    if test_url is not None:
+        assert test_url == settings.database_connection_url
+        initialize_checkpoint_store(test_url)
 
 
 def _deliver_agent(run_id: str) -> None:
@@ -1387,7 +1402,7 @@ def test_sse_delivers_terminal_event_committed_during_poll(
 
 @pytest.mark.integration
 def test_live_observation_error_finalizes_the_run(
-    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.execution import planning as services
 
@@ -1399,6 +1414,7 @@ def test_live_observation_error_finalizes_the_run(
     started = postgres_client.post(f"/api/trips/{trip_id}/plan")
     assert started.status_code == 202
     run_id = started.json()["id"]
+    _deliver_agent(run_id)
     run = _terminal_response(postgres_client, f"/api/runs/{run_id}").json()
     assert run["status"] == "failed"
     assert "unexpected internal details" not in run["failure_reason"]
@@ -1640,3 +1656,101 @@ def test_crash_preserves_provider_response_and_moves_exact_reservation_to_unknow
         assert verify_usage_ledger_chain(events)
         unknown, = (event for event in events if event.event_type == "USAGE_UNKNOWN")
         assert unknown.reserved_delta_usd == -reserved and unknown.unknown_delta_usd == reserved
+
+
+@pytest.mark.integration
+def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
+    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Event, Thread
+
+    from langchain_core.messages import HumanMessage
+    from pydantic import SecretStr
+
+    from app.agent.provider import invoke_live_agent
+
+    requests: list[str] = []
+    unblock = Event()
+    responded = Event()
+    responses: list[dict[str, Any]] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            self.rfile.read(int(self.headers["Content-Length"]))
+            requests.append(self.path)
+            unblock.wait(timeout=10)
+            receipt = {"id": "loopback-provider-response", "usage": {"input_tokens": 12, "output_tokens": 8}}
+            responses.append(receipt)
+            responded.set()
+            content = json.dumps(receipt).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            try:
+                self.wfile.write(content)
+            except OSError:
+                pass  # The HTTP client already timed out.
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    claim, budget, _ = _managed_budget_run(postgres_client, monkeypatch)
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        local = budget.model_copy(update={
+            "api_base": f"http://127.0.0.1:{server.server_port}/v1",
+            "api_key": SecretStr("loopback-fixture-no-auth"), "timeout_seconds": 1,
+            "model_name": "offline-budget-test-model",
+        })
+        messages = [HumanMessage(content="Local test request")]
+        try:
+            with bind_claim(claim), pytest.raises(RuntimeError, match="cap is USD 0"):
+                invoke_live_agent(messages, local.model_copy(update={"max_cost_usd": Decimal(0)}),
+                                  str(claim.run_id), allow_tools=False)
+            assert not requests
+            with bind_claim(claim), pytest.raises(RuntimeError, match="unknown"):
+                invoke_live_agent(messages, local, str(claim.run_id), allow_tools=False)
+            assert requests == ["/v1/chat/completions"]
+            with bind_claim(claim), pytest.raises(ModelBudgetError):
+                invoke_live_agent(messages, local, str(claim.run_id), allow_tools=False)
+            assert requests == ["/v1/chat/completions"]
+        finally:
+            unblock.set()
+            responded.wait(timeout=5)
+            server.shutdown()
+            thread.join(timeout=5)
+    assert responded.is_set()
+    with SessionLocal() as session:
+        attempt, = session.scalars(select(ModelCallAttempt).where(ModelCallAttempt.run_id == claim.run_id)).all()
+        attempt_id = attempt.id
+        assert attempt.status == "UNKNOWN" and attempt.reserved_cost_usd > 0
+    assert mark_worker_exit(claim, "provider_timeout")
+    settle_model_call(attempt_id, (12, 8))
+    with SessionLocal() as session:
+        row = session.get(ModelCallAttempt, attempt_id)
+        assert row is not None and row.status == "UNKNOWN"
+
+    receipt, = responses
+    confirmed = receipt["usage"]["input_tokens"], receipt["usage"]["output_tokens"]
+    _, evidence_hash = record_model_response_evidence(attempt_id, {
+        "attempt_id": str(attempt_id), "provider_response_id": receipt["id"], **receipt["usage"],
+    }, provider_response_id=receipt["id"])
+    settle_model_call(attempt_id, (13, 8), response_evidence_sha256=evidence_hash)
+    with SessionLocal() as session:
+        assert session.get(ModelCallAttempt, attempt_id).status == "UNKNOWN"
+    settle_model_call(attempt_id, confirmed, response_evidence_sha256=evidence_hash)
+    settle_model_call(attempt_id, confirmed, response_evidence_sha256=evidence_hash)
+    with SessionLocal() as session:
+        row = session.get(ModelCallAttempt, attempt_id)
+        assert row is not None and row.status == "ESTIMATED"
+        events = session.scalars(select(ModelUsageLedgerEvent).where(
+            ModelUsageLedgerEvent.attempt_id == attempt_id,
+        ).order_by(ModelUsageLedgerEvent.event_sequence)).all()
+        assert verify_usage_ledger_chain(events)
+        assert [event.event_type for event in events] == [
+            "RESERVATION", "USAGE_UNKNOWN", "VERIFIED_LATE_SETTLEMENT",
+        ]
+        assert events[-1].unknown_delta_usd == -row.reserved_cost_usd

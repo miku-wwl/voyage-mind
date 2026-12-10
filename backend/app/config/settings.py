@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     max_steps: int = 12
     max_tool_calls: int = 8
     timeout_seconds: int = 60
+    planning_deadline_seconds: float = Field(default=120, gt=0, le=900)
+    evaluation_deadline_seconds: float = Field(default=240, gt=0, le=1800)
+    agent_step_deadline_seconds: float = Field(default=75, gt=0, le=300)
+    tool_deadline_seconds: float = Field(default=20, gt=0, le=120)
+    worker_drain_seconds: float = Field(default=8, ge=0, le=25)
+    cancellation_grace_seconds: float = Field(default=5, gt=0, le=30)
     max_output_tokens: int = 1200
     solver_time_limit_seconds: float = 2.0
     solver_workers: int = 1

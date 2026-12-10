@@ -128,11 +128,27 @@ export type AgentEvent = {
   data: Record<string, unknown>
 }
 
+export type RecoveryStatus = 'requeued' | 'interrupted' | 'timed_out' | 'cancelled_without_checkpoint' | null
+
+export type RuntimeMetrics = {
+  worker: {
+    state: string
+    planning_active: number
+    planning_slots: number
+    evaluation_active: number
+    evaluation_slots: number
+  }
+  planning: { queued: number; oldest_queued_seconds: number | null; timed_out: number; interrupted: number }
+  evaluation: { queued: number }
+  usage: { unknown_attempts: number }
+}
+
 export type AgentRun = {
   execution_managed?: boolean
   execution_started?: boolean
   execution_attempt?: number
-  recovery_status?: 'requeued' | 'interrupted' | null
+  recovery_status?: RecoveryStatus
+  execution_failure_kind?: string | null
   cancel_requested?: boolean
   can_resume?: boolean
   id: string
@@ -344,7 +360,8 @@ export type EvaluationConfiguration = {
 
 export type EvaluationRun = {
   execution_attempt?: number
-  recovery_status?: 'requeued' | 'interrupted' | null
+  recovery_status?: RecoveryStatus
+  execution_failure_kind?: string | null
   cancel_requested?: boolean
   id: string
   dataset_version: string
@@ -615,6 +632,7 @@ export const api = {
   evaluateMemoryContext: () =>
     request<MemoryEvaluation>('/memory/evaluate', { method: 'POST' }),
   settings: () => request<Settings>('/settings'),
+  runtimeMetrics: () => request<RuntimeMetrics>('/observability/runtime'),
   providers: () => request<ProviderCatalog>('/providers'),
   geocode: (query: string) => request<ProviderObservation>('/providers/geocode', { method: 'POST', body: json({ query, max_results: 5 }) }),
   routeLookup: (body: { origin_latitude: number; origin_longitude: number; destination_latitude: number; destination_longitude: number }) => request<ProviderObservation>('/providers/route', { method: 'POST', body: json(body) }),

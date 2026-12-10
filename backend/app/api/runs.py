@@ -10,8 +10,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as DatabaseTimeout
 from sqlalchemy.orm import Session
 
+from app.execution.lifecycle import database_now
+from app.execution.signals import listen_for_events, notify_queued, wait_for_events
 from app.persistence.db import SessionLocal, get_db
 from app.persistence.models import (
     AgentEvent,
@@ -52,8 +56,12 @@ def _run_response(run: AgentRun) -> dict[str, Any]:
         "execution_attempt": run.execution_attempt,
         "execution_started": run.execution_started,
         "recovery_status": run.recovery_status,
+        "execution_failure_kind": run.execution_failure_kind,
+        "execution_queued_at": run.execution_queued_at.isoformat() if run.execution_queued_at else None,
+        "execution_claimed_at": run.execution_claimed_at.isoformat() if run.execution_claimed_at else None,
+        "execution_deadline_at": run.execution_deadline_at.isoformat() if run.execution_deadline_at else None,
         "cancel_requested": run.cancel_requested,
-        "can_resume": run.status == "cancelled" and (
+        "can_resume": run.status == "cancelled" and run.recovery_status != "cancelled_without_checkpoint" and (
             run.execution_started or run.resume_pending or (not run.execution_managed and run.started_at is not None)
         ),
         "tool_call_count": run.tool_call_count,
@@ -155,29 +163,43 @@ async def stream_run_events(
     last_event_id_header: str | None = Header(default=None, alias="Last-Event-ID"),
     after: int = Query(default=0, ge=0),
 ) -> StreamingResponse:
-    with SessionLocal() as session:
-        if not session.get(AgentRun, run_id):
-            raise HTTPException(404, detail="Agent run not found")
+    def check_run() -> None:
+        with SessionLocal() as session:
+            if not session.get(AgentRun, run_id):
+                raise HTTPException(404, detail="Agent run not found")
+
+    await asyncio.to_thread(check_run)
     try:
         cursor = max(after, int(last_event_id_header or 0))
     except ValueError:
         cursor = after
 
+    batch_size = 200
+
+    def fetch_events(after_id: int) -> tuple[bool, list[AgentEvent]]:
+        with SessionLocal() as event_session:
+            # A worker commits status and its terminal event together. Read the
+            # status first to avoid exiting before that event is visible.
+            status = event_session.scalar(select(AgentRun.status).where(AgentRun.id == run_id))
+            terminal = status is None or status in TERMINAL_RUN_STATUSES
+            rows = event_session.scalars(
+                select(AgentEvent)
+                .where(AgentEvent.run_id == run_id, AgentEvent.id > after_id)
+                .order_by(AgentEvent.id)
+                .limit(batch_size)
+            ).all()
+            return terminal, list(rows)
+
     async def event_stream():
         nonlocal cursor
         last_heartbeat = asyncio.get_running_loop().time()
         while True:
-            with SessionLocal() as event_session:
-                # A worker commits status and its terminal event together. Observe
-                # status first so a later event query cannot miss that commit.
-                run = event_session.get(AgentRun, run_id)
-                terminal = run is None or run.status in TERMINAL_RUN_STATUSES
-                rows = event_session.scalars(
-                    select(AgentEvent)
-                    .where(AgentEvent.run_id == run_id, AgentEvent.id > cursor)
-                    .order_by(AgentEvent.id)
-                    .limit(200)
-                ).all()
+            notification = listen_for_events()
+            try:
+                terminal, rows = await asyncio.to_thread(fetch_events, cursor)
+            except (OperationalError, DatabaseTimeout):
+                # Keep the cursor. EventSource can also reconnect using its last ID.
+                terminal, rows = False, []
             for row in rows:
                 cursor = row.id
                 data = {
@@ -189,13 +211,15 @@ async def stream_run_events(
                     "data": row.data_json,
                 }
                 yield f"id: {row.id}\nevent: {row.event_type}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
-            if terminal and not rows:
+            if terminal and len(rows) < batch_size:
                 break
+            if len(rows) == batch_size:
+                continue
             now = asyncio.get_running_loop().time()
             if now - last_heartbeat > 15:
                 yield ": heartbeat\n\n"
                 last_heartbeat = now
-            await asyncio.sleep(0.5)
+            await wait_for_events(notification, 0.5)
 
     return StreamingResponse(
         event_stream(),
@@ -218,6 +242,7 @@ def cancel_run(run_id: UUID, session: Session = Depends(get_db)) -> dict[str, An
             message="Run cancelled before it began.", data_json={"status": run.status},
         ))
         session.commit()
+        notify_queued()
         return _run_response(run)
     if run.status != "running":
         raise HTTPException(409, detail=f"Run is {run.status}; only active runs can be cancelled")
@@ -228,6 +253,7 @@ def cancel_run(run_id: UUID, session: Session = Depends(get_db)) -> dict[str, An
         AgentEvent(run_id=run.id, event_type="cancel.requested", node="api", message="Cancellation requested.", data_json={})
     )
     session.commit()
+    notify_queued()
     return _run_response(run)
 
 
@@ -245,6 +271,8 @@ def resume_run(
         raise HTTPException(404, detail="Agent run not found")
     if run.status != "cancelled":
         raise HTTPException(409, detail="Only a cancelled checkpointed run can be resumed")
+    if run.recovery_status == "cancelled_without_checkpoint":
+        raise HTTPException(409, detail="Forced cancellation cannot be resumed; start a new run instead")
     if not trip or trip.current_revision != run.trip_revision:
         raise HTTPException(409, detail="Trip revision changed after this run was cancelled; start a new run instead")
     if not run.execution_managed:
@@ -262,9 +290,15 @@ def resume_run(
     run.status = "queued"
     run.resume_pending = True
     run.execution_started = False
+    run.execution_queued_at = database_now(session)
+    run.execution_claimed_at = None
+    run.execution_deadline_at = None
+    run.execution_failure_kind = None
+    run.recovery_status = None
     run.finished_at = None
     session.add(
         AgentEvent(run_id=run.id, event_type="run.resuming", node="api", message="Resuming from the persisted LangGraph checkpoint.", data_json={})
     )
     session.commit()
+    notify_queued()
     return _run_response(run)

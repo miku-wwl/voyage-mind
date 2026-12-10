@@ -15,7 +15,15 @@ from app.agent.multi_agent import MULTI_AGENT_PATTERNS, run_multi_agent_pattern
 from app.agent.runtime import _checkpoint_dsn, run_graph, setup_checkpointer
 from app.config.settings import LIVE_MODEL_PROVIDERS, settings
 from app.domain.schemas import LivePlanningObservation, TripRequest
-from app.execution.lifecycle import finish_interruption, lock_execution, owns_execution
+from app.execution.boundaries import operation_limit
+from app.execution.checkpoints import product_checkpointer
+from app.execution.lifecycle import (
+    finish_interruption,
+    flush_before_expiry,
+    held_until,
+    lock_execution,
+    owns_execution,
+)
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
     AgentEvent,
@@ -227,7 +235,7 @@ def _run_multi_agent_product(
         row_factory=dict_row,
         connect_timeout=5,
     ) as connection:
-        checkpointer = setup_checkpointer(connection)
+        checkpointer = product_checkpointer(connection, run_id) or setup_checkpointer(connection)
         solver_configuration = PlannerSolverConfiguration(
             time_limit_seconds=settings.solver_time_limit_seconds,
             workers=settings.solver_workers,
@@ -339,10 +347,11 @@ def run_agent_task(
         if resume:
             mark_reserved_calls_unknown(run_id)
         else:
-            external_observations = [
-                item.model_dump(mode="json")
-                for item in collect_live_planning_observations(request)
-            ]
+            with operation_limit("tool", settings.tool_deadline_seconds):
+                external_observations = [
+                    item.model_dump(mode="json")
+                    for item in collect_live_planning_observations(request)
+                ]
         external_observations = normalize_solver_observation_freshness(external_observations)
         if external_observations and not resume:
             _persist_external_observations(run_id, external_observations)
@@ -402,6 +411,7 @@ def run_agent_task(
             run = lock_execution(session, AgentRun, run_id)
             if not trip or not run:
                 return
+            expires_at = held_until(run)
             run.status = "failed"
             run.lease_expires_at = None
             run.failure_reason = reason[:1000]
@@ -413,7 +423,8 @@ def run_agent_task(
                 run_id=run_id, event_type="run.failed", node="runtime",
                 message=run.failure_reason, data_json={"status": run.status},
             ))
-            session.commit()
+            if flush_before_expiry(session, expires_at):
+                session.commit()
         return
 
     status = result.get("status", "failed")
@@ -427,9 +438,10 @@ def run_agent_task(
         and request.include_live_observations
         and isinstance(itinerary, dict)
     ):
-        external_observations = _enrich_selected_route_geometry(
-            run_id, request, itinerary, external_observations
-        )
+        with operation_limit("tool", settings.tool_deadline_seconds):
+            external_observations = _enrich_selected_route_geometry(
+                run_id, request, itinerary, external_observations
+            )
     if isinstance(itinerary, dict) and external_observations:
         itinerary["external_observations"] = external_observations
     with SessionLocal() as session:
@@ -437,6 +449,12 @@ def run_agent_task(
         trip = session.get(Trip, trip_id, with_for_update=True)
         run = lock_execution(session, AgentRun, run_id)
         if not run or not trip:
+            return
+        expires_at = held_until(run)
+        if run.execution_managed and run.cancel_requested and status != "cancelled":
+            finish_interruption(session, run, trip, reason="forced_cancellation")
+            if flush_before_expiry(session, expires_at):
+                session.commit()
             return
         run.status = status
         run.lease_expires_at = None
@@ -491,4 +509,5 @@ def run_agent_task(
             message=f"Run finished with status {run.status}.",
             data_json={"status": run.status, "latency_ms": latency_ms},
         ))
-        session.commit()
+        if flush_before_expiry(session, expires_at):
+            session.commit()

@@ -47,6 +47,13 @@ import {
   type Trip,
   type TripRequest,
 } from './api'
+import {
+  displayedRunStatus,
+  hasUnconfirmedUsage,
+  mergeRunEvents,
+  runLatency,
+  terminalRunStatuses,
+} from './run-state'
 
 const ItineraryMap = lazy(() => import('./itinerary-map'))
 
@@ -56,7 +63,6 @@ const muted = 'text-sm text-muted-foreground'
 const isLiveModelProvider = (provider: string) =>
   ['OPENAI_COMPATIBLE', 'DEEPSEEK_API', 'LOCAL_MODEL', 'AWS_BEDROCK'].includes(provider)
 const inputClass = 'h-10'
-const terminalRunStatuses = new Set(['completed', 'failed', 'cancelled', 'awaiting_clarification'])
 
 function PageFrame({
   title,
@@ -109,6 +115,9 @@ function StatusPill({ status }: { status: string }) {
     running: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
     queued: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
     failed: 'bg-destructive/10 text-destructive',
+    interrupted: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    timed_out: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    recovery_required: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
     cancelled: 'bg-muted text-muted-foreground',
     draft: 'bg-muted text-muted-foreground',
     awaiting_clarification: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
@@ -383,10 +392,16 @@ function useRunEvents(run: AgentRun | undefined) {
   useEffect(() => {
     if (!runId || !tripId) return
     const source = new EventSource(`/api/runs/${runId}/events?after=0`)
+    const refresh = () => {
+      for (const queryKey of [
+        ['trip', tripId], ['revisions', tripId], ['run-detail', runId], ['trips'], ['runs'], ['overview'],
+      ]) void client.invalidateQueries({ queryKey })
+    }
     source.onerror = () => {
       const current = client.getQueryData<{ items: AgentRun[] }>(['runs', tripId])
         ?.items.find((item) => item.id === runId)
       if (current && terminalRunStatuses.has(current.status)) source.close()
+      else refresh()
     }
     const handlers = eventTypes.map((type) => {
       const handler = (event: Event) => {
@@ -397,16 +412,9 @@ function useRunEvents(run: AgentRun | undefined) {
             const currentEvents = current.runId === runId ? current.events : []
             return currentEvents.some((item) => item.id === data.id)
               ? current
-              : { runId, events: [...currentEvents, data].sort((a, b) => a.id - b.id) }
+              : { runId, events: mergeRunEvents(currentEvents, [data]) }
           })
-          if (type === 'run.finished' || type === 'run.completed' || type === 'run.failed') {
-            void client.invalidateQueries({ queryKey: ['trip', tripId] })
-            void client.invalidateQueries({ queryKey: ['revisions', tripId] })
-            void client.invalidateQueries({ queryKey: ['run-detail', runId] })
-            void client.invalidateQueries({ queryKey: ['trips'] })
-            void client.invalidateQueries({ queryKey: ['runs'] })
-            void client.invalidateQueries({ queryKey: ['overview'] })
-          }
+          if (['run.finished', 'run.completed', 'run.failed', 'run.cancelled'].includes(type)) refresh()
         } catch {
           // Invalid event frames are ignored; EventSource reconnects using Last-Event-ID.
         }
@@ -428,15 +436,15 @@ function TripRunPanel({ run, onStart }: { run?: AgentRun; onStart: () => void })
   const cancel = useMutation({ mutationFn: () => api.cancelRun(run!.id), onSuccess: () => { toast.success('Cancellation requested.'); void client.invalidateQueries({ queryKey: ['runs'] }) }, onError: (error) => toast.error(error.message) })
   const resume = useMutation({ mutationFn: () => api.resumeRun(run!.id), onSuccess: () => { toast.success('Resuming from the saved graph checkpoint.'); void client.invalidateQueries({ queryKey: ['runs'] }) }, onError: (error) => toast.error(error.message) })
   const storedRun = useQuery({ queryKey: ['run-detail', run?.id], queryFn: () => api.run(run!.id), enabled: Boolean(run), refetchInterval: run && !terminalRunStatuses.has(run.status) ? 2000 : false })
-  const displayEvents = events.length ? events : (storedRun.data?.events ?? [])
+  const displayEvents = mergeRunEvents(storedRun.data?.events ?? [], events)
   if (!run) return <Card><CardHeader><CardTitle>Agent planning workspace</CardTitle><CardDescription>Plan with the fixture agent to see actual tools and validation.</CardDescription></CardHeader><CardContent><Button onClick={onStart}><Play /> Start planning</Button></CardContent></Card>
   return (
-    <Card id='planning-workspace'><CardHeader><div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'><div><CardTitle>Agent planning workspace</CardTitle><CardDescription className='mt-1'>Run {run.id.slice(0, 8)} · {run.strategy} · {run.model_provider} · {run.model_name}</CardDescription></div><div className='flex items-center gap-2'><StatusPill status={run.recovery_status === 'interrupted' ? 'interrupted' : run.status} />{['queued', 'running'].includes(run.status) && <Button size='sm' variant='outline' onClick={() => cancel.mutate()} disabled={cancel.isPending || run.cancel_requested}><X /> Cancel</Button>}{run.status === 'cancelled' && run.can_resume !== false && <Button size='sm' onClick={() => resume.mutate()} disabled={resume.isPending}><RefreshCw /> Resume</Button>}</div></div></CardHeader><CardContent className='space-y-5'>
-      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'><InfoLine label='Trip revision' value={`#${run.trip_revision}`} /><InfoLine label='Tool calls' value={String(storedRun.data?.tool_calls?.length ?? run.tool_call_count)} /><InfoLine label='Latency' value={run.latency_ms === null ? 'In progress' : `${run.latency_ms} ms`} /><InfoLine label='Estimated model cost' value={run.estimated_cost_usd === null ? 'Not reported' : `USD ${run.estimated_cost_usd.toFixed(6)}`} /><InfoLine label='Reserved cost' value={`USD ${run.reserved_cost_usd.toFixed(6)}`} /><InfoLine label='Unknown cost held' value={`USD ${run.unknown_cost_usd.toFixed(6)}`} /></div>
+    <Card id='planning-workspace'><CardHeader><div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'><div><CardTitle>Agent planning workspace</CardTitle><CardDescription className='mt-1'>Run {run.id.slice(0, 8)} · {run.strategy} · {run.model_provider} · {run.model_name}</CardDescription></div><div className='flex items-center gap-2'><StatusPill status={displayedRunStatus(run)} />{['queued', 'running'].includes(run.status) && <Button size='sm' variant='outline' onClick={() => cancel.mutate()} disabled={cancel.isPending || run.cancel_requested}><X /> Cancel</Button>}{run.status === 'cancelled' && run.can_resume !== false && <Button size='sm' onClick={() => resume.mutate()} disabled={resume.isPending}><RefreshCw /> Resume</Button>}</div></div></CardHeader><CardContent className='space-y-5'>
+      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'><InfoLine label='Trip revision' value={`#${run.trip_revision}`} /><InfoLine label='Tool calls' value={String(storedRun.data?.tool_calls?.length ?? run.tool_call_count)} /><InfoLine label='Latency' value={runLatency(run)} /><InfoLine label='Estimated model cost' value={run.estimated_cost_usd === null ? 'Not reported' : `USD ${run.estimated_cost_usd.toFixed(6)}`} /><InfoLine label='Reserved cost' value={`USD ${run.reserved_cost_usd.toFixed(6)}`} /><InfoLine label='Unknown cost held' value={`USD ${run.unknown_cost_usd.toFixed(6)}`} /></div>
       {run.fixture_mode && <div className='rounded-md border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-muted-foreground'>Fixture Model is deterministic and makes no paid model request. Token counts and estimated API cost are not available for fixture runs.</div>}
       {isLiveModelProvider(run.model_provider) && <div className='rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground'>Cost figures are local estimates based on recorded token usage and the configured price version. Unknown usage remains held against the cap. Provider confirmed billing is not available here. Run cost status: {run.cost_status}{run.budget_cap_exceeded ? ' · the estimate or unknown hold has exceeded the configured cap' : ''}.</div>}
       {run.recovery_status === 'requeued' && run.status === 'completed' && <p className='text-sm text-muted-foreground' role='status'>Recovered from the queue and completed.</p>}
-      {terminalRunStatuses.has(run.status) && isLiveModelProvider(run.model_provider) && (run.reserved_cost_usd > 0 || run.unknown_cost_usd > 0) && <p className='text-sm text-amber-700 dark:text-amber-300' role='status'>An earlier provider request needs usage reconciliation. Its budget hold is preserved.</p>}
+      {hasUnconfirmedUsage(run) && <p className='text-sm text-amber-700 dark:text-amber-300' role='status'>An earlier provider request needs usage reconciliation. Its budget hold is preserved.</p>}
       {run.failure_reason && <div className='rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive'>Failure: {run.failure_reason}</div>}
       {run.strategy === 'REFLECTION' && <div className='rounded-lg border p-3'><p className='text-sm font-medium'>Validator-guided revisions · {storedRun.data?.final_result?.reflection_history?.length ?? 0}</p>{storedRun.data?.final_result?.reflection_history?.length ? <ol className='mt-2 space-y-2'>{storedRun.data.final_result.reflection_history.map((item) => <li key={item.round} className='rounded-md bg-muted/50 p-3 text-xs'><p className='font-medium'>Round {item.round} · {item.status}</p><p className='mt-1 text-muted-foreground'>Failed checks: {item.failed_checks.map((check) => check.name ?? 'unknown').join(', ') || 'none'}</p><p className='mt-1 text-muted-foreground'>Candidate set: {item.candidate_city_ids_before.length} → {item.candidate_city_ids_after.length}</p>{item.error_type && <p className='mt-1 text-destructive'>Revision error: {item.error_type}</p>}</li>)}</ol> : <p className='mt-1 text-xs text-muted-foreground'>The validator has not requested a revision, or this run has not reached validation yet.</p>}</div>}
       {run.strategy === 'REFLECTION' && <div className='rounded-lg border p-3'><p className='text-sm font-medium'>Preserved candidate validations · {storedRun.data?.final_result?.candidate_history?.length ?? 0}</p>{storedRun.data?.final_result?.candidate_history?.length ? <ol className='mt-2 space-y-2'>{storedRun.data.final_result.candidate_history.map((item) => <li key={item.candidate_index} className='rounded-md bg-muted/50 p-3 text-xs'><p className='font-medium'>Candidate {item.candidate_index + 1} · {item.valid ? 'Passed' : 'Rejected'}</p><p className='mt-1 text-muted-foreground'>Cities: {item.candidate_city_ids.join(', ') || 'none'} · {item.itinerary.days.length} day(s)</p><p className='mt-1 text-muted-foreground'>Failed checks: {item.validation_results.filter((check) => !check.passed).map((check) => check.name).join(', ') || 'none'}</p></li>)}</ol> : <p className='mt-1 text-xs text-muted-foreground'>Candidate and validator results will be recorded after validation.</p>}</div>}
@@ -480,8 +488,8 @@ function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
 export function TripDetailPage() {
   const { tripId } = useParams({ strict: false }) as { tripId?: string }
   const client = useQueryClient()
-  const tripQuery = useQuery({ queryKey: ['trip', tripId], queryFn: () => api.trip(tripId!), enabled: Boolean(tripId), refetchInterval: (query) => ['planning'].includes(query.state.data?.status ?? '') ? 2000 : false })
-  const runsQuery = useQuery({ queryKey: ['runs', tripId], queryFn: () => api.runs(`?trip_id=${tripId}`), enabled: Boolean(tripId), refetchInterval: (query) => query.state.data?.items.some((run) => !terminalRunStatuses.has(run.status)) ? 2000 : false })
+  const tripQuery = useQuery({ queryKey: ['trip', tripId], queryFn: () => api.trip(tripId!), enabled: Boolean(tripId), refetchInterval: (query) => query.state.status === 'error' || query.state.data?.status === 'planning' ? 2000 : false })
+  const runsQuery = useQuery({ queryKey: ['runs', tripId], queryFn: () => api.runs(`?trip_id=${tripId}`), enabled: Boolean(tripId), refetchInterval: (query) => query.state.status === 'error' || query.state.data?.items.some((run) => !terminalRunStatuses.has(run.status)) ? 2000 : false })
   const run = runsQuery.data?.items.find((item) =>
     item.execution_managed !== false || terminalRunStatuses.has(item.status),
   )
@@ -490,8 +498,8 @@ export function TripDetailPage() {
   const [constraintDraft, setConstraintDraft] = useState<{ revision: number; budget: string; maxDrive: string } | null>(null)
   const [disruption, setDisruption] = useState('')
   if (tripQuery.isPending) return <PageFrame title='Trip workspace'><LoadingCard label='Loading trip and planning history…' /></PageFrame>
-  if (tripQuery.error) return <PageFrame title='Trip workspace'><ErrorNotice error={tripQuery.error} retry={() => void tripQuery.refetch()} /></PageFrame>
-  const trip = tripQuery.data
+  if (tripQuery.error && !tripQuery.data) return <PageFrame title='Trip workspace'><ErrorNotice error={tripQuery.error} retry={() => void tripQuery.refetch()} /></PageFrame>
+  const trip = tripQuery.data!
   const draft = constraintDraft?.revision === trip.current_revision ? constraintDraft : null
   const budget = draft?.budget ?? (trip.request.budget_total_minor ? String(trip.request.budget_total_minor / 100) : '')
   const maxDrive = draft?.maxDrive ?? (trip.request.max_daily_driving_minutes === null ? '' : String(trip.request.max_daily_driving_minutes))
@@ -502,11 +510,12 @@ export function TripDetailPage() {
   }))
   const currentRun = run && run.trip_revision === trip.current_revision ? run : undefined
   return (
-    <PageFrame title={trip.title} description={`Trip ${trip.id.slice(0, 8)} · revision ${trip.current_revision}`} action={<><Button variant='outline' asChild><Link to='/trips'><ArrowLeft /> Trips</Link></Button><Button onClick={() => plan.mutate()} disabled={plan.isPending || Boolean(currentRun && !terminalRunStatuses.has(currentRun.status))}><Play /> {plan.isPending ? 'Starting…' : 'Plan trip'}</Button></>}>
+    <PageFrame title={trip.title} description={`Trip ${trip.id.slice(0, 8)} · revision ${trip.current_revision}`} action={<><Button variant='outline' asChild><Link to='/trips'><ArrowLeft /> Trips</Link></Button><Button onClick={() => plan.mutate()} disabled={plan.isPending || Boolean(currentRun && (!terminalRunStatuses.has(currentRun.status) || hasUnconfirmedUsage(currentRun)))}><Play /> {plan.isPending ? 'Starting…' : 'Plan trip'}</Button></>}>
       <div className='grid gap-4 md:grid-cols-3'><Card className='md:col-span-2'><CardHeader><div className='flex flex-wrap items-center gap-2'><CardTitle>{trip.request.origin || 'Origin needed'} → {trip.request.destination || 'Destination needed'}</CardTitle><StatusPill status={trip.status} /></div><CardDescription>{formatDate(trip.request.start_date)} to {formatDate(trip.request.end_date)} · {trip.request.travellers} traveller(s) · {trip.request.transportation}</CardDescription></CardHeader><CardContent><p className='text-sm leading-6'>{trip.request.goal}</p><div className='mt-4 flex flex-wrap gap-2 text-xs'>{trip.request.budget_total_minor && <span className='rounded-full bg-muted px-3 py-1'>Budget {money(trip.request.budget_total_minor, trip.request.currency)}</span>}{trip.request.max_daily_driving_minutes !== null && <span className='rounded-full bg-muted px-3 py-1'>Max driving {trip.request.max_daily_driving_minutes} min/day</span>}{trip.request.must_visit.map((place) => <span className='rounded-full bg-emerald-500/10 px-3 py-1 text-emerald-700 dark:text-emerald-400' key={place}>Must visit · {place}</span>)}{trip.request.excluded_places.map((place) => <span className='rounded-full bg-destructive/10 px-3 py-1 text-destructive' key={place}>Exclude · {place}</span>)}</div></CardContent></Card>
         <Card><CardHeader><CardTitle>Revise constraints</CardTitle><CardDescription>Changing these creates a new trip revision.</CardDescription></CardHeader><CardContent className='space-y-3'><Field label={`Budget (${trip.request.currency})`}><Input className={inputClass} type='number' min={1} step='0.01' value={budget} onChange={(event) => updateConstraintDraft('budget', event.target.value)} /></Field><Field label='Maximum daily driving (minutes)'><Input className={inputClass} type='number' min={0} max={600} value={maxDrive} onChange={(event) => updateConstraintDraft('maxDrive', event.target.value)} /></Field><Field label='Simulated disruption'><Input className={inputClass} placeholder='Road closure, changed weather…' value={disruption} onChange={(event) => setDisruption(event.target.value)} /></Field><Button className='w-full' variant='outline' disabled={replan.isPending} onClick={() => replan.mutate({ budget_total_minor: budget ? Math.round(Number(budget) * 100) : null, max_daily_driving_minutes: maxDrive ? Number(maxDrive) : null, ...(disruption.trim() ? { additional_requirements: `${trip.request.additional_requirements}\nSimulated disruption: ${disruption.trim()}`.trim() } : {}) })}><RefreshCw /> Save revision & replan</Button></CardContent></Card></div>
+      {(tripQuery.isRefetchError || runsQuery.isError) && <p className='text-sm text-muted-foreground' role='status'>The API is temporarily unavailable. The last saved state is shown while the connection recovers.</p>}
       <TripRunPanel run={currentRun} onStart={() => plan.mutate()} />
-      {trip.itinerary ? <ItineraryView itinerary={trip.itinerary} /> : trip.status === 'needs_clarification' && currentRun?.final_result?.missing_information?.length ? <EmptyState title='More information needed' detail={`Please update this trip with: ${currentRun.final_result.missing_information.join(', ')}. Then start a new planning run.`} action={<Button onClick={() => replan.mutate({})}>Retry after updating</Button>} /> : currentRun?.status === 'failed' ? <EmptyState title='No feasible plan' detail={currentRun.failure_reason ?? 'The planner could not satisfy the hard constraints.'} /> : !currentRun ? <EmptyState title='Ready to plan' detail='The saved request is ready for the fixture agent, registered travel tools, and constraint solver.' action={<Button onClick={() => plan.mutate()}><Play /> Start planning</Button>} /> : null}
+      {trip.itinerary ? <ItineraryView itinerary={trip.itinerary} /> : trip.status === 'needs_clarification' && currentRun?.final_result?.missing_information?.length ? <EmptyState title='More information needed' detail={`Please update this trip with: ${currentRun.final_result.missing_information.join(', ')}. Then start a new planning run.`} action={<Button onClick={() => replan.mutate({})}>Retry after updating</Button>} /> : currentRun?.status === 'failed' ? <EmptyState title={currentRun.recovery_status === 'timed_out' ? 'Planning timed out' : currentRun.recovery_status === 'interrupted' ? 'Planning was interrupted' : trip.status === 'infeasible' ? 'No feasible plan' : 'Planning failed'} detail={currentRun.failure_reason ?? 'No itinerary was saved for this run.'} action={hasUnconfirmedUsage(currentRun) ? undefined : <Button onClick={() => plan.mutate()} disabled={plan.isPending}><RefreshCw /> Start a new run</Button>} /> : !currentRun ? <EmptyState title='Ready to plan' detail='The saved request is ready for the fixture agent, registered travel tools, and constraint solver.' action={<Button onClick={() => plan.mutate()}><Play /> Start planning</Button>} /> : null}
       <Card><CardHeader><CardTitle>Revision history</CardTitle><CardDescription>Every plan run is tied to a trip revision.</CardDescription></CardHeader><CardContent><TripRevisionList tripId={trip.id} currentRevision={trip.current_revision} /></CardContent></Card>
     </PageFrame>
   )
@@ -541,13 +550,30 @@ export function PlacesPage() {
 
 export function AgentActivityPage() {
   const [status, setStatus] = useState('')
-  const runs = useQuery({ queryKey: ['runs', status], queryFn: () => api.runs(status ? `?status=${encodeURIComponent(status)}` : ''), refetchInterval: (query) => query.state.data?.items.some((run) => !terminalRunStatuses.has(run.status)) ? 2000 : false })
+  const runs = useQuery({ queryKey: ['runs', status], queryFn: () => api.runs(status ? `?status=${encodeURIComponent(status)}` : ''), refetchInterval: (query) => query.state.status === 'error' || query.state.data?.items.some((run) => !terminalRunStatuses.has(run.status)) ? 2000 : false })
+  const runtime = useQuery({ queryKey: ['runtime-metrics'], queryFn: api.runtimeMetrics, refetchInterval: 5000 })
+  const metrics = runtime.data
   const items = runs.data?.items ?? []
   return (
     <PageFrame title='Agent activity' description='Inspect persisted run state, tool calls, validation, and failures'>
+      <Card>
+        <CardHeader><CardTitle>Execution</CardTitle></CardHeader>
+        <CardContent className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+          {runtime.isError ? <p className={muted} role='status'>Runtime metrics are temporarily unavailable.</p> : metrics ? <>
+            <InfoLine label='Local worker' value={metrics.worker.state} />
+            <InfoLine label='Planning slots' value={`${metrics.worker.planning_active} / ${metrics.worker.planning_slots} active`} />
+            <InfoLine label='Evaluation slots' value={`${metrics.worker.evaluation_active} / ${metrics.worker.evaluation_slots} active`} />
+            <InfoLine label='Queued work' value={`${metrics.planning.queued} planning · ${metrics.evaluation.queued} evaluation`} />
+            <InfoLine label='Oldest planning request' value={metrics.planning.oldest_queued_seconds === null ? 'Queue empty' : `${Math.ceil(metrics.planning.oldest_queued_seconds)} s`} />
+            <InfoLine label='Planning timeouts' value={String(metrics.planning.timed_out)} />
+            <InfoLine label='Interrupted plans' value={String(metrics.planning.interrupted)} />
+            <InfoLine label='Unconfirmed model attempts' value={String(metrics.usage.unknown_attempts)} />
+          </> : <p className={muted}>Loading execution metrics…</p>}
+        </CardContent>
+      </Card>
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'><MetricCard label='Runs loaded' value={items.length} icon={Activity} /><MetricCard label='Completed' value={items.filter((item) => item.status === 'completed').length} icon={Check} /><MetricCard label='Fixture runs' value={items.filter((item) => item.fixture_mode).length} hint='No API token usage is reported' icon={Compass} /><MetricCard label='Failed' value={items.filter((item) => item.status === 'failed').length} icon={CircleAlert} /></div>
       <Card><CardHeader><div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'><div><CardTitle>Agent runs</CardTitle><CardDescription>Run metadata from PostgreSQL; fixture token and cost fields remain empty.</CardDescription></div><select className='h-9 rounded-md border border-input bg-background px-3 text-sm' value={status} onChange={(event) => setStatus(event.target.value)} aria-label='Filter agent runs'><option value=''>All statuses</option>{['queued', 'running', 'completed', 'failed', 'cancelled', 'awaiting_clarification'].map((value) => <option key={value}>{value}</option>)}</select></div></CardHeader><CardContent>
-        {runs.isPending ? <LoadingCard label='Loading run history…' /> : runs.error ? <ErrorNotice error={runs.error} retry={() => void runs.refetch()} /> : items.length === 0 ? <EmptyState title='No runs to inspect' detail='Start planning a saved trip to create a real agent run record.' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Create a trip</Link></Button>} /> : <div className='overflow-x-auto'><table className='w-full min-w-[760px] text-left text-sm'><thead className='border-b text-xs text-muted-foreground'><tr>{['Trip / run', 'Strategy', 'Provider', 'Status', 'Tools', 'Latency', 'Tokens / cost', 'Validation'].map((column) => <th className='px-3 py-3 font-medium' key={column}>{column}</th>)}</tr></thead><tbody>{items.map((run) => <tr key={run.id} className='border-b last:border-0'><td className='px-3 py-3'><Link className='font-medium hover:underline' to='/trips/$tripId' params={{ tripId: run.trip_id }}>Trip {run.trip_id.slice(0, 8)} <ExternalLink className='ml-1 inline size-3' /></Link><p className='mt-1 font-mono text-xs text-muted-foreground'>{run.id.slice(0, 12)} · rev {run.trip_revision}</p></td><td className='px-3 py-3'>{run.strategy}</td><td className='px-3 py-3'>{run.model_provider}<p className='text-xs text-muted-foreground'>{run.model_name}</p></td><td className='px-3 py-3'><StatusPill status={run.status} /></td><td className='px-3 py-3'>{run.tool_call_count}</td><td className='px-3 py-3'>{run.latency_ms === null ? '—' : `${run.latency_ms} ms`}</td><td className='px-3 py-3'>{run.input_tokens === null ? 'n/a' : `${run.input_tokens} in / ${run.output_tokens ?? 0} out`}<p className='text-xs text-muted-foreground'>{run.estimated_cost_usd === null ? 'not reported' : `$${run.estimated_cost_usd.toFixed(4)}`}</p></td><td className='px-3 py-3'>{run.validation.length ? `${run.validation.filter((check) => check.passed).length}/${run.validation.length} passed` : '—'}{run.failure_reason && <p className='max-w-48 truncate text-xs text-destructive' title={run.failure_reason}>{run.failure_reason}</p>}</td></tr>)}</tbody></table></div>}
+        {runs.isPending ? <LoadingCard label='Loading run history…' /> : runs.error ? <ErrorNotice error={runs.error} retry={() => void runs.refetch()} /> : items.length === 0 ? <EmptyState title='No runs to inspect' detail='Start planning a saved trip to create a real agent run record.' action={<Button asChild><Link to='/new-trip' search={{ demo: undefined }}>Create a trip</Link></Button>} /> : <div className='overflow-x-auto'><table className='w-full min-w-[760px] text-left text-sm'><thead className='border-b text-xs text-muted-foreground'><tr>{['Trip / run', 'Strategy', 'Provider', 'Status', 'Tools', 'Latency', 'Tokens / cost', 'Validation'].map((column) => <th className='px-3 py-3 font-medium' key={column}>{column}</th>)}</tr></thead><tbody>{items.map((run) => <tr key={run.id} className='border-b last:border-0'><td className='px-3 py-3'><Link className='font-medium hover:underline' to='/trips/$tripId' params={{ tripId: run.trip_id }}>Trip {run.trip_id.slice(0, 8)} <ExternalLink className='ml-1 inline size-3' /></Link><p className='mt-1 font-mono text-xs text-muted-foreground'>{run.id.slice(0, 12)} · rev {run.trip_revision}</p></td><td className='px-3 py-3'>{run.strategy}</td><td className='px-3 py-3'>{run.model_provider}<p className='text-xs text-muted-foreground'>{run.model_name}</p></td><td className='px-3 py-3'><StatusPill status={displayedRunStatus(run)} /></td><td className='px-3 py-3'>{run.tool_call_count}</td><td className='px-3 py-3'>{run.latency_ms === null ? '—' : `${run.latency_ms} ms`}</td><td className='px-3 py-3'>{run.input_tokens === null ? 'n/a' : `${run.input_tokens} in / ${run.output_tokens ?? 0} out`}<p className='text-xs text-muted-foreground'>{run.estimated_cost_usd === null ? 'not reported' : `$${run.estimated_cost_usd.toFixed(4)}`}</p></td><td className='px-3 py-3'>{run.validation.length ? `${run.validation.filter((check) => check.passed).length}/${run.validation.length} passed` : '—'}{run.failure_reason && <p className='max-w-48 truncate text-xs text-destructive' title={run.failure_reason}>{run.failure_reason}</p>}</td></tr>)}</tbody></table></div>}
       </CardContent></Card>
     </PageFrame>
   )

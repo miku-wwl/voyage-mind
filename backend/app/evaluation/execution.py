@@ -21,7 +21,13 @@ from app.domain.schemas import TripRequest
 from app.evaluation.datasets import dataset_sha256, load_dataset, select_evaluation_scenarios
 from app.evaluation.multi_agent import evaluate_multi_agent_dataset
 from app.evaluation.trajectory import build_evaluation_trajectory
-from app.execution.lifecycle import finish_interruption, lock_execution, owns_execution
+from app.execution.lifecycle import (
+    finish_interruption,
+    flush_before_expiry,
+    held_until,
+    lock_execution,
+    owns_execution,
+)
 from app.learning.reward import compute_reward
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
@@ -152,6 +158,7 @@ def _complete_evaluation(
         evaluation = lock_execution(session, EvaluationRun, evaluation_run_id)
         if evaluation is None or evaluation.status != "running":
             return
+        expires_at = held_until(evaluation)
         evaluation.finished_at = datetime.now(timezone.utc)
         evaluation.lease_expires_at = None
         if evaluation.cancel_requested:
@@ -172,6 +179,7 @@ def _complete_evaluation(
             evaluation.summary_json = summary
             evaluation.manifest_json = {**evaluation.manifest_json, "executed": metadata}
             evaluation.status = "completed"
+        flush_before_expiry(session, expires_at)
 
 
 def _evaluation_stop_requested(run_id: UUID) -> bool:

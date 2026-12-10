@@ -7,13 +7,18 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
-from typing import Any, Callable, Literal
+from typing import Any, Callable, Literal, Protocol
 
 import httpx
 from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import __version__
 from app.config.settings import Settings, settings
+from app.execution.lifecycle import current_claim, database_now, lock_execution
+from app.persistence.db import SessionLocal
+from app.persistence.models import AgentRun
 
 NOMINATIM_BASE = "https://nominatim.openstreetmap.org"
 OSRM_BASE = "https://router.project-osrm.org"
@@ -66,8 +71,16 @@ class _CallBudgetExceeded(RuntimeError):
     pass
 
 
+class _RateLimitUnavailable(RuntimeError):
+    pass
+
+
+class _RateLimiter(Protocol):
+    def acquire(self, provider: str, minimum_interval: float, daily_cap: int) -> None: ...
+
+
 class _ProcessRateLimiter:
-    """Per-process public-service pacing and daily cap for this single-app deployment."""
+    """Isolated registry pacing for standalone research and local test clients."""
 
     def __init__(self, monotonic: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
         self._monotonic = monotonic
@@ -93,6 +106,52 @@ class _ProcessRateLimiter:
 _SHARED_RATE_LIMITER = _ProcessRateLimiter()
 
 
+class _DatabaseRateLimiter:
+    """Share public-service pacing across the API explorer and execution processes."""
+
+    def acquire(self, provider: str, minimum_interval: float, daily_cap: int) -> None:
+        try:
+            self._acquire(provider, minimum_interval, daily_cap)
+        except SQLAlchemyError as exc:
+            raise _RateLimitUnavailable from exc
+
+    def _acquire(self, provider: str, minimum_interval: float, daily_cap: int) -> None:
+        limit = time.monotonic() + settings.live_provider_timeout_seconds
+        while True:
+            with SessionLocal.begin() as session:
+                stamp = database_now(session)
+                today = stamp.astimezone(timezone.utc).date()
+                session.execute(text("""
+                    INSERT INTO travel_provider_limits (provider, utc_day, used)
+                    VALUES (:provider, :today, 0) ON CONFLICT (provider) DO NOTHING
+                """), {"provider": provider, "today": today})
+                quota = session.execute(text("""
+                    SELECT utc_day, used, last_dispatch_at
+                    FROM travel_provider_limits WHERE provider = :provider FOR UPDATE
+                """), {"provider": provider}).one()
+                stamp = database_now(session)
+                today = stamp.astimezone(timezone.utc).date()
+                used = quota.used if quota.utc_day == today else 0
+                if used >= daily_cap:
+                    raise _CallBudgetExceeded
+                previous = quota.last_dispatch_at
+                delay = minimum_interval - (stamp - previous).total_seconds() if previous else 0.0
+                if delay <= 0:
+                    claim = current_claim()
+                    if claim is not None:
+                        run = lock_execution(session, AgentRun, claim.run_id) if claim.model is AgentRun else None
+                        if run is None or run.cancel_requested:
+                            raise _RateLimitUnavailable
+                    session.execute(text("""
+                        UPDATE travel_provider_limits SET utc_day = :today, used = :used,
+                        last_dispatch_at = :stamp WHERE provider = :provider
+                    """), {"provider": provider, "today": today, "used": used + 1, "stamp": stamp})
+                    return
+            if time.monotonic() + delay > limit:
+                raise _RateLimitUnavailable
+            time.sleep(delay)
+
+
 class TravelProviderRegistry:
     """Read-only, provenance-preserving adapters. Network access is opt-in per settings."""
 
@@ -101,7 +160,7 @@ class TravelProviderRegistry:
         config: Settings | None = None,
         client: httpx.Client | None = None,
         *,
-        limiter: _ProcessRateLimiter | None = None,
+        limiter: _RateLimiter | None = None,
         now: Callable[[], datetime] | None = None,
     ) -> None:
         self.config = config or settings
@@ -461,6 +520,8 @@ class TravelProviderRegistry:
             parsed = result_transform(response.json())
         except _CallBudgetExceeded:
             error = ProviderError(code="daily_call_cap", message="VoyageMind's daily cap for this public provider was reached.")
+        except _RateLimitUnavailable:
+            error = ProviderError(code="provider_pacing_unavailable", message="The read-only provider could not be called within its shared pacing limit.", retryable=True)
         except httpx.TimeoutException:
             error = ProviderError(code="provider_timeout", message="The provider did not respond before the configured timeout.", retryable=True)
         except httpx.HTTPError:
@@ -824,7 +885,7 @@ class TravelProviderRegistry:
 
 @lru_cache(maxsize=1)
 def get_travel_providers() -> TravelProviderRegistry:
-    return TravelProviderRegistry()
+    return TravelProviderRegistry(limiter=_DatabaseRateLimiter())
 
 
 def close_travel_providers() -> None:

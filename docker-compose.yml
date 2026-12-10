@@ -1,6 +1,11 @@
 services:
   postgres:
-    image: postgres:18.7-bookworm
+    image: voyagemind-postgres:local
+    build:
+      context: ./docker/postgres
+      args:
+        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.0}
+        VOYAGEMIND_REVISION: ${VOYAGEMIND_REVISION:-local}
     environment:
       POSTGRES_USER: voyagemind
       POSTGRES_DB: voyagemind
@@ -8,7 +13,7 @@ services:
     volumes:
       - voyagemind_postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U voyagemind -d voyagemind"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U voyagemind -d voyagemind"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -20,7 +25,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       args:
-        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.1.0}
+        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.0}
         VOYAGEMIND_REVISION: ${VOYAGEMIND_REVISION:-local}
     environment:
       VOYAGEMIND_DATABASE_URL: postgresql+psycopg://voyagemind:${VOYAGEMIND_POSTGRES_PASSWORD:-voyagemind-local-only}@postgres:5432/voyagemind
@@ -49,16 +54,21 @@ services:
       VOYAGEMIND_SOLVER_WORKERS: ${VOYAGEMIND_SOLVER_WORKERS:-1}
       VOYAGEMIND_SOLVER_RANDOM_SEED: ${VOYAGEMIND_SOLVER_RANDOM_SEED:-0}
       VOYAGEMIND_TIMEOUT_SECONDS: ${VOYAGEMIND_TIMEOUT_SECONDS:-60}
+      VOYAGEMIND_PLANNING_DEADLINE_SECONDS: ${VOYAGEMIND_PLANNING_DEADLINE_SECONDS:-120}
+      VOYAGEMIND_EVALUATION_DEADLINE_SECONDS: ${VOYAGEMIND_EVALUATION_DEADLINE_SECONDS:-240}
+      VOYAGEMIND_AGENT_STEP_DEADLINE_SECONDS: ${VOYAGEMIND_AGENT_STEP_DEADLINE_SECONDS:-75}
+      VOYAGEMIND_TOOL_DEADLINE_SECONDS: ${VOYAGEMIND_TOOL_DEADLINE_SECONDS:-20}
       VOYAGEMIND_CORS_ORIGINS: '["http://127.0.0.1:4173"]'
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready', timeout=3)"]
       interval: 10s
       timeout: 4s
       retries: 10
       start_period: 30s
+    stop_grace_period: 25s
     restart: unless-stopped
 
   frontend:
@@ -66,7 +76,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.1.0}
+        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.0}
         VOYAGEMIND_REVISION: ${VOYAGEMIND_REVISION:-local}
     environment:
       VOYAGEMIND_BACKEND_URL: http://backend:8000

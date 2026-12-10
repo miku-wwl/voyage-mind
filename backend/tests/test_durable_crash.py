@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 import socket
 import subprocess
-import sys
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -20,7 +19,7 @@ from sqlalchemy import func, select
 
 from app.agent.runtime import _checkpoint_dsn, initialize_checkpoint_store
 from app.config.settings import settings
-from app.execution.worker import ExecutionWorker
+from app.execution.worker import ExecutionWorker, execution_python
 from app.main import app
 from app.persistence.db import SessionLocal
 from app.persistence.models import AgentEvent, ModelCallAttempt
@@ -67,7 +66,7 @@ def _server(dsn: str, log_path: Path) -> Iterator[tuple[subprocess.Popen, httpx.
     })
     with log_path.open("wb") as log:
         process = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
+            [execution_python(env), "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
             cwd=Path(__file__).resolve().parents[1], env=env, stdout=log, stderr=subprocess.STDOUT,
         )
         try:
@@ -103,21 +102,26 @@ def _queue_trip(client: TestClient) -> tuple[UUID, UUID]:
 
 
 def _add_terminal_gate(
-    connection: psycopg.Connection, table: str, trigger: str, run_id: UUID, lock_key: int,
+    connection: psycopg.Connection, table: str, trigger: str, run_id: UUID, lock_key: int, *, starting: bool,
 ) -> None:
+    condition = (
+        "NEW.execution_started AND NOT OLD.execution_started" if starting else
+        "NEW.status IN ('completed', 'awaiting_clarification', 'failed')"
+    )
     connection.execute(sql.SQL("""
         CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
+            PERFORM set_config('lock_timeout', '0', true);
             PERFORM pg_advisory_xact_lock({key});
             RETURN NEW;
         END
         $$;
         CREATE TRIGGER {name} BEFORE UPDATE ON {table}
-        FOR EACH ROW WHEN (NEW.id = {run_id} AND NEW.status IN ('completed', 'awaiting_clarification', 'failed'))
+        FOR EACH ROW WHEN (NEW.id = {run_id} AND {condition})
         EXECUTE FUNCTION {name}();
     """).format(
         name=sql.Identifier(trigger), table=sql.Identifier(table),
-        key=sql.Literal(lock_key), run_id=sql.Literal(run_id),
+        key=sql.Literal(lock_key), run_id=sql.Literal(run_id), condition=sql.SQL(condition),
     ))
 
 
@@ -136,49 +140,44 @@ def test_killed_api_reconciles_queued_claimed_and_inflight_product_work(
 
     with TestClient(app) as local:
         first_trip, first = _queue_trip(local)
-        second_trip, second = _queue_trip(local)
+        _, second = _queue_trip(local)
         _, third = _queue_trip(local)
         queued_eval = local.post("/api/evaluations", json=EVALUATION)
         assert queued_eval.status_code == 202
         evaluation = UUID(queued_eval.json()["id"])
         assert local.post("/api/evaluations", json=EVALUATION).json()["id"] == str(evaluation)
-    # Both terminal writes wait on test-owned PostgreSQL locks. The second
-    # planner has a committed claim and waits on its trip before marking start.
-    gates = [("agent_runs", first, 45429501), ("evaluation_runs", evaluation, 45429502)]
+    # Block each of the three sessions at its actual write, independently of
+    # when its isolated interpreter finishes starting.
+    gates = [("agent_runs", first, 45429501, False),
+             ("evaluation_runs", evaluation, 45429502, False),
+             ("agent_runs", second, 45429503, True)]
     names = []
     with psycopg.connect(dsn, autocommit=True) as controller:
         try:
-            for table, run_id, key in gates:
+            for table, run_id, key, starting in gates:
                 identifier = "vm_crash_" + uuid4().hex
-                _add_terminal_gate(controller, table, identifier, run_id, key)
+                _add_terminal_gate(controller, table, identifier, run_id, key, starting=starting)
                 names.append((table, identifier))
                 controller.execute("SELECT pg_advisory_lock(%s)", (key,))
-            with psycopg.connect(dsn) as trip_lock:
-                trip_lock.execute("SELECT id FROM trips WHERE id = %s FOR UPDATE", (second_trip,))
-                with _server(test_url, tmp_path / "before-crash.log") as (process, client):
-                    def terminal_gates():
-                        locks = controller.execute("""
-                            SELECT objid FROM pg_locks
-                            WHERE locktype='advisory' AND objid IN (45429501,45429502) AND NOT granted
-                        """).fetchall()
-                        states = controller.execute(
-                            "SELECT status, execution_started, execution_attempt FROM agent_runs WHERE id IN (%s,%s,%s) ORDER BY created_at",
-                            (first, second, third),
-                        ).fetchall()
-                        return locks, states
+            with _server(test_url, tmp_path / "before-crash.log") as (process, client):
+                def blocked_writes():
+                    return controller.execute("""
+                        SELECT objid FROM pg_locks WHERE locktype='advisory'
+                        AND objid IN (45429501,45429502,45429503) AND NOT granted
+                    """).fetchall()
 
-                    _wait(terminal_gates, lambda snapshot: len(snapshot[0]) == 2, timeout=18)
-                    assert client.get(f"/runs/{first}").json()["execution_started"] is True
-                    assert client.get(f"/runs/{second}").json()["status"] == "running"
-                    assert client.get(f"/runs/{second}").json()["execution_started"] is False
-                    assert client.get(f"/runs/{third}").json()["execution_attempt"] == 0
-                    assert client.get(f"/runs/{third}").json()["status"] == "queued"
-                    assert controller.execute(
-                        "SELECT status FROM evaluation_runs WHERE id = %s", (evaluation,)
-                    ).fetchone()[0] == "running"
-                    process.kill()
-                    process.wait(timeout=15)
-                    assert process.returncode != 0
+                _wait(blocked_writes, lambda locks: len(locks) == 3, timeout=60)
+                assert client.get(f"/runs/{first}").json()["execution_started"] is True
+                assert client.get(f"/runs/{second}").json()["status"] == "running"
+                assert client.get(f"/runs/{second}").json()["execution_started"] is False
+                assert client.get(f"/runs/{third}").json()["execution_attempt"] == 0
+                assert client.get(f"/runs/{third}").json()["status"] == "queued"
+                assert controller.execute(
+                    "SELECT status FROM evaluation_runs WHERE id = %s", (evaluation,)
+                ).fetchone()[0] == "running"
+                process.kill()
+                process.wait(timeout=15)
+                assert process.returncode != 0
         finally:
             controller.execute("SELECT pg_advisory_unlock_all()")
             for table, identifier in names:
@@ -195,11 +194,12 @@ def test_killed_api_reconciles_queued_claimed_and_inflight_product_work(
         recovered = _wait(lambda: get_run(second), lambda row: row["status"] == "completed")
         assert recovered["execution_attempt"] == 2
         assert recovered["recovery_status"] == "requeued"
-        lost = get_run(first)
+        lost = _wait(lambda: get_run(first), lambda row: row["status"] == "failed")
         assert lost["status"] == "failed" and lost["recovery_status"] == "interrupted"
         assert lost["execution_attempt"] == 1 and lost["finished_at"]
         assert client.get(f"/trips/{first_trip}").json()["itinerary"] is None
-        interrupted_eval = client.get(f"/evaluations/{evaluation}").json()
+        interrupted_eval = _wait(lambda: client.get(f"/evaluations/{evaluation}").json(),
+                                 lambda row: row["status"] == "failed")
         assert interrupted_eval["status"] == "failed"
         assert interrupted_eval["recovery_status"] == "interrupted"
         assert interrupted_eval["results"] == []

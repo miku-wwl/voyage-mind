@@ -7,6 +7,7 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
+from contextvars import copy_context
 from dataclasses import dataclass, field
 from operator import add
 from typing import Annotated, Any, Callable, Literal, TypedDict
@@ -17,8 +18,9 @@ from langgraph.types import Command, interrupt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.agent.provider import invoke_live_agent, invoke_live_structured
-from app.config.settings import Settings
+from app.config.settings import Settings, settings
 from app.domain.schemas import TripItinerary, TripRequest
+from app.execution.boundaries import operation_limit
 from app.planning.live_observations import solver_inputs_from_observations
 from app.planning.optimizer import (
     NoFeasiblePlan,
@@ -440,7 +442,8 @@ def _tracked_node(
         if event_sink:
             event_sink("agent.node.started", name, f"{name.replace('_', ' ')} started.", {})
         try:
-            update = action(state)
+            with operation_limit("step", settings.agent_step_deadline_seconds):
+                update = action(state)
         except Exception as exc:
             if event_sink:
                 event_sink(
@@ -656,7 +659,11 @@ def _invoke_tool(
         try:
             if tool is None:
                 raise ValueError(f"Tool {tool_name!r} is not registered")
-            future = _TOOL_EXECUTOR.submit(tool.invoke, arguments)
+            def invoke() -> Any:
+                with operation_limit("tool", settings.tool_deadline_seconds):
+                    return tool.invoke(arguments)
+
+            future = _TOOL_EXECUTOR.submit(copy_context().run, invoke)
             deadline = time.monotonic() + max(0, budget.worker_timeout_ms) / 1000
             while True:
                 if budget.cancel_check():

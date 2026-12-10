@@ -15,6 +15,8 @@ from app.api.schemas import (
 )
 from app.config.settings import LIVE_MODEL_PROVIDERS, settings
 from app.domain.schemas import TripCreate, TripRequest
+from app.execution.lifecycle import database_now
+from app.execution.signals import notify_queued
 from app.persistence.db import get_db
 from app.persistence.models import (
     AgentEvent,
@@ -78,6 +80,7 @@ def _create_run(session: Session, trip: Trip) -> AgentRun:
         budget_batch_id=settings.budget_batch_id,
         status="queued",
         execution_managed=True,
+        execution_queued_at=database_now(session),
         tool_call_count=0,
         cancel_requested=False,
     )
@@ -93,6 +96,7 @@ def _create_run(session: Session, trip: Trip) -> AgentRun:
         )
     )
     session.commit()
+    notify_queued()
     return run
 
 

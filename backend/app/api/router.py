@@ -8,7 +8,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.agent.strategies import strategy_catalog
-from app.api import evaluations, memory, runs, trips, workspace
+from app.api import evaluations, memory, operations, runs, trips, workspace
 from app.api.evaluations import _evaluation_summary
 from app.api.runs import TERMINAL_RUN_STATUSES, _run_response
 from app.config.settings import live_provider_configuration_blockers, settings
@@ -23,7 +23,7 @@ from app.persistence.models import (
 
 router = APIRouter()
 
-for domain in (trips, runs, workspace, evaluations, memory):
+for domain in (trips, runs, workspace, evaluations, memory, operations):
     router.include_router(domain.router)
 
 

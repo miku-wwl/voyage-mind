@@ -18,7 +18,7 @@ from app.agent.usage_ledger import (
     verify_usage_ledger_chain,
 )
 from app.config.settings import LIVE_MODEL_PROVIDERS, Settings
-from app.execution.lifecycle import owns_execution
+from app.execution.lifecycle import current_claim, lock_execution, owns_execution
 from app.persistence.db import SessionLocal
 from app.persistence.models import (
     AgentEvent,
@@ -56,6 +56,23 @@ _MAX_RESPONSE_EVIDENCE_BYTES = 64 * 1024
 
 class ModelBudgetError(RuntimeError):
     pass
+
+
+def assert_provider_dispatch_allowed(attempt_id: UUID) -> None:
+    """Recheck an already committed reservation immediately before outbound I/O."""
+    claim = current_claim()
+    if claim is None:
+        return
+    with SessionLocal() as session:
+        run = lock_execution(session, AgentRun, claim.run_id) if claim.model is AgentRun else None
+        if run is None or run.cancel_requested:
+            raise ModelBudgetError("Execution lost ownership before provider dispatch.")
+        reserved = session.scalar(select(ModelCallAttempt.id).where(
+            ModelCallAttempt.id == attempt_id, ModelCallAttempt.run_id == run.id,
+            ModelCallAttempt.status == "RESERVED",
+        ))
+        if reserved is None:
+            raise ModelBudgetError("Provider dispatch requires its committed reservation.")
 
 
 def conservative_input_token_estimate(payload: Any) -> int:
@@ -335,6 +352,26 @@ def _lock_accounting_rows(session, attempt_id: UUID):
     return identity, run, batch, campaign
 
 
+def _has_verified_late_usage(
+    attempt: ModelCallAttempt, usage: tuple[int, int] | None, evidence_sha256: str | None,
+) -> bool:
+    evidence = attempt.response_evidence_json or {}
+    if usage is None or evidence_sha256 is None or evidence_sha256 != attempt.response_evidence_sha256:
+        return False
+    correlated = any(
+        identifier and evidence.get(key) == identifier
+        for key, identifier in (
+            ("provider_request_id", attempt.provider_request_id),
+            ("provider_response_id", attempt.provider_response_id),
+        )
+    )
+    return bool(
+        correlated and evidence.get("attempt_id") == str(attempt.id)
+        and (evidence.get("input_tokens"), evidence.get("output_tokens")) == usage
+        and verify_model_response_evidence(attempt)
+    )
+
+
 def settle_model_call(
     attempt_id: UUID,
     usage: tuple[int, int] | None,
@@ -348,25 +385,36 @@ def settle_model_call(
     with SessionLocal() as session:
         with session.begin():
             identity, run, batch, campaign = _lock_accounting_rows(session, attempt_id)
-            if identity.status != "RESERVED":
+            from_unknown = identity.status == "UNKNOWN"
+            if from_unknown and not _has_verified_late_usage(identity, usage, response_evidence_sha256):
+                return
+            if not from_unknown and identity.status != "RESERVED":
                 return
             if batch is None or campaign is None:
                 raise ModelBudgetError(
                     "Reserved model call has no durable campaign or batch record."
                 )
             reservation = Decimal(identity.reserved_cost_usd)
-            if run is not None:
-                run.reserved_cost_usd = max(
-                    Decimal("0"), Decimal(run.reserved_cost_usd or 0) - reservation
+            bucket = "unknown_cost_usd" if from_unknown else "reserved_cost_usd"
+            for ledger in (run, batch):
+                if ledger is None:
+                    continue
+                held = Decimal(getattr(ledger, bucket) or 0)
+                if from_unknown and held < reservation:
+                    raise ModelBudgetError("Verified late usage exceeds the accounting hold for this attempt.")
+                setattr(
+                    ledger, bucket, max(Decimal("0"), held - reservation),
                 )
-            batch.reserved_cost_usd = max(
-                Decimal("0"), Decimal(batch.reserved_cost_usd or 0) - reservation
-            )
+            campaign_hold = Decimal(getattr(campaign, bucket) or 0)
+            if from_unknown and campaign_hold < reservation:
+                raise ModelBudgetError("Verified late usage exceeds the campaign hold for this attempt.")
+            campaign_hold_after = max(Decimal(0), campaign_hold - reservation)
             now = datetime.now(timezone.utc)
             batch.updated_at = now
             campaign.updated_at = now
-            identity.provider_request_id = (provider_request_id or "")[:200] or identity.provider_request_id
-            identity.provider_response_id = (provider_response_id or "")[:200] or identity.provider_response_id
+            if not from_unknown:
+                identity.provider_request_id = (provider_request_id or "")[:200] or identity.provider_request_id
+                identity.provider_response_id = (provider_response_id or "")[:200] or identity.provider_response_id
             response_evidence_sha256 = response_evidence_sha256 or identity.response_evidence_sha256
 
             if usage is None:
@@ -400,9 +448,7 @@ def settle_model_call(
                     evidence_sha256=response_evidence_sha256,
                     details={"failure_type": identity.failure_type},
                 )
-                campaign.reserved_cost_usd = max(
-                    Decimal("0"), Decimal(campaign.reserved_cost_usd or 0) - reservation
-                )
+                campaign.reserved_cost_usd = campaign_hold_after
                 campaign.unknown_cost_usd = Decimal(campaign.unknown_cost_usd or 0) + reservation
                 campaign.updated_at = now
                 if run is not None:
@@ -447,8 +493,8 @@ def settle_model_call(
             batch.estimated_cost_usd = Decimal(batch.estimated_cost_usd or 0) + actual
             campaign_total = (
                 Decimal(campaign.estimated_cost_usd or 0)
-                + max(Decimal("0"), Decimal(campaign.reserved_cost_usd or 0) - reservation)
-                + Decimal(campaign.unknown_cost_usd or 0)
+                + campaign_hold_after
+                + Decimal((campaign.reserved_cost_usd if from_unknown else campaign.unknown_cost_usd) or 0)
                 + actual
             )
             over_cap = campaign_total > Decimal(campaign.cap_usd)
@@ -456,8 +502,9 @@ def settle_model_call(
                 session,
                 campaign,
                 idempotency_key=f"attempt:{attempt_id}:settled",
-                event_type="SETTLED",
-                reserved_delta_usd=-reservation,
+                event_type="VERIFIED_LATE_SETTLEMENT" if from_unknown else "SETTLED",
+                reserved_delta_usd=Decimal(0) if from_unknown else -reservation,
+                unknown_delta_usd=-reservation if from_unknown else Decimal(0),
                 estimated_delta_usd=actual,
                 run_id=identity.run_id,
                 attempt_id=attempt_id,
@@ -481,9 +528,7 @@ def settle_model_call(
                     "campaign_over_cap": over_cap,
                 },
             )
-            campaign.reserved_cost_usd = max(
-                Decimal("0"), Decimal(campaign.reserved_cost_usd or 0) - reservation
-            )
+            setattr(campaign, bucket, campaign_hold_after)
             campaign.estimated_cost_usd = Decimal(campaign.estimated_cost_usd or 0) + actual
             campaign.input_tokens += input_tokens
             campaign.output_tokens += output_tokens
@@ -609,6 +654,11 @@ def record_model_response_evidence(
                 if attempt.response_evidence_sha256 != evidence_sha256:
                     raise ModelBudgetError("Response evidence is already persisted and immutable.")
                 return sanitized, evidence_sha256
+            if attempt.status == "UNKNOWN" and (
+                (provider_request_id and attempt.provider_request_id and provider_request_id[:200] != attempt.provider_request_id)
+                or (provider_response_id and attempt.provider_response_id and provider_response_id[:200] != attempt.provider_response_id)
+            ):
+                raise ModelBudgetError("Late response identity does not match the held model attempt.")
             attempt.response_evidence_json = persisted_evidence
             attempt.response_evidence_sha256 = evidence_sha256
             if provider_request_id:

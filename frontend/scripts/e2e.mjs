@@ -263,6 +263,8 @@ try {
 
   await page.goto(`${baseUrl}/agent-activity`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Agent activity' }).waitFor()
+  await page.getByRole('heading', { name: 'Execution', exact: true }).waitFor()
+  await page.getByText('Planning slots', { exact: true }).waitFor()
   await page.getByText(firstRun.id.slice(0, 12), { exact: false }).waitFor()
   await page.screenshot({ path: `${outputDir}/agent-activity-desktop-light.png`, fullPage: true })
 
