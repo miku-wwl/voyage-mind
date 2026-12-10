@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from datetime import timedelta
 from threading import Event
 from uuid import UUID
 
@@ -16,6 +17,8 @@ from test_durable_crash import EVALUATION, TRIP, _wait
 from app.agent.runtime import _checkpoint_dsn, initialize_checkpoint_store
 from app.config.settings import settings
 from app.evaluation.execution import _complete_evaluation
+from app.execution import lifecycle
+from app.execution import worker as worker_module
 from app.execution.boundaries import operation_limit
 from app.execution.checkpoints import FencedPostgresSaver, StaleCheckpointWrite
 from app.execution.lifecycle import (
@@ -100,6 +103,10 @@ def test_hung_tool_and_solver_release_slots_and_evaluation_has_its_own_deadline(
     # Windows spawn may start several cold interpreters. The evaluator's whole-run
     # deadline is independent of subsequent operation deadlines in the planners.
     monkeypatch.setattr(settings, "evaluation_deadline_seconds", 55)
+    # Make the whole-run limit the earliest bound in this test. Separate tests
+    # exercise actual expired leases and failed renewals.
+    monkeypatch.setattr(lifecycle, "LEASE_DURATION", timedelta(seconds=90))
+    monkeypatch.setattr(worker_module, "LEASE_DURATION", timedelta(seconds=90))
     first = _queue(submitting_client, "Watchdog fixture: tool")
     second = _queue(submitting_client, "Watchdog fixture: solver")
     normal = _queue(submitting_client, TRIP["goal"])

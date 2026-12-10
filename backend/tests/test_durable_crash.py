@@ -194,11 +194,12 @@ def test_killed_api_reconciles_queued_claimed_and_inflight_product_work(
         recovered = _wait(lambda: get_run(second), lambda row: row["status"] == "completed")
         assert recovered["execution_attempt"] == 2
         assert recovered["recovery_status"] == "requeued"
-        lost = get_run(first)
+        lost = _wait(lambda: get_run(first), lambda row: row["status"] == "failed")
         assert lost["status"] == "failed" and lost["recovery_status"] == "interrupted"
         assert lost["execution_attempt"] == 1 and lost["finished_at"]
         assert client.get(f"/trips/{first_trip}").json()["itinerary"] is None
-        interrupted_eval = client.get(f"/evaluations/{evaluation}").json()
+        interrupted_eval = _wait(lambda: client.get(f"/evaluations/{evaluation}").json(),
+                                 lambda row: row["status"] == "failed")
         assert interrupted_eval["status"] == "failed"
         assert interrupted_eval["recovery_status"] == "interrupted"
         assert interrupted_eval["results"] == []
