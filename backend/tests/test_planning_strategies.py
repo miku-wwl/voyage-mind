@@ -2,15 +2,11 @@ from __future__ import annotations
 
 import json
 from datetime import date
-from decimal import Decimal
 from pathlib import Path
-from typing import Any
-from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
 
-from app.agent.budget import ModelBudgetError
 from app.agent.plan_schemas import (
     DirectPlanProposal,
     ExecutionPlanProposal,
@@ -28,181 +24,14 @@ from app.evaluation.planning_strategies import (
     evaluate_solver_itinerary,
     score_information_discovery,
 )
-from app.planning.optimizer import optimize_itinerary
-from app.tools.simulated_environment import CITY_POINTS, normalize_city
-from scripts.run_gate_c_planning_comparison import (
-    _invoke_case_tool,
-    _load_dataset,
-    _remaining_phase_budget,
-    _should_stop_after_execution_error,
-    _verify_gate_c_v1_artifact,
-    _verify_prior_ledger_artifacts,
-)
-from scripts.run_live_planning_comparison import _closed_world_tool_check, _eligible_city_ids
 
-DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-strategy-pilot-v1.json"
-GATE_C_DATASET_PATH = Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "react-vs-plan-execute-v2.json"
+DATASET_PATH = Path(__file__).parent / "fixtures" / "planning-strategy-regressions.json"
 
 
 def _request(case_id: str) -> tuple[dict, TripRequest]:
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
     case = next(item for item in dataset["cases"] if item["id"] == case_id)
     return case, TripRequest.model_validate(case["request"])
-
-
-def test_gate_b_dataset_is_small_preregistered_and_pairwise_new() -> None:
-    dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
-    prior = json.loads(
-        (Path(__file__).parents[1] / "app" / "evaluation" / "datasets" / "planning-research-v2.json")
-        .read_text(encoding="utf-8")
-    )
-    prior_pairs = {
-        (
-            (item.get("request") or {}).get("origin"),
-            (item.get("request") or {}).get("destination"),
-        )
-        for item in prior["scenarios"]
-    }
-    cases = dataset["cases"]
-    assert dataset["study_status"] == "REGISTERED_NOT_EXECUTED"
-    assert len(cases) == 6
-    assert sum(item["information_condition"] == "CLOSED_WORLD" for item in cases) == 3
-    assert sum(item["information_condition"] == "OPEN_WORLD" for item in cases) == 3
-    assert all(
-        (
-            item["request"].get("origin"),
-            item["request"].get("destination"),
-        )
-        not in prior_pairs
-        for item in cases
-    )
-    assert all("expected_outcome_basis" in item for item in cases)
-
-
-def test_gate_c_dataset_registers_paired_tasks_and_one_synthetic_fault() -> None:
-    dataset = json.loads(GATE_C_DATASET_PATH.read_text(encoding="utf-8"))
-    cases = dataset["cases"]
-    injected = [item for item in cases if item.get("runtime_conditions")]
-
-    assert dataset["study_status"] == "REGISTERED_CORRECTION_RETEST"
-    assert dataset["correction_retest_of"]["result_sha256"] == "4a6133feaa41dcba596ff5863af3d82681ad69c7df0a3566faf4773e60d0c6ef"
-    assert dataset["methodology"]["task_reuse"]["source_dataset"] == "planning-strategy-pilot-v1"
-    assert "not held-out, blind, or independent" in dataset["methodology"]["task_reuse"]["statement"]
-    assert len(cases) == 6
-    assert sum(item["information_condition"] == "CLOSED_WORLD" for item in cases) == 3
-    assert sum(item["information_condition"] == "OPEN_WORLD" for item in cases) == 3
-    assert len(injected) == 1
-    assert injected[0]["runtime_conditions"]["transient_failure_once_tool"] == "search_destinations"
-    assert dataset["model_protocol"]["provider_retries"] == 0
-    assert dataset["model_protocol"]["max_plan_revisions"] == 1
-    loaded, digest = _load_dataset()
-    assert loaded["dataset_version"] == "react-vs-plan-execute-v2"
-    assert len(digest) == 64
-    prior = _verify_gate_c_v1_artifact()
-    assert prior["estimated_cost_usd"] == Decimal("0.035691")
-    assert prior["model_calls_with_provider_identifiers"] == 30
-
-
-def test_gate_c_transient_failure_is_injected_once_then_local_tool_recovers() -> None:
-    dataset = json.loads(GATE_C_DATASET_PATH.read_text(encoding="utf-8"))
-    case = next(item for item in dataset["cases"] if item.get("runtime_conditions"))
-    state: dict[str, int] = {}
-
-    first, _mode, injected = _invoke_case_tool(case, "search_destinations", {"query": "North Island"}, state)
-    second, _mode, injected_second = _invoke_case_tool(
-        case, "search_destinations", {"query": "North Island"}, state
-    )
-
-    assert injected is True
-    assert first["status"] == "error"
-    assert injected_second is False
-    assert second["status"] == "succeeded"
-
-
-def test_gate_c_budget_reservation_error_stops_batch_as_budget_exhausted() -> None:
-    record: dict[str, Any] = {}
-
-    should_stop = _should_stop_after_execution_error(
-        ModelBudgetError("A private budget error message is not persisted."),
-        record,
-        UUID(int=1),
-    )
-
-    assert should_stop is True
-    assert record == {"budget_reservation_failed": True, "outcome_status": "BUDGET_EXHAUSTED"}
-
-
-def test_gate_c_historical_cost_gap_is_reconciled_only_from_hash_verified_results() -> None:
-    ledger_path = Path(__file__).parents[2] / "research" / "results" / "v1.1.0" / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
-    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
-
-    audit = _verify_prior_ledger_artifacts(ledger)
-    gate_d_runs = sum(
-        len(batch.get("runs", []))
-        for batch in ledger.get("additional_batches", [])
-        if str(batch.get("study_id", "")).startswith("reflection-repair")
-    )
-    gate_e_runs = sum(
-        (
-            len(batch["runs"])
-            if isinstance(batch.get("runs"), list)
-            else int(isinstance(batch.get("result_file"), str))
-        )
-        for batch in ledger.get("additional_batches", [])
-        if str(batch.get("study_id", "")).startswith("voyagemind-v2.0-memory-multiagent-live-")
-    )
-
-    assert audit["gate_a_estimated_cost_usd"] == Decimal("0.051385")
-    assert audit["gate_b_estimated_cost_usd"] == Decimal("0.067920")
-    assert audit["gate_c_estimated_cost_usd"] == Decimal("0.076540")
-    assert audit["gate_d_estimated_cost_usd"] == Decimal("0.004719")
-    assert audit["gate_e_estimated_cost_usd"] == Decimal("0.011699")
-    assert audit["cumulative_estimated_cost_usd"] == Decimal("0.212263")
-    assert audit["verified_result_artifact_count"] == 8 + gate_d_runs + gate_e_runs
-
-
-def test_gate_c_phase_remaining_subtracts_the_prior_v1_spend() -> None:
-    assert _remaining_phase_budget(
-        Decimal("0.180000"), Decimal("0.035691"), Decimal("0.040849")
-    ) == Decimal("0.103460")
-
-
-def test_closed_world_tool_boundary_rejects_unregistered_facts() -> None:
-    case, _ = _request("closed-balanced-north-01")
-
-    assert _closed_world_tool_check(
-        case,
-        "get_route_options",
-        {"origin": "Wellington", "destination": "Auckland", "transportation": "driving"},
-    ) == (True, None)
-    assert _closed_world_tool_check(
-        case,
-        "get_route_options",
-        {"origin": "Wellington", "destination": "Queenstown", "transportation": "driving"},
-    ) == (False, "NOT_IN_REGISTERED_CLOSED_WORLD_FACTS")
-    assert _closed_world_tool_check(
-        case,
-        "search_accommodation",
-        {"destination": "Taupo", "nights": 1, "travellers": 2},
-    ) == (True, None)
-    assert _closed_world_tool_check(
-        case,
-        "search_accommodation",
-        {"destination": "Taupo", "nights": 30, "travellers": 2},
-    ) == (False, "NOT_IN_REGISTERED_CLOSED_WORLD_FACTS")
-
-
-def test_full_catalog_solver_baseline_respects_excluded_places() -> None:
-    case, request = _request("open-north-discovery-05")
-    candidates = _eligible_city_ids(request, list(CITY_POINTS))
-
-    assert "taupo" not in candidates
-    plan = optimize_itinerary(request, candidate_cities=candidates)
-    evaluation = evaluate_solver_itinerary(request, plan, case["expected_outcome"])
-
-    assert evaluation["task_success"] is True
-    assert "excluded_places" not in evaluation["hard_constraint_violations"]
-    assert all(normalize_city(day.city)[0] != "taupo" for day in plan.days)
 
 
 def test_solver_evaluator_accepts_a_correct_insufficient_data_outcome() -> None:
@@ -472,7 +301,10 @@ def test_open_world_discovery_counts_only_new_successful_tool_facts() -> None:
         {
             "evidence_id": "tool-observation-01",
             "tool_name": "search_destinations",
-            "tool_output": {"status": "succeeded", "result": [{"id": "queenstown"}, {"id": "wanaka"}]},
+            "tool_output": {
+                "status": "succeeded",
+                "result": [{"id": "queenstown"}, {"id": "wanaka"}],
+            },
         },
         {
             "evidence_id": "tool-observation-02",

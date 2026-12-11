@@ -6,19 +6,14 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import select
-
-from app.agent.budget import CAMPAIGN_ID
-from app.agent.usage_ledger import append_usage_event
-from app.persistence.db import SessionLocal
-from app.persistence.models import ModelBudgetBatch, ModelBudgetCampaign, ModelUsageLedgerEvent
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_MANIFEST = REPO_ROOT / "research/results/v1.1.0/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
-DEEPSEEK_SOURCE = REPO_ROOT / "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json"
-AWS_SOURCE = REPO_ROOT / "research/results/v1.1.0/AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json"
-AWS_CE_SOURCE = REPO_ROOT / "research/results/v1.1.0/AWS_COST_EXPLORER_FINAL.json"
-LEGACY_CHECKSUMS = REPO_ROOT / "research/results/v1.1.0/SHA256SUMS.txt"
+HISTORICAL_USAGE_DIR = REPO_ROOT / "backend/data/historical-usage"
+CAMPAIGN_ID = "voyagemind-research-2026-12-07"
+DEFAULT_MANIFEST = HISTORICAL_USAGE_DIR / "CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+DEEPSEEK_SOURCE = HISTORICAL_USAGE_DIR / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
+AWS_SOURCE = HISTORICAL_USAGE_DIR / "AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json"
+AWS_CE_SOURCE = HISTORICAL_USAGE_DIR / "AWS_COST_EXPLORER_FINAL.json"
+LEGACY_CHECKSUMS = HISTORICAL_USAGE_DIR / "SHA256SUMS.txt"
 RESULT_FILE_KEYS = {
     "result_file": "result_sha256",
     "csv_file": "csv_sha256",
@@ -207,6 +202,12 @@ def plan_import(manifest_path: Path) -> dict:
 
 
 def apply_import(manifest_path: Path) -> dict:
+    from sqlalchemy import select
+
+    from app.agent.usage_ledger import append_usage_event
+    from app.persistence.db import SessionLocal
+    from app.persistence.models import ModelBudgetBatch, ModelBudgetCampaign, ModelUsageLedgerEvent
+
     manifest, manifest_hash = _load_and_verify_manifest(manifest_path)
     outcomes = {}
     with SessionLocal() as session, session.begin():

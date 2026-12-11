@@ -323,7 +323,7 @@ function TripForm({ onSaved, initialRequest, applyStoredPreferences = true }: { 
         </CardContent></Card>
       </div>
       <aside className='space-y-4 xl:sticky xl:top-20 xl:self-start'>
-        <Card><CardHeader><CardTitle>Before planning</CardTitle><CardDescription>VoyageMind v0.9 local product mode</CardDescription></CardHeader><CardContent className='space-y-4 text-sm'>
+        <Card><CardHeader><CardTitle>Before planning</CardTitle><CardDescription>VoyageMind local fixture mode</CardDescription></CardHeader><CardContent className='space-y-4 text-sm'>
           <InfoLine label='Model' value='Fixture Model · deterministic' />
           <InfoLine label='Travel data' value='Static references + optional live route/weather' />
           <InfoLine label='Budget' value='No paid API calls' />

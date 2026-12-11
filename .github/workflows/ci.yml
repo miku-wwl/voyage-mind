@@ -73,16 +73,29 @@ jobs:
         run: |
           python -m pip install uv==0.13.13
           uv sync --locked --all-groups --extra browser
-      - name: Verify research evidence and learning labs
+      - name: Verify compact archive index and recovery safety
         run: |
-          backend/.venv/bin/python docs/learning/verify_product_manifest.py
-          backend/.venv/bin/python docs/learning/build_learning_asset_manifest.py --check
-          backend/.venv/bin/python docs/advanced-agent-learning/run_experiments.py --check-index
-          backend/.venv/bin/python -m unittest discover -s docs/learning
-          backend/.venv/bin/python -m unittest discover -s docs/advanced-agent-learning/tests
+          backend/.venv/bin/python tools/voyagemind.py archive verify
+          backend/.venv/bin/python -m unittest discover -s tools -p 'test_*.py'
+      - name: Create a clean v2.2.0 verification worktree
+        run: git worktree add --detach "$RUNNER_TEMP/voyagemind-v2.2.0" v2.2.0
+      - name: Verify frozen research and learning evidence
+        run: |
+          cd "$RUNNER_TEMP/voyagemind-v2.2.0"
+          test "$(git rev-parse HEAD)" = 69c20a9ec6167f2f309b5da6a8e8035888205470
+          cd backend
+          export PYTHONPATH="$PWD"
+          unset VOYAGEMIND_TEST_DATABASE_URL
+          "$GITHUB_WORKSPACE/backend/.venv/bin/python" -m pytest -q -m 'not integration'
+          cd ..
+          "$GITHUB_WORKSPACE/backend/.venv/bin/python" docs/learning/verify_product_manifest.py
+          "$GITHUB_WORKSPACE/backend/.venv/bin/python" docs/learning/build_learning_asset_manifest.py --check
+          "$GITHUB_WORKSPACE/backend/.venv/bin/python" docs/advanced-agent-learning/run_experiments.py --check-index
+          "$GITHUB_WORKSPACE/backend/.venv/bin/python" -m unittest discover -s docs/learning
+          "$GITHUB_WORKSPACE/backend/.venv/bin/python" -m unittest discover -s docs/advanced-agent-learning/tests
       - name: Run Ruff
         working-directory: backend
-        run: uv run --frozen ruff check app tests scripts/benchmark_runtime.py ../tools/voyagemind.py
+        run: uv run --frozen ruff check app tests scripts/benchmark_runtime.py ../tools/voyagemind.py ../tools/archive.py ../tools/test_archive.py
       - name: Run mypy
         working-directory: backend
         run: uv run --frozen mypy app

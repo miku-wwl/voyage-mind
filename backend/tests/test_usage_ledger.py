@@ -12,7 +12,7 @@ from scripts.import_historical_usage import _manifest_sha256, plan_import
 def test_historical_usage_manifest_matches_preserved_evidence() -> None:
     manifest_path = (
         Path(__file__).resolve().parents[2]
-        / "research/results/v1.1.0/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+        / "backend/data/historical-usage/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
     )
     plan = plan_import(manifest_path)
     assert plan["providers"]["DEEPSEEK_API"]["attempt_count"] == 218
@@ -20,7 +20,7 @@ def test_historical_usage_manifest_matches_preserved_evidence() -> None:
     assert plan["providers"]["AWS_BEDROCK"]["unknown_cost_usd"] == "0.011583"
     assert plan["referenced_result_artifact_count"] == 31
     assert plan["apply_required"] is True
-    assert plan["manifest_sha256"] == "68230dbcda47dd737fadfce077637511d008c9315ec8bb5cde42adf2d22246d6"
+    assert plan["manifest_sha256"] == "72fcd5e5f93ad4959b2e262d55b54c9675784d74fe64708f0e2de4384053fc18"
 
 
 def test_manifest_digest_is_stable_across_checkout_line_endings() -> None:

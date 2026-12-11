@@ -1,9 +1,0 @@
-{
-  "candidate_execution_started": false,
-  "case_count": 24,
-  "challenge_sha256": "d721ab284a9835b6de6a5f859440d57ea3d6b438bae98ec9af600a2a47e3a367",
-  "protocol_sha256": "d06fc2bda3a504a35fb092f2d66603bc1b32826eb95b06c6a7c3ae8f49aa2c5d",
-  "status": "PASS",
-  "validated_count": 24,
-  "validation_errors": []
-}

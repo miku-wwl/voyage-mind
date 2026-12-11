@@ -1,3 +1,0 @@
-"experiment","run_id","source_sha","target_protocol","baseline_validation","candidate_validation","delta","validation_examples","model_requests","estimated_cost_usd","accepted_for_efficacy","status","notes"
-"GEPA pilot b1","208a6cd5-055d-4b5c-8973-8f2031bd4a6d","478463f1ae59c3308e33bd2b40bdea413e0b65ae","legacy-full-request-fields","0.358","0.358","0","26","60","0.009061","false","EXPLORATORY_PARTIAL","Hidden TripRequest defaults leaked into labels; GEPA optimizer cap reached."
-"GEPA pilot b2","6090792e-19fe-49db-a854-33d44d6f161a","171208bb70b0943ab5b25ad2304579e013cfb6c9","explicit-text-constraints-v1","0.9201","0.9201","0","26","62","0.008940","true","COMPLETED_NO_GAIN","10 optimizer and 52 validation requests; unchanged candidate; no held-out access."

@@ -1,4 +1,4 @@
-"""Maintained local commands for VoyageMind development and reproduction."""
+"""Maintained local commands for VoyageMind development and recovery."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import sys
 import time
 from pathlib import Path
 from uuid import uuid4
+
+from archive import archive_main
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
@@ -44,14 +46,32 @@ def run_lab(topic: str) -> None:
     token = uuid4().hex[:12]
     name = f"voyagemind-lab-{token}"
     label = "org.voyagemind.reliability-lab"
-    env = {key: value for key, value in os.environ.items()
-           if not key.upper().startswith(("VOYAGEMIND_", "AWS_", "DEEPSEEK_"))}
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.upper().startswith(("VOYAGEMIND_", "AWS_", "DEEPSEEK_"))
+    }
     password = uuid4().hex
     container = output(
-        "docker", "run", "--detach", "--rm", "--name", name, "--label", f"{label}={token}",
-        "--publish", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql",
-        "-e", "POSTGRES_USER=voyagemind", "-e", f"POSTGRES_PASSWORD={password}",
-        "-e", "POSTGRES_DB=voyagemind", POSTGRES_IMAGE,
+        "docker",
+        "run",
+        "--detach",
+        "--rm",
+        "--name",
+        name,
+        "--label",
+        f"{label}={token}",
+        "--publish",
+        "127.0.0.1::5432",
+        "--tmpfs",
+        "/var/lib/postgresql",
+        "-e",
+        "POSTGRES_USER=voyagemind",
+        "-e",
+        f"POSTGRES_PASSWORD={password}",
+        "-e",
+        "POSTGRES_DB=voyagemind",
+        POSTGRES_IMAGE,
     )
     try:
         binding = output("docker", "port", container, "5432/tcp")
@@ -61,7 +81,9 @@ def run_lab(topic: str) -> None:
         for _ in range(60):
             ready = subprocess.run(
                 ["docker", "exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "voyagemind"],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
             )
             if ready.returncode == 0:
                 break
@@ -69,17 +91,24 @@ def run_lab(topic: str) -> None:
         else:
             raise RuntimeError("The lab's disposable PostgreSQL did not become available.")
         dsn = f"postgresql+psycopg://voyagemind:{password}@{binding}/voyagemind"
-        env.update({
-            "VOYAGEMIND_DATABASE_URL": dsn, "VOYAGEMIND_TEST_DATABASE_URL": dsn,
-            "VOYAGEMIND_MODEL_PROVIDER": "FIXTURE_MODEL", "VOYAGEMIND_MAX_COST_USD": "0",
-            "VOYAGEMIND_MAX_BATCH_COST_USD": "0", "VOYAGEMIND_DATA_MODE": "SIMULATED_DATA",
-            "AWS_EC2_METADATA_DISABLED": "true",
-        })
+        env.update(
+            {
+                "VOYAGEMIND_DATABASE_URL": dsn,
+                "VOYAGEMIND_TEST_DATABASE_URL": dsn,
+                "VOYAGEMIND_MODEL_PROVIDER": "FIXTURE_MODEL",
+                "VOYAGEMIND_MAX_COST_USD": "0",
+                "VOYAGEMIND_MAX_BATCH_COST_USD": "0",
+                "VOYAGEMIND_DATA_MODE": "SIMULATED_DATA",
+                "AWS_EC2_METADATA_DISABLED": "true",
+            }
+        )
         uv("alembic", "upgrade", "head", env=env)
         selection = ("-k", LABS[topic]) if topic != "all" else ()
         uv("pytest", "-q", "--tb=short", *selection, env=env)
     finally:
-        actual = output("docker", "inspect", "--format", "{{index .Config.Labels \"" + label + "\"}}", container)
+        actual = output(
+            "docker", "inspect", "--format", '{{index .Config.Labels "' + label + '"}}', container
+        )
         if actual != token:
             raise RuntimeError("The lab container's ownership label changed.")
         output("docker", "stop", container)
@@ -117,40 +146,68 @@ def main() -> None:
         "up": "Start the source-build fixture stack",
         "backend": "Run backend static checks",
         "frontend": "Lint, test, and build the frontend",
-        "regression": "Use an isolated PostgreSQL plus frontend tests and evidence checks",
-        "evidence": "Validate frozen product and maintained learning manifests",
+        "regression": "Run product checks, archive integrity and disposable PostgreSQL labs",
+        "evidence": "Alias for the fixed historical archive verification",
     }.items():
         commands.add_parser(name, help=description)
+    archive = commands.add_parser(
+        "archive", help="Verify or recover files from the immutable v2.2.0 source tree"
+    )
+    actions = archive.add_subparsers(dest="archive_action", required=True)
+    actions.add_parser("verify", help="Verify every indexed archived Git object")
+    listing = actions.add_parser("list", help="List recoverable files")
+    listing.add_argument("--prefix")
+    extract = actions.add_parser("extract", help="Recover one file without overwriting")
+    extract.add_argument("path")
+    extract.add_argument("--output", required=True, type=Path)
     lab = commands.add_parser("lab", help="Run a reliability lab in disposable PostgreSQL")
     lab.add_argument("topic", choices=(*LABS, "all"))
-    restore = commands.add_parser("recover", help="Recover and verify archived research bytes")
-    restore.add_argument("options", nargs=argparse.REMAINDER)
     benchmark = commands.add_parser("benchmark", help="Measure a running loopback fixture stack")
     benchmark.add_argument("endpoint")
     benchmark.add_argument("output")
     benchmark.add_argument("--count", type=int, default=100)
-    release = commands.add_parser("release-verify", help="Verify the hashes of already downloaded public assets")
+    release = commands.add_parser("release-verify", help="Verify downloaded public asset hashes")
     release.add_argument("directory", type=Path)
     args = parser.parse_args()
-
+    if args.command == "archive":
+        argv = [args.archive_action]
+        if args.archive_action == "list" and args.prefix:
+            argv.extend(["--prefix", args.prefix])
+        if args.archive_action == "extract":
+            argv.extend([args.path, "--output", str(args.output)])
+        archive_main(argv, repo=ROOT)
+        return
     if args.command == "up":
         run("docker", "compose", "up", "-d", "--build")
     if args.command in {"backend", "regression"}:
-        uv("ruff", "check", "app", "tests", "scripts/benchmark_runtime.py")
+        uv(
+            "ruff",
+            "check",
+            "app",
+            "tests",
+            "scripts/benchmark_runtime.py",
+            "../tools/voyagemind.py",
+            "../tools/archive.py",
+            "../tools/test_archive.py",
+        )
         uv("mypy", "app")
     if args.command in {"frontend", "regression"}:
         for command in ("lint", "test", "build"):
             run("pnpm", command, cwd=FRONTEND)
     if args.command in {"evidence", "regression"}:
-        run(sys.executable, "docs/learning/verify_product_manifest.py")
-        run(sys.executable, "docs/learning/build_learning_asset_manifest.py", "--check")
-        run(sys.executable, "docs/advanced-agent-learning/run_experiments.py", "--check-index")
+        archive_main(["verify"], repo=ROOT)
+        run(sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py")
     if args.command in {"lab", "regression"}:
         run_lab(args.topic if args.command == "lab" else "all")
-    if args.command == "recover":
-        run(sys.executable, "docs/learning/research_archive.py", *args.options)
     if args.command == "benchmark":
-        run(sys.executable, "backend/scripts/benchmark_runtime.py", args.endpoint, args.output, "--count", str(args.count))
+        run(
+            sys.executable,
+            "backend/scripts/benchmark_runtime.py",
+            args.endpoint,
+            args.output,
+            "--count",
+            str(args.count),
+        )
     if args.command == "release-verify":
         verify_assets(args.directory)
 
