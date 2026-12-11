@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1
+
+- Correct the New Trip help card to describe the current local fixture mode.
+- Keep historical research, textbook sources, and experiment runners in immutable v2.2.0 history while preserving the original manifests and validation gates.
+- Replace vulnerable transitive `orjson` with the temporary `meteorjson` compatibility layer and keep dependency auditing enabled against the locked environment.
+
 ## 2.1.0
 
 - Persist product execution before dispatch and reconcile expired ownership in PostgreSQL. Unstarted attempts can be reclaimed once. Interrupted work retains tool, checkpoint and accounting evidence.

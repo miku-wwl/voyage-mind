@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/miku-wwl/voyage-mind",
+  "source_tag": "v2.2.0",
+  "source_commit": "69c20a9ec6167f2f309b5da6a8e8035888205470",
+  "source_tree_oid": "1df0a4178550abdca7d20c39add935bef0d07e5d",
+  "archived_file_count": 383,
+  "archived_blob_bytes": 9367421,
+  "archived_inventory_sha256": "2fd45c6d65cd11b65af659b22a9378646dce7330a75251c6a706ebe812b62e54",
+  "scopes": [
+    {
+      "path_prefix": "research/",
+      "excluded_paths": [],
+      "file_count": 171,
+      "blob_bytes": 6527445,
+      "inventory_sha256": "81cc8144e6beabb0ea99c78817ae09ff7d2d1be7cedd610a0dedfb9f9bf5a93b"
+    },
+    {
+      "path_prefix": "manual/",
+      "excluded_paths": [],
+      "file_count": 47,
+      "blob_bytes": 813628,
+      "inventory_sha256": "3ff6fe6d7e0a705e7ebeac4810e5676f741016f5d05d12cd3e8d23a83671fead"
+    },
+    {
+      "path_prefix": "docs/research/",
+      "excluded_paths": [],
+      "file_count": 27,
+      "blob_bytes": 154801,
+      "inventory_sha256": "3b9ec6ef5b25f1801378dfbe42be51c6c991b52aeb9022560488120e8176614f"
+    },
+    {
+      "path_prefix": "docs/audit/",
+      "excluded_paths": [],
+      "file_count": 3,
+      "blob_bytes": 59756,
+      "inventory_sha256": "4ff8734a5d12e52654149ace341cbc8923026cf300a30cdc2811b7cf3760a1f7"
+    },
+    {
+      "path_prefix": "docs/releases/",
+      "excluded_paths": [],
+      "file_count": 1,
+      "blob_bytes": 6429,
+      "inventory_sha256": "99640476f03b79b2e06850281a84bdda009779830fe6cfa77289db940a402c28"
+    },
+    {
+      "path_prefix": "docs/learning/",
+      "excluded_paths": [],
+      "file_count": 7,
+      "blob_bytes": 54119,
+      "inventory_sha256": "3328b74d4db29b18b09eae23daf66174565041e28ef0df5e47c6852d5b2ca499"
+    },
+    {
+      "path_prefix": "docs/ai-agent-engineering-masterclass/",
+      "excluded_paths": [],
+      "file_count": 18,
+      "blob_bytes": 166279,
+      "inventory_sha256": "abb7ecf4ff0e7036597fe98559c7dfe95cd447bb340c5a9887686a1839471916"
+    },
+    {
+      "path_prefix": "docs/advanced-agent-learning/",
+      "excluded_paths": [],
+      "file_count": 33,
+      "blob_bytes": 336861,
+      "inventory_sha256": "f060fded006458cd37cf805f80f3126d6b2a290b28b44ae5e3d2a7b85c6e6ebb"
+    },
+    {
+      "path_prefix": "backend/scripts/",
+      "excluded_paths": [
+        "backend/scripts/benchmark_runtime.py",
+        "backend/scripts/import_historical_usage.py"
+      ],
+      "file_count": 29,
+      "blob_bytes": 806699,
+      "inventory_sha256": "f524d29dd16a819220db286791259ca7d86c3369a838d391a88ca9e6dc43bd99"
+    }
+  ],
+  "exact_paths": [
+    "docs/AGENT_DESIGN.md",
+    "docs/EVALUATION.md",
+    "docs/LEARNING_SOURCE_ATLAS.md",
+    "docs/RELEASE_NOTES_v1.0.0.md",
+    "docs/RESEARCH_ROADMAP.md",
+    "frontend/README.md",
+    "backend/app/evaluation/gate_e_protocols.py",
+    "backend/app/evaluation/datasets/gate-e-protocol-registry.json",
+    "backend/app/evaluation/datasets/gate-e-v6-development.json",
+    "backend/app/evaluation/datasets/gate-e-v7-validation.json",
+    "backend/app/evaluation/datasets/gate-e-v8-fresh-development.json",
+    "backend/app/evaluation/datasets/gate-e-v9-fresh-validation.json",
+    "backend/app/evaluation/datasets/gate-e-v10-no-cue-validation.json",
+    "backend/app/evaluation/datasets/gate-e-v11-final-validation.json",
+    "backend/app/evaluation/datasets/planning-strategy-pilot-v1.json",
+    "backend/app/evaluation/datasets/react-vs-plan-execute-v2.json",
+    "backend/tests/test_agent_lightning_live_trace.py",
+    "backend/tests/test_contextual_bandit.py",
+    "backend/tests/test_experience_guided_execution.py",
+    "backend/tests/test_final_live_prospective_runner.py",
+    "backend/tests/test_gate_e_protocols.py",
+    "backend/tests/test_gate_e_v9_protocols.py",
+    "backend/tests/test_gate_e_v10_protocols.py",
+    "backend/tests/test_gate_e_v11_protocols.py",
+    "backend/tests/test_live_memory_multiagent_gate_e.py",
+    "backend/tests/test_planning_strategies.py",
+    "backend/tests/test_post_closure_ledger_reconciliation.py",
+    "backend/tests/test_prospective_challenge_v1.py",
+    "backend/tests/test_reflection_natural_study.py",
+    "backend/tests/test_reflection_research.py",
+    "backend/tests/test_research_architecture.py",
+    "backend/tests/test_research_evidence_manifest.py",
+    "backend/app/evaluation/datasets/live-tool-calling-gate-a-deepseek-v1.json",
+    "backend/app/evaluation/datasets/live-tool-calling-gate-a-deepseek-v2.json",
+    "backend/app/evaluation/datasets/live-tool-calling-gate-a-v2.json",
+    "backend/app/evaluation/datasets/live-tool-calling-smoke-v1.json",
+    "backend/app/evaluation/datasets/memory-multiagent-live-v1.json",
+    "backend/app/evaluation/datasets/memory-multiagent-live-v2.json",
+    "backend/app/evaluation/datasets/memory-multiagent-live-v3-uncalled-cases.json",
+    "backend/app/evaluation/datasets/memory-multiagent-live-v4-concise-summary.json",
+    "backend/app/evaluation/datasets/memory-multiagent-live-v5-supervisor-output-key.json",
+    "backend/app/evaluation/datasets/react-vs-plan-execute-v1.json",
+    "backend/app/evaluation/datasets/reflection-natural-error-v1.json",
+    "backend/app/evaluation/datasets/reflection-repair-v1.json",
+    "backend/app/evaluation/datasets/reflection-repair-v2.json",
+    "backend/app/evaluation/datasets/reflection-repair-v3.json",
+    "backend/tests/test_live_tool_calling_smoke.py"
+  ],
+  "historical_evidence": {
+    "product_manifest_assets": 269,
+    "learning_manifest_entries": 57,
+    "original_archive_mappings": 71,
+    "historical_checksum_entries": 54,
+    "verified_historical_checksum_entries": 53,
+    "unrecovered_historical_source": "research/results/v1.1.0/README.md",
+    "original_research_release": "https://github.com/miku-wwl/voyage-mind/releases/tag/v2.0.0",
+    "masterclass_release": "https://github.com/miku-wwl/voyage-mind/releases/tag/masterclass-v1.0.0",
+    "advanced_learning_release": "https://github.com/miku-wwl/voyage-mind/releases/tag/advanced-learning-v1.0.0"
+  },
+  "excluded_current_maintenance_files": [
+    "backend/scripts/benchmark_runtime.py",
+    "backend/scripts/import_historical_usage.py"
+  ]
+}

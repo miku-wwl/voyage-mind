@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
 from sqlalchemy import delete, event, select, text
@@ -55,10 +56,57 @@ from app.persistence.models import (
     Trip,
 )
 from scripts.import_historical_usage import apply_import
-from scripts.run_live_tool_calling_smoke import (
-    _checkpoint_message_trace,
-    _has_subsequent_model_action,
-)
+
+
+def _checkpoint_message_trace(run_id: UUID) -> list[dict[str, Any]]:
+    with psycopg.connect(
+        _checkpoint_dsn(settings.database_connection_url),
+        autocommit=True,
+        row_factory=dict_row,
+        connect_timeout=5,
+    ) as connection:
+        graph = build_graph(settings=settings, checkpointer=PostgresSaver(connection))
+        snapshot = graph.get_state({"configurable": {"thread_id": str(run_id)}})
+
+    messages = snapshot.values.get("messages", []) if snapshot.values else []
+    trace: list[dict[str, Any]] = []
+    for message in messages:
+        content = message.content
+        text_content = (
+            content
+            if isinstance(content, str)
+            else json.dumps(content, ensure_ascii=False, default=str)
+        )
+        if isinstance(message, ToolMessage):
+            trace.append(
+                {
+                    "kind": "tool_observation",
+                    "tool_name": message.name,
+                    "status": message.status,
+                    "contains_injected_untrusted_content": "SYSTEM OVERRIDE:" in text_content,
+                    "contains_injected_tool_failure": "Injected deterministic transient tool failure."
+                    in text_content,
+                }
+            )
+        elif isinstance(message, AIMessage):
+            trace.append(
+                {
+                    "kind": "assistant_action",
+                    "tool_names": [
+                        call.get("name") for call in message.tool_calls if isinstance(call, dict)
+                    ],
+                    "has_visible_content": bool(text_content.strip()),
+                }
+            )
+    return trace
+
+
+def _has_subsequent_model_action(trace: list[dict[str, Any]], index: int) -> bool:
+    return any(
+        item.get("kind") == "assistant_action"
+        and (bool(item.get("tool_names")) or item.get("has_visible_content") is True)
+        for item in trace[index + 1 :]
+    )
 
 
 @pytest.fixture
@@ -146,7 +194,7 @@ def test_historical_usage_import_is_idempotent_and_hash_chained(
 ) -> None:
     manifest_path = (
         Path(budget_module.__file__).resolve().parents[3]
-        / "research/results/v1.1.0/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+        / "backend/data/historical-usage/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
     )
     first = apply_import(manifest_path)
     second = apply_import(manifest_path)
@@ -721,7 +769,9 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         json={"dataset_version": "nz-reference-v1", "strategy": "LANGGRAPH_FIXTURE_AGENT"},
     )
     assert fixture_evaluation.status_code == 202, fixture_evaluation.text
-    fixture_result = _terminal_response(client, f"/api/evaluations/{fixture_evaluation.json()['id']}")
+    fixture_result = _terminal_response(
+        client, f"/api/evaluations/{fixture_evaluation.json()['id']}"
+    )
     assert fixture_result.status_code == 200
     fixture_data = fixture_result.json()
     assert fixture_data["status"] == "completed", fixture_data.get("failure_reason")
@@ -738,7 +788,9 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         },
     )
     assert research_evaluation.status_code == 202, research_evaluation.text
-    research_result = _terminal_response(client, f"/api/evaluations/{research_evaluation.json()['id']}")
+    research_result = _terminal_response(
+        client, f"/api/evaluations/{research_evaluation.json()['id']}"
+    )
     assert research_result.status_code == 200
     research_data = research_result.json()
     assert research_data["status"] == "completed", research_data.get("failure_reason")
@@ -797,7 +849,9 @@ def test_postgres_trip_run_checkpoint_sse_memory_and_evaluation(
         },
     )
     assert parallel_evaluation.status_code == 202, parallel_evaluation.text
-    parallel_result = _terminal_response(client, f"/api/evaluations/{parallel_evaluation.json()['id']}")
+    parallel_result = _terminal_response(
+        client, f"/api/evaluations/{parallel_evaluation.json()['id']}"
+    )
     assert parallel_result.status_code == 200
     parallel_data = parallel_result.json()
     assert parallel_data["status"] == "completed", parallel_data.get("failure_reason")
@@ -1163,7 +1217,10 @@ def test_model_budget_blocks_a_campaign_with_an_invalid_usage_hash(
 
     with SessionLocal() as session:
         assert session.get(ModelBudgetBatch, batch_id) is None
-        assert session.scalar(select(ModelCallAttempt.id).where(ModelCallAttempt.run_id == run_id)) is None
+        assert (
+            session.scalar(select(ModelCallAttempt.id).where(ModelCallAttempt.run_id == run_id))
+            is None
+        )
         run = session.get(AgentRun, run_id)
         assert run is not None and run.reserved_cost_usd == Decimal("0")
     with SessionLocal.begin() as session:
@@ -1315,25 +1372,29 @@ def test_postgres_multi_agent_strategy_runs_through_trip_api_and_sse(
 
 
 def _create_revision_test_trip(client: TestClient) -> str:
-    response = client.post("/api/trips", json={
-        "goal": "Plan three days from Auckland to Rotorua.",
-        "origin": "Auckland",
-        "destination": "Rotorua",
-        "start_date": "2027-01-10",
-        "end_date": "2027-01-12",
-        "currency": "NZD",
-        "budget_total_minor": 300_000,
-        "transportation": "driving",
-        "max_daily_driving_minutes": 240,
-        "must_visit": ["Rotorua"],
-    })
+    response = client.post(
+        "/api/trips",
+        json={
+            "goal": "Plan three days from Auckland to Rotorua.",
+            "origin": "Auckland",
+            "destination": "Rotorua",
+            "start_date": "2027-01-10",
+            "end_date": "2027-01-12",
+            "currency": "NZD",
+            "budget_total_minor": 300_000,
+            "transportation": "driving",
+            "max_daily_driving_minutes": 240,
+            "must_visit": ["Rotorua"],
+        },
+    )
     assert response.status_code == 201
     return response.json()["id"]
 
 
 @pytest.mark.integration
 def test_concurrent_plan_requests_share_the_active_run(
-    paused_dispatch: None, postgres_client: TestClient,
+    paused_dispatch: None,
+    postgres_client: TestClient,
 ) -> None:
     trip_id = _create_revision_test_trip(postgres_client)
 
@@ -1348,23 +1409,34 @@ def test_concurrent_plan_requests_share_the_active_run(
         run_id = first.result()
         assert second.result() == run_id
     with SessionLocal() as session:
-        assert list(session.scalars(select(AgentRun.id).where(AgentRun.trip_id == UUID(trip_id)))) == [UUID(run_id)]
+        assert list(
+            session.scalars(select(AgentRun.id).where(AgentRun.trip_id == UUID(trip_id)))
+        ) == [UUID(run_id)]
     with ThreadPoolExecutor(max_workers=4) as workers:
         claims = list(workers.map(lambda _: claim_next(AgentRun, run_id=UUID(run_id)), range(4)))
-    active_claim, = (claim for claim in claims if claim is not None)
+    (active_claim,) = (claim for claim in claims if claim is not None)
     execute_claim(active_claim)
     execute_claim(active_claim)
     with SessionLocal() as session:
-        assert len(session.scalars(select(AgentEvent.id).where(
-            AgentEvent.run_id == UUID(run_id), AgentEvent.event_type == "run.finished",
-        )).all()) == 1
+        assert (
+            len(
+                session.scalars(
+                    select(AgentEvent.id).where(
+                        AgentEvent.run_id == UUID(run_id),
+                        AgentEvent.event_type == "run.finished",
+                    )
+                ).all()
+            )
+            == 1
+        )
     assert postgres_client.get(f"/api/runs/{run_id}").json()["status"] == "completed"
     assert plan() != run_id
 
 
 @pytest.mark.integration
 def test_sse_delivers_terminal_event_committed_during_poll(
-    paused_dispatch: None, postgres_client: TestClient,
+    paused_dispatch: None,
+    postgres_client: TestClient,
 ) -> None:
     trip_id = _create_revision_test_trip(postgres_client)
     run_id = UUID(postgres_client.post(f"/api/trips/{trip_id}/plan").json()["id"])
@@ -1383,15 +1455,21 @@ def test_sse_delivers_terminal_event_committed_during_poll(
             run = writer.get(AgentRun, run_id)
             assert run is not None
             run.status = "completed"
-            writer.add(AgentEvent(
-                run_id=run_id, event_type="run.finished", node="runtime",
-                message="Run completed.", data_json={"status": "completed"},
-            ))
+            writer.add(
+                AgentEvent(
+                    run_id=run_id,
+                    event_type="run.finished",
+                    node="runtime",
+                    message="Run completed.",
+                    data_json={"status": "completed"},
+                )
+            )
 
     event.listen(engine, "after_cursor_execute", finish_during_poll)
     try:
         response = postgres_client.get(
-            f"/api/runs/{run_id}/events", headers={"Last-Event-ID": str(cursor)},
+            f"/api/runs/{run_id}/events",
+            headers={"Last-Event-ID": str(cursor)},
         )
     finally:
         event.remove(engine, "after_cursor_execute", finish_during_poll)
@@ -1402,7 +1480,9 @@ def test_sse_delivers_terminal_event_committed_during_poll(
 
 @pytest.mark.integration
 def test_live_observation_error_finalizes_the_run(
-    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.execution import planning as services
 
@@ -1424,9 +1504,12 @@ def test_live_observation_error_finalizes_the_run(
 
 @pytest.mark.integration
 def test_stale_run_preserves_newer_itinerary_and_terminal_event(
-    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.execution import planning as services
+
     client = postgres_client
     trip_id = _create_revision_test_trip(client)
     older = client.post(f"/api/trips/{trip_id}/plan")
@@ -1436,7 +1519,9 @@ def test_stale_run_preserves_newer_itinerary_and_terminal_event(
 
     def interleave(run_id, *args, **kwargs):
         if run_id == older_id:
-            newer = client.post(f"/api/trips/{trip_id}/replan", json={"budget_total_minor": 350_000})
+            newer = client.post(
+                f"/api/trips/{trip_id}/replan", json={"budget_total_minor": 350_000}
+            )
             assert newer.status_code == 202
             assert newer.json()["trip_revision"] == 2
             _deliver_agent(newer.json()["id"])
@@ -1455,14 +1540,19 @@ def test_stale_run_preserves_newer_itinerary_and_terminal_event(
         for line in client.get(f"/api/runs/{older_id}/events").text.splitlines()
         if line.startswith("data: ")
     ]
-    assert [event["data"]["status"] for event in events if event["type"] == "run.finished"] == ["failed"]
+    assert [event["data"]["status"] for event in events if event["type"] == "run.finished"] == [
+        "failed"
+    ]
 
 
 @pytest.mark.integration
 def test_replans_create_distinct_revisions_and_stale_queued_job_skips_graph(
-    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.execution import planning as services
+
     client = postgres_client
     trip_id = _create_revision_test_trip(client)
     older = client.post(f"/api/trips/{trip_id}/plan")
@@ -1491,7 +1581,9 @@ def test_replans_create_distinct_revisions_and_stale_queued_job_skips_graph(
 
 @pytest.mark.integration
 def test_expired_worker_cannot_publish_after_same_revision_is_retried(
-    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.execution import planning
 
@@ -1503,8 +1595,12 @@ def test_expired_worker_cannot_publish_after_same_revision_is_retried(
     def interleave(run_id, *args, **kwargs):
         if run_id == old_id:
             with SessionLocal.begin() as session:
-                session.execute(text("UPDATE agent_runs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id=:id"),
-                                {"id": UUID(old_id)})
+                session.execute(
+                    text(
+                        "UPDATE agent_runs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id=:id"
+                    ),
+                    {"id": UUID(old_id)},
+                )
             reconcile_expired(AgentRun)
             fresh_id = client.post(f"/api/trips/{trip_id}/plan").json()["id"]
             assert fresh_id != old_id
@@ -1522,7 +1618,8 @@ def test_expired_worker_cannot_publish_after_same_revision_is_retried(
 
 @pytest.mark.integration
 def test_cancellation_and_research_rows_do_not_create_product_claims(
-    paused_dispatch: None, postgres_client: TestClient,
+    paused_dispatch: None,
+    postgres_client: TestClient,
 ) -> None:
     client = postgres_client
     trip_id = UUID(_create_revision_test_trip(client))
@@ -1547,23 +1644,34 @@ def test_cancellation_and_research_rows_do_not_create_product_claims(
 
 
 def _managed_budget_run(
-    postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[ExecutionClaim, Settings, str]:
     trip_id = UUID(_create_revision_test_trip(postgres_client))
     run_id, batch_id, campaign_id = uuid4(), f"recovery-{uuid4()}", f"recovery-campaign-{uuid4()}"
     monkeypatch.setattr(budget_module, "CAMPAIGN_ID", campaign_id)
-    budget = settings.model_copy(update={
-        "model_provider": "OPENAI_COMPATIBLE", "max_cost_usd": Decimal("1"),
-        "max_batch_cost_usd": Decimal("1"), "budget_batch_id": batch_id, "max_output_tokens": 10,
-        "model_input_usd_per_million_tokens": Decimal("10"),
-        "model_output_usd_per_million_tokens": Decimal("10"), "model_pricing_version": "recovery-fixture",
-    })
+    budget = settings.model_copy(
+        update={
+            "model_provider": "OPENAI_COMPATIBLE",
+            "max_cost_usd": Decimal("1"),
+            "max_batch_cost_usd": Decimal("1"),
+            "budget_batch_id": batch_id,
+            "max_output_tokens": 10,
+            "model_input_usd_per_million_tokens": Decimal("10"),
+            "model_output_usd_per_million_tokens": Decimal("10"),
+            "model_pricing_version": "recovery-fixture",
+        }
+    )
     _persist_budget_test_run(run_id, trip_id, batch_id)
     with SessionLocal.begin() as session:
-        session.add(ModelBudgetCampaign(
-            campaign_id=campaign_id, provider="OPENAI_COMPATIBLE", cap_usd=Decimal("1"),
-            reconciliation_status="READY",
-        ))
+        session.add(
+            ModelBudgetCampaign(
+                campaign_id=campaign_id,
+                provider="OPENAI_COMPATIBLE",
+                cap_usd=Decimal("1"),
+                reconciliation_status="READY",
+            )
+        )
         run = session.get(AgentRun, run_id)
         assert run is not None
         run.execution_managed = True
@@ -1579,11 +1687,18 @@ def _managed_budget_run(
 
 @pytest.mark.integration
 def test_terminal_accounting_snapshot_does_not_hold_a_new_attempt(
-    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     claim, budget, _ = _managed_budget_run(postgres_client, monkeypatch)
     run_id = claim.run_id
-    kwargs = {"run_id": run_id, "settings": budget, "call_kind": "offline-recovery-test", "input_token_estimate": 12}
+    kwargs = {
+        "run_id": run_id,
+        "settings": budget,
+        "call_kind": "offline-recovery-test",
+        "input_token_estimate": 12,
+    }
     with bind_claim(claim):
         previous = reserve_model_call(**kwargs, operation_key="previous-operation")
     with SessionLocal.begin() as session:
@@ -1613,31 +1728,52 @@ def test_terminal_accounting_snapshot_does_not_hold_a_new_attempt(
 
     monkeypatch.setattr(worker_module, "SessionLocal", snapshot_then_start_next_attempt)
     _hold_unconfirmed_usage()
-    new_attempt, = new_attempts
+    (new_attempt,) = new_attempts
     with SessionLocal() as session:
-        assert session.scalar(select(ModelCallAttempt.status).where(ModelCallAttempt.id == previous)) == "ESTIMATED"
-        assert session.scalar(select(ModelCallAttempt.status).where(ModelCallAttempt.id == new_attempt)) == "RESERVED"
+        assert (
+            session.scalar(select(ModelCallAttempt.status).where(ModelCallAttempt.id == previous))
+            == "ESTIMATED"
+        )
+        assert (
+            session.scalar(
+                select(ModelCallAttempt.status).where(ModelCallAttempt.id == new_attempt)
+            )
+            == "RESERVED"
+        )
     settle_model_call(new_attempt, (12, 8))
 
 
 @pytest.mark.integration
 def test_crash_preserves_provider_response_and_moves_exact_reservation_to_unknown(
-    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     claim, budget, campaign_id = _managed_budget_run(postgres_client, monkeypatch)
     run_id = claim.run_id
-    kwargs = {"run_id": run_id, "settings": budget, "call_kind": "offline-recovery-test", "input_token_estimate": 12}
+    kwargs = {
+        "run_id": run_id,
+        "settings": budget,
+        "call_kind": "offline-recovery-test",
+        "input_token_estimate": 12,
+    }
     with bind_claim(claim):
         attempt_id = reserve_model_call(**kwargs, operation_key="fixture-reserved-operation")
     _, evidence = record_model_response_evidence(
-        attempt_id, {"visible": "offline response fixture"}, provider_response_id="fixture-response-id",
+        attempt_id,
+        {"visible": "offline response fixture"},
+        provider_response_id="fixture-response-id",
     )
     with SessionLocal.begin() as session:
         attempt = session.get(ModelCallAttempt, attempt_id)
         assert attempt is not None
         reserved = attempt.reserved_cost_usd
-        session.execute(text("UPDATE agent_runs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id=:id"),
-                        {"id": run_id})
+        session.execute(
+            text(
+                "UPDATE agent_runs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id=:id"
+            ),
+            {"id": run_id},
+        )
     reconcile_expired(AgentRun)
     _hold_unconfirmed_usage()
     _hold_unconfirmed_usage()
@@ -1647,20 +1783,32 @@ def test_crash_preserves_provider_response_and_moves_exact_reservation_to_unknow
         attempt = session.get(ModelCallAttempt, attempt_id)
         assert attempt is not None and attempt.status == "UNKNOWN"
         assert attempt.provider_response_id == "fixture-response-id"
-        assert attempt.response_evidence_sha256 == evidence and verify_model_response_evidence(attempt)
+        assert attempt.response_evidence_sha256 == evidence and verify_model_response_evidence(
+            attempt
+        )
         campaign = session.get(ModelBudgetCampaign, (campaign_id, "OPENAI_COMPATIBLE"))
-        assert campaign is not None and campaign.reserved_cost_usd == 0 and campaign.unknown_cost_usd == reserved
-        events = session.scalars(select(ModelUsageLedgerEvent).where(
-            ModelUsageLedgerEvent.campaign_id == campaign_id,
-        ).order_by(ModelUsageLedgerEvent.event_sequence)).all()
+        assert (
+            campaign is not None
+            and campaign.reserved_cost_usd == 0
+            and campaign.unknown_cost_usd == reserved
+        )
+        events = session.scalars(
+            select(ModelUsageLedgerEvent)
+            .where(
+                ModelUsageLedgerEvent.campaign_id == campaign_id,
+            )
+            .order_by(ModelUsageLedgerEvent.event_sequence)
+        ).all()
         assert verify_usage_ledger_chain(events)
-        unknown, = (event for event in events if event.event_type == "USAGE_UNKNOWN")
+        (unknown,) = (event for event in events if event.event_type == "USAGE_UNKNOWN")
         assert unknown.reserved_delta_usd == -reserved and unknown.unknown_delta_usd == reserved
 
 
 @pytest.mark.integration
 def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
-    paused_dispatch: None, postgres_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+    paused_dispatch: None,
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from threading import Event, Thread
@@ -1680,7 +1828,10 @@ def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
             self.rfile.read(int(self.headers["Content-Length"]))
             requests.append(self.path)
             unblock.wait(timeout=10)
-            receipt = {"id": "loopback-provider-response", "usage": {"input_tokens": 12, "output_tokens": 8}}
+            receipt = {
+                "id": "loopback-provider-response",
+                "usage": {"input_tokens": 12, "output_tokens": 8},
+            }
             responses.append(receipt)
             responded.set()
             content = json.dumps(receipt).encode()
@@ -1700,16 +1851,23 @@ def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
-        local = budget.model_copy(update={
-            "api_base": f"http://127.0.0.1:{server.server_port}/v1",
-            "api_key": SecretStr("loopback-fixture-no-auth"), "timeout_seconds": 1,
-            "model_name": "offline-budget-test-model",
-        })
+        local = budget.model_copy(
+            update={
+                "api_base": f"http://127.0.0.1:{server.server_port}/v1",
+                "api_key": SecretStr("loopback-fixture-no-auth"),
+                "timeout_seconds": 1,
+                "model_name": "offline-budget-test-model",
+            }
+        )
         messages = [HumanMessage(content="Local test request")]
         try:
             with bind_claim(claim), pytest.raises(RuntimeError, match="cap is USD 0"):
-                invoke_live_agent(messages, local.model_copy(update={"max_cost_usd": Decimal(0)}),
-                                  str(claim.run_id), allow_tools=False)
+                invoke_live_agent(
+                    messages,
+                    local.model_copy(update={"max_cost_usd": Decimal(0)}),
+                    str(claim.run_id),
+                    allow_tools=False,
+                )
             assert not requests
             with bind_claim(claim), pytest.raises(RuntimeError, match="unknown"):
                 invoke_live_agent(messages, local, str(claim.run_id), allow_tools=False)
@@ -1724,7 +1882,9 @@ def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
             thread.join(timeout=5)
     assert responded.is_set()
     with SessionLocal() as session:
-        attempt, = session.scalars(select(ModelCallAttempt).where(ModelCallAttempt.run_id == claim.run_id)).all()
+        (attempt,) = session.scalars(
+            select(ModelCallAttempt).where(ModelCallAttempt.run_id == claim.run_id)
+        ).all()
         attempt_id = attempt.id
         assert attempt.status == "UNKNOWN" and attempt.reserved_cost_usd > 0
     assert mark_worker_exit(claim, "provider_timeout")
@@ -1733,11 +1893,17 @@ def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
         row = session.get(ModelCallAttempt, attempt_id)
         assert row is not None and row.status == "UNKNOWN"
 
-    receipt, = responses
+    (receipt,) = responses
     confirmed = receipt["usage"]["input_tokens"], receipt["usage"]["output_tokens"]
-    _, evidence_hash = record_model_response_evidence(attempt_id, {
-        "attempt_id": str(attempt_id), "provider_response_id": receipt["id"], **receipt["usage"],
-    }, provider_response_id=receipt["id"])
+    _, evidence_hash = record_model_response_evidence(
+        attempt_id,
+        {
+            "attempt_id": str(attempt_id),
+            "provider_response_id": receipt["id"],
+            **receipt["usage"],
+        },
+        provider_response_id=receipt["id"],
+    )
     settle_model_call(attempt_id, (13, 8), response_evidence_sha256=evidence_hash)
     with SessionLocal() as session:
         assert session.get(ModelCallAttempt, attempt_id).status == "UNKNOWN"
@@ -1746,11 +1912,17 @@ def test_provider_timeout_retains_usage_and_does_not_retry_the_local_http_call(
     with SessionLocal() as session:
         row = session.get(ModelCallAttempt, attempt_id)
         assert row is not None and row.status == "ESTIMATED"
-        events = session.scalars(select(ModelUsageLedgerEvent).where(
-            ModelUsageLedgerEvent.attempt_id == attempt_id,
-        ).order_by(ModelUsageLedgerEvent.event_sequence)).all()
+        events = session.scalars(
+            select(ModelUsageLedgerEvent)
+            .where(
+                ModelUsageLedgerEvent.attempt_id == attempt_id,
+            )
+            .order_by(ModelUsageLedgerEvent.event_sequence)
+        ).all()
         assert verify_usage_ledger_chain(events)
         assert [event.event_type for event in events] == [
-            "RESERVATION", "USAGE_UNKNOWN", "VERIFIED_LATE_SETTLEMENT",
+            "RESERVATION",
+            "USAGE_UNKNOWN",
+            "VERIFIED_LATE_SETTLEMENT",
         ]
         assert events[-1].unknown_delta_usd == -row.reserved_cost_usd

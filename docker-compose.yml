@@ -4,7 +4,7 @@ services:
     build:
       context: ./docker/postgres
       args:
-        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.0}
+        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.1}
         VOYAGEMIND_REVISION: ${VOYAGEMIND_REVISION:-local}
     environment:
       POSTGRES_USER: voyagemind
@@ -25,7 +25,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       args:
-        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.0}
+        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.1}
         VOYAGEMIND_REVISION: ${VOYAGEMIND_REVISION:-local}
     environment:
       VOYAGEMIND_DATABASE_URL: postgresql+psycopg://voyagemind:${VOYAGEMIND_POSTGRES_PASSWORD:-voyagemind-local-only}@postgres:5432/voyagemind
@@ -76,7 +76,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.0}
+        VOYAGEMIND_VERSION: ${VOYAGEMIND_VERSION:-2.2.1}
         VOYAGEMIND_REVISION: ${VOYAGEMIND_REVISION:-local}
     environment:
       VOYAGEMIND_BACKEND_URL: http://backend:8000

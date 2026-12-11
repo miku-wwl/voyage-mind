@@ -1,0 +1,445 @@
+{
+  "dataset_version": "planning-strategy-regressions-v1",
+  "cases": [
+    {
+      "id": "closed-balanced-north-01",
+      "information_condition": "CLOSED_WORLD",
+      "expected_outcome": "FEASIBLE",
+      "request": {
+        "goal": "Plan a practical two-day New Zealand driving trip from Wellington to Auckland within NZD 3,000.",
+        "origin": "Wellington",
+        "destination": "Auckland",
+        "start_date": "2027-02-08",
+        "end_date": "2027-02-09",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 300000,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Auckland"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "candidate_cities": [
+        "wellington",
+        "auckland",
+        "taupo"
+      ],
+      "closed_world_facts": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "wellington",
+          "auckland",
+          "taupo"
+        ],
+        "city_facts": [
+          {
+            "evidence_id": "city:wellington",
+            "city_id": "wellington",
+            "name": "Wellington",
+            "island": "north",
+            "latitude": -41.288888888,
+            "longitude": 174.777222222,
+            "source_type": "STATIC_REFERENCE_DATA"
+          },
+          {
+            "evidence_id": "city:auckland",
+            "city_id": "auckland",
+            "name": "Auckland",
+            "island": "north",
+            "latitude": -36.849166666,
+            "longitude": 174.765277777,
+            "source_type": "STATIC_REFERENCE_DATA"
+          },
+          {
+            "evidence_id": "city:taupo",
+            "city_id": "taupo",
+            "name": "Taupō",
+            "island": "north",
+            "latitude": -38.69,
+            "longitude": 176.08,
+            "source_type": "STATIC_REFERENCE_DATA"
+          }
+        ],
+        "route_facts": [
+          {
+            "evidence_id": "route:wellington:wellington",
+            "origin_id": "wellington",
+            "destination_id": "wellington",
+            "distance_m": 0,
+            "duration_minutes": 10,
+            "estimated_cost_minor": 0,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:wellington:auckland",
+            "origin_id": "wellington",
+            "destination_id": "auckland",
+            "distance_m": 681271,
+            "duration_minutes": 567,
+            "estimated_cost_minor": 23163,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:wellington:taupo",
+            "origin_id": "wellington",
+            "destination_id": "taupo",
+            "distance_m": 427181,
+            "duration_minutes": 355,
+            "estimated_cost_minor": 14524,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:auckland:wellington",
+            "origin_id": "auckland",
+            "destination_id": "wellington",
+            "distance_m": 681271,
+            "duration_minutes": 567,
+            "estimated_cost_minor": 23163,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:auckland:auckland",
+            "origin_id": "auckland",
+            "destination_id": "auckland",
+            "distance_m": 0,
+            "duration_minutes": 10,
+            "estimated_cost_minor": 0,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:auckland:taupo",
+            "origin_id": "auckland",
+            "destination_id": "taupo",
+            "distance_m": 324370,
+            "duration_minutes": 270,
+            "estimated_cost_minor": 11028,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:taupo:wellington",
+            "origin_id": "taupo",
+            "destination_id": "wellington",
+            "distance_m": 427181,
+            "duration_minutes": 355,
+            "estimated_cost_minor": 14524,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:taupo:auckland",
+            "origin_id": "taupo",
+            "destination_id": "auckland",
+            "distance_m": 324370,
+            "duration_minutes": 270,
+            "estimated_cost_minor": 11028,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:taupo:taupo",
+            "origin_id": "taupo",
+            "destination_id": "taupo",
+            "distance_m": 0,
+            "duration_minutes": 10,
+            "estimated_cost_minor": 0,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          }
+        ],
+        "accommodation_facts": [
+          {
+            "evidence_id": "stay:wellington",
+            "city_id": "wellington",
+            "nightly_cost_minor": 15000,
+            "total_cost_minor": 15000,
+            "availability": "SIMULATED_ONLY",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "stay:auckland",
+            "city_id": "auckland",
+            "nightly_cost_minor": 21000,
+            "total_cost_minor": 21000,
+            "availability": "SIMULATED_ONLY",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "stay:taupo",
+            "city_id": "taupo",
+            "nightly_cost_minor": 15000,
+            "total_cost_minor": 15000,
+            "availability": "SIMULATED_ONLY",
+            "data_mode": "SIMULATED_DATA"
+          }
+        ],
+        "fact_boundary": "This is the complete finite fact set for this task. Route, stay, and price values are simulated; real geometry, prices, and availability remain unknown."
+      },
+      "expected_outcome_basis": {
+        "type": "INDEPENDENT_FEASIBLE_WITNESS",
+        "witness_city_ids": [
+          "auckland",
+          "auckland"
+        ],
+        "validator_passed": true
+      }
+    },
+    {
+      "id": "closed-budget-infeasible-03",
+      "information_condition": "CLOSED_WORLD",
+      "expected_outcome": "INFEASIBLE",
+      "request": {
+        "goal": "Plan a two-day drive from Wellington to Auckland for two people, but the total hard budget is only NZD 1.00.",
+        "origin": "Wellington",
+        "destination": "Auckland",
+        "start_date": "2027-02-22",
+        "end_date": "2027-02-23",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 100,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 600,
+        "max_walking_distance_km": null,
+        "must_visit": [
+          "Auckland"
+        ],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "candidate_cities": [
+        "wellington",
+        "auckland",
+        "taupo"
+      ],
+      "closed_world_facts": {
+        "information_condition": "CLOSED_WORLD",
+        "candidate_city_ids": [
+          "wellington",
+          "auckland",
+          "taupo"
+        ],
+        "city_facts": [
+          {
+            "evidence_id": "city:wellington",
+            "city_id": "wellington",
+            "name": "Wellington",
+            "island": "north",
+            "latitude": -41.288888888,
+            "longitude": 174.777222222,
+            "source_type": "STATIC_REFERENCE_DATA"
+          },
+          {
+            "evidence_id": "city:auckland",
+            "city_id": "auckland",
+            "name": "Auckland",
+            "island": "north",
+            "latitude": -36.849166666,
+            "longitude": 174.765277777,
+            "source_type": "STATIC_REFERENCE_DATA"
+          },
+          {
+            "evidence_id": "city:taupo",
+            "city_id": "taupo",
+            "name": "Taupō",
+            "island": "north",
+            "latitude": -38.69,
+            "longitude": 176.08,
+            "source_type": "STATIC_REFERENCE_DATA"
+          }
+        ],
+        "route_facts": [
+          {
+            "evidence_id": "route:wellington:wellington",
+            "origin_id": "wellington",
+            "destination_id": "wellington",
+            "distance_m": 0,
+            "duration_minutes": 10,
+            "estimated_cost_minor": 0,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:wellington:auckland",
+            "origin_id": "wellington",
+            "destination_id": "auckland",
+            "distance_m": 681271,
+            "duration_minutes": 567,
+            "estimated_cost_minor": 23163,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:wellington:taupo",
+            "origin_id": "wellington",
+            "destination_id": "taupo",
+            "distance_m": 427181,
+            "duration_minutes": 355,
+            "estimated_cost_minor": 14524,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:auckland:wellington",
+            "origin_id": "auckland",
+            "destination_id": "wellington",
+            "distance_m": 681271,
+            "duration_minutes": 567,
+            "estimated_cost_minor": 23163,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:auckland:auckland",
+            "origin_id": "auckland",
+            "destination_id": "auckland",
+            "distance_m": 0,
+            "duration_minutes": 10,
+            "estimated_cost_minor": 0,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:auckland:taupo",
+            "origin_id": "auckland",
+            "destination_id": "taupo",
+            "distance_m": 324370,
+            "duration_minutes": 270,
+            "estimated_cost_minor": 11028,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:taupo:wellington",
+            "origin_id": "taupo",
+            "destination_id": "wellington",
+            "distance_m": 427181,
+            "duration_minutes": 355,
+            "estimated_cost_minor": 14524,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:taupo:auckland",
+            "origin_id": "taupo",
+            "destination_id": "auckland",
+            "distance_m": 324370,
+            "duration_minutes": 270,
+            "estimated_cost_minor": 11028,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "route:taupo:taupo",
+            "origin_id": "taupo",
+            "destination_id": "taupo",
+            "distance_m": 0,
+            "duration_minutes": 10,
+            "estimated_cost_minor": 0,
+            "route_type": "STRAIGHT_LINE_ILLUSTRATION",
+            "availability_status": "UNVERIFIED",
+            "data_mode": "SIMULATED_DATA"
+          }
+        ],
+        "accommodation_facts": [
+          {
+            "evidence_id": "stay:wellington",
+            "city_id": "wellington",
+            "nightly_cost_minor": 15000,
+            "total_cost_minor": 15000,
+            "availability": "SIMULATED_ONLY",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "stay:auckland",
+            "city_id": "auckland",
+            "nightly_cost_minor": 21000,
+            "total_cost_minor": 21000,
+            "availability": "SIMULATED_ONLY",
+            "data_mode": "SIMULATED_DATA"
+          },
+          {
+            "evidence_id": "stay:taupo",
+            "city_id": "taupo",
+            "nightly_cost_minor": 15000,
+            "total_cost_minor": 15000,
+            "availability": "SIMULATED_ONLY",
+            "data_mode": "SIMULATED_DATA"
+          }
+        ],
+        "fact_boundary": "This is the complete finite fact set for this task. Route, stay, and price values are simulated; real geometry, prices, and availability remain unknown."
+      },
+      "expected_outcome_basis": {
+        "type": "INDEPENDENT_BUDGET_LOWER_BOUND",
+        "minimum_activity_only_minor": 5000,
+        "budget_total_minor": 100,
+        "strictly_exceeds_budget": true
+      }
+    },
+    {
+      "id": "open-budget-infeasible-06",
+      "information_condition": "OPEN_WORLD",
+      "expected_outcome": "INFEASIBLE",
+      "request": {
+        "goal": "Explore a two-day New Zealand driving trip from Auckland, but the total hard budget is only NZD 1.00.",
+        "origin": "Auckland",
+        "destination": "New Zealand",
+        "start_date": "2027-03-15",
+        "end_date": "2027-03-16",
+        "travellers": 2,
+        "currency": "NZD",
+        "budget_total_minor": 100,
+        "transportation": "driving",
+        "travel_style": "balanced",
+        "accommodation_preference": "flexible",
+        "max_daily_driving_minutes": 480,
+        "max_walking_distance_km": null,
+        "must_visit": [],
+        "excluded_places": [],
+        "additional_requirements": "",
+        "confirmed_preferences": [],
+        "inferred_assumptions": []
+      },
+      "open_world_boundary": "The direct strategy receives only the user request. Tool-enabled arms can query only VoyageMind's local static reference catalog and synthetic simulator.",
+      "expected_outcome_basis": {
+        "type": "INDEPENDENT_BUDGET_LOWER_BOUND",
+        "minimum_activity_only_minor": 5000,
+        "budget_total_minor": 100,
+        "strictly_exceeds_budget": true
+      }
+    }
+  ]
+}

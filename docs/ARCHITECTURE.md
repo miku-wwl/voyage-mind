@@ -1,13 +1,13 @@
-# VoyageMind architecture
+# Architecture
 
-A planned trip has three related records. The request and current itinerary belong to `Trip`, the versioned request and itinerary to `TripRevision`, and the graph run and its execution history to `AgentRun`. Keeping them separate lets an older run finish with evidence while a newer revision remains the displayed itinerary.
+A planned trip has three related records. The request and current itinerary belong to Trip, the versioned request and itinerary to TripRevision, and graph execution plus history to AgentRun. An older run can retain its evidence while a newer revision is displayed.
 
-## Runtime and data
+## Runtime and data flow
 
-```mermaid
+~~~mermaid
 flowchart LR
     Browser["React / shadcn UI"] -->|"JSON and SSE"| API["FastAPI domain routers"]
-    API -->|"commit trip / run / revision"| DB[("PostgreSQL")]
+    API -->|"commit trip, run, revision"| DB[("PostgreSQL")]
     API -.->|"post-commit wakeup hint"| Worker["Dispatcher and process watchdog"]
     Worker -->|"claim and renew"| DB
     Worker -->|"two fixed subprocess slots"| Agent["LangGraph planning"]
@@ -17,70 +17,64 @@ flowchart LR
     Agent --> Solver["OR-Tools and independent validation"]
     Agent -->|"fenced checkpoint and trace writes"| DB
     Eval -->|"results plus terminal status"| DB
-    Agent -->|"reserve / settle"| Ledger["Usage Ledger"]
+    Agent -->|"reserve and settle"| Ledger["Usage Ledger"]
     Ledger --> DB
-```
+~~~
 
-Use [trip routes](../backend/app/api/trips.py) to follow the HTTP transaction. [Planning execution](../backend/app/execution/planning.py) owns graph dispatch and trip updates. [Run routes](../backend/app/api/runs.py) read persisted events and stream them in ID order. [Evaluation execution](../backend/app/evaluation/execution.py) stages case results and commits the result set with its final status.
+Follow [trip routes](../backend/app/api/trips.py) for the HTTP transaction, [planning execution](../backend/app/execution/planning.py) for graph dispatch, [run routes](../backend/app/api/runs.py) for persisted events and SSE, and [evaluation execution](../backend/app/evaluation/execution.py) for case results and terminal status.
 
-### Which records own the data?
+## Data ownership
 
 | Record | Owns |
 |---|---|
 | Trip and TripRevision | Current request, revision boundary, persisted itinerary |
-| AgentRun, AgentEvent, ToolCallRecord | Product execution identity, status and visible run history |
+| AgentRun, AgentEvent, ToolCallRecord | Run identity, status, and visible run history |
 | LangGraph checkpoint tables | Graph state under the Run ID, including explicit cancellation checkpoints |
-| EvaluationRun and EvaluationResult | Benchmark configuration, result set and provenance |
-| ModelCallAttempt, ModelBudgetCampaign, ModelBudgetBatch, ModelUsageLedgerEvent | Provider attempt, reconciled or held spend, campaign and batch caps, and append-only trail |
-| MemoryRecord | Provenance, confidence, validity and user confirmation for remembered facts |
+| EvaluationRun and EvaluationResult | Evaluation configuration, result set, and provenance |
+| ModelCallAttempt, ModelBudgetCampaign, ModelBudgetBatch, ModelUsageLedgerEvent | Provider attempts, held or reconciled spend, budget caps, and append-only trail |
+| MemoryRecord | Provenance, confidence, validity, and user confirmation |
 
 See the [SQLAlchemy models](../backend/app/persistence/models.py), [durable execution migration](../backend/migrations/versions/20261210_0008_durable_execution.py), and [deadline migration](../backend/migrations/versions/20261210_0009_execution_deadlines.py).
 
-## Claim, start and recover
+## Claim, start, and recovery
 
-The POST commits a queued run before returning 202. Each dispatcher takes a row using PostgreSQL `FOR UPDATE SKIP LOCKED`, increments the attempt and assigns a lease of up to 30 seconds. Renewal stays within the whole-run deadline. The worker locks the trip then the run and commits a separate start marker before graph or provider activity. Operation messages over private process pipes let the watchdog terminate a stalled executor even when the dispatcher is waiting for PostgreSQL.
+The API commits a queued run before returning. Dispatchers claim rows with PostgreSQL row locks and leases. A start marker separates a claimed task from one that may have performed external work. Attempt identity and transactional fencing prevent stale workers from publishing checkpoints, events, evaluation results, or itineraries.
 
-```mermaid
+~~~mermaid
 stateDiagram-v2
     [*] --> Queued: API commit
-    Queued --> Claimed: durable attempt and lease
-    Claimed --> Started: mark execution started
-    Claimed --> Queued: lease expired before start, one retry
-    Claimed --> Interrupted: repeated unstarted loss
+    Queued --> Claimed: claim attempt and lease
+    Claimed --> Started: commit execution boundary
+    Claimed --> Queued: lease expires before start
+    Claimed --> Interrupted: bounded retry exhausted
     Started --> Terminal: fenced result and event commit
-    Started --> Interrupted: worker loses its lease
-    Started --> TimedOut: an operation or job reaches its deadline
+    Started --> Interrupted: executor loses ownership
+    Started --> TimedOut: operation reaches deadline
     Queued --> Cancelled: cancel before work
-    Started --> Cancelled: cooperative cancellation or forced stop
-    Cancelled --> Queued: user resumes a cooperative checkpoint
-```
+    Started --> Cancelled: cooperative cancel or forced stop
+    Cancelled --> Queued: explicit resume from checkpoint
+~~~
 
-In the database, claimed and started both use `running`. `execution_started` distinguishes the boundary. An interrupted or timed-out run reports `failed` with a separate recovery status. Checkpoint writes fence against the same run and attempt in their own PostgreSQL transaction. Event, tool, evaluation and itinerary writes also check execution ownership. A fresh Plan can reuse the saved revision after interruption. Explicit Resume uses a cooperative checkpoint on the same revision. The [real process test](../backend/tests/test_durable_crash.py) stops an API process with queued, claimed and active work. The [watchdog tests](../backend/tests/test_execution_watchdog.py) verify slot reclamation and stale checkpoint rejection.
+Claimed and started records share the database running status; execution_started records the boundary. A possibly sent provider request is never automatically repeated after process loss. Its reservation remains held until matching response evidence permits settlement.
 
-### Transaction boundaries
+## Transaction boundaries
 
-```mermaid
+~~~mermaid
 sequenceDiagram
-    participant A as API
-    participant P as PostgreSQL
-    participant W as Worker
-    participant B as Budget ledger
-    A->>P: Commit trip revision plus queued run
-    A-->>A: Return 202
-    W->>P: Claim attempt and lease
-    W->>P: Commit start marker
-    W->>B: Reserve before a live request
-    W->>B: Settle confirmed usage
-    W->>P: Check ownership and revision, commit result plus terminal event
-    A->>P: Read status then new SSE events
-```
+    participant API
+    participant PG as PostgreSQL
+    participant Worker
+    participant Budget
+    API->>PG: Commit trip revision and queued run
+    API-->>API: Return accepted response
+    Worker->>PG: Claim attempt and lease
+    Worker->>PG: Commit execution start marker
+    Worker->>Budget: Reserve before live request
+    Worker->>Budget: Settle confirmed usage
+    Worker->>PG: Fence owner, commit result and terminal event
+    API->>PG: Read status and ordered SSE events
+~~~
 
-The graph can report validation success before a trip update. The terminal event is written by the database transaction that commits status. Reservations whose outcome is uncertain remain fully held. Recovery moves eligible records to `UNKNOWN` while preserving call identity and evidence, then blocks new live reservations under that campaign. An interrupted execution never starts an automatic replacement for a possibly sent model request. The external provider may have received a request whose response was lost.
+SSE events use durable IDs. Local notifications reduce same-process delay; database polling supports other API processes and missed notifications. The tool registry validates inputs and records provenance. The solver produces candidates that an independent validator checks against hard constraints.
 
-SSE events remain ordered by their durable IDs. A local wakeup after a commit reduces polling delay. The stream retains a database polling fallback for other API processes and reconnects use the last observed event ID. See the [runbook](OPERATIONS.md) for readiness and queue diagnostics.
-
-## Tool, memory and study boundaries
-
-The [tool registry](../backend/app/tools/registry.py) supplies approved adapters. The [memory context builder](../backend/app/memory/context.py) combines current constraints and retrieved provenance. The [response and budget paths](../backend/app/agent/budget.py) meter opted-in live calls. The [dataset loader](../backend/app/evaluation/datasets.py) enforces evaluation split selection. Recovery ownership applies to explicitly managed product runs. Historical script and DSPy ledger anchors retain their independent lifecycles.
-
-[Recovering research evidence](learning/MANIFEST_SCOPE.md) is a separate read-only source workflow. The verifier compares retained or recovered bytes to the fixed Product Manifest and verifies archive paths against the immutable source. [PostgreSQL queue-lock semantics](https://www.postgresql.org/docs/18/sql-select.html)
+Historical experiment code and data are not runtime dependencies. Their fixed source, manifests, and recovery commands are described in [Archive](ARCHIVE.md). Research claims and limits are summarized in [Research](RESEARCH.md).

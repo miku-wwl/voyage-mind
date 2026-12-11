@@ -30,7 +30,7 @@ RUN libffi_path="$(find /usr/lib -name libffi.so.8 -print -quit)" \
 
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS runtime
 
-ARG VOYAGEMIND_VERSION=2.2.0
+ARG VOYAGEMIND_VERSION=2.2.1
 ARG VOYAGEMIND_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/miku-wwl/voyage-mind" \
       org.opencontainers.image.revision="${VOYAGEMIND_REVISION}" \

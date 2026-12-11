@@ -1,6 +1,6 @@
 [project]
 name = "voyagemind-backend"
-version = "2.2.0"
+version = "2.2.1"
 requires-python = "==3.13.9"
 dependencies = [
     "alembic>=1.14,<2",
@@ -11,6 +11,7 @@ dependencies = [
     "langgraph==1.2.25",
     "langgraph-checkpoint-postgres>=3.2.1",
     "mcp>=2,<3",
+    "meteorjson[orjson]>=3.12,<4",
     "opentelemetry-api>=1.31,<2",
     "opentelemetry-sdk>=1.31,<2",
     "ortools>=9.12,<10",
@@ -29,6 +30,7 @@ memory = [
 
 [tool.uv]
 package = false
+exclude-dependencies = ["orjson"]
 
 [tool.ruff]
 target-version = "py313"

@@ -157,7 +157,7 @@ STRATEGY_METADATA: dict[str, dict[str, object]] = {
     "LLM_DIRECT": {
         "catalog_scope": "RESEARCH_COMPARATOR",
         "product_selectable": False,
-        "runtime_entrypoint": "scripts.run_live_planning_comparison._execute_arm:LLM_DIRECT",
+        "runtime_entrypoint": "archive:v2.2.0/backend/scripts/run_live_planning_comparison.py#_execute_arm:LLM_DIRECT",
         "reflection_support": False,
         "memory_support": False,
         "multi_agent_support": False,
@@ -167,7 +167,7 @@ STRATEGY_METADATA: dict[str, dict[str, object]] = {
     "LLM_TOOL_CALLING_NO_SOLVER": {
         "catalog_scope": "RESEARCH_ABLATION",
         "product_selectable": False,
-        "runtime_entrypoint": "scripts.run_live_planning_comparison._execute_arm:LLM_TOOL_CALLING_NO_SOLVER",
+        "runtime_entrypoint": "archive:v2.2.0/backend/scripts/run_live_planning_comparison.py#_execute_arm:LLM_TOOL_CALLING_NO_SOLVER",
         "reflection_support": False,
         "memory_support": False,
         "multi_agent_support": False,
@@ -188,7 +188,7 @@ STRATEGY_METADATA: dict[str, dict[str, object]] = {
     "REACT": {
         "catalog_scope": "RESEARCH_COMPARATOR",
         "product_selectable": False,
-        "runtime_entrypoint": "scripts.run_gate_c_planning_comparison._run_react",
+        "runtime_entrypoint": "archive:v2.2.0/backend/scripts/run_gate_c_planning_comparison.py#_run_react",
         "reflection_support": False,
         "memory_support": False,
         "multi_agent_support": False,
@@ -198,7 +198,7 @@ STRATEGY_METADATA: dict[str, dict[str, object]] = {
     "PLAN_AND_EXECUTE": {
         "catalog_scope": "RESEARCH_COMPARATOR",
         "product_selectable": False,
-        "runtime_entrypoint": "scripts.run_gate_c_planning_comparison._run_plan_execute",
+        "runtime_entrypoint": "archive:v2.2.0/backend/scripts/run_gate_c_planning_comparison.py#_run_plan_execute",
         "reflection_support": False,
         "memory_support": False,
         "multi_agent_support": False,
@@ -219,7 +219,7 @@ STRATEGY_METADATA: dict[str, dict[str, object]] = {
     "HYBRID_LLM_OR_TOOLS": {
         "catalog_scope": "RESEARCH_COMPARATOR",
         "product_selectable": False,
-        "runtime_entrypoint": "scripts.run_live_planning_comparison._execute_arm:HYBRID_LLM_OR_TOOLS",
+        "runtime_entrypoint": "archive:v2.2.0/backend/scripts/run_live_planning_comparison.py#_execute_arm:HYBRID_LLM_OR_TOOLS",
         "reflection_support": False,
         "memory_support": False,
         "multi_agent_support": False,
