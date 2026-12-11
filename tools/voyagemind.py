@@ -145,7 +145,7 @@ def main() -> None:
     for name, description in {
         "up": "Start the source-build fixture stack",
         "backend": "Run backend static checks",
-        "frontend": "Lint, test, and build the frontend",
+        "frontend": "Check formatting, lint, test, and build the frontend",
         "regression": "Run product checks, archive integrity and disposable PostgreSQL labs",
         "evidence": "Alias for the fixed historical archive verification",
     }.items():
@@ -194,7 +194,7 @@ def main() -> None:
         )
         uv("mypy", "app")
     if args.command in {"frontend", "regression"}:
-        for command in ("knip", "lint", "test", "build"):
+        for command in ("format:check", "knip", "lint", "test", "build"):
             run("pnpm", command, cwd=FRONTEND)
     if args.command in {"evidence", "regression"}:
         archive_main(["verify"], repo=ROOT)
