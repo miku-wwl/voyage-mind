@@ -1,11 +1,3 @@
-# Migrated fee evidence preserves the historical checkout bytes used by its registered hashes.
-backend/data/historical-usage/** text eol=crlf
-backend/data/historical-usage/GATE_E_V6_SUPERVISOR_REPAIR_QUALIFICATION.json text eol=lf
-backend/data/historical-usage/GATE_E_V8_OFFLINE_REQUALIFICATION.json text eol=lf
-backend/data/historical-usage/DSPY_GATE_STATUS.json text eol=lf
-backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json text eol=lf
-backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json text eol=lf
-backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json text eol=lf
 # Keep frontend text files on LF in Windows and Linux checkouts without marking binary assets as text.
 frontend/**/*.cjs text eol=lf
 frontend/**/*.css text eol=lf

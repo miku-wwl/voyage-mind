@@ -1,4 +1,0 @@
-"scenario_id","arm","status","task_success","additional_model_calls","calls_if_run_alone","estimated_cost_usd_if_run_alone","physical_batch_calls","physical_batch_estimated_cost_usd","raw_initial_output_persisted"
-"reflection-excluded-city-01","NO_REFLECTION","EVALUATED","False","0","1","0.000640","2","0.001362","False"
-"reflection-excluded-city-01","ONE_REFLECTION_ROUND","COMPLETED","True","1","2","0.001362","2","0.001362","False"
-"reflection-excluded-city-01","BOUNDED_MULTIPLE_REFLECTION_ROUNDS","STOPPED_AFTER_ONE_SUCCESSFUL_ROUND","True","1","2","0.001362","2","0.001362","False"
