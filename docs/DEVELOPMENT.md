@@ -44,4 +44,6 @@ See [Archive and recovery](ARCHIVE.md) for the fixed source commit and safe file
 
 The required workflow retains its existing security and product status checks. It runs locked dependency installation, Ruff, mypy, Python and frontend audits, PostgreSQL migration and regression tests, frontend tests and production build, real Chromium, restart persistence, container health, and HIGH/CRITICAL Trivy scans.
 
+The locked environment uses Trail of Bits' temporary `meteorjson` compatibility fork for transitive `orjson` imports because upstream `orjson` has unpatched issues ([CERT/CC VU#691395](https://kb.cert.org/vuls/id/691395)). The fork's stated maintenance window ends 2027-05-31; plan migration to the standard-library `json` or `pydantic_core` before that date. CI confirms the upstream distribution is absent, the compatibility import resolves to `meteorjson`, then audits the installed locked environment.
+
 Historical Product and Learning Manifest checks run from a separate checkout of immutable commit 69c20a9ec6167f2f309b5da6a8e8035888205470. This preserves the original 269-asset product scope and 57-entry learning scope without retaining their source data in the maintained checkout. The current archive index separately verifies each removed Git blob against that fixed source.

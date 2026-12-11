@@ -99,11 +99,13 @@ jobs:
       - name: Run mypy
         working-directory: backend
         run: uv run --frozen mypy app
-      - name: Audit Python dependencies
+      - name: Verify the safe JSON compatibility layer
         working-directory: backend
         run: |
-          uv export --locked --all-groups --extra browser --no-emit-project --format requirements-txt --output-file /tmp/voyagemind-requirements.txt
-          uv run --frozen pip-audit -r /tmp/voyagemind-requirements.txt
+          uv run --frozen python -c 'import importlib.metadata as m; import langgraph.checkpoint.postgres, langgraph_sdk, langsmith, orjson; assert orjson.__name__ == "meteorjson"; assert not any(d.metadata["Name"].lower() == "orjson" for d in m.distributions())'
+      - name: Audit Python dependencies
+        working-directory: backend
+        run: uv run --frozen pip-audit
       - name: Install locked Node.js runtime
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

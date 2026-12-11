@@ -4,6 +4,7 @@
 
 - Correct the New Trip help card to describe the current local fixture mode.
 - Keep historical research, textbook sources, and experiment runners in immutable v2.2.0 history while preserving the original manifests and validation gates.
+- Replace vulnerable transitive `orjson` with the temporary `meteorjson` compatibility layer and keep dependency auditing enabled against the locked environment.
 
 ## 2.1.0
 
