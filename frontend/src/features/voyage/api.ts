@@ -130,7 +130,7 @@ export type AgentEvent = {
 
 export type RecoveryStatus = 'requeued' | 'interrupted' | 'timed_out' | 'cancelled_without_checkpoint' | null
 
-export type RuntimeMetrics = {
+type RuntimeMetrics = {
   worker: {
     state: string
     planning_active: number
@@ -318,7 +318,7 @@ export type MemoryEvaluation = {
   results: Array<Record<string, unknown>>
 }
 
-export type ContextPreview = {
+type ContextPreview = {
   context_strategy: string
   memory_strategy: string
   context: Record<string, unknown>
@@ -399,7 +399,7 @@ export type EvaluationRun = {
   }>
 }
 
-export type EvaluationComparison = {
+type EvaluationComparison = {
   dataset_version: string
   dataset_sha256: string
   comparison_type: string
@@ -423,7 +423,7 @@ export type EvaluationComparison = {
   }>
 }
 
-export type LearningSummary = {
+type LearningSummary = {
   stage: string
   reward_version: string
   reward_weights: Record<string, number>
@@ -438,7 +438,7 @@ export type LearningSummary = {
   source_git_sha: string
 }
 
-export type LearningExperience = {
+type LearningExperience = {
   id: string
   experience_type: string
   dataset_version: string
@@ -471,7 +471,7 @@ export type LearnedPolicy = {
   created_at: string
 }
 
-export type Settings = {
+type Settings = {
   model_mode: string
   agent_mode: string
   model_provider: string
@@ -495,7 +495,7 @@ export type Settings = {
   confirmed_billing_usd: string | null
 }
 
-export type ProviderCatalog = {
+type ProviderCatalog = {
   model_mode: string
   data_mode: string
   live_provider_calls_enabled: boolean

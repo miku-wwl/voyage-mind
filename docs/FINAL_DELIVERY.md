@@ -7,6 +7,7 @@ VoyageMind is a local, research-oriented travel-planning product. The stable pro
 - Product engineering: GO.
 - Durable run and evaluation recovery: accepted for the published v2.2 line.
 - Offline fixture mode: zero paid model calls by default.
+- Product mode is the default; the separate Research mode retains linked evaluation, learning, and research tools.
 - Research scope: bounded studies are published with their negative and inconclusive findings.
 - Original full research scope: PARTIAL_GO. Native Agent Lightning optimization, GPU-scale LLM weight updates, and independent human blind review were not completed.
 

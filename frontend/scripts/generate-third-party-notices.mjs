@@ -12,9 +12,6 @@ const overrideFor = (name, license) => {
   if (license === 'MIT' && name === '@rolldown/binding-win32-x64-msvc') {
     return '../third-party-license-overrides/rolldown.txt'
   }
-  if (license === 'MIT' && name === 'input-otp') {
-    return '../third-party-license-overrides/input-otp.txt'
-  }
   if (license === 'MIT' && name === 'react-remove-scroll-bar') {
     return '../third-party-license-overrides/react-remove-scroll-bar.txt'
   }

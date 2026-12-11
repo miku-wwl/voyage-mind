@@ -12,6 +12,8 @@ VoyageMind is more than an LLM API wrapper. It persists each trip revision, agen
 
 The default source-build configuration uses a fixture model, simulated reference data, and a zero model budget. Open the local browser, create the Auckland to Rotorua demo, run the agent, then inspect the route, revisions, and activity feed.
 
+Product mode is the default workspace. Research mode remains an explicit optional workspace for the published research dashboard, evaluations, and learning labs; it is covered by dedicated navigation tests and linked from product demonstrations.
+
 ## Capabilities
 
 - LangGraph tool calling, bounded ReAct and plan-and-execute flows, reflection, memory, and multi-agent coordination.

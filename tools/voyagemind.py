@@ -185,14 +185,16 @@ def main() -> None:
             "check",
             "app",
             "tests",
+            "maintenance/import_historical_usage.py",
             "scripts/benchmark_runtime.py",
+            "scripts/import_historical_usage.py",
             "../tools/voyagemind.py",
             "../tools/archive.py",
             "../tools/test_archive.py",
         )
         uv("mypy", "app")
     if args.command in {"frontend", "regression"}:
-        for command in ("lint", "test", "build"):
+        for command in ("knip", "lint", "test", "build"):
             run("pnpm", command, cwd=FRONTEND)
     if args.command in {"evidence", "regression"}:
         archive_main(["verify"], repo=ROOT)

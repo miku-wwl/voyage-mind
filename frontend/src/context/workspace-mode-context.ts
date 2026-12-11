@@ -2,7 +2,7 @@ import { createContext } from 'react'
 
 export type WorkspaceMode = 'product' | 'research'
 
-export type WorkspaceModeState = {
+type WorkspaceModeState = {
   mode: WorkspaceMode
   setMode: (mode: WorkspaceMode) => void
 }

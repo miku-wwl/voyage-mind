@@ -1,6 +1,6 @@
 import type { TripRequest } from './api'
 
-export type TripDemoId = 'basic' | 'south-island' | 'infeasible' | 'replanning' | 'personalized'
+type TripDemoId = 'basic' | 'south-island' | 'infeasible' | 'replanning' | 'personalized'
 
 function dateOffset(days: number): string {
   const value = new Date()
