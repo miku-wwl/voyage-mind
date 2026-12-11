@@ -52,7 +52,11 @@ def _git(*args: str) -> bytes:
     )
     if result.returncode:
         message = result.stderr.decode("utf-8", "replace").strip()
-        raise ValueError(f"Cannot read pinned historical evidence ({PINNED_TAG}): {message}")
+        raise ValueError(
+            f"Cannot read pinned historical evidence ({PINNED_TAG}): {message}. "
+            f"Fetch the {PINNED_TAG} tag and its Git objects (for example, "
+            "`git fetch --tags origin`) or use a full Git clone."
+        )
     return result.stdout
 
 

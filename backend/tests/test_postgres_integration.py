@@ -55,6 +55,7 @@ from app.persistence.models import (
     ToolCallRecord,
     Trip,
 )
+from maintenance import import_historical_usage as historical_usage_module
 from maintenance.import_historical_usage import apply_import
 
 
@@ -239,6 +240,68 @@ def test_historical_usage_import_is_idempotent_and_hash_chained(
         assert len(aws_events) == 1
         assert verify_usage_ledger_chain(deepseek_events)
         assert verify_usage_ledger_chain(aws_events)
+
+
+@pytest.mark.integration
+def test_historical_import_rejects_a_campaign_reconciled_from_another_manifest(
+    postgres_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manifest_path = (
+        Path(budget_module.__file__).resolve().parents[3]
+        / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+    )
+    manifest, _authorized_hash = historical_usage_module._load_and_verify_manifest(manifest_path)
+    campaign_id = f"voyagemind-historical-provenance-{uuid4()}"
+    requested_hash = "f" * 64
+    provider = "DEEPSEEK_API"
+    monkeypatch.setattr(historical_usage_module, "CAMPAIGN_ID", campaign_id)
+    monkeypatch.setattr(
+        historical_usage_module,
+        "_load_and_verify_manifest",
+        lambda _path: (manifest, requested_hash),
+    )
+    with SessionLocal.begin() as session:
+        session.add(
+            ModelBudgetCampaign(
+                campaign_id=campaign_id,
+                provider=provider,
+                cap_usd=Decimal("1"),
+                reconciliation_status="READY",
+                source_manifest_sha256="0" * 64,
+            )
+        )
+
+    try:
+        with pytest.raises(RuntimeError, match="already reconciled from another manifest"):
+            apply_import(manifest_path)
+        with SessionLocal() as session:
+            campaign = session.get(
+                ModelBudgetCampaign,
+                {"campaign_id": campaign_id, "provider": provider},
+            )
+            assert campaign is not None
+            assert campaign.reconciliation_status == "READY"
+            assert campaign.source_manifest_sha256 == "0" * 64
+            assert (
+                session.scalar(
+                    select(ModelUsageLedgerEvent.id).where(
+                        ModelUsageLedgerEvent.campaign_id == campaign_id,
+                        ModelUsageLedgerEvent.provider == provider,
+                    )
+                )
+                is None
+            )
+    finally:
+        with SessionLocal.begin() as session:
+            session.execute(
+                delete(ModelUsageLedgerEvent).where(
+                    ModelUsageLedgerEvent.campaign_id == campaign_id
+                )
+            )
+            session.execute(
+                delete(ModelBudgetCampaign).where(ModelBudgetCampaign.campaign_id == campaign_id)
+            )
 
 
 @pytest.mark.integration

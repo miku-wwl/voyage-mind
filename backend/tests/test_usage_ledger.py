@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +13,7 @@ from app.agent.budget import _sanitize_response_value
 from app.agent.provider import _operation_key
 from maintenance import import_historical_usage
 from maintenance.import_historical_usage import (
+    EXPECTED_MANIFEST_SHA256,
     _load_and_verify_manifest,
     _manifest_sha256,
     plan_import,
@@ -37,6 +41,102 @@ def test_manifest_digest_is_stable_across_checkout_line_endings() -> None:
     assert _manifest_sha256(b'{"campaign_id":"sample"}\n') == _manifest_sha256(
         b'{"campaign_id":"sample"}\r\n'
     )
+
+
+@pytest.mark.parametrize(
+    "entrypoint",
+    (
+        "backend/maintenance/import_historical_usage.py",
+        "backend/scripts/import_historical_usage.py",
+    ),
+)
+def test_historical_usage_entrypoints_default_to_the_same_read_only_plan(entrypoint: str) -> None:
+    repository_root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [sys.executable, str(repository_root / entrypoint)],
+        cwd=repository_root,
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+    manifest_path = repository_root / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+    assert json.loads(result.stdout) == plan_import(manifest_path)
+
+
+@pytest.mark.parametrize(
+    "entrypoint",
+    (
+        "backend/maintenance/import_historical_usage.py",
+        "backend/scripts/import_historical_usage.py",
+    ),
+)
+def test_historical_usage_entrypoints_reject_retired_manifest_generation(
+    entrypoint: str,
+) -> None:
+    repository_root = Path(__file__).resolve().parents[2]
+    manifest_path = repository_root / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+    original_bytes = manifest_path.read_bytes()
+    result = subprocess.run(
+        [sys.executable, str(repository_root / entrypoint), "--write-manifest"],
+        cwd=repository_root,
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert result.returncode == 2
+    assert "unrecognized arguments: --write-manifest" in result.stderr
+    assert manifest_path.read_bytes() == original_bytes
+    assert _manifest_sha256(original_bytes) == EXPECTED_MANIFEST_SHA256
+
+
+def test_historical_import_rejects_wrong_sha_after_line_ending_recovery(monkeypatch) -> None:
+    pinned_blob = b"historical evidence\n"
+    recovered_crlf = b"historical evidence\r\n"
+    monkeypatch.setattr(
+        import_historical_usage,
+        "_git_blob_bytes",
+        lambda _path: pinned_blob,
+    )
+    assert (
+        import_historical_usage._historical_bytes(
+            "research/results/v1.1.0/example.json",
+            hashlib.sha256(recovered_crlf).hexdigest(),
+        )
+        == recovered_crlf
+    )
+    with pytest.raises(ValueError, match="checksum does not match"):
+        import_historical_usage._historical_bytes(
+            "research/results/v1.1.0/example.json",
+            hashlib.sha256(b"unauthorized bytes").hexdigest(),
+        )
+
+
+def test_historical_import_manifest_rejects_an_unapproved_digest(tmp_path: Path) -> None:
+    repository_root = Path(__file__).resolve().parents[2]
+    authorized_path = repository_root / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+    manifest = json.loads(authorized_path.read_text(encoding="utf-8"))
+    manifest["purpose"] += " altered"
+    altered_path = tmp_path / "altered-manifest.json"
+    altered_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="authorized immutable digest"):
+        _load_and_verify_manifest(altered_path)
+
+
+def test_historical_git_failure_explains_how_to_fetch_pinned_objects(monkeypatch) -> None:
+    def missing_object(*_args, **_kwargs):
+        return subprocess.CompletedProcess(
+            args=["git"],
+            returncode=128,
+            stdout=b"",
+            stderr=b"fatal: missing object",
+        )
+
+    monkeypatch.setattr(import_historical_usage.subprocess, "run", missing_object)
+    with pytest.raises(ValueError) as error:
+        import_historical_usage._git("cat-file", "blob", "deadbeef")
+    assert "git fetch --tags origin" in str(error.value)
+    assert "full Git clone" in str(error.value)
 
 
 def test_historical_manifest_rejects_unallowlisted_source_path(tmp_path: Path) -> None:
@@ -87,8 +187,9 @@ def test_historical_import_recovers_all_registered_blobs_without_reading_working
 def test_historical_import_rejects_missing_or_mismatched_archive_tag(monkeypatch) -> None:
     monkeypatch.setattr(import_historical_usage, "PINNED_TAG", "missing-v2.2.0-test-tag")
     import_historical_usage._pinned_commit.cache_clear()
-    with pytest.raises(ValueError, match="Cannot read pinned historical evidence"):
+    with pytest.raises(ValueError, match="Cannot read pinned historical evidence") as error:
         import_historical_usage._pinned_commit()
+    assert "git fetch --tags origin" in str(error.value)
 
     monkeypatch.setattr(import_historical_usage, "PINNED_TAG", "v2.2.0")
     monkeypatch.setattr(import_historical_usage, "PINNED_COMMIT", "0" * 40)
