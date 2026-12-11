@@ -5,145 +5,145 @@
   "accounting_basis": "Token-priced estimates and unresolved holds; no transaction-level billing claim.",
   "sources": [
     {
-      "path": "backend/data/historical-usage/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "path": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
       "sha256": "a918782449be1d5fb0cb50ae821b89fd289a56885fcd948174b748d53c0af746"
     },
     {
-      "path": "backend/data/historical-usage/AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json",
+      "path": "research/results/v1.1.0/AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json",
       "sha256": "8623fdeee2c8965041494c89e00a9befa33d58c56420737bfa6b112d7f8c9350"
     },
     {
-      "path": "backend/data/historical-usage/AWS_COST_EXPLORER_FINAL.json",
+      "path": "research/results/v1.1.0/AWS_COST_EXPLORER_FINAL.json",
       "sha256": "03bec22a319528736ffc5ab828936f11ac0119efc0d9884b5e0d2c19282b81d5"
     },
     {
-      "path": "backend/data/historical-usage/SHA256SUMS.txt",
+      "path": "research/results/v1.1.0/SHA256SUMS.txt",
       "sha256": "23fc0634ad6135b6dc3165c5576343b145ad688d59f3bcfb86979bb48693ea41"
     }
   ],
   "referenced_result_artifacts": [
     {
-      "path": "backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json",
       "sha256": "68721bf5f5595ac29df4eb42ed83547fe4e8d74a62475887771bdf91868ec300"
     },
     {
-      "path": "backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json",
       "sha256": "81e73663c015d5290027ac38e6312a9677dc3cee8bc1c19ed31bc6fa9d782fcd"
     },
     {
-      "path": "backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json",
+      "path": "research/results/v1.1.0/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json",
       "sha256": "7221a60e8f51b8d0470c17bec50018333418d37f0a4497ea846b6862426285b1"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V1.json",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1.json",
       "sha256": "c21754fbe32c22da604cbb6a2811adde39ecb752c1016f15f7e180d53944d4f7"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
       "sha256": "329128cff48e145fa484d1ada1fd6802be83c8683e9bad00945a773c6b3d6482"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
       "sha256": "986e22075ef1878acd64533b729ee26ef172504227a4450b9eb301475770fc1e"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V2.csv",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V2.csv",
       "sha256": "7f9ffc5fe7502bb97257476a742b2026e0b1a72cf9722646b3075c637b310d8e"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V2.json",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V2.json",
       "sha256": "e80ab202f38171b86d9fce20a378e73751d2dbcb682a86758ea209a23dc588ca"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.csv",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.csv",
       "sha256": "2a2c3e23c2295fcd1707e95b1707186a9ce4b36105245ba5fccdd661d8382175"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.json",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V3_UNCALLED_CASES.json",
       "sha256": "cd8cd17d32f1e526f9300d2aea89976193335e7d24c73dd3e72790bccdd7e2ad"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.csv",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.csv",
       "sha256": "3646d6b39d68647529a9a4f06b52e0b573fa7afdd3cd42f4236bec01747eeecd"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.json",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V4_CONCISE_SUMMARY.json",
       "sha256": "1c6a21f1e6525da72959d0b1fd22882df91d3faa07e9b66eb5b468bbd5b1c1f8"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.csv",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.csv",
       "sha256": "3a99a55b177ee79cc1826ea1ad0e3703f01db4db25a850232171d8adf3a657d8"
     },
     {
-      "path": "backend/data/historical-usage/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.json",
+      "path": "research/results/v1.1.0/MEMORY_MULTIAGENT_DEEPSEEK_V5_SUPERVISOR_OUTPUT_KEY.json",
       "sha256": "0b8ad8a781bdbfa68c38613e3cb88d035f96075e6bfb7147dabc451731c854c8"
     },
     {
-      "path": "backend/data/historical-usage/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.csv",
       "sha256": "31e16bf9458862f44929a60dc119d0b5fd1de7d2d3fcb393226f5ee78727e4a1"
     },
     {
-      "path": "backend/data/historical-usage/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V1.json",
       "sha256": "2cd644654d7f05d067ad480f1b3a764ffb753eb8afb2fd5664fa3c1a5cb84642"
     },
     {
-      "path": "backend/data/historical-usage/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.csv",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.csv",
       "sha256": "91b4c4d046073a3946665bd2c8cdb2f2084b2e852453c62576f44107ba012cf4"
     },
     {
-      "path": "backend/data/historical-usage/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V2.json",
       "sha256": "32032b90d94e5612a95470aa6f125e4df2a5dca239b2d4d9fc9a455e470b46a0"
     },
     {
-      "path": "backend/data/historical-usage/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.csv",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.csv",
       "sha256": "c57718650105929264530e7f37283b01421774cdd7847e70906e3080a27cafd8"
     },
     {
-      "path": "backend/data/historical-usage/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json",
+      "path": "research/results/v1.1.0/PLANNING_STRATEGY_PILOT_DEEPSEEK_V3.json",
       "sha256": "b5031353416e22b2f5d67791e2976777c213f68b5efd3f646b3d493941ec9de6"
     },
     {
-      "path": "backend/data/historical-usage/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.csv",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.csv",
       "sha256": "21251f02755d5d53b50114a3571d320acccef811869e51a4ba6fd7e5d73d54f8"
     },
     {
-      "path": "backend/data/historical-usage/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V1.json",
       "sha256": "4a6133feaa41dcba596ff5863af3d82681ad69c7df0a3566faf4773e60d0c6ef"
     },
     {
-      "path": "backend/data/historical-usage/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.csv",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.csv",
       "sha256": "01af2b4f9167526b7dd2ab703d52b4a7c39b75bf6c1c3b05a386efd3b97d66e7"
     },
     {
-      "path": "backend/data/historical-usage/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json",
+      "path": "research/results/v1.1.0/REACT_VS_PLAN_EXECUTE_DEEPSEEK_V2.json",
       "sha256": "628abfd70f191ca764dda5f35ec8b24e7f1221c6b8e40cea3160bfed03ed3a5e"
     },
     {
-      "path": "backend/data/historical-usage/REFLECTION_DEEPSEEK_V1.json",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1.json",
       "sha256": "bf5fdd59e24a37b73825b1057e7bbbe4c405568c86506dd2adea000d50157f81"
     },
     {
-      "path": "backend/data/historical-usage/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.csv",
       "sha256": "9b49946c56c3734b0860b6ca4b4316c9b98913667310fc60eb7ca241f3f56697"
     },
     {
-      "path": "backend/data/historical-usage/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V1_PARTIAL_RECONSTRUCTION.json",
       "sha256": "3dc4928298ed03390e77c54af590066e4670832e31602dc685b4b484906304e6"
     },
     {
-      "path": "backend/data/historical-usage/REFLECTION_DEEPSEEK_V2.csv",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.csv",
       "sha256": "1e5bcb8f3c38dc062605311d54e692e7ee6cbc8ed732cccb000438d5977933b0"
     },
     {
-      "path": "backend/data/historical-usage/REFLECTION_DEEPSEEK_V2.json",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V2.json",
       "sha256": "83f4fa4614c173324f5f374fe7e7071380bc6b3d58cf916175f6b35c75b44a42"
     },
     {
-      "path": "backend/data/historical-usage/REFLECTION_DEEPSEEK_V3.csv",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.csv",
       "sha256": "90abe7273d84ec2d53b46c8dfa405a3e166439e1a8863a8ffc2beb7ea33a9d8f"
     },
     {
-      "path": "backend/data/historical-usage/REFLECTION_DEEPSEEK_V3.json",
+      "path": "research/results/v1.1.0/REFLECTION_DEEPSEEK_V3.json",
       "sha256": "63b902de81307239f06ac5746d68f22e256d6ba31a1a06ac3d9f44c1d057197e"
     }
   ],
@@ -245,7 +245,7 @@
           "output_tokens": 485
         }
       ],
-      "source_path": "backend/data/historical-usage/DEEPSEEK_MODEL_USAGE_LEDGER.json",
+      "source_path": "research/results/v1.1.0/DEEPSEEK_MODEL_USAGE_LEDGER.json",
       "billing_reconciliation_status": "API_BALANCE_SNAPSHOT_ONLY_NO_TRANSACTION_LEVEL_STATEMENT"
     },
     "AWS_BEDROCK": {
@@ -270,8 +270,8 @@
         }
       ],
       "source_paths": [
-        "backend/data/historical-usage/AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json",
-        "backend/data/historical-usage/AWS_COST_EXPLORER_FINAL.json"
+        "research/results/v1.1.0/AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json",
+        "research/results/v1.1.0/AWS_COST_EXPLORER_FINAL.json"
       ],
       "billing_reconciliation_status": "PENDING"
     }

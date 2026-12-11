@@ -14,6 +14,13 @@ DEEPSEEK_SOURCE = HISTORICAL_USAGE_DIR / "DEEPSEEK_MODEL_USAGE_LEDGER.json"
 AWS_SOURCE = HISTORICAL_USAGE_DIR / "AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json"
 AWS_CE_SOURCE = HISTORICAL_USAGE_DIR / "AWS_COST_EXPLORER_FINAL.json"
 LEGACY_CHECKSUMS = HISTORICAL_USAGE_DIR / "SHA256SUMS.txt"
+HISTORICAL_IMPORT_PREFIX = "research/results/v1.1.0/"
+HISTORICAL_SOURCE_PATHS = {
+    f"{HISTORICAL_IMPORT_PREFIX}DEEPSEEK_MODEL_USAGE_LEDGER.json": DEEPSEEK_SOURCE,
+    f"{HISTORICAL_IMPORT_PREFIX}AWS_MODEL_USAGE_LEDGER_AFTER_CORRECTION.json": AWS_SOURCE,
+    f"{HISTORICAL_IMPORT_PREFIX}AWS_COST_EXPLORER_FINAL.json": AWS_CE_SOURCE,
+    f"{HISTORICAL_IMPORT_PREFIX}SHA256SUMS.txt": LEGACY_CHECKSUMS,
+}
 RESULT_FILE_KEYS = {
     "result_file": "result_sha256",
     "csv_file": "csv_sha256",
@@ -59,7 +66,10 @@ def _referenced_result_artifacts(deepseek: dict) -> list[dict[str, str]]:
                 actual = _sha256(path)
                 if actual != expected:
                     raise ValueError(f"DeepSeek result artifact checksum changed: {filename}")
-                entry = {"path": path.relative_to(REPO_ROOT).as_posix(), "sha256": actual}
+                entry = {
+                    "path": f"{HISTORICAL_IMPORT_PREFIX}{filename}",
+                    "sha256": actual,
+                }
                 previous = artifacts.setdefault(entry["path"], entry)
                 if previous != entry:
                     raise ValueError(f"DeepSeek result artifact has conflicting hashes: {filename}")
@@ -108,8 +118,8 @@ def derive_historical_manifest() -> dict:
     )
     aws_operations = Decimal(str(cost_explorer["query_cost_estimate_usd_total"]))
     sources = [
-        {"path": path.relative_to(REPO_ROOT).as_posix(), "sha256": _sha256(path)}
-        for path in (DEEPSEEK_SOURCE, AWS_SOURCE, AWS_CE_SOURCE, LEGACY_CHECKSUMS)
+        {"path": path, "sha256": _sha256(source)}
+        for path, source in HISTORICAL_SOURCE_PATHS.items()
     ]
     return {
         "schema_version": 2,
@@ -154,11 +164,12 @@ def _load_and_verify_manifest(manifest_path: Path) -> tuple[dict, str]:
     if manifest.get("campaign_id") != CAMPAIGN_ID:
         raise ValueError("Historical manifest campaign id does not match the application campaign.")
     for source in manifest.get("sources", []):
-        source_path = (REPO_ROOT / source["path"]).resolve()
-        if REPO_ROOT.resolve() not in source_path.parents:
-            raise ValueError("Historical manifest contains a source outside the repository.")
+        source_name = source.get("path")
+        source_path = HISTORICAL_SOURCE_PATHS.get(source_name)
+        if source_path is None:
+            raise ValueError("Historical manifest contains a source outside the fixed import allowlist.")
         if _sha256(source_path) != source["sha256"]:
-            raise ValueError(f"Historical source checksum changed: {source['path']}")
+            raise ValueError(f"Historical source checksum changed: {source_name}")
     derived = derive_historical_manifest()
     if manifest != derived:
         raise ValueError("Historical manifest totals do not match the preserved source ledgers.")
