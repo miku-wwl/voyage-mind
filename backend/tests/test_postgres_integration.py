@@ -272,36 +272,25 @@ def test_historical_import_rejects_a_campaign_reconciled_from_another_manifest(
             )
         )
 
-    try:
-        with pytest.raises(RuntimeError, match="already reconciled from another manifest"):
-            apply_import(manifest_path)
-        with SessionLocal() as session:
-            campaign = session.get(
-                ModelBudgetCampaign,
-                {"campaign_id": campaign_id, "provider": provider},
-            )
-            assert campaign is not None
-            assert campaign.reconciliation_status == "READY"
-            assert campaign.source_manifest_sha256 == "0" * 64
-            assert (
-                session.scalar(
-                    select(ModelUsageLedgerEvent.id).where(
-                        ModelUsageLedgerEvent.campaign_id == campaign_id,
-                        ModelUsageLedgerEvent.provider == provider,
-                    )
-                )
-                is None
-            )
-    finally:
-        with SessionLocal.begin() as session:
-            session.execute(
-                delete(ModelUsageLedgerEvent).where(
-                    ModelUsageLedgerEvent.campaign_id == campaign_id
+    with pytest.raises(RuntimeError, match="already reconciled from another manifest"):
+        apply_import(manifest_path)
+    with SessionLocal() as session:
+        campaign = session.get(
+            ModelBudgetCampaign,
+            {"campaign_id": campaign_id, "provider": provider},
+        )
+        assert campaign is not None
+        assert campaign.reconciliation_status == "READY"
+        assert campaign.source_manifest_sha256 == "0" * 64
+        assert (
+            session.scalar(
+                select(ModelUsageLedgerEvent.id).where(
+                    ModelUsageLedgerEvent.campaign_id == campaign_id,
+                    ModelUsageLedgerEvent.provider == provider,
                 )
             )
-            session.execute(
-                delete(ModelBudgetCampaign).where(ModelBudgetCampaign.campaign_id == campaign_id)
-            )
+            is None
+        )
 
 
 @pytest.mark.integration
