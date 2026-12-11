@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, ChevronRight, Laptop, Moon, Sun } from 'lucide-react'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
+import { useWorkspaceMode } from '@/context/use-workspace-mode'
 import {
   CommandDialog,
   CommandEmpty,
@@ -13,7 +14,6 @@ import {
   CommandSeparator,
 } from '@/components/ui/command'
 import { navGroupsForMode } from './layout/data/sidebar-data'
-import { useWorkspaceMode } from '@/context/use-workspace-mode'
 import { ScrollArea } from './ui/scroll-area'
 
 export function CommandMenu() {

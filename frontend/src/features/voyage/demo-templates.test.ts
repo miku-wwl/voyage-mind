@@ -6,7 +6,8 @@ describe('demonstration trip templates', () => {
     const request = createDemoTripRequest('basic')
 
     expect(request).toBeDefined()
-    if (!request?.start_date || !request.end_date) throw new Error('The demo should include a travel date range.')
+    if (!request?.start_date || !request.end_date)
+      throw new Error('The demo should include a travel date range.')
     expect(request).toMatchObject({
       origin: 'Auckland',
       destination: 'Rotorua',
@@ -14,7 +15,9 @@ describe('demonstration trip templates', () => {
       currency: 'NZD',
       budget_total_minor: 90000,
     })
-    expect(Date.parse(request.end_date) - Date.parse(request.start_date)).toBe(86_400_000)
+    expect(Date.parse(request.end_date) - Date.parse(request.start_date)).toBe(
+      86_400_000
+    )
   })
 
   it('preserves the impossible driving constraint and asks the planner to report it', () => {
@@ -28,7 +31,9 @@ describe('demonstration trip templates', () => {
 
   it('carries explicit confirmed preferences in the personalized template', () => {
     expect(createDemoTripRequest('personalized')).toMatchObject({
-      confirmed_preferences: expect.arrayContaining(['travel_style="scenic and relaxed"']),
+      confirmed_preferences: expect.arrayContaining([
+        'travel_style="scenic and relaxed"',
+      ]),
       must_visit: ['Wānaka'],
     })
   })

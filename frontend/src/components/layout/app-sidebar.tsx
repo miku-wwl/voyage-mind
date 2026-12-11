@@ -40,7 +40,9 @@ export function AppSidebar() {
       '/settings',
     ]
     const isProductRoute = productPaths.some((path) =>
-      path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
+      path === '/'
+        ? pathname === '/'
+        : pathname === path || pathname.startsWith(`${path}/`)
     )
     if (nextMode === 'product' && !isProductRoute) {
       void navigate({ to: '/' })
@@ -64,7 +66,11 @@ export function AppSidebar() {
                 tooltip={`Switch to ${mode === 'research' ? 'product' : 'research'} mode`}
               >
                 {mode === 'research' ? <FlaskConical /> : <PanelsTopLeft />}
-                <span className={state === 'collapsed' && !isMobile ? 'sr-only' : ''}>
+                <span
+                  className={
+                    state === 'collapsed' && !isMobile ? 'sr-only' : ''
+                  }
+                >
                   {mode === 'research' ? 'Research mode' : 'Product mode'}
                 </span>
               </SidebarMenuButton>
@@ -78,7 +84,9 @@ export function AppSidebar() {
       <SidebarFooter>
         <div className='space-y-1 px-3 pb-3'>
           <p className='text-xs font-medium'>Local {mode} workspace</p>
-          <p className='text-xs text-muted-foreground'>Simulated travel data · no account connected</p>
+          <p className='text-xs text-muted-foreground'>
+            Simulated travel data · no account connected
+          </p>
         </div>
       </SidebarFooter>
       <SidebarRail />

@@ -26,7 +26,9 @@ export function AppTitle() {
               className='grid flex-1 text-start text-sm leading-tight'
             >
               <span className='truncate font-bold'>VoyageMind</span>
-              <span className='truncate text-xs'>Autonomous Travel Planning Agent</span>
+              <span className='truncate text-xs'>
+                Autonomous Travel Planning Agent
+              </span>
             </Link>
             <ToggleSidebar />
           </div>

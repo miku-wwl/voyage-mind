@@ -8,7 +8,11 @@ export type TripRequest = {
   currency: string
   budget_total_minor: number | null
   transportation: 'driving' | 'public_transit' | 'flight' | 'mixed'
-  planning_strategy: 'SINGLE_AGENT_LANGGRAPH' | 'MULTI_AGENT_SEQUENTIAL_SPECIALISTS' | 'MULTI_AGENT_SUPERVISOR_WORKERS' | 'MULTI_AGENT_PARALLEL_RESEARCH'
+  planning_strategy:
+    | 'SINGLE_AGENT_LANGGRAPH'
+    | 'MULTI_AGENT_SEQUENTIAL_SPECIALISTS'
+    | 'MULTI_AGENT_SUPERVISOR_WORKERS'
+    | 'MULTI_AGENT_PARALLEL_RESEARCH'
   include_live_observations: boolean
   reflection_rounds: 0 | 1 | 2
   travel_style: string
@@ -55,9 +59,23 @@ export type ConstraintAssessment = {
   evidence: string[]
 }
 
-export type SolverStatus = 'SOLVER_OPTIMAL' | 'SOLVER_FEASIBLE' | 'INFEASIBLE' | 'UNKNOWN' | 'TIMEOUT' | 'INSUFFICIENT_DATA'
-export type ModelFeasibilityStatus = 'MODEL_FEASIBLE' | 'MODEL_INFEASIBLE' | 'INSUFFICIENT_DATA' | 'NOT_EVALUATED'
-export type RealWorldFeasibilityStatus = 'REAL_WORLD_FEASIBILITY_VERIFIED' | 'REAL_WORLD_FEASIBILITY_UNVERIFIED' | 'INSUFFICIENT_DATA' | 'NOT_ASSESSED'
+export type SolverStatus =
+  | 'SOLVER_OPTIMAL'
+  | 'SOLVER_FEASIBLE'
+  | 'INFEASIBLE'
+  | 'UNKNOWN'
+  | 'TIMEOUT'
+  | 'INSUFFICIENT_DATA'
+export type ModelFeasibilityStatus =
+  | 'MODEL_FEASIBLE'
+  | 'MODEL_INFEASIBLE'
+  | 'INSUFFICIENT_DATA'
+  | 'NOT_EVALUATED'
+export type RealWorldFeasibilityStatus =
+  | 'REAL_WORLD_FEASIBILITY_VERIFIED'
+  | 'REAL_WORLD_FEASIBILITY_UNVERIFIED'
+  | 'INSUFFICIENT_DATA'
+  | 'NOT_ASSESSED'
 
 export type DailyItinerary = {
   day: number
@@ -75,8 +93,15 @@ export type DailyItinerary = {
   travel_minutes: number
   driving_minutes: number
   driving_distance_m: number
-  route_availability_status?: 'CONFIRMED' | 'UNVERIFIED' | 'UNAVAILABLE' | 'NOT_APPLICABLE'
-  route_data_mode?: 'SIMULATED_DATA' | 'STATIC_REFERENCE_DATA' | 'LIVE_READ_ONLY_DATA'
+  route_availability_status?:
+    | 'CONFIRMED'
+    | 'UNVERIFIED'
+    | 'UNAVAILABLE'
+    | 'NOT_APPLICABLE'
+  route_data_mode?:
+    | 'SIMULATED_DATA'
+    | 'STATIC_REFERENCE_DATA'
+    | 'LIVE_READ_ONLY_DATA'
   route_source?: SourceReference | null
   weather_risk_status?: 'HIGH' | 'LOW' | 'UNKNOWN'
   precipitation_probability_percent?: number | null
@@ -100,7 +125,14 @@ export type Itinerary = {
   currency: string
   constraint_checks: ConstraintCheck[]
   constraint_assessments?: ConstraintAssessment[]
-  solver_outcome?: 'OPTIMAL' | 'FEASIBLE' | 'INFEASIBLE' | 'UNKNOWN' | 'TIMEOUT' | 'INSUFFICIENT_DATA' | null
+  solver_outcome?:
+    | 'OPTIMAL'
+    | 'FEASIBLE'
+    | 'INFEASIBLE'
+    | 'UNKNOWN'
+    | 'TIMEOUT'
+    | 'INSUFFICIENT_DATA'
+    | null
   solver_status?: SolverStatus | null
   model_feasibility_status?: ModelFeasibilityStatus | null
   real_world_feasibility_status?: RealWorldFeasibilityStatus | null
@@ -128,7 +160,12 @@ export type AgentEvent = {
   data: Record<string, unknown>
 }
 
-export type RecoveryStatus = 'requeued' | 'interrupted' | 'timed_out' | 'cancelled_without_checkpoint' | null
+export type RecoveryStatus =
+  | 'requeued'
+  | 'interrupted'
+  | 'timed_out'
+  | 'cancelled_without_checkpoint'
+  | null
 
 type RuntimeMetrics = {
   worker: {
@@ -138,7 +175,12 @@ type RuntimeMetrics = {
     evaluation_active: number
     evaluation_slots: number
   }
-  planning: { queued: number; oldest_queued_seconds: number | null; timed_out: number; interrupted: number }
+  planning: {
+    queued: number
+    oldest_queued_seconds: number | null
+    timed_out: number
+    interrupted: number
+  }
   evaluation: { queued: number }
   usage: { unknown_attempts: number }
 }
@@ -179,7 +221,11 @@ export type AgentRun = {
       candidate_index: number
       candidate_city_ids: string[]
       itinerary: Itinerary
-      validation_results: Array<{ name: string; passed: boolean; detail: string }>
+      validation_results: Array<{
+        name: string
+        passed: boolean
+        detail: string
+      }>
       valid: boolean
     }>
     reflection_history?: Array<{
@@ -274,7 +320,13 @@ export type LayeredMemory = {
   key: string
   value: unknown
   confidence: number
-  provenance: 'USER_EXPLICIT' | 'USER_CONFIRMED' | 'AGENT_INFERRED' | 'SYSTEM_OBSERVED' | 'USER_FEEDBACK' | 'IMPORT'
+  provenance:
+    | 'USER_EXPLICIT'
+    | 'USER_CONFIRMED'
+    | 'AGENT_INFERRED'
+    | 'SYSTEM_OBSERVED'
+    | 'USER_FEEDBACK'
+    | 'IMPORT'
   user_confirmed: boolean
   enabled: boolean
   source_ref: string | null
@@ -556,9 +608,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
   })
   if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as
-      | { detail?: string }
-      | null
+    const payload = (await response.json().catch(() => null)) as {
+      detail?: string
+    } | null
     throw new Error(payload?.detail ?? `Request failed with ${response.status}`)
   }
   if (response.status === 204) return undefined as T
@@ -568,17 +620,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const json = (body: unknown): string => JSON.stringify(body)
 
 export const api = {
-  overview: () => request<{
-    active_trips: number
-    completed_trips: number
-    saved_places: number
-    planning_success_rate: number | null
-    recent_agent_runs: AgentRun[]
-    recent_evaluations: EvaluationRun[]
-    model_provider: string
-    data_mode: string
-  }>('/overview'),
-  trips: (params = '') => request<{ items: Trip[]; total: number }>(`/trips${params}`),
+  overview: () =>
+    request<{
+      active_trips: number
+      completed_trips: number
+      saved_places: number
+      planning_success_rate: number | null
+      recent_agent_runs: AgentRun[]
+      recent_evaluations: EvaluationRun[]
+      model_provider: string
+      data_mode: string
+    }>('/overview'),
+  trips: (params = '') =>
+    request<{ items: Trip[]; total: number }>(`/trips${params}`),
   trip: (id: string) => request<Trip>(`/trips/${id}`),
   createTrip: (body: Partial<TripRequest>) =>
     request<Trip>('/trips', { method: 'POST', body: json(body) }),
@@ -593,12 +647,21 @@ export const api = {
       body: json(body),
     }),
   revisions: (id: string) =>
-    request<Array<{ id: string; revision_number: number; request: TripRequest; itinerary: Itinerary | null; reason: string }>>(
-      `/trips/${id}/revisions`
-    ),
+    request<
+      Array<{
+        id: string
+        revision_number: number
+        request: TripRequest
+        itinerary: Itinerary | null
+        reason: string
+      }>
+    >(`/trips/${id}/revisions`),
   archiveTrip: (id: string, archived = true) =>
-    request<Trip>(`/trips/${id}/archive?archived=${archived}`, { method: 'POST' }),
-  deleteTrip: (id: string) => request<void>(`/trips/${id}`, { method: 'DELETE' }),
+    request<Trip>(`/trips/${id}/archive?archived=${archived}`, {
+      method: 'POST',
+    }),
+  deleteTrip: (id: string) =>
+    request<void>(`/trips/${id}`, { method: 'DELETE' }),
   runs: (params = '') => request<{ items: AgentRun[] }>(`/runs${params}`),
   run: (id: string) => request<AgentRun>(`/runs/${id}`),
   cancelRun: (id: string) =>
@@ -607,7 +670,11 @@ export const api = {
     request<AgentRun>(`/runs/${id}/resume`, { method: 'POST' }),
   places: (query = '') => request<Place[]>(`/places${query}`),
   savedPlaces: (query = '') => request<SavedPlace[]>(`/saved-places${query}`),
-  savePlace: (body: { city: string; tags: string[]; preference_type: string }) =>
+  savePlace: (body: {
+    city: string
+    tags: string[]
+    preference_type: string
+  }) =>
     request<SavedPlace>('/saved-places', { method: 'POST', body: json(body) }),
   deleteSavedPlace: (id: string) =>
     request<void>(`/saved-places/${id}`, { method: 'DELETE' }),
@@ -617,73 +684,131 @@ export const api = {
     value: unknown
     source_type: string
     active: boolean
-  }) => request<Preference>('/preferences', { method: 'PUT', body: json(body) }),
+  }) =>
+    request<Preference>('/preferences', { method: 'PUT', body: json(body) }),
   deletePreference: (id: string) =>
     request<void>(`/preferences/${id}`, { method: 'DELETE' }),
   memoryEntries: () => request<LayeredMemory[]>('/memory/entries'),
-  createMemoryEntry: (body: Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>) =>
-    request<LayeredMemory>('/memory/entries', { method: 'POST', body: json(body) }),
-  updateMemoryEntry: (id: string, body: Partial<Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>>) =>
-    request<LayeredMemory>(`/memory/entries/${id}`, { method: 'PATCH', body: json(body) }),
+  createMemoryEntry: (
+    body: Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>
+  ) =>
+    request<LayeredMemory>('/memory/entries', {
+      method: 'POST',
+      body: json(body),
+    }),
+  updateMemoryEntry: (
+    id: string,
+    body: Partial<Omit<LayeredMemory, 'id' | 'created_at' | 'updated_at'>>
+  ) =>
+    request<LayeredMemory>(`/memory/entries/${id}`, {
+      method: 'PATCH',
+      body: json(body),
+    }),
   deleteMemoryEntry: (id: string) =>
     request<void>(`/memory/entries/${id}`, { method: 'DELETE' }),
   previewMemoryContext: (body: Record<string, unknown>) =>
-    request<ContextPreview>('/memory/context-preview', { method: 'POST', body: json(body) }),
+    request<ContextPreview>('/memory/context-preview', {
+      method: 'POST',
+      body: json(body),
+    }),
   evaluateMemoryContext: () =>
     request<MemoryEvaluation>('/memory/evaluate', { method: 'POST' }),
   settings: () => request<Settings>('/settings'),
   runtimeMetrics: () => request<RuntimeMetrics>('/observability/runtime'),
   providers: () => request<ProviderCatalog>('/providers'),
-  geocode: (query: string) => request<ProviderObservation>('/providers/geocode', { method: 'POST', body: json({ query, max_results: 5 }) }),
-  routeLookup: (body: { origin_latitude: number; origin_longitude: number; destination_latitude: number; destination_longitude: number }) => request<ProviderObservation>('/providers/route', { method: 'POST', body: json(body) }),
-  weatherLookup: (body: { latitude: number; longitude: number; forecast_days: number }) => request<ProviderObservation>('/providers/weather', { method: 'POST', body: json(body) }),
+  geocode: (query: string) =>
+    request<ProviderObservation>('/providers/geocode', {
+      method: 'POST',
+      body: json({ query, max_results: 5 }),
+    }),
+  routeLookup: (body: {
+    origin_latitude: number
+    origin_longitude: number
+    destination_latitude: number
+    destination_longitude: number
+  }) =>
+    request<ProviderObservation>('/providers/route', {
+      method: 'POST',
+      body: json(body),
+    }),
+  weatherLookup: (body: {
+    latitude: number
+    longitude: number
+    forecast_days: number
+  }) =>
+    request<ProviderObservation>('/providers/weather', {
+      method: 'POST',
+      body: json(body),
+    }),
   updateSettings: (body: { default_currency: string }) =>
     request<Preference>('/settings', { method: 'PUT', body: json(body) }),
   evaluations: () => request<{ items: EvaluationRun[] }>('/evaluations'),
   createEvaluation: (
     strategy: EvaluationStrategy,
-    datasetVersion: 'nz-reference-v1' | 'planning-research-v1' | 'planning-research-v2' = 'nz-reference-v1',
-    configuration?: Partial<EvaluationConfiguration>,
-  ) => request<EvaluationRun>('/evaluations', {
-    method: 'POST',
-    body: json({
-      dataset_version: datasetVersion,
-      strategy,
-      configuration: {
-        selected_split: 'ALL',
-        max_steps: 12,
-        max_tool_calls: 8,
-        token_budget: 0,
-        cost_budget_usd: '0',
-        solver: { time_limit_seconds: 2, workers: 1, random_seed: 0 },
-        ...configuration,
-      },
+    datasetVersion:
+      | 'nz-reference-v1'
+      | 'planning-research-v1'
+      | 'planning-research-v2' = 'nz-reference-v1',
+    configuration?: Partial<EvaluationConfiguration>
+  ) =>
+    request<EvaluationRun>('/evaluations', {
+      method: 'POST',
+      body: json({
+        dataset_version: datasetVersion,
+        strategy,
+        configuration: {
+          selected_split: 'ALL',
+          max_steps: 12,
+          max_tool_calls: 8,
+          token_budget: 0,
+          cost_budget_usd: '0',
+          solver: { time_limit_seconds: 2, workers: 1, random_seed: 0 },
+          ...configuration,
+        },
+      }),
     }),
-  }),
   evaluation: (id: string) => request<EvaluationRun>(`/evaluations/${id}`),
   cancelEvaluation: (id: string) =>
     request<EvaluationRun>(`/evaluations/${id}/cancel`, { method: 'POST' }),
   compareEvaluations: (runIds: string[]) =>
-    request<EvaluationComparison>('/evaluations/compare', { method: 'POST', body: json({ run_ids: runIds }) }),
+    request<EvaluationComparison>('/evaluations/compare', {
+      method: 'POST',
+      body: json({ run_ids: runIds }),
+    }),
   evaluationExportUrl: (id: string, format: 'json' | 'csv') =>
     `/api/evaluations/${id}/export.${format}`,
   learningSummary: () => request<LearningSummary>('/learning'),
-  learningExperiences: () => request<{ items: LearningExperience[]; limit: number }>('/learning/experiences'),
+  learningExperiences: () =>
+    request<{ items: LearningExperience[]; limit: number }>(
+      '/learning/experiences'
+    ),
   importLearningExperiences: (runId: string) =>
-    request<Record<string, unknown>>(`/learning/experiences/import/${runId}`, { method: 'POST' }),
-  reviewLearningExperience: (id: string, reviewStatus: 'APPROVED' | 'REJECTED') =>
+    request<Record<string, unknown>>(`/learning/experiences/import/${runId}`, {
+      method: 'POST',
+    }),
+  reviewLearningExperience: (
+    id: string,
+    reviewStatus: 'APPROVED' | 'REJECTED'
+  ) =>
     request<LearningExperience>(`/learning/experiences/${id}/review`, {
       method: 'PATCH',
       body: json({ review_status: reviewStatus }),
     }),
   trainLearningPolicy: (runIds: string[]) =>
-    request<LearnedPolicy>('/learning/policies/train', { method: 'POST', body: json({ run_ids: runIds }) }),
-  learningPolicies: () => request<{ items: LearnedPolicy[]; limit: number }>('/learning/policies'),
-  evaluateLearningPolicy: (policyId: string, runIds: string[]) =>
-    request<Record<string, unknown>>(`/learning/policies/${policyId}/evaluate`, {
+    request<LearnedPolicy>('/learning/policies/train', {
       method: 'POST',
       body: json({ run_ids: runIds }),
     }),
+  learningPolicies: () =>
+    request<{ items: LearnedPolicy[]; limit: number }>('/learning/policies'),
+  evaluateLearningPolicy: (policyId: string, runIds: string[]) =>
+    request<Record<string, unknown>>(
+      `/learning/policies/${policyId}/evaluate`,
+      {
+        method: 'POST',
+        body: json({ run_ids: runIds }),
+      }
+    ),
   compareExperienceModes: (runIds: string[]) =>
     request<Record<string, unknown>>('/learning/experiences/compare', {
       method: 'POST',
@@ -692,9 +817,16 @@ export const api = {
 }
 
 export function money(minor: number, currency = 'NZD'): string {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100)
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency,
+  }).format(minor / 100)
 }
 
 export function formatDate(value: string | null): string {
-  return value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)) : '—'
+  return value
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
+        new Date(value)
+      )
+    : '—'
 }

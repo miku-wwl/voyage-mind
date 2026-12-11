@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { getCookie, setCookie } from '@/lib/cookies'
-import { WorkspaceModeContext, type WorkspaceMode } from './workspace-mode-context'
+import {
+  WorkspaceModeContext,
+  type WorkspaceMode,
+} from './workspace-mode-context'
 
 const COOKIE_NAME = 'voyagemind_workspace_mode'
 export function WorkspaceModeProvider({

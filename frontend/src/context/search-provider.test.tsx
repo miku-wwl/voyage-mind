@@ -25,7 +25,9 @@ vi.mock('@/context/theme-provider', () => ({
 
 type ShortcutModifier = 'Control' | 'Meta'
 
-async function renderWithSearchProvider(mode: 'product' | 'research' = 'product') {
+async function renderWithSearchProvider(
+  mode: 'product' | 'research' = 'product'
+) {
   document.cookie = `voyagemind_workspace_mode=${mode}; path=/`
   return await render(
     <WorkspaceModeProvider>
@@ -78,8 +80,12 @@ describe('SearchProvider and CommandMenu', () => {
     await expect.element(getByText('Theme')).toBeInTheDocument()
     await expect.element(getByText('Light')).toBeInTheDocument()
     await expect.element(getByText('Dark')).toBeInTheDocument()
-    await expect.element(getByText('System', { exact: true })).toBeInTheDocument()
-    await expect.element(getByText('Overview', { exact: true })).toBeInTheDocument()
+    await expect
+      .element(getByText('System', { exact: true }))
+      .toBeInTheDocument()
+    await expect
+      .element(getByText('Overview', { exact: true }))
+      .toBeInTheDocument()
   })
 
   it('does not show the dialog content when search is closed', async () => {

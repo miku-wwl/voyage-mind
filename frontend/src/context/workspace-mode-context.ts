@@ -7,4 +7,6 @@ type WorkspaceModeState = {
   setMode: (mode: WorkspaceMode) => void
 }
 
-export const WorkspaceModeContext = createContext<WorkspaceModeState | null>(null)
+export const WorkspaceModeContext = createContext<WorkspaceModeState | null>(
+  null
+)
