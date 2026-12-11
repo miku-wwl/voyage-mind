@@ -24,11 +24,11 @@ From a full Git clone with tags fetched:
 
 The archive check validates all indexed Git blobs, the v2.2.0 tag and tree identities, the original 269-asset Product Manifest and sidecar, the 57-entry Learning Manifest, 71 archived-asset mappings, and 54 legacy checksum entries. The historical checksum state remains 53/54; the original referenced README bytes were not recovered.
 
-## Current fee-import dependency
+## Historical fee reconciliation
 
-The one-time historical budget import remains available at `backend/scripts/import_historical_usage.py`. Its 36 required source and result files are kept under `backend/data/historical-usage/` because the import plan verifies all 31 referenced DeepSeek result hashes before it can be applied. The manifest retains its original `research/results/v1.1.0/` paths and authorized digest; the importer maps only the four exact source paths through a fixed allowlist to the maintained data directory, and reads referenced result files from that same bounded directory. The original paths and byte-exact Git objects remain indexed under the fixed v2.2.0 research tree. The moved inputs total 2,601,327 bytes. Their per-file source blob IDs, sizes, SHA-256 values, and newline treatment are recorded in the independent `MOVED_DEPENDENCIES.csv` delivery record.
+The one-time historical budget importer is maintained at `backend/maintenance/import_historical_usage.py`. It reads the four source ledgers and 31 referenced result artifacts directly from the fixed v2.2.0 Git commit (`69c20a9ec6167f2f309b5da6a8e8035888205470`), validates the original paths and SHA-256 values, and reconstructs CRLF checkout bytes only when they match the registered digest. It performs no archive extraction or file materialization. The authorized import manifest remains at `backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json` with canonical SHA-256 `68230dbcda47dd737fadfce077637511d008c9315ec8bb5cde42adf2d22246d6`. The 35 source/result working copies remain in `backend/data/historical-usage/` pending a safe scoped cleanup; they are no longer importer inputs. The old `backend/scripts/import_historical_usage.py` path remains as a compatibility shim.
 
-Run `python backend/scripts/import_historical_usage.py` to verify the plan without database writes. Only the explicit `--apply` option writes a historical import to PostgreSQL.
+From a full Git clone with the v2.2.0 tag available, run `python backend/maintenance/import_historical_usage.py` to verify the plan without database writes. The legacy command `python backend/scripts/import_historical_usage.py` forwards to the same entry point. Only the explicit `--apply` option writes a historical import to PostgreSQL.
 
 ## Recover one file safely
 

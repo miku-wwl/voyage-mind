@@ -8,7 +8,8 @@ import pytest
 
 from app.agent.budget import _sanitize_response_value
 from app.agent.provider import _operation_key
-from scripts.import_historical_usage import (
+from maintenance import import_historical_usage
+from maintenance.import_historical_usage import (
     _load_and_verify_manifest,
     _manifest_sha256,
     plan_import,
@@ -18,7 +19,7 @@ from scripts.import_historical_usage import (
 def test_historical_usage_manifest_matches_preserved_evidence() -> None:
     manifest_path = (
         Path(__file__).resolve().parents[2]
-        / "backend/data/historical-usage/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+        / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
     )
     plan = plan_import(manifest_path)
     assert plan["providers"]["DEEPSEEK_API"]["attempt_count"] == 218
@@ -26,7 +27,10 @@ def test_historical_usage_manifest_matches_preserved_evidence() -> None:
     assert plan["providers"]["AWS_BEDROCK"]["unknown_cost_usd"] == "0.011583"
     assert plan["referenced_result_artifact_count"] == 31
     assert plan["apply_required"] is True
-    assert plan["manifest_sha256"] == "68230dbcda47dd737fadfce077637511d008c9315ec8bb5cde42adf2d22246d6"
+    assert (
+        plan["manifest_sha256"]
+        == "68230dbcda47dd737fadfce077637511d008c9315ec8bb5cde42adf2d22246d6"
+    )
 
 
 def test_manifest_digest_is_stable_across_checkout_line_endings() -> None:
@@ -38,7 +42,7 @@ def test_manifest_digest_is_stable_across_checkout_line_endings() -> None:
 def test_historical_manifest_rejects_unallowlisted_source_path(tmp_path: Path) -> None:
     repository_manifest = (
         Path(__file__).resolve().parents[2]
-        / "backend/data/historical-usage/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+        / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
     )
     manifest = json.loads(repository_manifest.read_text(encoding="utf-8"))
     manifest["sources"][0]["path"] = "research/results/v1.1.0/../../README.md"
@@ -47,6 +51,56 @@ def test_historical_manifest_rejects_unallowlisted_source_path(tmp_path: Path) -
 
     with pytest.raises(ValueError, match="fixed import allowlist"):
         _load_and_verify_manifest(untrusted_manifest)
+
+
+def test_historical_import_recovers_all_registered_blobs_without_reading_working_copies(
+    monkeypatch,
+) -> None:
+    manifest_path = (
+        Path(__file__).resolve().parents[2]
+        / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assets = manifest["sources"] + manifest["referenced_result_artifacts"]
+    assert len(assets) == 35
+
+    original_read_bytes = Path.read_bytes
+
+    def reject_working_copy_reads(path: Path) -> bytes:
+        if "historical-usage" in path.parts:
+            raise AssertionError("Historical source bytes must come from the pinned Git archive.")
+        return original_read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", reject_working_copy_reads)
+    working_copy_dir = manifest_path.parents[1] / "data/historical-usage"
+    before = (
+        {path.name for path in working_copy_dir.iterdir()} if working_copy_dir.exists() else set()
+    )
+    for asset in assets:
+        recovered = import_historical_usage._historical_bytes(asset["path"], asset["sha256"])
+        assert import_historical_usage._sha256(recovered) == asset["sha256"]
+    assert before == (
+        {path.name for path in working_copy_dir.iterdir()} if working_copy_dir.exists() else set()
+    )
+
+
+def test_historical_import_rejects_missing_or_mismatched_archive_tag(monkeypatch) -> None:
+    monkeypatch.setattr(import_historical_usage, "PINNED_TAG", "missing-v2.2.0-test-tag")
+    import_historical_usage._pinned_commit.cache_clear()
+    with pytest.raises(ValueError, match="Cannot read pinned historical evidence"):
+        import_historical_usage._pinned_commit()
+
+    monkeypatch.setattr(import_historical_usage, "PINNED_TAG", "v2.2.0")
+    monkeypatch.setattr(import_historical_usage, "PINNED_COMMIT", "0" * 40)
+    import_historical_usage._pinned_commit.cache_clear()
+    with pytest.raises(ValueError, match="expected"):
+        import_historical_usage._pinned_commit()
+    import_historical_usage._pinned_commit.cache_clear()
+
+
+def test_historical_import_rejects_archive_path_traversal() -> None:
+    with pytest.raises(ValueError, match="fixed import allowlist"):
+        import_historical_usage._git_blob_bytes("research/results/v1.1.0/../../README.md")
 
 
 def test_response_evidence_redacts_credentials() -> None:

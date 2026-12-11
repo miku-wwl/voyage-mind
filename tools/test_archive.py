@@ -45,6 +45,7 @@ class ArchiveSafetyTests(unittest.TestCase):
             "frontend/src/main.tsx",
             "backend/scripts/benchmark_runtime.py",
             "backend/scripts/import_historical_usage.py",
+            "backend/maintenance/import_historical_usage.py",
             "docs/UNKNOWN.md",
         ):
             with self.subTest(value=value):

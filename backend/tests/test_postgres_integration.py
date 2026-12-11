@@ -55,7 +55,7 @@ from app.persistence.models import (
     ToolCallRecord,
     Trip,
 )
-from scripts.import_historical_usage import apply_import
+from maintenance.import_historical_usage import apply_import
 
 
 def _checkpoint_message_trace(run_id: UUID) -> list[dict[str, Any]]:
@@ -194,7 +194,7 @@ def test_historical_usage_import_is_idempotent_and_hash_chained(
 ) -> None:
     manifest_path = (
         Path(budget_module.__file__).resolve().parents[3]
-        / "backend/data/historical-usage/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
+        / "backend/maintenance/CUMULATIVE_USAGE_IMPORT_MANIFEST.json"
     )
     first = apply_import(manifest_path)
     second = apply_import(manifest_path)
