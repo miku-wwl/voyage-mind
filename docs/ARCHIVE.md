@@ -30,6 +30,10 @@ The one-time historical budget importer is maintained at `backend/maintenance/im
 
 From a full Git clone with the v2.2.0 tag available, run `python backend/maintenance/import_historical_usage.py` to verify the plan without database writes. The legacy command `python backend/scripts/import_historical_usage.py` forwards to the same entry point. Only the explicit `--apply` option writes a historical import to PostgreSQL.
 
+The importer accepts the fixed authorized manifest for verification; manifest regeneration is retired. The former `--write-manifest` option is rejected by both entry points, and edits to the manifest fail its pinned SHA-256 check. A clone must contain the v2.2.0 tag and its Git objects; if they are missing, fetch them with `git fetch --tags origin` or use a full clone. The dry-run does not recreate the manifest or write database state.
+
+The original frozen manifest is recoverable from the immutable source tree with `git show v2.2.0:research/results/v1.1.0/CUMULATIVE_USAGE_IMPORT_MANIFEST.json`; its SHA-256 matches the authorized current copy.
+
 ## Recover one file safely
 
 The command refuses paths outside the indexed historical allowlist, refuses the current repository as a destination, verifies the exact Git object, and creates the destination exclusively. It never overwrites an existing file.

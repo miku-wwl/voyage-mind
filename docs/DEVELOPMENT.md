@@ -15,13 +15,19 @@ From the repository root:
 
     docker compose up --build --wait
 
-Run the maintained checks:
+Run the maintained checks. The frontend command first checks Prettier formatting, then runs Knip, ESLint, browser tests, and the production build:
 
     python tools/voyagemind.py backend
     python tools/voyagemind.py frontend
     python tools/voyagemind.py regression
 
-The frontend CI also runs Knip to catch unused files, exports, and dependencies:
+The formatting gate is also available on its own:
+
+    cd frontend
+    pnpm install --frozen-lockfile
+    pnpm format:check
+
+Frontend CI also runs Knip to catch unused files, exports, and dependencies:
 
     cd frontend
     pnpm install --frozen-lockfile
