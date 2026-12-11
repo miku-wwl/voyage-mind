@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2
+
+- Complete PR #24 repository consolidation and align the release version across backend, frontend, Compose, and image metadata.
+- Remove 35 verified duplicate historical-usage working copies while retaining the immutable v2.2.0 Git objects and original recovery manifest.
+
 ## 2.2.1
 
 - Correct the New Trip help card to describe the current local fixture mode.

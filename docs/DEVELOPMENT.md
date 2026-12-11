@@ -15,11 +15,23 @@ From the repository root:
 
     docker compose up --build --wait
 
-Run the maintained checks:
+Run the maintained checks. The frontend command first checks Prettier formatting, then runs Knip, ESLint, browser tests, and the production build:
 
     python tools/voyagemind.py backend
     python tools/voyagemind.py frontend
     python tools/voyagemind.py regression
+
+The formatting gate is also available on its own:
+
+    cd frontend
+    pnpm install --frozen-lockfile
+    pnpm format:check
+
+Frontend CI also runs Knip to catch unused files, exports, and dependencies:
+
+    cd frontend
+    pnpm install --frozen-lockfile
+    pnpm knip
 
 The full regression command uses an isolated disposable PostgreSQL container for database tests. It does not use the product database. Focused reliability exercises are available as:
 
@@ -46,4 +58,4 @@ The required workflow retains its existing security and product status checks. I
 
 The locked environment uses Trail of Bits' temporary `meteorjson` compatibility fork for transitive `orjson` imports because upstream `orjson` has unpatched issues ([CERT/CC VU#691395](https://kb.cert.org/vuls/id/691395)). The fork's stated maintenance window ends 2027-05-31; plan migration to the standard-library `json` or `pydantic_core` before that date. CI confirms the upstream distribution is absent, the compatibility import resolves to `meteorjson`, then audits the installed locked environment.
 
-Historical Product and Learning Manifest checks run from a separate checkout of immutable commit 69c20a9ec6167f2f309b5da6a8e8035888205470. This preserves the original 269-asset product scope and 57-entry learning scope without retaining their source data in the maintained checkout. The current archive index separately verifies each removed Git blob against that fixed source.
+Historical Product and Learning Manifest checks run from a separate checkout of immutable commit 69c20a9ec6167f2f309b5da6a8e8035888205470. This preserves the original 269-asset product scope and 57-entry learning scope without retaining those source trees in the maintained checkout. The current archive index separately verifies each removed Git blob against that fixed source. Historical usage reconciliation also reads its source and result bytes from that fixed Git archive; its current working copies remain tracked temporarily but are no longer importer inputs.

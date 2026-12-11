@@ -15,7 +15,7 @@ import {
 import { type WorkspaceMode } from '@/context/workspace-mode-context'
 import { type NavGroup, type SidebarData } from '../types'
 
-export const sidebarData: SidebarData = {
+const sidebarData: SidebarData = {
   user: {
     name: 'Local Research Workspace',
     email: 'Local only · no account connected',
@@ -71,7 +71,9 @@ export function navGroupsForMode(mode: WorkspaceMode): NavGroup[] {
       group.title === 'AGENT'
         ? {
             ...group,
-            items: group.items.filter((item) => item.title === 'Agent Activity'),
+            items: group.items.filter(
+              (item) => item.title === 'Agent Activity'
+            ),
           }
         : group
     )

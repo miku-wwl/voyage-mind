@@ -1,6 +1,6 @@
 FROM docker.io/library/postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
 
-ARG VOYAGEMIND_VERSION=2.2.1
+ARG VOYAGEMIND_VERSION=2.2.2
 ARG VOYAGEMIND_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/miku-wwl/voyage-mind" \
       org.opencontainers.image.revision="${VOYAGEMIND_REVISION}" \

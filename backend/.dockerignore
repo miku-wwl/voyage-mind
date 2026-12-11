@@ -8,3 +8,6 @@ __pycache__
 .ruff_cache
 *.py[cod]
 tests
+maintenance/
+scripts/
+data/historical-usage/

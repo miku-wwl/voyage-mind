@@ -268,6 +268,11 @@ try {
   await page.getByText(firstRun.id.slice(0, 12), { exact: false }).waitFor()
   await page.screenshot({ path: `${outputDir}/agent-activity-desktop-light.png`, fullPage: true })
 
+  await page.goto(`${baseUrl}/learning`, { waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Agent Learning Lab' }).waitFor()
+  await page.getByRole('heading', { name: 'Research controls' }).waitFor()
+  await page.screenshot({ path: `${outputDir}/learning-desktop-light.png`, fullPage: true })
+
   await page.goto(`${baseUrl}/evaluation`, { waitUntil: 'networkidle' })
   await page.getByLabel('Strategy').selectOption('LANGGRAPH_FIXTURE_AGENT')
   await page.getByRole('button', { name: 'Run offline evaluation' }).click()

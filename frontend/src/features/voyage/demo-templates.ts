@@ -1,6 +1,11 @@
 import type { TripRequest } from './api'
 
-export type TripDemoId = 'basic' | 'south-island' | 'infeasible' | 'replanning' | 'personalized'
+type TripDemoId =
+  | 'basic'
+  | 'south-island'
+  | 'infeasible'
+  | 'replanning'
+  | 'personalized'
 
 function dateOffset(days: number): string {
   const value = new Date()
@@ -8,7 +13,13 @@ function dateOffset(days: number): string {
   return value.toISOString().slice(0, 10)
 }
 
-function baseRequest(goal: string, origin: string, destination: string, days: number, duration: number): TripRequest {
+function baseRequest(
+  goal: string,
+  origin: string,
+  destination: string,
+  days: number,
+  duration: number
+): TripRequest {
   return {
     goal,
     origin,
@@ -34,36 +45,70 @@ function baseRequest(goal: string, origin: string, destination: string, days: nu
   }
 }
 
-export function createDemoTripRequest(demo: string | undefined): TripRequest | undefined {
+export function createDemoTripRequest(
+  demo: string | undefined
+): TripRequest | undefined {
   switch (demo as TripDemoId | undefined) {
     case 'basic':
       return {
-        ...baseRequest('Plan a simple two-day driving trip from Auckland to Rotorua under NZD 900.', 'Auckland', 'Rotorua', 30, 2),
+        ...baseRequest(
+          'Plan a simple two-day driving trip from Auckland to Rotorua under NZD 900.',
+          'Auckland',
+          'Rotorua',
+          30,
+          2
+        ),
         budget_total_minor: 90000,
       }
     case 'south-island':
       return {
-        ...baseRequest('Plan a four-day South Island road trip from Christchurch to Queenstown, including Wānaka and limiting driving to four hours per day.', 'Christchurch', 'Queenstown', 45, 4),
+        ...baseRequest(
+          'Plan a four-day South Island road trip from Christchurch to Queenstown, including Wānaka and limiting driving to four hours per day.',
+          'Christchurch',
+          'Queenstown',
+          45,
+          4
+        ),
         budget_total_minor: 280000,
         travel_style: 'scenic and relaxed',
         must_visit: ['Wānaka'],
       }
     case 'infeasible':
       return {
-        ...baseRequest('Check whether a Christchurch to Queenstown trip can fit into one day with a strict 30-minute daily driving limit.', 'Christchurch', 'Queenstown', 60, 1),
+        ...baseRequest(
+          'Check whether a Christchurch to Queenstown trip can fit into one day with a strict 30-minute daily driving limit.',
+          'Christchurch',
+          'Queenstown',
+          60,
+          1
+        ),
         budget_total_minor: 30000,
         max_daily_driving_minutes: 30,
-        additional_requirements: 'If the route cannot satisfy the time limit, report the conflict instead of relaxing it.',
+        additional_requirements:
+          'If the route cannot satisfy the time limit, report the conflict instead of relaxing it.',
       }
     case 'replanning':
       return {
-        ...baseRequest('Plan a three-day Auckland to Rotorua trip with a flexible second day so I can revise the itinerary if a route or destination becomes unavailable.', 'Auckland', 'Rotorua', 75, 3),
+        ...baseRequest(
+          'Plan a three-day Auckland to Rotorua trip with a flexible second day so I can revise the itinerary if a route or destination becomes unavailable.',
+          'Auckland',
+          'Rotorua',
+          75,
+          3
+        ),
         budget_total_minor: 120000,
-        additional_requirements: 'After the first plan is saved, create a revised request to demonstrate the local replanning workflow.',
+        additional_requirements:
+          'After the first plan is saved, create a revised request to demonstrate the local replanning workflow.',
       }
     case 'personalized':
       return {
-        ...baseRequest('Plan a relaxed four-day trip from Christchurch to Queenstown, taking my saved confirmed preferences into account.', 'Christchurch', 'Queenstown', 90, 4),
+        ...baseRequest(
+          'Plan a relaxed four-day trip from Christchurch to Queenstown, taking my saved confirmed preferences into account.',
+          'Christchurch',
+          'Queenstown',
+          90,
+          4
+        ),
         budget_total_minor: 260000,
         travel_style: 'scenic and relaxed',
         confirmed_preferences: [

@@ -19,7 +19,11 @@ import {
   type EvaluationStrategy,
 } from './api'
 
-const splits: Array<{ value: EvaluationSplit; label: string; disabled?: boolean }> = [
+const splits: Array<{
+  value: EvaluationSplit
+  label: string
+  disabled?: boolean
+}> = [
   { value: 'ALL', label: 'ALL · non-held-out splits' },
   { value: 'TRAIN', label: 'TRAIN' },
   { value: 'DEVELOPMENT', label: 'DEVELOPMENT' },
@@ -92,7 +96,9 @@ export function EvaluationPage() {
     queryKey: ['evaluations'],
     queryFn: api.evaluations,
     refetchInterval: (current) =>
-      current.state.data?.items.some((item) => activeEvaluationStatuses.has(item.status))
+      current.state.data?.items.some((item) =>
+        activeEvaluationStatuses.has(item.status)
+      )
         ? 1500
         : false,
   })
@@ -101,7 +107,9 @@ export function EvaluationPage() {
     queryFn: () => api.evaluation(selectedId!),
     enabled: Boolean(selectedId),
     refetchInterval: (current) =>
-      activeEvaluationStatuses.has(current.state.data?.status ?? '') ? 1000 : false,
+      activeEvaluationStatuses.has(current.state.data?.status ?? '')
+        ? 1000
+        : false,
   })
   const runMutation = useMutation({
     mutationFn: () => {
@@ -511,15 +519,25 @@ export function EvaluationPage() {
                   <p className='text-sm text-destructive'>
                     {selectedQuery.error.message}
                   </p>
-                ) : !selected ? null : activeEvaluationStatuses.has(selected.status) ? (
+                ) : !selected ? null : activeEvaluationStatuses.has(
+                    selected.status
+                  ) ? (
                   <div className='flex items-center justify-between gap-3'>
                     <p className='text-sm text-muted-foreground' role='status'>
-                      {selected.cancel_requested ? 'Cancellation requested…' :
-                        selected.status === 'queued' ? 'Evaluation is queued…' : 'Evaluation is running…'}
+                      {selected.cancel_requested
+                        ? 'Cancellation requested…'
+                        : selected.status === 'queued'
+                          ? 'Evaluation is queued…'
+                          : 'Evaluation is running…'}
                     </p>
-                    <Button size='sm' variant='outline'
-                      disabled={selected.cancel_requested || cancelMutation.isPending}
-                      onClick={() => cancelMutation.mutate(selected.id)}>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      disabled={
+                        selected.cancel_requested || cancelMutation.isPending
+                      }
+                      onClick={() => cancelMutation.mutate(selected.id)}
+                    >
                       Cancel evaluation
                     </Button>
                   </div>
@@ -527,11 +545,14 @@ export function EvaluationPage() {
                   <p className='text-sm text-destructive' role='status'>
                     {selected.recovery_status === 'interrupted'
                       ? 'Evaluation interrupted. Start a new offline run to retry.'
-                      : selected.recovery_status === 'timed_out' ? 'Evaluation timed out. Start a new offline run to retry.'
-                      : selected.failure_reason || 'Evaluation failed.'}
+                      : selected.recovery_status === 'timed_out'
+                        ? 'Evaluation timed out. Start a new offline run to retry.'
+                        : selected.failure_reason || 'Evaluation failed.'}
                   </p>
                 ) : selected.status === 'cancelled' ? (
-                  <p className='text-sm text-muted-foreground' role='status'>Evaluation cancelled.</p>
+                  <p className='text-sm text-muted-foreground' role='status'>
+                    Evaluation cancelled.
+                  </p>
                 ) : (
                   <>
                     <div className='flex flex-wrap gap-2'>
