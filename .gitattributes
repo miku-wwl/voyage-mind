@@ -6,6 +6,7 @@ backend/data/historical-usage/DSPY_GATE_STATUS.json text eol=lf
 backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_INITIAL_NO_GO.json text eol=lf
 backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_CORRECTION_NO_GO.json text eol=lf
 backend/data/historical-usage/LIVE_TOOL_CALLING_GATE_A_DEEPSEEK_V2.json text eol=lf
+frontend/** text eol=lf
 # Evaluation datasets are hashed as raw bytes; preserve their frozen checkout line endings.
 backend/app/evaluation/datasets/nz-reference-v1.json text eol=crlf
 backend/app/evaluation/datasets/planning-research-v1.json text eol=lf
