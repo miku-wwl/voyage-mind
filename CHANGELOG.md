@@ -3,6 +3,7 @@
 ## 2.2.3
 
 - Read evaluation runs and results in one PostgreSQL MVCC snapshot without taking a shared row lock, preserving polling and export consistency during execution writes.
+- Anchor each local worker lease watchdog to that claim's renewal time so serial dispatcher work cannot expire a newer database lease early.
 
 ## 2.2.2
 

@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from threading import Event
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import psycopg
@@ -504,6 +505,75 @@ def _blocked_probe(claim: ExecutionClaim) -> None:
             Event().wait()
     else:
         execute_claim(claim)
+
+
+def test_lease_watchdog_uses_per_claim_heartbeat_time_after_serial_dispatch_delay(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Clock:
+        now = 100.0
+
+        def monotonic(self) -> float:
+            return self.now
+
+    class RunningProcess:
+        def __init__(self) -> None:
+            self.alive = True
+            self.stdin = None
+            self.stdout = None
+
+        def poll(self) -> int | None:
+            return None if self.alive else 0
+
+        def kill(self) -> None:
+            self.alive = False
+
+        def wait(self, timeout: float | None = None) -> int:
+            self.alive = False
+            return 0
+
+    clock = Clock()
+    monkeypatch.setattr(worker_module, "time", SimpleNamespace(monotonic=clock.monotonic))
+    monkeypatch.setattr(worker_module, "dispatch_wakeup", Event())
+    monkeypatch.setattr(worker_module, "notify_events", lambda: None)
+    worker = ExecutionWorker(lambda _claim: None)
+    worker.checkpoint_ready = True
+    worker._stop.set()
+    worker._drain_until = clock.now
+
+    slot = worker._slots[-1]
+    claim = ExecutionClaim(EvaluationRun, uuid4(), attempt=1, deadline_seconds=240)
+    slot.claim = claim
+    slot.claimed_at = clock.now
+    slot.deadline = clock.now + claim.deadline_seconds
+    slot.lease_limit = clock.now + worker_module.LEASE_DURATION.total_seconds()
+    slot.process = RunningProcess()  # type: ignore[assignment]
+
+    def preceding_serial_database_operation() -> None:
+        # A preceding slot's dispatcher work consumes time before this claim's
+        # renewal. The database still accepts the renewal and starts a fresh lease.
+        clock.now += 20
+
+    worker._slots[0].finish = preceding_serial_database_operation  # type: ignore[method-assign]
+    database_lease_expiry: list[float] = []
+
+    def renew_at_database_time(_claim: ExecutionClaim) -> bool:
+        database_lease_expiry.append(clock.now + worker_module.LEASE_DURATION.total_seconds())
+        return True
+
+    monkeypatch.setattr(worker_module, "renew", renew_at_database_time)
+    monkeypatch.setattr(worker_module, "cancellation_requested", lambda _claim: False)
+    monkeypatch.setattr(worker_module, "reconcile_expired", lambda _model: None)
+    monkeypatch.setattr(worker_module, "_hold_unconfirmed_usage", lambda: setattr(clock, "now", clock.now + 11))
+
+    worker._loop()
+    assert database_lease_expiry == [150.0]
+    assert database_lease_expiry[0] > clock.now
+
+    # A fresh DB lease must not be reaped by a timestamp captured before serial
+    # dispatcher work. The old loop-start timestamp incorrectly expires at 130.
+    slot.observe(clock.now, drain_expired=False)
+    assert slot.exit_reason is None
 
 
 @pytest.mark.integration
