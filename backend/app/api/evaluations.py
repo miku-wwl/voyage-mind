@@ -116,49 +116,17 @@ def cancel_evaluation(evaluation_run_id: UUID, session: Session = Depends(get_db
 
 @router.get("/evaluations/{evaluation_run_id}")
 def get_evaluation(evaluation_run_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
-    evaluation = session.get(EvaluationRun, evaluation_run_id, with_for_update={"read": True})
-    if not evaluation:
-        raise HTTPException(404, detail="Evaluation run not found")
-    results = session.scalars(
-        select(EvaluationResult).where(EvaluationResult.evaluation_run_id == evaluation_run_id).order_by(EvaluationResult.scenario_id)
-    ).all()
+    evaluation, results = _evaluation_read_snapshot(session, evaluation_run_id)
     payload = _evaluation_summary(evaluation)
-    payload["results"] = [
-        {
-            "id": str(row.id),
-            "scenario_id": row.scenario_id,
-            "success": row.success,
-            "metrics": row.metrics_json,
-            "failure_details": row.failure_details,
-            "latency_ms": row.latency_ms,
-        }
-        for row in results
-    ]
+    payload["results"] = _evaluation_result_payload(results)
     return payload
 
 
 @router.get("/evaluations/{evaluation_run_id}/export.json")
 def export_evaluation_json(evaluation_run_id: UUID, session: Session = Depends(get_db)) -> JSONResponse:
-    evaluation = session.get(EvaluationRun, evaluation_run_id, with_for_update={"read": True})
-    if not evaluation:
-        raise HTTPException(404, detail="Evaluation run not found")
-    rows = session.scalars(
-        select(EvaluationResult)
-        .where(EvaluationResult.evaluation_run_id == evaluation_run_id)
-        .order_by(EvaluationResult.scenario_id)
-    ).all()
+    evaluation, rows = _evaluation_read_snapshot(session, evaluation_run_id)
     payload = _evaluation_summary(evaluation)
-    payload["results"] = [
-        {
-            "id": str(row.id),
-            "scenario_id": row.scenario_id,
-            "success": row.success,
-            "metrics": row.metrics_json,
-            "failure_details": row.failure_details,
-            "latency_ms": row.latency_ms,
-        }
-        for row in rows
-    ]
+    payload["results"] = _evaluation_result_payload(rows)
     return JSONResponse(
         payload,
         headers={"Content-Disposition": f'attachment; filename="evaluation-{evaluation_run_id}.json"'},
@@ -167,14 +135,7 @@ def export_evaluation_json(evaluation_run_id: UUID, session: Session = Depends(g
 
 @router.get("/evaluations/{evaluation_run_id}/export.csv")
 def export_evaluation_csv(evaluation_run_id: UUID, session: Session = Depends(get_db)) -> Response:
-    evaluation = session.get(EvaluationRun, evaluation_run_id, with_for_update={"read": True})
-    if not evaluation:
-        raise HTTPException(404, detail="Evaluation run not found")
-    rows = session.scalars(
-        select(EvaluationResult)
-        .where(EvaluationResult.evaluation_run_id == evaluation_run_id)
-        .order_by(EvaluationResult.scenario_id)
-    ).all()
+    evaluation, rows = _evaluation_read_snapshot(session, evaluation_run_id)
     summary = evaluation.summary_json or {}
     stream = io.StringIO(newline="")
     fields = (
@@ -309,3 +270,34 @@ def _evaluation_summary(row: EvaluationRun) -> dict[str, Any]:
         "started_at": row.started_at.isoformat(),
         "finished_at": row.finished_at.isoformat() if row.finished_at else None,
     }
+
+
+def _evaluation_read_snapshot(
+    session: Session,
+    evaluation_run_id: UUID,
+) -> tuple[EvaluationRun, list[EvaluationResult]]:
+    rows = session.execute(
+        select(EvaluationRun, EvaluationResult)
+        .outerjoin(EvaluationResult, EvaluationResult.evaluation_run_id == EvaluationRun.id)
+        .where(EvaluationRun.id == evaluation_run_id)
+        .order_by(EvaluationResult.scenario_id.asc().nulls_last())
+    ).all()
+    if not rows:
+        raise HTTPException(404, detail="Evaluation run not found")
+    evaluation = rows[0][0]
+    results = [result for _run, result in rows if result is not None]
+    return evaluation, results
+
+
+def _evaluation_result_payload(rows: list[EvaluationResult]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": str(row.id),
+            "scenario_id": row.scenario_id,
+            "success": row.success,
+            "metrics": row.metrics_json,
+            "failure_details": row.failure_details,
+            "latency_ms": row.latency_ms,
+        }
+        for row in rows
+    ]

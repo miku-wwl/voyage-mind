@@ -339,11 +339,12 @@ class ExecutionWorker:
                                 for slot in self._slots:
                                     claim = slot.claim
                                     if claim is not None and slot.exit_reason is None:
+                                        renewal_started = time.monotonic()
                                         renewed = renew(claim)
                                         cancelled = slot.cancel_limit is None and cancellation_requested(claim)
                                         with slot.lock:
                                             if renewed:
-                                                slot.lease_limit = now + LEASE_DURATION.total_seconds()
+                                                slot.lease_limit = renewal_started + LEASE_DURATION.total_seconds()
                                             if cancelled:
                                                 slot.cancel_limit = now + settings.cancellation_grace_seconds
                                 for model in (AgentRun, EvaluationRun):
