@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.3
+
+- Read evaluation runs and results in one PostgreSQL MVCC snapshot without taking a shared row lock, preserving polling and export consistency during execution writes.
+
 ## 2.2.2
 
 - Complete PR #24 repository consolidation and align the release version across backend, frontend, Compose, and image metadata.
